@@ -3789,6 +3789,7 @@
           "url",
           "headBranch",
           "baseBranch",
+          "intoDefaultBranch",
           "state",
           "openedAt",
           "closedAt"
@@ -3831,6 +3832,9 @@
           },
           "baseBranch": {
             "type": "string"
+          },
+          "intoDefaultBranch": {
+            "type": "boolean"
           },
           "state": {
             "$ref": "#/components/schemas/PullRequestState"
@@ -4827,7 +4831,8 @@
           "repository",
           "number",
           "url",
-          "state"
+          "state",
+          "intoDefaultBranch"
         ],
         "type": "object",
         "properties": {
@@ -4847,6 +4852,9 @@
           },
           "state": {
             "$ref": "#/components/schemas/PullRequestState"
+          },
+          "intoDefaultBranch": {
+            "type": "boolean"
           }
         }
       },

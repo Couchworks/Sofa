@@ -57,6 +57,8 @@ public sealed class WorkItem
 
     public PullRequestState? PullRequestState { get; private set; }
 
+    public bool PullRequestIntoDefaultBranch { get; private set; }
+
     public DateTimeOffset? DoneAt { get; private set; }
 
     public uint Version { get; private set; }
@@ -71,7 +73,8 @@ public sealed class WorkItem
         WaitId is { } waitId ? new WaitDetails(waitId, WaitingFor!.Value, WaitingBecause!, WaitingSince!.Value) : null;
 
     public WorkItemPullRequest? PullRequest =>
-        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value) : null;
+        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value, PullRequestIntoDefaultBranch)
+            : null;
 
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
@@ -205,11 +208,12 @@ public sealed class WorkItem
         PullRequestNumber = pullRequest.Number;
         PullRequestUrl = pullRequest.Url;
         PullRequestState = pullRequest.State;
+        PullRequestIntoDefaultBranch = pullRequest.IntoDefaultBranch;
         var closedBefore = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestClosedUnmerged;
         return pullRequest.State switch
         {
             Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitThePullRequest()],
-            Contracts.Code.PullRequestState.Merged when Phase == PhaseName.Implement && State != WorkItemState.Running =>
+            Contracts.Code.PullRequestState.Merged when pullRequest.IntoDefaultBranch && Phase == PhaseName.Implement && State != WorkItemState.Running =>
                 Finish(pullRequest, now),
             Contracts.Code.PullRequestState.ClosedUnmerged when State == WorkItemState.AwaitsPullRequest => ClosedUnmerged(pullRequest, now),
             _ => [],
@@ -274,7 +278,7 @@ public sealed class WorkItem
 
         return PullRequest switch
         {
-            { State: Contracts.Code.PullRequestState.Merged } merged => Finish(merged, now),
+            { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } merged => Finish(merged, now),
             { State: Contracts.Code.PullRequestState.ClosedUnmerged } closed => ClosedUnmerged(closed, now),
             _ => AwaitThePullRequest(),
         };

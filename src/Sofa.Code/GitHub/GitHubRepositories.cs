@@ -79,4 +79,6 @@ public sealed record PullRequestOnGitHub(
     long Number, string? Title, string? HtmlUrl, string? State, bool Merged, BranchOnGitHub? Head, BranchOnGitHub? Base,
     DateTimeOffset? CreatedAt, DateTimeOffset? ClosedAt);
 
-public sealed record BranchOnGitHub(string? Ref);
+public sealed record BranchOnGitHub(string? Ref, RepositoryOfBranchOnGitHub? Repo);
+
+public sealed record RepositoryOfBranchOnGitHub(string? DefaultBranch);

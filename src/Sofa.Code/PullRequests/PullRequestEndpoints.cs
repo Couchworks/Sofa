@@ -71,6 +71,7 @@ public static class PullRequestEndpoints
         read.HtmlUrl ?? "",
         read.Head?.Ref ?? "",
         read.Base?.Ref ?? "",
+        read.Base?.Repo?.DefaultBranch ?? "",
         PullRequestRules.StateOf(read.State == "open", read.Merged),
         read.ClosedAt ?? read.CreatedAt ?? now);
 }

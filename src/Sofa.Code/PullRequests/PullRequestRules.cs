@@ -3,7 +3,8 @@ using Sofa.Contracts.Code;
 
 namespace Sofa.Code.PullRequests;
 
-public sealed record SeenPullRequest(string Title, string Url, string HeadBranch, string BaseBranch, PullRequestState State, DateTimeOffset At);
+public sealed record SeenPullRequest(
+    string Title, string Url, string HeadBranch, string BaseBranch, string DefaultBranch, PullRequestState State, DateTimeOffset At);
 
 public static class PullRequestRules
 {
@@ -35,6 +36,7 @@ public static class PullRequestRules
         kept.Url = seen.Url;
         kept.HeadBranch = seen.HeadBranch;
         kept.BaseBranch = seen.BaseBranch;
+        kept.DefaultBranch = seen.DefaultBranch;
         kept.State = seen.State;
         kept.ClosedAt = seen.State == PullRequestState.Open ? null : kept.ClosedAt ?? seen.At;
     }

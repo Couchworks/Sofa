@@ -13,6 +13,7 @@ public sealed record PullRequestOfWorkItem(
     string Url,
     string HeadBranch,
     string BaseBranch,
+    bool IntoDefaultBranch,
     PullRequestState State,
     DateTimeOffset OpenedAt,
     DateTimeOffset? ClosedAt);

@@ -62,6 +62,7 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             pull.Property(p => p.Url).HasMaxLength(500);
             pull.Property(p => p.HeadBranch).HasMaxLength(255);
             pull.Property(p => p.BaseBranch).HasMaxLength(255);
+            pull.Property(p => p.DefaultBranch).HasMaxLength(255);
             pull.Property(p => p.State).HasConversion<string>().HasMaxLength(20);
             pull.Ignore(p => p.AsRead);
             pull.HasIndex(p => new { p.ProjectId, p.Repository, p.Number }).IsUnique();

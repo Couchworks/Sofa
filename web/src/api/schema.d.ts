@@ -880,6 +880,7 @@ export interface components {
             url: string;
             headBranch: string;
             baseBranch: string;
+            intoDefaultBranch: boolean;
             state: components["schemas"]["PullRequestState"];
             /** Format: date-time */
             openedAt: string;
@@ -1144,6 +1145,7 @@ export interface components {
             number: number | string;
             url: string;
             state: components["schemas"]["PullRequestState"];
+            intoDefaultBranch: boolean;
         };
         WorkItemRunDetails: {
             /** Format: uuid */

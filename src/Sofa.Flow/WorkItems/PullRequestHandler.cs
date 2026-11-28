@@ -28,7 +28,7 @@ public static class PullRequestHandler
             return [];
         }
 
-        var steps = workItem.HearPullRequest(new WorkItemPullRequest(pull.Repository, pull.Number, pull.Url, pull.State), moves.Now);
+        var steps = workItem.HearPullRequest(new WorkItemPullRequest(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Flow heard {Key}'s pull request {Repository}#{Number} is {State}", workItem.Key, pull.Repository, pull.Number, pull.State);

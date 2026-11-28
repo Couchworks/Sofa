@@ -69,7 +69,7 @@ public sealed record PhaseEndDetails(
     string? Comment,
     DateTimeOffset? DecidedAt);
 
-public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State);
+public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch);
 
 public sealed record ApprovePhase(Guid WorkspaceId, string ProjectKey, string WorkItemKey, PhaseName Phase, Guid ByUserId);
 

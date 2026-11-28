@@ -35,6 +35,7 @@ public static class PullRequestTracking
                 Url = seen.Url,
                 HeadBranch = seen.HeadBranch,
                 BaseBranch = seen.BaseBranch,
+                DefaultBranch = seen.DefaultBranch,
                 OpenedAt = seen.At,
             };
             db.PullRequests.Add(kept);

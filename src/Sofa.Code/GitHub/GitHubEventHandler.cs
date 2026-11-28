@@ -40,7 +40,7 @@ public static class GitHubEventHandler
         PullRequestChanged changed, Guid workspaceId, Guid connectionId, CodeDb db, ILogger logger, CancellationToken cancellation)
     {
         var outgoing = new OutgoingMessages();
-        var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch,
+        var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch, changed.DefaultBranch,
             PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At);
         foreach (var binding in await BindingsHoldingAsync(db, workspaceId, connectionId, changed.Repository, cancellation))
         {
