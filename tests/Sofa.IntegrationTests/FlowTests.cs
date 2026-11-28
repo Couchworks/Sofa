@@ -134,6 +134,29 @@ public class FlowTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task Only_a_pull_request_merged_into_the_default_branch_finishes_a_Work_Item()
+    {
+        const long issue = 140;
+        var (vic, _) = await UserWithARunnerAsync(FakeGitHub.Vic, "Vic's key");
+        var project = await ProjectAsync("BASE", "sofa-base", new() { ["Triage"] = "STUB: outcome small" });
+        sofa.GitHub.Write(Demo, issue, "Fix the footer's link", "It points at the old site.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Fix the footer's link", "sofa-base", FakeGitHub.Vic);
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.State == "AwaitsPullRequest");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 141, "opened", "BASE-1: Fix the link", "sofa/BASE-1", baseBranch: "release");
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest is { Number: 141, State: "Open" });
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 141, "closed", "BASE-1: Fix the link", "sofa/BASE-1", merged: true, baseBranch: "release");
+        var mergedElsewhere = await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest?.State == "Merged");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 142, "opened", "BASE-1: Fix the link on main", "sofa/BASE-1");
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest is { Number: 142, State: "Open" });
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 142, "closed", "BASE-1: Fix the link on main", "sofa/BASE-1", merged: true);
+        var done = await WorkItemUntilAsync(vic, project, "BASE-1", w => w.State == "Done");
+
+        Assert.Equal(("AwaitsPullRequest", 141L), (mergedElsewhere.State, mergedElsewhere.PullRequest!.Number));
+        Assert.Equal(142L, done.PullRequest!.Number);
+    }
+
+    [Fact]
     public async Task A_User_changes_the_Track_and_answers_in_Sofa_which_settles_the_Question_on_the_issue_and_shows_live()
     {
         const long issue = 120;

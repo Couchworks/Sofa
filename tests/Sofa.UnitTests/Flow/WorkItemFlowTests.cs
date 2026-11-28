@@ -19,7 +19,7 @@ public class WorkItemFlowTests
         new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto),
     ]);
 
-    private static readonly WorkItemPullRequest OpenPullRequest = new("acme/demo", 7, "https://github.com/acme/demo/pull/7", PullRequestState.Open);
+    private static readonly WorkItemPullRequest OpenPullRequest = new("acme/demo", 7, "https://github.com/acme/demo/pull/7", PullRequestState.Open, IntoDefaultBranch: true);
 
     private static WorkItem Opened(Guid? delegatingUserId) => new()
     {
@@ -350,6 +350,36 @@ public class WorkItemFlowTests
         Assert.Equal([new ReachMainBranch(), new ReportMerged(implementRun, OpenPullRequest with { State = PullRequestState.Merged })], merged);
         Assert.Equal((WorkItemState.Done, Now.AddHours(1)), (workItem.State, workItem.DoneAt));
         Assert.Empty(workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now));
+    }
+
+    [Fact]
+    public void A_pull_request_merged_into_a_branch_other_than_the_default_leaves_the_Work_Item_waiting_for_one_into_it()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+
+        var mergedElsewhere = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
+        var stateAfterwards = workItem.State;
+        var mergedIntoTheDefault = workItem.HearPullRequest(OpenPullRequest with { Number = 8, State = PullRequestState.Merged }, Now);
+
+        Assert.Empty(mergedElsewhere);
+        Assert.Equal(WorkItemState.AwaitsPullRequest, stateAfterwards);
+        Assert.Contains(new ReachMainBranch(), mergedIntoTheDefault);
+        Assert.Equal(WorkItemState.Done, workItem.State);
+    }
+
+    [Fact]
+    public void A_pull_request_merged_elsewhere_while_Implement_still_runs_leaves_the_Work_Item_waiting_once_it_ends()
+    {
+        var workItem = Opened(Ada);
+        workItem.Begin(TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
+
+        workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
+        var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
+
+        Assert.DoesNotContain(new ReachMainBranch(), implemented);
+        Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
     }
 
     [Fact]

@@ -48,6 +48,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Lee = new(5021, "lee-gh", "Lee", "lee@example.com");
     public static readonly GitHubAccountOnFake Noa = new(5022, "noa-gh", "Noa", "noa@example.com");
     public static readonly GitHubAccountOnFake Uma = new(5023, "uma-gh", "Uma", "uma@example.com");
+    public static readonly GitHubAccountOnFake Vic = new(5024, "vic-gh", "Vic", "vic@example.com");
 
     public static readonly RepositoryOnFake[] Repositories =
     [
@@ -57,7 +58,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -303,7 +304,7 @@ public sealed class FakeGitHub : IAsyncDisposable
                     state = pull.Merged || pull.Closed ? "closed" : "open",
                     merged = pull.Merged,
                     head = new { @ref = pull.HeadBranch },
-                    @base = new { @ref = "main" },
+                    @base = new { @ref = pull.BaseBranch, repo = new { default_branch = "main" } },
                     created_at = DateTimeOffset.UtcNow.AddHours(-1),
                     closed_at = pull.Merged || pull.Closed ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
                 })
@@ -425,4 +426,4 @@ public sealed record IssueChangeOnFake(string Repository, long Number, string Ch
 
 public sealed record RefChangeOnFake(string Repository, string Ref, string Method, string Body);
 
-public sealed record PullRequestOnFake(string Title, string HeadBranch, bool Merged, bool Closed);
+public sealed record PullRequestOnFake(string Title, string HeadBranch, bool Merged, bool Closed, string BaseBranch = "main");

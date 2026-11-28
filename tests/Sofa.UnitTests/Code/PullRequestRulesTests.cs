@@ -48,9 +48,23 @@ public class PullRequestRulesTests
         var pull = Kept(PullRequestState.ClosedUnmerged);
         pull.ClosedAt = DateTimeOffset.UnixEpoch;
 
-        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", "main", PullRequestState.Open, DateTimeOffset.UnixEpoch), "DEMO-1");
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", "main", "main", PullRequestState.Open, DateTimeOffset.UnixEpoch), "DEMO-1");
 
         Assert.Equal((PullRequestState.Open, (DateTimeOffset?)null), (pull.State, pull.ClosedAt));
+    }
+
+    [Theory]
+    [InlineData("main", "main", true)]
+    [InlineData("release", "main", false)]
+    [InlineData("main", "trunk", false)]
+    public void A_pull_request_goes_into_the_default_branch_only_when_its_base_is_the_Repositorys_default_branch(
+        string baseBranch, string defaultBranch, bool intoDefaultBranch)
+    {
+        var pull = Kept(PullRequestState.Merged);
+
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", baseBranch, defaultBranch, PullRequestState.Merged, DateTimeOffset.UnixEpoch), "DEMO-1");
+
+        Assert.Equal(intoDefaultBranch, pull.AsRead.IntoDefaultBranch);
     }
 
     private static KeptPullRequest Kept(PullRequestState state) => new()
@@ -67,6 +81,7 @@ public class PullRequestRulesTests
         Url = "https://github.com/acme/demo/pull/7",
         HeadBranch = "sofa/DEMO-1",
         BaseBranch = "main",
+        DefaultBranch = "main",
         State = state,
         OpenedAt = DateTimeOffset.UnixEpoch,
     };
