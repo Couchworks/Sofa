@@ -332,7 +332,7 @@ dotnet test --solution Sofa.slnx   # unit and integration tests; the integration
 cd web && npm test                  # the web client's tests
 ```
 
-The integration tests start their own copy of Sofa, so they run fine beside a running app host, with a fake GitHub of their own in place of GitHub's API, and build and run the stub Worker image (`tests/stub-worker`) in place of Claude Code. They hide the resources' own output (Postgres, npm, Vite and the services); set `SOFA_TEST_RESOURCE_LOGS=1` to see it, as CI does.
+The integration tests start their own copy of Sofa, so they run fine beside a running app host, with a fake GitHub of their own in place of GitHub's API, and build and run the stub Worker image (`tests/stub-worker`) in place of Claude Code. They hide the resources' own output (Postgres, npm, Vite and the services); set `SOFA_TEST_RESOURCE_LOGS=1` to see it, as CI does. To keep it instead, set `SOFA_TEST_RESOURCE_LOGS_DIR` to a directory: each resource's log is written to `<resource>.log` there, which keeps what a test that failed once was doing.
 
 ## The API client
 
