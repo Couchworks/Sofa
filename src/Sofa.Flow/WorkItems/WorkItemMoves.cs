@@ -96,7 +96,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             Priority.None,
             Briefs.For(project, workItem, phase, agent),
             RunLimits.DefaultRetryLimit,
-            workItem.Key);
+            workItem.Key,
+            project.PackageHosts);
     }
 
     private IQueryable<WorkItem> WithItsRunsAndPhaseEnds() =>

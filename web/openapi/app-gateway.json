@@ -1010,6 +1010,97 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/package-hosts": {
+      "put": {
+        "tags": [
+          "ProjectEndpoints"
+        ],
+        "summary": "Sets the hosts beyond npm's, NuGet's and PyPI's registries that the Project's Implement Runs may download packages from.",
+        "operationId": "SetPackageHosts",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PackageHosts"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}": {
       "get": {
         "tags": [
@@ -3472,6 +3563,23 @@
           }
         }
       },
+      "PackageHosts": {
+        "required": [
+          "hosts"
+        ],
+        "type": "object",
+        "properties": {
+          "hosts": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "Pattern": {
         "enum": [
           "Solo"
@@ -3715,7 +3823,8 @@
           "requests",
           "code",
           "phases",
-          "agents"
+          "agents",
+          "packageHosts"
         ],
         "type": "object",
         "properties": {
@@ -3745,6 +3854,12 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/AgentDetails"
+            }
+          },
+          "packageHosts": {
+            "type": "array",
+            "items": {
+              "type": "string"
             }
           }
         }

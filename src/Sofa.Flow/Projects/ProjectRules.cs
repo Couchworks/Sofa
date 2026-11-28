@@ -10,8 +10,26 @@ public static partial class ProjectRules
     public const int LongestLabel = 50;
     public const int LongestRepository = 140;
     public const int LongestInstructions = 20_000;
+    public const int MostPackageHosts = 20;
+    public const int LongestHostName = 253;
 
     public static string NormalizeKey(string? key) => (key ?? "").Trim().ToUpperInvariant();
+
+    public static (IReadOnlyList<string> Hosts, string? Problem) PackageHostsOf(IReadOnlyList<string>? hosts)
+    {
+        var normalized = (hosts ?? []).Select(host => (host ?? "").Trim().ToLowerInvariant()).Distinct().ToList();
+        if (normalized.Count > MostPackageHosts)
+        {
+            return ([], $"A Project lists at most {MostPackageHosts} package hosts.");
+        }
+
+        return normalized.FirstOrDefault(host => !IsHostName(host)) is { } wrong
+            ? ([], $"'{wrong}' is no host name: a package host is named exactly, such as npm.pkg.github.com, with no wildcard, port, scheme or address.")
+            : (normalized, null);
+    }
+
+    private static bool IsHostName(string host) =>
+        host.Length <= LongestHostName && HostName().IsMatch(host) && !host.Split('.')[^1].All(char.IsAsciiDigit);
 
     public static string? KeyProblem(string normalizedKey) =>
         Key().IsMatch(normalizedKey)
@@ -97,6 +115,9 @@ public static partial class ProjectRules
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$")]
     private static partial Regex Repository();
+
+    [GeneratedRegex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")]
+    private static partial Regex HostName();
 }
 
 public static partial class AgentModels

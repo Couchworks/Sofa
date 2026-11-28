@@ -20,10 +20,12 @@ public static class SandboxTools
         "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr edit:*)",
     ];
 
-    private static readonly string[] BuildingStartingAndScreenshotting =
+    private static readonly string[] InstallingBuildingStartingAndScreenshotting =
     [
         "Bash(npm run:*)", "Bash(npm start:*)", "Bash(npm test:*)", "Bash(node:*)",
         "Bash(playwright screenshot:*)",
+        "Bash(npm ci:*)", "Bash(npm install:*)",
+        "Bash(dotnet restore:*)", "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run:*)",
     ];
 
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
@@ -33,7 +35,7 @@ public static class SandboxTools
         .. sandbox switch
         {
             Sandbox.ReadOnly => [],
-            Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. BuildingStartingAndScreenshotting],
+            Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingStartingAndScreenshotting],
             Sandbox.IntegrationBranch => ChangingItsOwnBranch,
             _ => throw new ArgumentOutOfRangeException(nameof(sandbox), sandbox, "Sofa knows no such Sandbox."),
         },

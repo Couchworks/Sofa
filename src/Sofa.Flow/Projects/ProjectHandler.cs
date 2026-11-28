@@ -138,6 +138,24 @@ public static class ProjectHandler
         return FlowAnswer.Done;
     }
 
+    public static async Task<FlowAnswer> Handle(SetPackageHosts command, FlowDb db, CancellationToken cancellation)
+    {
+        if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
+        {
+            return NoSuchProject;
+        }
+
+        var (hosts, problem) = ProjectRules.PackageHostsOf(command.Hosts);
+        if (problem is not null)
+        {
+            return FlowAnswer.Refused(FlowRefusal.Invalid, problem);
+        }
+
+        project.PackageHosts = [.. hosts];
+        await db.SaveChangesAsync(cancellation);
+        return FlowAnswer.Done;
+    }
+
     public static async Task<FlowAnswer> Handle(ConfigurePhase command, FlowDb db, CancellationToken cancellation)
     {
         if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)

@@ -25,6 +25,8 @@ public sealed class Project
 
     public required List<string> CodeRepositories { get; set; }
 
+    public List<string> PackageHosts { get; set; } = [];
+
     public long BindingVersion { get; set; } = 1;
 
     public int LastWorkItemNumber { get; set; }

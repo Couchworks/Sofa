@@ -14,6 +14,17 @@ public static class WhatWorkersReach
         "raw.githubusercontent.com",
     ];
 
+    public static readonly IReadOnlyList<string> PackageRegistries =
+    [
+        "registry.npmjs.org",
+        "api.nuget.org",
+        "pypi.org",
+        "files.pythonhosted.org",
+    ];
+
+    public static IReadOnlyList<string> RegistriesFor(Sandbox sandbox, IReadOnlyList<string> projectsOwnHosts) =>
+        sandbox == Sandbox.OwnBranch ? [.. PackageRegistries.Concat(projectsOwnHosts).Distinct()] : [];
+
     public static IReadOnlyList<string> ApiOf(Vendor vendor) => vendor switch
     {
         Vendor.Anthropic => ["api.anthropic.com", "platform.claude.com"],

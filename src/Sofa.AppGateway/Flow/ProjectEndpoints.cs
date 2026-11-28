@@ -24,6 +24,12 @@ public static class ProjectEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPut("/projects/{key}/package-hosts", SetPackageHosts)
+            .WithName("SetPackageHosts")
+            .WithSummary("Sets the hosts beyond npm's, NuGet's and PyPI's registries that the Project's Implement Runs may download packages from.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return workspace;
     }
 
@@ -96,6 +102,10 @@ public static class ProjectEndpoints
         await ChangeAsync(new BindProject(admin.WorkspaceId, key, ProjectBinding.RequestsOf(binding), ProjectBinding.CodeOf(binding)),
             admin.WorkspaceId, key, flow, bus, cancellation);
 
+    private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> SetPackageHosts(
+        string key, PackageHosts hosts, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        await ChangeAsync(new SetPackageHosts(admin.WorkspaceId, key, hosts.Hosts ?? []), admin.WorkspaceId, key, flow, bus, cancellation);
+
     private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> ConfigureAgent(
         string key,
         Guid agentId,
@@ -148,6 +158,8 @@ public static class ProjectEndpoints
 
     private static string ProjectKey(string? key) => (key ?? "").Trim().ToUpperInvariant();
 }
+
+public sealed record PackageHosts(IReadOnlyList<string>? Hosts);
 
 public sealed record NewProject(string? Key, string? Name, ProjectBinding? Binding);
 

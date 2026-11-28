@@ -32,6 +32,8 @@ public sealed class Run
 
     public required string Brief { get; init; }
 
+    public List<string> PackageHosts { get; init; } = [];
+
     public required int RetryLimit { get; init; }
 
     public required int RetriesLeft { get; init; }
@@ -89,6 +91,7 @@ public sealed class Run
         DelegatingUserId = start.DelegatingUserId,
         Priority = start.Priority,
         Brief = start.Brief,
+        PackageHosts = [.. start.PackageHosts ?? []],
         RetryLimit = start.RetryLimit,
         RetriesLeft = start.RetryLimit,
         QueuedAt = now,
@@ -223,6 +226,7 @@ public sealed class Run
             DelegatingUserId = DelegatingUserId,
             Priority = Priority,
             Brief = Brief,
+            PackageHosts = [.. PackageHosts],
             RetryLimit = RetryLimit,
             RetriesLeft = retriesLeft,
             Attempt = Attempt + 1,

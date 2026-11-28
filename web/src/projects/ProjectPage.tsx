@@ -34,6 +34,8 @@ const sandboxes: Record<Sandbox, string> = {
   IntegrationBranch: 'Pushes to the Integration branch',
 }
 
+const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
+
 const roles: AgentRole[] = ['Triager', 'Lead', 'Builder']
 const models = ['opus', 'sonnet', 'haiku']
 
@@ -59,6 +61,7 @@ function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: st
       <p className="text-lg">{project.data.name}</p>
       <WorkItemsCard workspaceId={workspaceId} projectKey={project.data.key} />
       <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
+      <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
       <FlowCard workspaceId={workspaceId} project={project.data} onChanged={() => void project.refetch()} />
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-base font-medium">Agents</h2>
@@ -149,6 +152,89 @@ function BindingCard({
         </CardFooter>
       )}
     </Card>
+  )
+}
+
+function PackageHostsCard({
+  workspaceId,
+  project,
+  isAdmin,
+  onChanged,
+}: {
+  workspaceId: string
+  project: Project
+  isAdmin: boolean
+  onChanged: () => void
+}) {
+  const [editing, setEditing] = useState<string | null>(null)
+  const hosts = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/package-hosts', {
+    onSuccess: () => {
+      setEditing(null)
+      onChanged()
+    },
+  })
+  const hostsFieldId = `package-hosts-${project.key}`
+
+  return (
+    <section aria-label="Package hosts">
+      <Card>
+        <CardHeader>
+          <CardTitle>Package hosts</CardTitle>
+          <CardDescription>
+            Implement downloads packages from {registriesImplementAlwaysReaches.join(', ')}, and from the hosts listed here. No other Phase reaches any of them.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="flex flex-col gap-2">
+          {editing !== null ? (
+            <div className="flex flex-col gap-2">
+              <Label htmlFor={hostsFieldId}>Hosts, one a line</Label>
+              <Textarea id={hostsFieldId} value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} />
+            </div>
+          ) : project.packageHosts.length === 0 ? (
+            <p className="text-muted-foreground text-sm">No hosts of its own.</p>
+          ) : (
+            <ul className="flex flex-wrap gap-2">
+              {project.packageHosts.map((host) => (
+                <li key={host}>
+                  <Badge variant="outline">{host}</Badge>
+                </li>
+              ))}
+            </ul>
+          )}
+          {hosts.isError && (
+            <Alert variant="destructive">
+              <AlertTitle>{problemOf(hosts.error, 'The package hosts couldn’t be changed')}</AlertTitle>
+            </Alert>
+          )}
+        </CardContent>
+        {isAdmin && (
+          <CardFooter className="mt-4 gap-2">
+            {editing !== null ? (
+              <>
+                <Button
+                  disabled={hosts.isPending}
+                  onClick={() =>
+                    hosts.mutate({
+                      params: { path: { workspaceId, key: project.key } },
+                      body: { hosts: editing.split('\n').map((host) => host.trim()).filter((host) => host !== '') },
+                    })
+                  }
+                >
+                  Save package hosts
+                </Button>
+                <Button variant="outline" onClick={() => setEditing(null)}>
+                  Cancel
+                </Button>
+              </>
+            ) : (
+              <Button variant="outline" onClick={() => setEditing(project.packageHosts.join('\n'))}>
+                Change package hosts
+              </Button>
+            )}
+          </CardFooter>
+        )}
+      </Card>
+    </section>
   )
 }
 

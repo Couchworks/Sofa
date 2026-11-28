@@ -41,6 +41,8 @@ public static class WorkerCommand
 
     public static string ContainerNameOf(Guid runId) => $"{ContainerNamePrefix}{runId}";
 
+    public static IReadOnlyList<string> RegistriesOf(Run run) => WhatWorkersReach.RegistriesFor(run.Sandbox, run.PackageHosts);
+
     public static string KeepingTheRepositoryToken(string variable) =>
         $$"""
         mkdir -p {{GitHubCliConfiguration}}
@@ -64,9 +66,9 @@ public static class WorkerCommand
         if [ "${SOFA_CHECK_SIGN_IN:-}" = yes ]; then
           claude auth status --json 2>/dev/null | tr -d '\n'
           echo
-          read -r go || exit {{ExitWithoutStarting}}
-          [ "$go" = {{GoAhead}} ] || exit {{ExitWithoutStarting}}
         fi
+        read -r go || exit {{ExitWithoutStarting}}
+        [ "$go" = {{GoAhead}} ] || exit {{ExitWithoutStarting}}
         cd {{WorkingDirectory}}
         if command -v git >/dev/null 2>&1; then
           for repository in $SOFA_REPOSITORIES; do
