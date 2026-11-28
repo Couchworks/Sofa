@@ -244,6 +244,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/package-hosts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets the hosts beyond npm's, NuGet's and PyPI's registries that the Project's Implement Runs may download packages from. */
+        put: operations["SetPackageHosts"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}": {
         parameters: {
             query?: never;
@@ -374,6 +391,23 @@ export interface paths {
         put?: never;
         /** Sends the Phase waiting at its Approve Gate back with a comment: a new Run of it reads the comment. */
         post: operations["SendPhaseBack"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/pull-request/resolution": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Starts a Run of Implement that merges the main branch into the Work Item's branch, resolves the conflict and pushes. */
+        post: operations["ResolveConflict"];
         delete?: never;
         options?: never;
         head?: never;
@@ -791,6 +825,9 @@ export interface components {
             /** Format: int32 */
             runsAtOnce: null | number | string;
         };
+        PackageHosts: {
+            hosts: null | string[];
+        };
         /** @enum {unknown} */
         Pattern: "Solo";
         PhaseConfiguration: {
@@ -857,6 +894,7 @@ export interface components {
             code: components["schemas"]["CodeProviderBinding"];
             phases: components["schemas"]["PhaseDetails"][];
             agents: components["schemas"]["AgentDetails"][];
+            packageHosts: string[];
         };
         ProjectSummary: {
             /** Format: uuid */
@@ -880,6 +918,7 @@ export interface components {
             url: string;
             headBranch: string;
             baseBranch: string;
+            intoDefaultBranch: boolean;
             state: components["schemas"]["PullRequestState"];
             /** Format: date-time */
             openedAt: string;
@@ -1098,7 +1137,7 @@ export interface components {
             since: string;
         };
         /** @enum {unknown} */
-        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged";
+        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting";
         WorkItemDetails: {
             /** Format: uuid */
             id: string;
@@ -1144,6 +1183,7 @@ export interface components {
             number: number | string;
             url: string;
             state: components["schemas"]["PullRequestState"];
+            intoDefaultBranch: boolean;
         };
         WorkItemRunDetails: {
             /** Format: uuid */
@@ -1959,6 +1999,70 @@ export interface operations {
             };
         };
     };
+    SetPackageHosts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PackageHosts"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetProject: {
         parameters: {
             query?: never;
@@ -2375,6 +2479,67 @@ export interface operations {
                 "application/json": components["schemas"]["SendingBack"];
             };
         };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ResolveConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
         responses: {
             /** @description OK */
             200: {

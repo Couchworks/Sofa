@@ -22,6 +22,15 @@ public static class CommentBodies
         [See {workItemKey} in Sofa]({inSofa})
         """;
 
+    public static string MergeReport(string workItemKey, string pullRequestUrl, Uri inSofa) =>
+        $"""
+        ### Merged · {workItemKey}
+
+        {pullRequestUrl} is merged, so {workItemKey} is done.
+
+        [See {workItemKey} in Sofa]({inSofa})
+        """;
+
     public static string Question(PhaseName phase, string workItemKey, string question, Uri inSofa) =>
         $"""
         ### Question from {phase} · {workItemKey}

@@ -28,12 +28,17 @@ public sealed class KeptPullRequest
 
     public required string BaseBranch { get; set; }
 
+    public required string DefaultBranch { get; set; }
+
     public PullRequestState State { get; set; }
 
     public required DateTimeOffset OpenedAt { get; init; }
 
     public DateTimeOffset? ClosedAt { get; set; }
 
+    public bool? Merges { get; set; }
+
     public PullRequestOfWorkItem AsRead => new(
-        WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch, State, OpenedAt, ClosedAt);
+        WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch,
+        IntoDefaultBranch: DefaultBranch != "" && BaseBranch == DefaultBranch, State, OpenedAt, ClosedAt);
 }

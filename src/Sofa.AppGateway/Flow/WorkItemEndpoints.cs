@@ -32,6 +32,12 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/pull-request/resolution", ResolveConflict)
+            .WithName("ResolveConflict")
+            .WithSummary("Starts a Run of Implement that merges the main branch into the Work Item's branch, resolves the conflict and pushes.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPut("/projects/{key}/work-items/{workItemKey}/track", ChangeTrack)
             .WithName("ChangeTrack")
             .WithSummary("Puts the Work Item on another Track; it applies to the Phases still ahead of it, and Triage no longer picks one.")
@@ -68,6 +74,10 @@ public static class WorkItemEndpoints
         CancellationToken cancellation) =>
         DecideAsync(new SendPhaseBack(user.WorkspaceId, key, workItemKey, phase, user.UserId, sendingBack.Comment ?? ""),
             user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ResolveConflict(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new ResolveConflict(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ChangeTrack(
         string key,

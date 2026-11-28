@@ -2,6 +2,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { connect } from "node:net";
+import { request as httpsRequest } from "node:https";
 import { deflateSync } from "node:zlib";
 import { setTimeout as sleep } from "node:timers/promises";
 
@@ -91,7 +92,19 @@ const reach = (host, port) => new Promise((resolve) => {
   socket.on("error", (error) => resolve(`failed (${error.code})`));
 });
 
+const throughTheRelay = (name) => new Promise(async (resolve) => {
+  const relay = (await lookup("github.com").catch(() => null))?.address;
+  if (!relay) return resolve("failed (no relay)");
+  const request = httpsRequest({ host: name, method: "HEAD", path: "/", timeout: 10000,
+    lookup: (_host, options, callback) => options?.all ? callback(null, [{ address: relay, family: 4 }]) : callback(null, relay, 4) });
+  request.on("response", (response) => { response.resume(); resolve(`reached (${response.statusCode})`); });
+  request.on("timeout", () => { request.destroy(); resolve("failed (timeout)"); });
+  request.on("error", (error) => resolve(`failed (${error.code ?? error.name})`));
+  request.end();
+});
+
 const probe = async (target) => {
+  if (target.startsWith("relay:")) return throughTheRelay(target.slice("relay:".length));
   if (target.startsWith("https://")) {
     try {
       const response = await fetch(target, { method: "HEAD", signal: AbortSignal.timeout(10000) });

@@ -48,9 +48,50 @@ public class PullRequestRulesTests
         var pull = Kept(PullRequestState.ClosedUnmerged);
         pull.ClosedAt = DateTimeOffset.UnixEpoch;
 
-        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", "main", PullRequestState.Open, DateTimeOffset.UnixEpoch), "DEMO-1");
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", "main", "main", PullRequestState.Open, DateTimeOffset.UnixEpoch), "DEMO-1");
 
         Assert.Equal((PullRequestState.Open, (DateTimeOffset?)null), (pull.State, pull.ClosedAt));
+    }
+
+    [Theory]
+    [InlineData("main", "main", true)]
+    [InlineData("release", "main", false)]
+    [InlineData("main", "trunk", false)]
+    public void A_pull_request_goes_into_the_default_branch_only_when_its_base_is_the_Repositorys_default_branch(
+        string baseBranch, string defaultBranch, bool intoDefaultBranch)
+    {
+        var pull = Kept(PullRequestState.Merged);
+
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", baseBranch, defaultBranch, PullRequestState.Merged, DateTimeOffset.UnixEpoch), "DEMO-1");
+
+        Assert.Equal(intoDefaultBranch, pull.AsRead.IntoDefaultBranch);
+    }
+
+    [Fact]
+    public void Only_a_change_in_whether_a_pull_request_merges_becomes_an_event_and_an_answer_still_being_worked_out_none()
+    {
+        var pull = Kept(PullRequestState.Open);
+
+        Assert.IsType<PullRequestConflicting>(PullRequestRules.EventForMerging(pull, mergeable: false));
+        Assert.Null(PullRequestRules.EventForMerging(pull, mergeable: false));
+        Assert.Null(PullRequestRules.EventForMerging(pull, mergeable: null));
+        Assert.IsType<PullRequestMergeable>(PullRequestRules.EventForMerging(pull, mergeable: true));
+        Assert.Null(PullRequestRules.EventForMerging(pull, mergeable: true));
+        Assert.Null(PullRequestRules.EventForMerging(Kept(PullRequestState.Open), mergeable: true));
+    }
+
+    [Fact]
+    public void Whether_a_closed_pull_request_merges_says_nothing()
+    {
+        Assert.Null(PullRequestRules.EventForMerging(Kept(PullRequestState.Merged), mergeable: false));
+    }
+
+    [Theory]
+    [InlineData(1, true)]
+    [InlineData(PullRequestRules.MostTimesAskedWhetherItMerges, false)]
+    public void Code_asks_again_whether_it_merges_only_a_few_times(int asked, bool again)
+    {
+        Assert.Equal(again, PullRequestRules.AsksAgain(asked));
     }
 
     private static KeptPullRequest Kept(PullRequestState state) => new()
@@ -67,6 +108,7 @@ public class PullRequestRulesTests
         Url = "https://github.com/acme/demo/pull/7",
         HeadBranch = "sofa/DEMO-1",
         BaseBranch = "main",
+        DefaultBranch = "main",
         State = state,
         OpenedAt = DateTimeOffset.UnixEpoch,
     };

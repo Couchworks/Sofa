@@ -17,6 +17,35 @@ public static class PullRequestHandler
         PullRequestClosedUnmerged closed, FlowDb db, WorkItemMoves moves, ILogger<PullRequestClosedUnmerged> logger, CancellationToken cancellation) =>
         HearAsync(closed, db, moves, logger, cancellation);
 
+    public static Task<OutgoingMessages> Handle(
+        PullRequestConflicting conflicting, FlowDb db, WorkItemMoves moves, ILogger<PullRequestConflicting> logger, CancellationToken cancellation) =>
+        HearWhetherItMergesAsync(conflicting, merges: false, db, moves, logger, cancellation);
+
+    public static Task<OutgoingMessages> Handle(
+        PullRequestMergeable mergeable, FlowDb db, WorkItemMoves moves, ILogger<PullRequestMergeable> logger, CancellationToken cancellation) =>
+        HearWhetherItMergesAsync(mergeable, merges: true, db, moves, logger, cancellation);
+
+    private static async Task<OutgoingMessages> HearWhetherItMergesAsync(
+        IPullRequestEvent heard, bool merges, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
+    {
+        var pull = heard.PullRequest;
+        if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem
+            || workItem.ProjectId != pull.ProjectId)
+        {
+            return [];
+        }
+
+        var steps = workItem.HearWhetherItMerges(PullRequestOf(pull), merges, moves.Now);
+        var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
+        await db.SaveChangesAsync(cancellation);
+        logger.LogInformation("Flow heard {Key}'s pull request {Repository}#{Number} {Merges}", workItem.Key, pull.Repository, pull.Number,
+            merges ? "merges again" : "conflicts with the main branch");
+        return outgoing;
+    }
+
+    private static WorkItemPullRequest PullRequestOf(PullRequestOfWorkItem pull) =>
+        new(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch);
+
     private static async Task<OutgoingMessages> HearAsync(
         IPullRequestEvent heard, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
     {
@@ -28,7 +57,7 @@ public static class PullRequestHandler
             return [];
         }
 
-        var steps = workItem.HearPullRequest(new WorkItemPullRequest(pull.Repository, pull.Number, pull.Url, pull.State), moves.Now);
+        var steps = workItem.HearPullRequest(PullRequestOf(pull), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Flow heard {Key}'s pull request {Repository}#{Number} is {State}", workItem.Key, pull.Repository, pull.Number, pull.State);

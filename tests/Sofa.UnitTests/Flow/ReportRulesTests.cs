@@ -31,9 +31,4 @@ public class ReportRulesTests
 
         Assert.Equal("Built the toggle.\n\nAttached in Sofa: toggle.png", ReportRules.DetailOf(contribution));
     }
-
-    [Fact]
-    public void The_last_Report_says_the_pull_request_is_merged_above_what_Implement_said() =>
-        Assert.Equal("https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.\n\nBuilt the toggle.",
-            ReportRules.MergedSummary("DEMO-1", "https://github.com/acme/demo/pull/7", "Built the toggle."));
 }

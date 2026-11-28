@@ -3,7 +3,8 @@ using Sofa.Contracts.Code;
 
 namespace Sofa.Code.PullRequests;
 
-public sealed record SeenPullRequest(string Title, string Url, string HeadBranch, string BaseBranch, PullRequestState State, DateTimeOffset At);
+public sealed record SeenPullRequest(
+    string Title, string Url, string HeadBranch, string BaseBranch, string DefaultBranch, PullRequestState State, DateTimeOffset At);
 
 public static class PullRequestRules
 {
@@ -28,6 +29,26 @@ public static class PullRequestRules
                 _ => null,
             };
 
+    public const int MostTimesAskedWhetherItMerges = 6;
+
+    public static readonly TimeSpan AsksWhetherItMergesEvery = TimeSpan.FromSeconds(3);
+
+    public static bool AsksAgain(int asked) => asked < MostTimesAskedWhetherItMerges;
+
+    public static IPullRequestEvent? EventForMerging(KeptPullRequest kept, bool? mergeable)
+    {
+        if (kept.State != PullRequestState.Open || mergeable is not { } merges || kept.Merges == merges)
+        {
+            return null;
+        }
+
+        var before = kept.Merges;
+        kept.Merges = merges;
+        return merges
+            ? before is null ? null : new PullRequestMergeable(kept.AsRead)
+            : new PullRequestConflicting(kept.AsRead);
+    }
+
     public static void Apply(KeptPullRequest kept, SeenPullRequest seen, string workItemKey)
     {
         kept.WorkItemKey = workItemKey;
@@ -35,6 +56,7 @@ public static class PullRequestRules
         kept.Url = seen.Url;
         kept.HeadBranch = seen.HeadBranch;
         kept.BaseBranch = seen.BaseBranch;
+        kept.DefaultBranch = seen.DefaultBranch;
         kept.State = seen.State;
         kept.ClosedAt = seen.State == PullRequestState.Open ? null : kept.ClosedAt ?? seen.At;
     }

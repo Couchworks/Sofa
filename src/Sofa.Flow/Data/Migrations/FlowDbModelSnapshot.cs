@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128121714_ATrackChosenByAUser";
+    public override string LastMigrationId => "20261128175536_KeepAProjectsPackageHosts";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -195,6 +195,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
                     .HasColumnName("name");
+
+                b.PrimitiveCollection<List<string>>("PackageHosts")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("package_hosts");
 
                 b.Property<Guid>("RequestConnectionId")
                     .HasColumnType("uuid")
@@ -382,6 +387,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("project_id");
+
+                b.Property<bool>("PullRequestIntoDefaultBranch")
+                    .HasColumnType("boolean")
+                    .HasColumnName("pull_request_into_default_branch");
 
                 b.Property<long?>("PullRequestNumber")
                     .HasColumnType("bigint")

@@ -33,6 +33,20 @@ public class CommentBodiesTests
     }
 
     [Fact]
+    public void The_merge_is_reported_in_a_comment_of_its_own_naming_the_pull_request()
+    {
+        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", InSofa);
+
+        Assert.Equal("""
+            ### Merged · DEMO-1
+
+            https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
     public void A_Report_without_detail_says_so_beneath_the_summary()
     {
         Assert.Contains($"<summary>Detail</summary>\n\n{CommentBodies.NoDetail}\n\n</details>",

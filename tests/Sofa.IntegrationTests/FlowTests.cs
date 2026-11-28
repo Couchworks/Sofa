@@ -66,8 +66,7 @@ public class FlowTests(SofaApp sofa)
         await WorkItemUntilAsync(rae, project, "FLOW-1", w => w.PullRequest?.State == "Open");
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 91, "closed", "FLOW-1: Add a dark mode toggle", "sofa/FLOW-1", merged: true);
         var done = await WorkItemUntilAsync(rae, project, "FLOW-1", w => w.State == "Done");
-        var lastReport = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.CommentsOn(Demo, issue)
-            .SingleOrDefault(c => c.Body.StartsWith("### Implement · FLOW-1", StringComparison.Ordinal) && c.Body.Contains("is merged", StringComparison.Ordinal))));
+        var lastReport = await ReportOnAsync(issue, "Merged");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
         var inboxOnceDone = await InboxUntilAsync(rae, items => items.Any(i => i.Title.StartsWith("FLOW-1", StringComparison.Ordinal)) ? null : items);
 
@@ -97,7 +96,8 @@ public class FlowTests(SofaApp sofa)
         Assert.Contains("Attached in Sofa: screenshot.png", implementReport.Body);
 
         Assert.Equal(("Done", "Merged", 91L), (done.State, done.PullRequest!.State, done.PullRequest.Number));
-        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done.", lastReport.Body["### Implement · FLOW-1\n\n".Length..]);
+        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done.", lastReport.Body["### Merged · FLOW-1\n\n".Length..]);
+        Assert.Equal(0, (await ReportOnAsync(issue, "Implement")).Edits);
         Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: implement", "-sofa: implement", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
         Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("FLOW-1", StringComparison.Ordinal));
@@ -131,6 +131,68 @@ public class FlowTests(SofaApp sofa)
         Assert.Equal(("https://github.com/acme/demo/pull/96", "SMALL-1: Fix the typo in the header"), (waiting.Url, waiting.Title));
         Assert.Equal(HttpStatusCode.OK, lookedAt.StatusCode);
         Assert.Equal("AwaitsUser", verified.State);
+    }
+
+    [Fact]
+    public async Task Only_a_pull_request_merged_into_the_default_branch_finishes_a_Work_Item()
+    {
+        const long issue = 140;
+        var (vic, _) = await UserWithARunnerAsync(FakeGitHub.Vic, "Vic's key");
+        var project = await ProjectAsync("BASE", "sofa-base", new() { ["Triage"] = "STUB: outcome small" });
+        sofa.GitHub.Write(Demo, issue, "Fix the footer's link", "It points at the old site.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Fix the footer's link", "sofa-base", FakeGitHub.Vic);
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.State == "AwaitsPullRequest");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 141, "opened", "BASE-1: Fix the link", "sofa/BASE-1", baseBranch: "release");
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest is { Number: 141, State: "Open" });
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 141, "closed", "BASE-1: Fix the link", "sofa/BASE-1", merged: true, baseBranch: "release");
+        var mergedElsewhere = await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest?.State == "Merged");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 142, "opened", "BASE-1: Fix the link on main", "sofa/BASE-1");
+        await WorkItemUntilAsync(vic, project, "BASE-1", w => w.PullRequest is { Number: 142, State: "Open" });
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 142, "closed", "BASE-1: Fix the link on main", "sofa/BASE-1", merged: true);
+        var done = await WorkItemUntilAsync(vic, project, "BASE-1", w => w.State == "Done");
+
+        Assert.Equal(("AwaitsPullRequest", 141L), (mergedElsewhere.State, mergedElsewhere.PullRequest!.Number));
+        Assert.Equal(142L, done.PullRequest!.Number);
+    }
+
+    [Fact]
+    public async Task A_pull_request_left_conflicting_by_a_merge_into_main_waits_in_the_Inbox_and_Resolve_sends_it_back_to_the_Builder()
+    {
+        const long issue = 150;
+        const long pull = 151;
+        var (xan, _) = await UserWithARunnerAsync(FakeGitHub.Xan, "Xan's key");
+        var project = await ProjectAsync("CONF", "sofa-conf", new() { ["Triage"] = "STUB: outcome small" });
+        sofa.GitHub.Write(Demo, issue, "Fix the header's title", "It says Sofaa.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Fix the header's title", "sofa-conf", FakeGitHub.Xan);
+        await WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "AwaitsPullRequest");
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "opened", "CONF-1: Fix the title", "sofa/CONF-1");
+        await WorkItemUntilAsync(xan, project, "CONF-1", w => w.PullRequest?.State == "Open");
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false, Mergeable: false, NotWorkedOutFor: 1);
+        await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/main", new string('a', 40), new string('b', 40), FakeGitHub.Rae.Login);
+        var conflicting = await WorkItemUntilAsync(xan, project, "CONF-1", w => w.Waiting?.Kind == "PullRequestConflicting");
+        var inTheInbox = await InboxUntilAsync(xan, items => items.SingleOrDefault(i => i.Kind == "PullRequestConflicting"));
+
+        var resolving = await DecideAsync(xan, project, "CONF-1", "pull-request/resolution", new { });
+        var resolved = await WorkItemUntilAsync(xan, project, "CONF-1",
+            w => w.State == "AwaitsPullRequest" && w.Runs.Count(r => r.Phase == "Implement") == 2);
+        var brief = await BriefOfAsync(xan, resolved.Runs.Last(r => r.Phase == "Implement").RunId);
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "synchronize", "CONF-1: Fix the title", "sofa/CONF-1");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "closed", "CONF-1: Fix the title", "sofa/CONF-1", merged: true);
+        var done = await WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "Done");
+        var inboxOnceDone = await InboxUntilAsync(xan, items => items.Any(i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal)) ? null : items);
+
+        Assert.Equal(("AwaitsUser", "Implement"), (conflicting.State, conflicting.Phase));
+        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", conflicting.Waiting!.Why);
+        Assert.Equal("https://github.com/acme/demo/pull/151", inTheInbox.Url);
+        Assert.Equal(HttpStatusCode.OK, resolving.StatusCode);
+        Assert.Contains("## Resolving a conflict", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", brief);
+        Assert.Equal(151L, done.PullRequest!.Number);
+        Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal));
     }
 
     [Fact]

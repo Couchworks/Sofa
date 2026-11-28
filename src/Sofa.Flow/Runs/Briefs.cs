@@ -5,7 +5,7 @@ namespace Sofa.Flow.Runs;
 
 public static class Briefs
 {
-    public static string For(Project project, WorkItems.WorkItem workItem, Phase phase, Agent agent) =>
+    public static string For(Project project, WorkItems.WorkItem workItem, Phase phase, Agent agent, string? resolvingConflictOf = null) =>
         $"""
         You are the {agent.Role} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -17,8 +17,19 @@ public static class Briefs
 
         ## In the {phase.Name} Phase
 
-        {phase.Instructions.Trim()}
+        {phase.Instructions.Trim()}{ResolvingTheConflictOf(resolvingConflictOf)}
         """;
+
+    private static string ResolvingTheConflictOf(string? pullRequest) =>
+        pullRequest is null
+            ? ""
+            : $"""
+
+
+              ## Resolving a conflict
+
+              This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with the main branch since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
+              """;
 
     private static string TrackOf(Track? track) => track switch
     {

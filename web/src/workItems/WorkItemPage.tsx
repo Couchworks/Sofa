@@ -92,13 +92,14 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           <CardDescription>Each Phase it went through, with how it ended and every Run in it.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {project.data?.phases.map((phase) => (
+          {project.data?.phases.map((phase, position, phases) => (
             <PhaseSection
               key={phase.name}
               workspaceId={workspaceId}
               projectKey={projectKey}
               workItem={item}
               phase={phase}
+              wentPast={item.state === 'Done' || phases.slice(position + 1).some((later) => later.name === item.phase)}
               nameOf={nameOf}
             />
           ))}
@@ -169,17 +170,20 @@ function PhaseSection({
   projectKey,
   workItem,
   phase,
+  wentPast,
   nameOf,
 }: {
   workspaceId: string
   projectKey: string
   workItem: WorkItem
   phase: Phase
+  wentPast: boolean
   nameOf: (userId: string | null | undefined) => string
 }) {
   const runs = workItem.runs.filter((run) => run.phase === phase.name)
   const ends = workItem.phaseEnds.filter((end) => end.phase === phase.name)
-  const skipped = workItem.track === 'Small' && phase.name === 'Spec' && runs.length === 0
+  const skippedOnTheSmallTrack = workItem.track === 'Small' && phase.name === 'Spec' && runs.length === 0
+  const skipped = skippedOnTheSmallTrack || (wentPast && runs.length === 0)
   const current = workItem.phase === phase.name && workItem.state !== 'Done'
 
   return (
@@ -187,7 +191,7 @@ function PhaseSection({
       <h2 className="flex flex-wrap items-center gap-2 font-medium">
         {phase.name}
         {current && <Badge>now</Badge>}
-        {skipped && <Badge variant="outline">skipped on the Small Track</Badge>}
+        {skipped && <Badge variant="outline">{skippedOnTheSmallTrack ? 'skipped on the Small Track' : 'skipped'}</Badge>}
         <span className="text-muted-foreground text-xs font-normal">Gate: {gates[phase.gate]}</span>
       </h2>
       {ends.map((end) => (

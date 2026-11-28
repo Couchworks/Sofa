@@ -28,8 +28,10 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<BindProject>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ConfigureAgent>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ConfigurePhase>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<SetPackageHosts>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<RegisterAgentAgain>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ApprovePhase>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<ResolveConflict>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<SendPhaseBack>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AnswerQuestion>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ChangeTrack>().ToRabbitQueue(SofaServices.Flow);

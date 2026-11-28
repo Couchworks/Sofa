@@ -99,13 +99,20 @@ public sealed class RunsInContainers(
                 return;
             }
 
-            var placement = await network.PlaceAsync(cancellation);
+            var registries = WorkerCommand.RegistriesOf(run);
+            var placement = await network.PlaceAsync(registries, cancellation);
             var spec = WorkerCommand.For(run, runner, secrets, placement, options.Value);
             await using var container = await containers.StartAsync(spec, cancellation);
             watched.Container = container;
             if (watched.StopAsked)
             {
                 await container.StopAsync(cancellation);
+            }
+
+            await network.LetThroughAsync(spec.Name, registries, cancellation);
+            if (runner.Kind != RunnerKind.Subscription)
+            {
+                await container.TellAsync(WorkerCommand.GoAhead, cancellation);
             }
 
             using var tokenKeptFresh = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
@@ -137,8 +144,21 @@ public sealed class RunsInContainers(
         }
         finally
         {
+            await StopLettingItThroughAsync(run);
             _watched.TryRemove(run.Id, out _);
             watched.Done();
+        }
+    }
+
+    private async Task StopLettingItThroughAsync(Run run)
+    {
+        try
+        {
+            await network.StopLettingThroughAsync(WorkerCommand.ContainerNameOf(run.Id), CancellationToken.None);
+        }
+        catch (InvalidOperationException failed)
+        {
+            logger.LogError(failed, "The egress relay may still let Run {RunId}'s address through to its registries", run.Id);
         }
     }
 

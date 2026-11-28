@@ -57,6 +57,8 @@ public sealed class WorkItem
 
     public PullRequestState? PullRequestState { get; private set; }
 
+    public bool PullRequestIntoDefaultBranch { get; private set; }
+
     public DateTimeOffset? DoneAt { get; private set; }
 
     public uint Version { get; private set; }
@@ -71,7 +73,8 @@ public sealed class WorkItem
         WaitId is { } waitId ? new WaitDetails(waitId, WaitingFor!.Value, WaitingBecause!, WaitingSince!.Value) : null;
 
     public WorkItemPullRequest? PullRequest =>
-        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value) : null;
+        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value, PullRequestIntoDefaultBranch)
+            : null;
 
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
@@ -194,6 +197,29 @@ public sealed class WorkItem
             ? [.. StopAwaiting(), .. RunPhase(phase, now)]
             : [];
 
+    public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now)
+    {
+        var conflictAwaited = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestConflicting;
+        if (!merges && State == WorkItemState.AwaitsPullRequest)
+        {
+            State = WorkItemState.AwaitsUser;
+            return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting,
+                $"Its pull request {pullRequest.Url} conflicts with the main branch.", pullRequest.Url, now)];
+        }
+
+        return merges && conflictAwaited ? [.. StopAwaiting(), .. AwaitThePullRequest()] : [];
+    }
+
+    public UsersDecision Resolve(Guid byUserId, DateTimeOffset now)
+    {
+        if (State != WorkItemState.AwaitsUser || WaitingFor != WaitKind.PullRequestConflicting || PullRequestUrl is not { } url)
+        {
+            return UsersDecision.Refused($"{Key}'s pull request has no conflict to resolve.");
+        }
+
+        return UsersDecision.Taken([.. StopAwaiting(), .. RunPhase(PhaseName.Implement, now, resolvingConflictOf: url)]);
+    }
+
     public IReadOnlyList<FlowStep> HearPullRequest(WorkItemPullRequest pullRequest, DateTimeOffset now)
     {
         if (State == WorkItemState.Done)
@@ -205,11 +231,12 @@ public sealed class WorkItem
         PullRequestNumber = pullRequest.Number;
         PullRequestUrl = pullRequest.Url;
         PullRequestState = pullRequest.State;
+        PullRequestIntoDefaultBranch = pullRequest.IntoDefaultBranch;
         var closedBefore = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestClosedUnmerged;
         return pullRequest.State switch
         {
             Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitThePullRequest()],
-            Contracts.Code.PullRequestState.Merged when Phase == PhaseName.Implement && State != WorkItemState.Running =>
+            Contracts.Code.PullRequestState.Merged when pullRequest.IntoDefaultBranch && Phase == PhaseName.Implement && State != WorkItemState.Running =>
                 Finish(pullRequest, now),
             Contracts.Code.PullRequestState.ClosedUnmerged when State == WorkItemState.AwaitsPullRequest => ClosedUnmerged(pullRequest, now),
             _ => [],
@@ -274,7 +301,7 @@ public sealed class WorkItem
 
         return PullRequest switch
         {
-            { State: Contracts.Code.PullRequestState.Merged } merged => Finish(merged, now),
+            { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } merged => Finish(merged, now),
             { State: Contracts.Code.PullRequestState.ClosedUnmerged } closed => ClosedUnmerged(closed, now),
             _ => AwaitThePullRequest(),
         };
@@ -300,24 +327,20 @@ public sealed class WorkItem
         CurrentRunId = null;
         DoneAt = now;
         steps.Add(new ReachMainBranch());
-        if (PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Implement) is { } implemented)
-        {
-            steps.Add(new ReportMerged(implemented.RunId, pullRequest));
-        }
-
+        steps.Add(new ReportMerged(pullRequest));
         return steps;
     }
 
     private List<FlowStep> Enter(PhaseName phase, DateTimeOffset now) => [new EnterPhase(phase), .. RunPhase(phase, now)];
 
-    private List<FlowStep> RunPhase(PhaseName phase, DateTimeOffset now)
+    private List<FlowStep> RunPhase(PhaseName phase, DateTimeOffset now, string? resolvingConflictOf = null)
     {
         var runId = Guid.CreateVersion7();
         Phase = phase;
         State = WorkItemState.Running;
         CurrentRunId = runId;
         Runs.Add(new WorkItemRun { RunId = runId, WorkItemId = Id, Phase = phase, StartedAt = now });
-        return [new StartRunOf(phase, runId)];
+        return [new StartRunOf(phase, runId, resolvingConflictOf)];
     }
 
     private AwaitUser Await(Guid waitId, WaitKind kind, string why, string url, DateTimeOffset now)

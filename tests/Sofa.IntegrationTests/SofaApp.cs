@@ -14,6 +14,7 @@ public sealed class SofaApp : IAsyncLifetime
     private static readonly TimeSpan StartTimeout = TimeSpan.FromMinutes(5);
 
     private const string ShowResourceLogs = "SOFA_TEST_RESOURCE_LOGS";
+    private const string KeepResourceLogsIn = "SOFA_TEST_RESOURCE_LOGS_DIR";
     private const string HealthChecksFailingUntilContainersStart = "Microsoft.Extensions.Diagnostics.HealthChecks";
     private const string ResourceOutputWithStderrAsErrors = "Sofa.AppHost.Resources";
 
@@ -70,9 +71,41 @@ public sealed class SofaApp : IAsyncLifetime
 
         App = await builder.BuildAsync(cancellation.Token);
         await App.StartAsync(cancellation.Token);
+        if (Environment.GetEnvironmentVariable(KeepResourceLogsIn) is { Length: > 0 } directory)
+        {
+            KeepEveryResourcesLogIn(directory);
+        }
 
         await Task.WhenAll(SofaServices.All.Select(service =>
             App.ResourceNotifications.WaitForResourceHealthyAsync(service, cancellation.Token)));
+    }
+
+    private readonly CancellationTokenSource _stopKeepingLogs = new();
+
+    private void KeepEveryResourcesLogIn(string directory)
+    {
+        Directory.CreateDirectory(directory);
+        var logs = App.Services.GetRequiredService<ResourceLoggerService>();
+        foreach (var resource in App.Services.GetRequiredService<DistributedApplicationModel>().Resources)
+        {
+            _ = Task.Run(async () =>
+            {
+                await using var file = new StreamWriter(Path.Combine(directory, $"{resource.Name}.log"), append: true) { AutoFlush = true };
+                try
+                {
+                    await foreach (var batch in logs.WatchAsync(resource).WithCancellation(_stopKeepingLogs.Token))
+                    {
+                        foreach (var line in batch)
+                        {
+                            await file.WriteLineAsync(line.Content);
+                        }
+                    }
+                }
+                catch (OperationCanceledException)
+                {
+                }
+            });
+        }
     }
 
     public HttpClient CreateHttpClient(string service) => App.CreateHttpClient(service, "http");
@@ -170,6 +203,7 @@ public sealed class SofaApp : IAsyncLifetime
         if (App is not null)
         {
             var agentGatewayPort = AddressOf(SofaServices.AgentGateway).Port;
+            await _stopKeepingLogs.CancelAsync();
             await App.DisposeAsync();
             await StubWorker.RemoveTheWorkerNetworkAsync(agentGatewayPort);
         }

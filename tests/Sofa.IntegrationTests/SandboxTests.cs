@@ -142,6 +142,45 @@ public class SandboxTests(SofaApp sofa)
         Assert.StartsWith("failed", seen["tcp:@github.com:22"]);
     }
 
+    [Fact]
+    public async Task Implement_reaches_the_package_registries_and_its_Projects_own_hosts_and_Triage_on_the_same_Project_none_of_them()
+    {
+        var (wes, wesId) = await _runs.UserOfTheirOwnAsync(FakeGitHub.Wes);
+        await _runs.AddRunnerAsync(wes, "api-key", new { name = "Wes's key", apiKey = $"sk-ant-api03-wes-{Guid.NewGuid():N}", forTheTeam = false });
+        await ProjectOnAsync("PKG", TestProjects.DemoRepository);
+        var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var listed = await ada.SendAsync(HttpMethod.Put, $"/api/workspaces/{workspaceId}/projects/PKG/package-hosts",
+            new { hosts = new[] { " NPM.pkg.github.com " } }, Cancellation);
+        var probes = new[] { "https://registry.npmjs.org", "https://pypi.org", "https://npm.pkg.github.com", "https://example.com", "relay:example.com" };
+
+        var implementing = await _runs.StartAsync(wesId, "Implement", $"STUB: probe {string.Join(' ', probes)}", projectKey: "PKG");
+        var triaging = await _runs.StartAsync(wesId, "Triage", "STUB: probe https://registry.npmjs.org relay:registry.npmjs.org relay:npm.pkg.github.com",
+            projectKey: "PKG");
+        var implemented = await ProbesOfAsync(wes, implementing);
+        var triaged = await ProbesOfAsync(wes, triaging);
+
+        Assert.Equal(HttpStatusCode.OK, listed.StatusCode);
+        Assert.Equal(["npm.pkg.github.com"], (await listed.Content.ReadFromJsonAsync<JsonElement>(Cancellation))
+            .GetProperty("packageHosts").EnumerateArray().Select(host => host.GetString()));
+        var everyProbe = string.Join(", ", implemented.Select(seen => $"Implement {seen.Key}: {seen.Value}")
+            .Concat(triaged.Select(seen => $"Triage {seen.Key}: {seen.Value}")));
+        string[] implementReaches = ["https://registry.npmjs.org", "https://pypi.org", "https://npm.pkg.github.com"];
+        Assert.True(
+            implementReaches.All(probe => implemented[probe].StartsWith("reached", StringComparison.Ordinal))
+            && implemented.Keys.Except(implementReaches).All(probe => implemented[probe].StartsWith("failed", StringComparison.Ordinal))
+            && triaged.Values.All(probed => probed.StartsWith("failed", StringComparison.Ordinal)),
+            everyProbe);
+    }
+
+    private async Task<Dictionary<string, string>> ProbesOfAsync(WebClientSignIn user, Guid runId)
+    {
+        await _runs.UntilAsync(user, runId, r => r.State == "Finished");
+        return (await _runs.WholeTranscriptAsync(user, runId))
+            .Where(e => e.Text?.StartsWith("probe ", StringComparison.Ordinal) == true)
+            .ToDictionary(e => e.Text!["probe ".Length..e.Text!.IndexOf(": ", StringComparison.Ordinal)], e => e.Text![(e.Text!.IndexOf(": ", StringComparison.Ordinal) + 2)..]);
+    }
+
     private static bool Asks(JsonElement request, string repository, string contents, string pullRequests) =>
         request.TryGetProperty("repositories", out var repositories)
         && repositories.EnumerateArray().Select(r => r.GetString()).SequenceEqual([repository])

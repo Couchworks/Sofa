@@ -45,6 +45,6 @@ public static class ProjectEndpoints
             .Select(a => new AgentDetails(a.Id, a.Name, a.Role, a.Instructions, a.Vendor, a.Model, a.Registration, a.RegistrationRefusedBecause))
             .ToList();
 
-        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phases, agents);
+        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phases, agents, project.PackageHosts);
     }
 }

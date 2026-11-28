@@ -159,6 +159,28 @@ test('a Plan left Unverified is marked as looked at', async () => {
   expect(screen.getByText('skipped on the Small Track')).toBeDefined()
 })
 
+test('a Spec its Work Item went past before the Track changed to Full shows as skipped, not as waiting for a Run', async () => {
+  gateway({
+    ...awaitingTheSpec,
+    state: 'AwaitsPullRequest',
+    phase: 'Implement',
+    track: 'Full',
+    waiting: null,
+    questions: [],
+    runs: [
+      { ...specRun, runId: 'run-plan', phase: 'Plan', endedAs: 'Finished: planned' },
+      { ...specRun, runId: 'run-implement', phase: 'Implement', endedAs: 'Finished: implemented' },
+    ],
+    phaseEnds: [],
+  })
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+
+  const spec = await screen.findByRole('region', { name: 'Spec Phase' })
+  expect(within(spec).getByText('skipped')).toBeDefined()
+  expect(within(spec).queryByText('No Run yet.')).toBeNull()
+})
+
 test('the page changes as its Work Item does, over the live connection', async () => {
   let reads = 0
   gateway(undefined, {

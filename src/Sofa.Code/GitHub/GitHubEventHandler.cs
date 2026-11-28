@@ -40,7 +40,8 @@ public static class GitHubEventHandler
         PullRequestChanged changed, Guid workspaceId, Guid connectionId, CodeDb db, ILogger logger, CancellationToken cancellation)
     {
         var outgoing = new OutgoingMessages();
-        var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch,
+        var mayNowMergeOrNot = changed.Open && changed.Action is "opened" or "reopened" or "synchronize";
+        var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch, changed.DefaultBranch,
             PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At);
         foreach (var binding in await BindingsHoldingAsync(db, workspaceId, connectionId, changed.Repository, cancellation))
         {
@@ -53,10 +54,47 @@ public static class GitHubEventHandler
         }
 
         await db.SaveChangesAsync(cancellation);
+        if (mayNowMergeOrNot)
+        {
+            foreach (var kept in await db.PullRequests.Where(p => p.Repository == changed.Repository && p.Number == changed.Number).ToListAsync(cancellation))
+            {
+                outgoing.Add(WhetherItMergesHandler.First(kept));
+            }
+        }
+
         return outgoing;
     }
 
     private static async Task<OutgoingMessages> PushedAsync(
+        Pushed pushed,
+        Guid workspaceId,
+        Guid connectionId,
+        CodeDb db,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        SofasGitHubApp app,
+        TimeProvider time,
+        ILogger logger,
+        CancellationToken cancellation)
+    {
+        var checks = pushed.ToItsDefaultBranch
+            ? await PullRequestsIntoAsync(db, workspaceId, connectionId, pushed, cancellation)
+            : [];
+        var judged = await JudgeAsync(pushed, workspaceId, connectionId, db, connections, gitHub, app, time, logger, cancellation);
+        return [.. checks, .. judged];
+    }
+
+    private static async Task<List<object>> PullRequestsIntoAsync(
+        CodeDb db, Guid workspaceId, Guid connectionId, Pushed pushed, CancellationToken cancellation)
+    {
+        var projects = (await BindingsHoldingAsync(db, workspaceId, connectionId, pushed.Repository, cancellation)).Select(b => b.ProjectId).ToList();
+        var open = await db.PullRequests
+            .Where(p => projects.Contains(p.ProjectId) && p.Repository == pushed.Repository && p.State == PullRequestState.Open && p.BaseBranch == pushed.DefaultBranch)
+            .ToListAsync(cancellation);
+        return open.Select(WhetherItMergesHandler.First).ToList();
+    }
+
+    private static async Task<OutgoingMessages> JudgeAsync(
         Pushed pushed,
         Guid workspaceId,
         Guid connectionId,

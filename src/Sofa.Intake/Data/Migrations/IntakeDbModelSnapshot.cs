@@ -16,7 +16,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128121844_AQuestionAnsweredInSofa";
+    public override string LastMigrationId => "20261128172749_KeepTheMergeReportsComment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -203,6 +203,10 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(39)
                     .HasColumnType("character varying(39)")
                     .HasColumnName("marked_by_github_login");
+
+                b.Property<long?>("MergeReportCommentId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("merge_report_comment_id");
 
                 b.Property<long>("Number")
                     .HasColumnType("bigint")

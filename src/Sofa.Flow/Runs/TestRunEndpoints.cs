@@ -57,7 +57,8 @@ public static class TestRunEndpoints
             toStart.DelegatingUserId,
             toStart.Priority ?? Priority.None,
             TestBrief(agent, project.Key, phase.Name, workItem?.Key, toStart.Task ?? DefaultTask),
-            toStart.RetryLimit ?? RunLimits.DefaultRetryLimit);
+            toStart.RetryLimit ?? RunLimits.DefaultRetryLimit,
+            PackageHosts: project.PackageHosts);
         await bus.SendAsync(run);
         return Results.Accepted($"/runs/{run.RunId}",
             new TestRunStarted(run.RunId, agent.Id, agent.Model, phase.Sandbox, workItem?.Id, workItem?.Key));

@@ -15,6 +15,7 @@ const kinds: Record<string, string> = {
   Approval: 'Gate to approve',
   RunGoneWrong: 'Run gone wrong',
   PullRequestClosedUnmerged: 'Pull request closed unmerged',
+  PullRequestConflicting: 'Pull request conflicts',
   RequestAwaitingDelegation: 'Waiting for a delegating User',
   SubscriptionSignInEnding: 'Sign-in ending',
   SubscriptionSignedOut: 'Signed out',

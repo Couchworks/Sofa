@@ -3,10 +3,14 @@ using System.Text.Json;
 namespace Sofa.Code.GitHub;
 
 public sealed record PullRequestChanged(
-    string Action, string Repository, long Number, string Title, string Url, string HeadBranch, string BaseBranch,
+    string Action, string Repository, long Number, string Title, string Url, string HeadBranch, string BaseBranch, string DefaultBranch,
     bool Open, bool Merged, DateTimeOffset At);
 
-public sealed record Pushed(string Repository, string Ref, string Before, string After, bool Created, bool Deleted, string? By);
+public sealed record Pushed(
+    string Repository, string Ref, string Before, string After, bool Created, bool Deleted, string? By, string? DefaultBranch = null)
+{
+    public bool ToItsDefaultBranch => DefaultBranch is { Length: > 0 } branch && Ref == $"refs/heads/{branch}" && !Deleted;
+}
 
 public static class GitHubPayloads
 {
@@ -19,7 +23,7 @@ public static class GitHubPayloads
     };
 
     public static PullRequestChanged? ReadPullRequest(string payload, DateTimeOffset receivedAt) =>
-        Read<PullRequestPayload>(payload) is { Action: { } action, PullRequest: { } pull, Repository.FullName: { } repository }
+        Read<PullRequestPayload>(payload) is { Action: { } action, PullRequest: { } pull, Repository: { FullName: { } repository } repositoryInPayload }
             ? new PullRequestChanged(
                 action,
                 repository,
@@ -28,14 +32,15 @@ public static class GitHubPayloads
                 pull.HtmlUrl ?? "",
                 pull.Head?.Ref ?? "",
                 pull.Base?.Ref ?? "",
+                repositoryInPayload.DefaultBranch ?? "",
                 Open: pull.State == "open",
                 Merged: pull.Merged,
                 At: pull.MergedAt ?? pull.ClosedAt ?? pull.UpdatedAt ?? pull.CreatedAt ?? receivedAt)
             : null;
 
     public static Pushed? ReadPush(string payload) =>
-        Read<PushPayload>(payload) is { Ref: { } gitRef, Before: { } before, After: { } after, Repository.FullName: { } repository } push
-            ? new Pushed(repository, gitRef, before, after, push.Created, push.Deleted, push.Sender?.Login)
+        Read<PushPayload>(payload) is { Ref: { } gitRef, Before: { } before, After: { } after, Repository: { FullName: { } repository } repositoryInPayload } push
+            ? new Pushed(repository, gitRef, before, after, push.Created, push.Deleted, push.Sender?.Login, repositoryInPayload.DefaultBranch)
             : null;
 
     private static T? Read<T>(string payload) where T : class
@@ -61,7 +66,7 @@ public static class GitHubPayloads
     private sealed record PushPayload(
         string? Ref, string? Before, string? After, bool Created, bool Deleted, RepositoryInPayload? Repository, SenderInPayload? Sender);
 
-    private sealed record RepositoryInPayload(string? FullName);
+    private sealed record RepositoryInPayload(string? FullName, string? DefaultBranch);
 
     private sealed record SenderInPayload(string? Login);
 }

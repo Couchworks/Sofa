@@ -77,6 +77,8 @@ public sealed class GitHubRepositories(HttpClient gitHub)
 
 public sealed record PullRequestOnGitHub(
     long Number, string? Title, string? HtmlUrl, string? State, bool Merged, BranchOnGitHub? Head, BranchOnGitHub? Base,
-    DateTimeOffset? CreatedAt, DateTimeOffset? ClosedAt);
+    DateTimeOffset? CreatedAt, DateTimeOffset? ClosedAt, bool? Mergeable = null);
 
-public sealed record BranchOnGitHub(string? Ref);
+public sealed record BranchOnGitHub(string? Ref, RepositoryOfBranchOnGitHub? Repo);
+
+public sealed record RepositoryOfBranchOnGitHub(string? DefaultBranch);

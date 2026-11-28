@@ -17,7 +17,8 @@ public sealed record StartRun(
     Priority Priority,
     string Brief,
     int RetryLimit,
-    string? WorkItemKey = null);
+    string? WorkItemKey = null,
+    IReadOnlyList<string>? PackageHosts = null);
 
 public sealed record FinishRun(Guid RunId, Guid AgentId, string Outcome, string Contribution, IReadOnlyList<string> AttachmentPaths);
 
