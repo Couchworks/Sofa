@@ -76,4 +76,19 @@ public class BriefsTests
         Assert.Contains("playwright screenshot", DefaultFlow.ImplementInstructions);
         Assert.All(Default.Phases, phase => Assert.Equal(DefaultFlow.InstructionsFor(phase.Name), phase.Instructions));
     }
+
+    [Fact]
+    public void A_Run_resolving_a_conflict_is_told_to_merge_the_main_branch_into_its_own_branch_and_push_without_a_new_pull_request()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Implement);
+        var brief = Briefs.For(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            resolvingConflictOf: "https://github.com/acme/demo/pull/7");
+
+        Assert.Contains("## Resolving a conflict", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/7 conflicts with the main branch", brief);
+        Assert.Contains("gh pr view https://github.com/acme/demo/pull/7 --json baseRefName", brief);
+        Assert.Contains("git merge origin/", brief);
+        Assert.Contains("Open no new pull request", brief);
+        Assert.DoesNotContain("## Resolving a conflict", BriefOf(PhaseName.Implement));
+    }
 }

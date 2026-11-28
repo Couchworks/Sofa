@@ -25,10 +25,11 @@ public class GitHubPayloadsTests
     {
         var pushed = GitHubPayloads.ReadPush("""
             {"ref":"refs/heads/main","before":"aaa","after":"bbb","created":false,"deleted":false,
-             "repository":{"full_name":"acme/demo"},"pusher":{"name":"sofa-acme[bot]"},"sender":{"login":"sofa-acme[bot]","type":"Bot"}}
+             "repository":{"full_name":"acme/demo","default_branch":"main"},"pusher":{"name":"sofa-acme[bot]"},"sender":{"login":"sofa-acme[bot]","type":"Bot"}}
             """)!;
 
-        Assert.Equal(new Pushed("acme/demo", "refs/heads/main", "aaa", "bbb", false, false, "sofa-acme[bot]"), pushed);
+        Assert.Equal(new Pushed("acme/demo", "refs/heads/main", "aaa", "bbb", false, false, "sofa-acme[bot]", "main"), pushed);
+        Assert.True(pushed.ToItsDefaultBranch);
     }
 
     [Fact]

@@ -157,6 +157,45 @@ public class FlowTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_pull_request_left_conflicting_by_a_merge_into_main_waits_in_the_Inbox_and_Resolve_sends_it_back_to_the_Builder()
+    {
+        const long issue = 150;
+        const long pull = 151;
+        var (xan, _) = await UserWithARunnerAsync(FakeGitHub.Xan, "Xan's key");
+        var project = await ProjectAsync("CONF", "sofa-conf", new() { ["Triage"] = "STUB: outcome small" });
+        sofa.GitHub.Write(Demo, issue, "Fix the header's title", "It says Sofaa.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Fix the header's title", "sofa-conf", FakeGitHub.Xan);
+        await WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "AwaitsPullRequest");
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "opened", "CONF-1: Fix the title", "sofa/CONF-1");
+        await WorkItemUntilAsync(xan, project, "CONF-1", w => w.PullRequest?.State == "Open");
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false, Mergeable: false, NotWorkedOutFor: 1);
+        await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/main", new string('a', 40), new string('b', 40), FakeGitHub.Rae.Login);
+        var conflicting = await WorkItemUntilAsync(xan, project, "CONF-1", w => w.Waiting?.Kind == "PullRequestConflicting");
+        var inTheInbox = await InboxUntilAsync(xan, items => items.SingleOrDefault(i => i.Kind == "PullRequestConflicting"));
+
+        var resolving = await DecideAsync(xan, project, "CONF-1", "pull-request/resolution", new { });
+        var resolved = await WorkItemUntilAsync(xan, project, "CONF-1",
+            w => w.State == "AwaitsPullRequest" && w.Runs.Count(r => r.Phase == "Implement") == 2);
+        var brief = await BriefOfAsync(xan, resolved.Runs.Last(r => r.Phase == "Implement").RunId);
+        sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "synchronize", "CONF-1: Fix the title", "sofa/CONF-1");
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "closed", "CONF-1: Fix the title", "sofa/CONF-1", merged: true);
+        var done = await WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "Done");
+        var inboxOnceDone = await InboxUntilAsync(xan, items => items.Any(i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal)) ? null : items);
+
+        Assert.Equal(("AwaitsUser", "Implement"), (conflicting.State, conflicting.Phase));
+        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", conflicting.Waiting!.Why);
+        Assert.Equal("https://github.com/acme/demo/pull/151", inTheInbox.Url);
+        Assert.Equal(HttpStatusCode.OK, resolving.StatusCode);
+        Assert.Contains("## Resolving a conflict", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", brief);
+        Assert.Equal(151L, done.PullRequest!.Number);
+        Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public async Task A_User_changes_the_Track_and_answers_in_Sofa_which_settles_the_Question_on_the_issue_and_shows_live()
     {
         const long issue = 120;

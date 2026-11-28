@@ -399,6 +399,72 @@ public class WorkItemFlowTests
     }
 
     [Fact]
+    public void A_pull_request_that_conflicts_sends_the_Work_Item_to_its_delegating_Users_Inbox()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+        workItem.HearPullRequest(OpenPullRequest, Now);
+
+        var conflicting = workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+
+        var waiting = Assert.IsType<AwaitUser>(Assert.Single(conflicting));
+        Assert.Equal((WaitKind.PullRequestConflicting, OpenPullRequest.Url), (waiting.Kind, waiting.Url));
+        Assert.Contains("conflicts with the main branch", waiting.Why);
+        Assert.Equal(WorkItemState.AwaitsUser, workItem.State);
+        Assert.Empty(workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now));
+    }
+
+    [Fact]
+    public void Resolve_starts_a_Run_of_Implement_told_which_pull_request_to_resolve_and_its_end_waits_for_the_pull_request_again()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+        workItem.HearPullRequest(OpenPullRequest, Now);
+        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        var waitId = workItem.Waiting!.WaitId;
+
+        var resolving = workItem.Resolve(Ada, Now);
+        var runId = workItem.CurrentRunId!.Value;
+        var resolved = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
+
+        Assert.Null(resolving.Refusal);
+        Assert.Equal([new FlowStep.StopAwaiting(waitId), new StartRunOf(PhaseName.Implement, runId, OpenPullRequest.Url)], resolving.Steps);
+        Assert.Equal([new ReportPhase(PhaseName.Implement, runId)], resolved);
+        Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
+    }
+
+    [Fact]
+    public void Resolve_is_refused_when_no_pull_request_of_the_Work_Item_conflicts()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+
+        Assert.Equal("DEMO-1's pull request has no conflict to resolve.", workItem.Resolve(Ada, Now).Refusal);
+    }
+
+    [Fact]
+    public void A_conflict_fixed_on_GitHub_before_a_User_resolves_it_takes_the_Work_Item_back_to_waiting_for_its_pull_request()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        var waitId = workItem.Waiting!.WaitId;
+
+        var mergesAgain = workItem.HearWhetherItMerges(OpenPullRequest, merges: true, Now);
+
+        Assert.Equal([new FlowStep.StopAwaiting(waitId)], mergesAgain);
+        Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
+    }
+
+    [Fact]
+    public void A_conflicting_pull_request_merged_all_the_same_finishes_the_Work_Item()
+    {
+        var workItem = ImplementedOnTheSmallTrack();
+        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+
+        var merged = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+
+        Assert.Contains(new ReachMainBranch(), merged);
+        Assert.Equal((WorkItemState.Done, null), (workItem.State, workItem.Waiting));
+    }
+
+    [Fact]
     public void A_pull_request_closed_unmerged_sends_the_Work_Item_to_its_delegating_Users_Inbox_and_reopening_it_takes_it_back()
     {
         var workItem = ImplementedOnTheSmallTrack();

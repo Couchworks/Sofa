@@ -136,6 +136,35 @@ test('a pull request closed unmerged links to it', async () => {
   expect((await screen.findByRole('link', { name: 'acme/demo#7' })).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
 })
 
+test('a pull request that conflicts is resolved from the Inbox, which starts a Run to merge the main branch in', async () => {
+  const conflicting = {
+    ...asking,
+    state: 'AwaitsUser',
+    phase: 'Implement',
+    waiting: {
+      waitId: 'w-conflict',
+      kind: 'PullRequestConflicting',
+      why: 'Its pull request https://github.com/acme/demo/pull/7 conflicts with the main branch.',
+      since: '2026-11-28T09:03:00Z',
+    },
+    pullRequest: { repository: 'acme/demo', number: 7, url: 'https://github.com/acme/demo/pull/7', state: 'Open', intoDefaultBranch: true },
+  }
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${inbox}`]: { body: [item('PullRequestConflicting', { subjectId: 'w-conflict', detail: conflicting.waiting.why })] },
+    [`GET ${workItemApi}`]: { body: conflicting },
+    [`POST ${workItemApi}/pull-request/resolution`]: { body: { ...conflicting, state: 'Running', waiting: null } },
+  })
+  renderWithQueries(<InboxPage />)
+
+  expect(await screen.findByText('Pull request conflicts')).toBeDefined()
+  expect((await screen.findByRole('link', { name: 'acme/demo#7' })).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
+  fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
+
+  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${workItemApi}/pull-request/resolution`)
+})
+
 test('a Request waiting for a delegating User and a sign-in ending say what to do, with no Work Item', async () => {
   fakeGateway({
     'GET /api/me': { body: me(true) },

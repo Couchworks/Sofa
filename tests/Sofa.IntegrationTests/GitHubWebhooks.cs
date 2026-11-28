@@ -64,7 +64,7 @@ public static class GitHubWebhooks
             created,
             deleted = false,
             forced = false,
-            repository = new { full_name = repository },
+            repository = new { full_name = repository, default_branch = "main" },
             pusher = new { name = by },
             sender = new { login = by, type = by.EndsWith("[bot]", StringComparison.Ordinal) ? "Bot" : "User" },
             installation = new { id = FakeGitHub.InstallationId },
