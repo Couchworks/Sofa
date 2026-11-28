@@ -10,6 +10,7 @@ public static class SandboxTools
         "Read", "Glob", "Grep",
         "Bash(git clone:*)", "Bash(git fetch:*)", "Bash(git pull:*)", "Bash(git status:*)", "Bash(git log:*)",
         "Bash(git show:*)", "Bash(git diff:*)", "Bash(git branch:*)", "Bash(git checkout:*)", "Bash(git switch:*)",
+        "Bash(which:*)", "Bash(sleep:*)",
     ];
 
     private static readonly string[] ChangingItsOwnBranch =
@@ -26,6 +27,8 @@ public static class SandboxTools
         "Bash(playwright screenshot:*)",
         "Bash(npm ci:*)", "Bash(npm install:*)",
         "Bash(dotnet restore:*)", "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run:*)",
+        "Bash(npx:*)",
+        "Bash(curl -s http://localhost:*)", "Bash(curl -s http://127.0.0.1:*)", "Bash(curl http://localhost:*)", "Bash(curl http://127.0.0.1:*)",
     ];
 
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
