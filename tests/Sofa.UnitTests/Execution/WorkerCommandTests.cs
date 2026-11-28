@@ -271,6 +271,7 @@ public class WorkerCommandTests
         [
             "Bash(npx:*)", "Bash(curl -s http://localhost:*)", "Bash(curl -s http://127.0.0.1:*)",
             "Bash(curl http://localhost:*)", "Bash(curl http://127.0.0.1:*)",
+            "Bash(curl -s localhost:*)", "Bash(curl -s 127.0.0.1:*)", "Bash(curl localhost:*)", "Bash(curl 127.0.0.1:*)",
         ];
 
         Assert.All(waitingForWhatItStarted, tool => Assert.Contains(tool, implementing));
