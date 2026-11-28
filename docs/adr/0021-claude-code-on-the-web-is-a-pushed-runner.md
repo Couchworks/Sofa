@@ -12,3 +12,5 @@ A User may run their Runs in Anthropic's cloud on their own subscription, throug
 - Sofa can't see a session end: Runs report their transcript through a hook committed to each Repository, and a Run that calls nothing for a set time becomes lost, as in Cronker.
 - A routine fixes its model, so a User sets up one per model their Agents use; creating them stays the User's own act in claude.ai.
 - Local-only Requests never run on it.
+
+Superseded by ADR 0057: Claude Code on the web is parked.
