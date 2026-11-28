@@ -6,7 +6,11 @@ public sealed record PullRequestChanged(
     string Action, string Repository, long Number, string Title, string Url, string HeadBranch, string BaseBranch, string DefaultBranch,
     bool Open, bool Merged, DateTimeOffset At);
 
-public sealed record Pushed(string Repository, string Ref, string Before, string After, bool Created, bool Deleted, string? By);
+public sealed record Pushed(
+    string Repository, string Ref, string Before, string After, bool Created, bool Deleted, string? By, string? DefaultBranch = null)
+{
+    public bool ToItsDefaultBranch => DefaultBranch is { Length: > 0 } branch && Ref == $"refs/heads/{branch}" && !Deleted;
+}
 
 public static class GitHubPayloads
 {
@@ -35,8 +39,8 @@ public static class GitHubPayloads
             : null;
 
     public static Pushed? ReadPush(string payload) =>
-        Read<PushPayload>(payload) is { Ref: { } gitRef, Before: { } before, After: { } after, Repository.FullName: { } repository } push
-            ? new Pushed(repository, gitRef, before, after, push.Created, push.Deleted, push.Sender?.Login)
+        Read<PushPayload>(payload) is { Ref: { } gitRef, Before: { } before, After: { } after, Repository: { FullName: { } repository } repositoryInPayload } push
+            ? new Pushed(repository, gitRef, before, after, push.Created, push.Deleted, push.Sender?.Login, repositoryInPayload.DefaultBranch)
             : null;
 
     private static T? Read<T>(string payload) where T : class

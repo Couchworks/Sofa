@@ -109,6 +109,7 @@ public static class InboxHandler
         WaitKind.Approval => InboxItemKind.Approval,
         WaitKind.RunGoneWrong => InboxItemKind.RunGoneWrong,
         WaitKind.PullRequestClosedUnmerged => InboxItemKind.PullRequestClosedUnmerged,
+        WaitKind.PullRequestConflicting => InboxItemKind.PullRequestConflicting,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Notices knows no such wait."),
     };
 }

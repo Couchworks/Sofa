@@ -34,6 +34,17 @@ public static class GateHandler
         return await TakenAsync(workItem.SendBack(command.Phase, command.ByUserId, command.Comment, moves.Now), workItem, db, moves, cancellation);
     }
 
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        ResolveConflict command, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
+    {
+        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
+        {
+            return NoSuchWorkItem;
+        }
+
+        return await TakenAsync(workItem.Resolve(command.ByUserId, moves.Now), workItem, db, moves, cancellation);
+    }
+
     private static async Task<(FlowAnswer, OutgoingMessages)> TakenAsync(
         UsersDecision decision, WorkItem workItem, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
     {

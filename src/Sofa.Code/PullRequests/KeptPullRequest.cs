@@ -36,6 +36,8 @@ public sealed class KeptPullRequest
 
     public DateTimeOffset? ClosedAt { get; set; }
 
+    public bool? Merges { get; set; }
+
     public PullRequestOfWorkItem AsRead => new(
         WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch,
         IntoDefaultBranch: DefaultBranch != "" && BaseBranch == DefaultBranch, State, OpenedAt, ClosedAt);

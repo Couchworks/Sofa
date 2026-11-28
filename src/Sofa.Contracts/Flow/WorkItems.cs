@@ -71,6 +71,8 @@ public sealed record PhaseEndDetails(
 
 public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch);
 
+public sealed record ResolveConflict(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid ByUserId);
+
 public sealed record ApprovePhase(Guid WorkspaceId, string ProjectKey, string WorkItemKey, PhaseName Phase, Guid ByUserId);
 
 public sealed record SendPhaseBack(Guid WorkspaceId, string ProjectKey, string WorkItemKey, PhaseName Phase, Guid ByUserId, string Comment);
@@ -124,6 +126,7 @@ public enum WaitKind
     Approval,
     RunGoneWrong,
     PullRequestClosedUnmerged,
+    PullRequestConflicting,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PhaseEndStanding>))]

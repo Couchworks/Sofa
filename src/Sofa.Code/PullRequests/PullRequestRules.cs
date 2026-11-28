@@ -29,6 +29,26 @@ public static class PullRequestRules
                 _ => null,
             };
 
+    public const int MostTimesAskedWhetherItMerges = 6;
+
+    public static readonly TimeSpan AsksWhetherItMergesEvery = TimeSpan.FromSeconds(3);
+
+    public static bool AsksAgain(int asked) => asked < MostTimesAskedWhetherItMerges;
+
+    public static IPullRequestEvent? EventForMerging(KeptPullRequest kept, bool? mergeable)
+    {
+        if (kept.State != PullRequestState.Open || mergeable is not { } merges || kept.Merges == merges)
+        {
+            return null;
+        }
+
+        var before = kept.Merges;
+        kept.Merges = merges;
+        return merges
+            ? before is null ? null : new PullRequestMergeable(kept.AsRead)
+            : new PullRequestConflicting(kept.AsRead);
+    }
+
     public static void Apply(KeptPullRequest kept, SeenPullRequest seen, string workItemKey)
     {
         kept.WorkItemKey = workItemKey;

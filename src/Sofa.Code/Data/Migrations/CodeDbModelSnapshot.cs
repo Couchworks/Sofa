@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128171820_KeepTheDefaultBranchOfAPullRequest";
+    public override string LastMigrationId => "20261128203252_KeepWhetherAPullRequestMerges";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -106,6 +106,10 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)")
                     .HasColumnName("head_branch");
+
+                b.Property<bool?>("Merges")
+                    .HasColumnType("boolean")
+                    .HasColumnName("merges");
 
                 b.Property<long>("Number")
                     .HasColumnType("bigint")

@@ -36,3 +36,7 @@ public sealed record PullRequestOpened(PullRequestOfWorkItem PullRequest) : IPul
 public sealed record PullRequestMerged(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
 
 public sealed record PullRequestClosedUnmerged(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
+
+public sealed record PullRequestConflicting(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
+
+public sealed record PullRequestMergeable(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;

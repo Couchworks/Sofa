@@ -18,7 +18,10 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishEvent<PullRequestOpened>(SofaEvents.PullRequestOpened);
     options.PublishEvent<PullRequestMerged>(SofaEvents.PullRequestMerged);
     options.PublishEvent<PullRequestClosedUnmerged>(SofaEvents.PullRequestClosedUnmerged);
+    options.PublishEvent<PullRequestConflicting>(SofaEvents.PullRequestConflicting);
+    options.PublishEvent<PullRequestMergeable>(SofaEvents.PullRequestMergeable);
     options.PublishEvent<PushOutsideItsSandboxCaught>(SofaEvents.PushOutsideItsSandboxCaught);
+    options.PublishMessage<CheckWhetherItMerges>().ToLocalQueue(WhetherItMergesHandler.Queue).UseDurableInbox();
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     options.CodeGeneration.AlwaysUseServiceLocationFor<CodeDb>();
 }, eventsSubscribedTo:

@@ -94,7 +94,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             phase.Sandbox,
             workItem.DelegatingUserId!.Value,
             Priority.None,
-            Briefs.For(project, workItem, phase, agent),
+            Briefs.For(project, workItem, phase, agent, start.ResolvingConflictOf),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts);

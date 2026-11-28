@@ -9,6 +9,7 @@ public enum InboxItemKind
     PullRequestClosedUnmerged,
     SubscriptionSignInEnding,
     SubscriptionSignedOut,
+    PullRequestConflicting,
 }
 
 public enum InboxAudience
