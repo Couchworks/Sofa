@@ -61,6 +61,6 @@ Small things left behind by merged slices, waiting for a slice of their own or a
 - **A live connection outlives its access.** A live connection keeps the Workspace it was opened for until it reconnects, even once its User is removed or its token has expired (ADR 0053, from slice 10).
 - **A Transcript read again, not pushed.** The web client reads a running Run's Transcript again every three seconds rather than hearing each line (ADR 0053, from slice 10).
 - **A sign-in warning without a push.** A sign-in entering its last three days appears in the Inbox on the next read of it, not live, as nothing happens at that moment (from slice 10).
-- **A pull request that can't merge.** When another merge leaves a Work Item's pull request conflicting, Sofa doesn't notice: the Work Item waits for it with nothing in the Inbox, and no Run resolves the conflict (from slice 10).
+- **A conflict worked out late.** Code asks GitHub whether a pull request merges six times, three seconds apart; a conflict GitHub takes longer to work out is noticed only at the next push to the main branch or to the pull request (ADR 0056, from milestone 1b).
 - **Who stopped a Run.** A Run a User stopped now reads "Stopped by a User", no longer naming who, since the Inbox showed a raw User id (from #12).
 - **An intermittent integration test.** One run of the Run and Flow integration tests failed once and passed twice after; which test failed wasn't kept (from #12).
