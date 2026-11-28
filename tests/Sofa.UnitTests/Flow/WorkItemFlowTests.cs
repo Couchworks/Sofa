@@ -347,7 +347,7 @@ public class WorkItemFlowTests
 
         Assert.Equal([new ReportPhase(PhaseName.Implement, implementRun)], implemented);
         Assert.Empty(opened);
-        Assert.Equal([new ReachMainBranch(), new ReportMerged(implementRun, OpenPullRequest with { State = PullRequestState.Merged })], merged);
+        Assert.Equal([new ReachMainBranch(), new ReportMerged(OpenPullRequest with { State = PullRequestState.Merged })], merged);
         Assert.Equal((WorkItemState.Done, Now.AddHours(1)), (workItem.State, workItem.DoneAt));
         Assert.Empty(workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now));
     }

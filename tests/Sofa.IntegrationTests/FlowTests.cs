@@ -66,8 +66,7 @@ public class FlowTests(SofaApp sofa)
         await WorkItemUntilAsync(rae, project, "FLOW-1", w => w.PullRequest?.State == "Open");
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 91, "closed", "FLOW-1: Add a dark mode toggle", "sofa/FLOW-1", merged: true);
         var done = await WorkItemUntilAsync(rae, project, "FLOW-1", w => w.State == "Done");
-        var lastReport = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.CommentsOn(Demo, issue)
-            .SingleOrDefault(c => c.Body.StartsWith("### Implement · FLOW-1", StringComparison.Ordinal) && c.Body.Contains("is merged", StringComparison.Ordinal))));
+        var lastReport = await ReportOnAsync(issue, "Merged");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
         var inboxOnceDone = await InboxUntilAsync(rae, items => items.Any(i => i.Title.StartsWith("FLOW-1", StringComparison.Ordinal)) ? null : items);
 
@@ -97,7 +96,8 @@ public class FlowTests(SofaApp sofa)
         Assert.Contains("Attached in Sofa: screenshot.png", implementReport.Body);
 
         Assert.Equal(("Done", "Merged", 91L), (done.State, done.PullRequest!.State, done.PullRequest.Number));
-        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done.", lastReport.Body["### Implement · FLOW-1\n\n".Length..]);
+        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done.", lastReport.Body["### Merged · FLOW-1\n\n".Length..]);
+        Assert.Equal(0, (await ReportOnAsync(issue, "Implement")).Edits);
         Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: implement", "-sofa: implement", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
         Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("FLOW-1", StringComparison.Ordinal));
