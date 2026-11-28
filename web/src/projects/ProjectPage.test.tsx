@@ -29,6 +29,7 @@ const demo = {
     { name: 'Implement', instructions: 'Build it.', position: 3, pattern: 'Solo', castAgentId: 'a3', gate: 'Auto', sandbox: 'OwnBranch' },
   ],
   agents: [triager, lead, builder],
+  packageHosts: [],
 }
 const project = `/api/workspaces/${workspaceId}/projects/DEMO`
 
@@ -173,6 +174,33 @@ test('an Admin turns on keeping the issue’s state', async () => {
 
   await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
   expect((await requests.find((request) => request.method === 'PUT')!.json()).keepsIssueState).toBe(true)
+})
+
+test('an Admin lists the hosts Implement may download packages from beside npm’s, NuGet’s and PyPI’s', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${project}`]: { body: demo },
+    [`PUT ${project}/package-hosts`]: { body: { ...demo, packageHosts: ['npm.pkg.github.com', 'pkgs.example.com'] } },
+  })
+  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+
+  const card = await screen.findByRole('region', { name: 'Package hosts' })
+  expect(within(card).getByText(/registry\.npmjs\.org/)).toBeDefined()
+  fireEvent.click(within(card).getByRole('button', { name: 'Change package hosts' }))
+  fireEvent.change(within(card).getByLabelText('Hosts, one a line'), { target: { value: ' npm.pkg.github.com \n\npkgs.example.com\n' } })
+  fireEvent.click(within(card).getByRole('button', { name: 'Save package hosts' }))
+
+  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
+  expect((await requests.find((request) => request.method === 'PUT')!.json()).hosts).toEqual(['npm.pkg.github.com', 'pkgs.example.com'])
+})
+
+test('a User who is no Admin sees the package hosts but can’t change them', async () => {
+  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: { ...demo, packageHosts: ['pkgs.example.com'] } } })
+  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+
+  const card = await screen.findByRole('region', { name: 'Package hosts' })
+  expect(within(card).getByText('pkgs.example.com')).toBeDefined()
+  expect(within(card).queryByRole('button', { name: 'Change package hosts' })).toBeNull()
 })
 
 const workItems = [

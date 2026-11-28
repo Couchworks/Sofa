@@ -155,4 +155,19 @@ public class RunTests
 
         Assert.NotNull(RunRules.ProblemWith(start));
     }
+
+    [Fact]
+    public void A_Run_and_its_retry_keep_the_package_hosts_its_Project_listed()
+    {
+        var run = Run.From(new StartRun(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(), Vendor.Anthropic, "haiku",
+            Sandbox.OwnBranch, Guid.NewGuid(), Priority.None, "Build it.", 2, PackageHosts: ["pkgs.example.com"]), Now);
+        run.StartOn(Guid.NewGuid(), Now);
+        run.Fail("lost its container", Now);
+
+        var retry = run.RetryOnItsOwn(Guid.NewGuid(), Now);
+
+        Assert.Equal(["pkgs.example.com"], run.PackageHosts);
+        Assert.Equal(["pkgs.example.com"], retry!.PackageHosts);
+    }
 }

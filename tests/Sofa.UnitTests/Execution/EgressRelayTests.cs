@@ -24,8 +24,17 @@ public class EgressRelayTests
     {
         var configuration = EgressRelay.Configuration(["github.com"], AgentGateway);
 
-        Assert.Contains("listen 8080; proxy_pass host.docker.internal:5159;", configuration);
-        Assert.Single(configuration.Split('\n'), line => line.Contains("host.docker.internal", StringComparison.Ordinal));
+        Assert.Contains($"listen 8080; proxy_pass {EgressRelay.BoxsIPv4AddressToFillIn}:5159;", configuration);
+        Assert.Single(configuration.Split('\n'), line => line.Contains(EgressRelay.BoxsIPv4AddressToFillIn, StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void The_relay_reaches_the_box_at_its_IPv4_address_as_Docker_Desktop_also_names_an_IPv6_one_it_cant_reach()
+    {
+        var starting = EgressRelay.Starting("SOFA_RELAY_CONFIGURATION");
+
+        Assert.Contains("$2 == \"host.docker.internal\" && $1 !~ /:/", starting);
+        Assert.Contains($"sed \"s/{EgressRelay.BoxsIPv4AddressToFillIn}/$box/g\"", starting);
     }
 
     [Fact]
@@ -40,7 +49,7 @@ public class EgressRelayTests
     [Fact]
     public void A_Worker_finds_every_name_it_may_reach_at_the_relay_and_the_Agent_Gateway_behind_it()
     {
-        var placement = EgressRelay.PlacementBehind("sofa-workers-5159", "172.30.0.2", ["github.com", "api.anthropic.com"]);
+        var placement = EgressRelay.PlacementBehind("sofa-workers-5159", "172.30.0.2", ["github.com", "api.anthropic.com"], []);
 
         Assert.Equal("sofa-workers-5159", placement.Network.Name);
         Assert.All(placement.Network.HostsAt.Values, address => Assert.Equal("172.30.0.2", address));
@@ -53,5 +62,51 @@ public class EgressRelayTests
         Assert.NotEqual(
             EgressRelay.FingerprintOf(EgressRelay.Configuration(["github.com"], AgentGateway)),
             EgressRelay.FingerprintOf(EgressRelay.Configuration(["github.com"], new Uri("http://host.docker.internal:6000"))));
+    }
+
+    [Fact]
+    public void A_name_only_some_Runs_may_reach_passes_only_from_the_address_of_one_of_them()
+    {
+        var configuration = EgressRelay.Configuration(["github.com"], AgentGateway);
+        var runs = EgressRelay.RunsEntries(new Dictionary<string, IReadOnlyList<string>>
+        {
+            ["172.30.0.5"] = ["registry.npmjs.org", "pkgs.example.com"],
+        });
+
+        Assert.Contains("map \"$remote_addr $ssl_preread_server_name\" $sofa_allowed {", configuration);
+        Assert.Contains($"include {EgressRelay.RunsEntriesFile};", configuration);
+        Assert.Contains("default $sofa_open_to_every_run;", configuration);
+        Assert.Equal(
+            "\"172.30.0.5 registry.npmjs.org\" registry.npmjs.org:443;\n\"172.30.0.5 pkgs.example.com\" pkgs.example.com:443;\n",
+            runs);
+    }
+
+    [Fact]
+    public void Implement_reaches_the_package_registries_and_its_Projects_own_hosts_and_a_read_only_Run_none()
+    {
+        var implement = WhatWorkersReach.RegistriesFor(Sandbox.OwnBranch, ["pkgs.example.com", "registry.npmjs.org"]);
+
+        Assert.Equal(["registry.npmjs.org", "api.nuget.org", "pypi.org", "files.pythonhosted.org", "pkgs.example.com"], implement);
+        Assert.Empty(WhatWorkersReach.RegistriesFor(Sandbox.ReadOnly, ["pkgs.example.com"]));
+        Assert.Empty(WhatWorkersReach.RegistriesFor(Sandbox.IntegrationBranch, ["pkgs.example.com"]));
+    }
+
+    [Fact]
+    public void A_Worker_finds_its_registries_at_the_relay_too()
+    {
+        var placement = EgressRelay.PlacementBehind("sofa-workers-5159", "172.30.0.2", ["github.com"], ["registry.npmjs.org"]);
+
+        Assert.Equal("172.30.0.2", placement.Network.HostsAt["registry.npmjs.org"]);
+        Assert.Equal("172.30.0.2", placement.Network.HostsAt["github.com"]);
+    }
+
+    [Theory]
+    [InlineData("172.30.0.5\n", "172.30.0.5")]
+    [InlineData("invalid IP\n", null)]
+    [InlineData("", null)]
+    [InlineData("<no value>", null)]
+    public void A_containers_address_counts_only_once_Docker_gives_one_and_not_while_it_says_invalid_IP(string dockerSaid, string? address)
+    {
+        Assert.Equal(address, EgressRelay.AddressIn(dockerSaid));
     }
 }

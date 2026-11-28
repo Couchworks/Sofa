@@ -108,4 +108,33 @@ public class ProjectRulesTests
     {
         Assert.NotNull(AgentModels.Problem(model));
     }
+
+    [Fact]
+    public void A_Projects_package_hosts_are_kept_lower_case_trimmed_and_each_once()
+    {
+        var (hosts, problem) = ProjectRules.PackageHostsOf([" Registry.Example.COM ", "npm.pkg.github.com", "registry.example.com"]);
+
+        Assert.Null(problem);
+        Assert.Equal(["registry.example.com", "npm.pkg.github.com"], hosts);
+    }
+
+    [Theory]
+    [InlineData("*.example.com")]
+    [InlineData("localhost")]
+    [InlineData("registry.example.com:8443")]
+    [InlineData("https://registry.example.com")]
+    [InlineData("registry..example.com")]
+    [InlineData("-registry.example.com")]
+    [InlineData("10.0.0.5")]
+    [InlineData("")]
+    public void A_package_host_is_an_exact_host_name_with_no_wildcard_port_scheme_or_address(string host)
+    {
+        Assert.NotNull(ProjectRules.PackageHostsOf([host]).Problem);
+    }
+
+    [Fact]
+    public void A_Project_lists_at_most_twenty_package_hosts()
+    {
+        Assert.NotNull(ProjectRules.PackageHostsOf(Enumerable.Range(1, 21).Select(n => $"registry{n}.example.com").ToList()).Problem);
+    }
 }

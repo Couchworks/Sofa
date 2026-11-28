@@ -17,7 +17,7 @@ public class WorkerCommandTests
     private static readonly WorkerOptions Options = new() { Image = "sofa-worker", AgentGatewayAddress = "http://host.docker.internal:5159" };
 
     private static readonly WorkerPlacement Placement =
-        EgressRelay.PlacementBehind("sofa-workers-5159", "172.30.0.2", ["api.anthropic.com", "github.com"]);
+        EgressRelay.PlacementBehind("sofa-workers-5159", "172.30.0.2", ["api.anthropic.com", "github.com"], []);
 
     private static readonly RepositoryToken ReadOnly =
         new(RepositoryTokenValue, DateTimeOffset.UnixEpoch, ["acme/demo"], RepositoryAccess.Read, null);
@@ -58,6 +58,18 @@ public class WorkerCommandTests
         Assert.Equal(new WorkerVolume("sofa-worker-mine", "/claude"), spec.Volume);
         Assert.Equal("yes", spec.Environment["SOFA_CHECK_SIGN_IN"]);
         Assert.DoesNotContain("ANTHROPIC_API_KEY", spec.Environment.Keys);
+    }
+
+    [Fact]
+    public void Every_Run_waits_for_the_go_ahead_before_it_clones_so_the_relay_knows_what_its_address_may_reach_first()
+    {
+        var implementing = SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
+
+        Assert.Equal(ApiKey, implementing.Environment["ANTHROPIC_API_KEY"]);
+        Assert.True(WorkerCommand.Script.IndexOf("read -r go", StringComparison.Ordinal)
+            < WorkerCommand.Script.IndexOf("git clone", StringComparison.Ordinal));
+        Assert.True(WorkerCommand.Script.IndexOf("claude auth status", StringComparison.Ordinal)
+            < WorkerCommand.Script.IndexOf("read -r go", StringComparison.Ordinal));
     }
 
     [Fact]
@@ -236,11 +248,16 @@ public class WorkerCommandTests
         var implementing = SandboxTools.AllowedIn(Sandbox.OwnBranch);
         var reading = SandboxTools.AllowedIn(Sandbox.ReadOnly);
         string[] buildingAndScreenshotting =
-            ["Bash(gh pr create:*)", "Bash(npm run:*)", "Bash(npm start:*)", "Bash(node:*)", "Bash(playwright screenshot:*)"];
+        [
+            "Bash(gh pr create:*)", "Bash(npm run:*)", "Bash(npm start:*)", "Bash(node:*)", "Bash(playwright screenshot:*)",
+            "Bash(npm ci:*)", "Bash(npm install:*)",
+            "Bash(dotnet restore:*)", "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run:*)",
+        ];
 
         Assert.All(buildingAndScreenshotting, tool => Assert.Contains(tool, implementing));
         Assert.All(buildingAndScreenshotting, tool => Assert.DoesNotContain(tool, reading));
-        Assert.DoesNotContain("Bash(npm install:*)", implementing);
+        Assert.DoesNotContain("Bash(npm:*)", implementing);
+        Assert.DoesNotContain("Bash(dotnet:*)", implementing);
         Assert.DoesNotContain("Bash(gh:*)", implementing);
         Assert.DoesNotContain("Bash(playwright screenshot:*)", SandboxTools.AllowedIn(Sandbox.IntegrationBranch));
     }
