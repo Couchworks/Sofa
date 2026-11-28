@@ -22,9 +22,5 @@ public static class ReportRules
         return Cut(contribution.Markdown.Trim() + attached, LongestDetail);
     }
 
-    public static string MergedSummary(string workItemKey, string pullRequestUrl, string? implemented) =>
-        $"{pullRequestUrl} is merged, so {workItemKey} is done."
-        + (string.IsNullOrWhiteSpace(implemented) ? "" : $"\n\n{implemented}");
-
     private static string Cut(string text, int longest) => text.Length <= longest ? text : text[..(longest - 1)] + "…";
 }

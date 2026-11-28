@@ -304,11 +304,7 @@ public sealed class WorkItem
         CurrentRunId = null;
         DoneAt = now;
         steps.Add(new ReachMainBranch());
-        if (PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Implement) is { } implemented)
-        {
-            steps.Add(new ReportMerged(implemented.RunId, pullRequest));
-        }
-
+        steps.Add(new ReportMerged(pullRequest));
         return steps;
     }
 

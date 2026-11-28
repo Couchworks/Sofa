@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 using Sofa.Flow.Data;
 using Sofa.Flow.Projects;
 using Sofa.Flow.Reports;
@@ -47,11 +48,10 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                     messages.Add(await StartRunAsync(project, workItem, start, cancellation));
                     break;
                 case ReportPhase report:
-                    messages.Add(new ReportPhaseOnRequest(workItem.WorkspaceId, workItem.Id, report.Phase, report.RunId, Merged: null));
+                    messages.Add(new ReportPhaseOnRequest(workItem.WorkspaceId, workItem.Id, report.Phase, report.RunId));
                     break;
                 case ReportMerged merged:
-                    messages.Add(new ReportPhaseOnRequest(
-                        workItem.WorkspaceId, workItem.Id, PhaseName.Implement, merged.ImplementedByRunId, merged.PullRequest));
+                    messages.Add(new PostMergeReport(workItem.RequestId, workItem.Key, merged.PullRequest.Url));
                     break;
                 case AwaitUser awaiting:
                     messages.Add(new WorkItemAwaitsUser(awaiting.WaitId, workItem.WorkspaceId, workItem.ProjectId, project.Key,

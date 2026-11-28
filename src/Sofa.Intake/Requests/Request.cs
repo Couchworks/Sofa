@@ -35,6 +35,8 @@ public sealed class Request
 
     public DateTimeOffset? ClosedAt { get; set; }
 
+    public long? MergeReportCommentId { get; set; }
+
     public IssueRef Issue => new(ConnectionId, Repository, Number);
 
     public RequestRef Ref => new(Repository, Number, Url);

@@ -10,7 +10,7 @@ public abstract record FlowStep
 
     public sealed record ReportPhase(PhaseName Phase, Guid RunId) : FlowStep;
 
-    public sealed record ReportMerged(Guid ImplementedByRunId, WorkItemPullRequest PullRequest) : FlowStep;
+    public sealed record ReportMerged(WorkItemPullRequest PullRequest) : FlowStep;
 
     public sealed record AwaitUser(Guid WaitId, WaitKind Kind, string Why, string Url) : FlowStep;
 

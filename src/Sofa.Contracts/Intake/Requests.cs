@@ -4,6 +4,8 @@ namespace Sofa.Contracts.Intake;
 
 public sealed record PostReport(Guid RequestId, string WorkItemKey, PhaseName Phase, string Summary, string Detail);
 
+public sealed record PostMergeReport(Guid RequestId, string WorkItemKey, string PullRequestUrl);
+
 public sealed record AskOnRequest(Guid QuestionId, Guid RequestId, string WorkItemKey, PhaseName Phase, string Question);
 
 public sealed record RequestAwaitingDelegation(
