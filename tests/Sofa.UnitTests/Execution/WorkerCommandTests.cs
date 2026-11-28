@@ -263,6 +263,26 @@ public class WorkerCommandTests
     }
 
     [Fact]
+    public void Implement_may_wait_for_and_ask_the_software_it_started_and_run_its_packages_tools_and_no_Sandbox_has_to_ask_to_look_around()
+    {
+        var implementing = SandboxTools.AllowedIn(Sandbox.OwnBranch);
+        var reading = SandboxTools.AllowedIn(Sandbox.ReadOnly);
+        string[] waitingForWhatItStarted =
+        [
+            "Bash(npx:*)", "Bash(curl -s http://localhost:*)", "Bash(curl -s http://127.0.0.1:*)",
+            "Bash(curl http://localhost:*)", "Bash(curl http://127.0.0.1:*)",
+        ];
+
+        Assert.All(waitingForWhatItStarted, tool => Assert.Contains(tool, implementing));
+        Assert.All(waitingForWhatItStarted, tool => Assert.DoesNotContain(tool, reading));
+        Assert.All(["Bash(which:*)", "Bash(sleep:*)"], tool => Assert.Contains(tool, reading));
+        Assert.All(["Bash(which:*)", "Bash(sleep:*)"], tool => Assert.Contains(tool, implementing));
+        Assert.DoesNotContain("Bash(curl:*)", implementing);
+        Assert.DoesNotContain(implementing, tool => tool.StartsWith("Bash(rm", StringComparison.Ordinal));
+        Assert.DoesNotContain(reading, tool => tool.StartsWith("Bash(dotnet", StringComparison.Ordinal));
+    }
+
+    [Fact]
     public void Sofa_clones_the_Repositories_on_the_Runs_own_branch_and_starts_Claude_Code_in_the_clone_where_plain_git_commands_are_allowed()
     {
         var pushing = SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
