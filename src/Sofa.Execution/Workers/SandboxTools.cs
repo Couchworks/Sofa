@@ -29,6 +29,7 @@ public static class SandboxTools
         "Bash(dotnet restore:*)", "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run:*)",
         "Bash(npx:*)",
         "Bash(curl -s http://localhost:*)", "Bash(curl -s http://127.0.0.1:*)", "Bash(curl http://localhost:*)", "Bash(curl http://127.0.0.1:*)",
+        "Bash(curl -s localhost:*)", "Bash(curl -s 127.0.0.1:*)", "Bash(curl localhost:*)", "Bash(curl 127.0.0.1:*)",
     ];
 
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
