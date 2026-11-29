@@ -7,6 +7,7 @@ import {
   api,
   asking,
   awaitingTheSpec,
+  planning,
   demoProject,
   project,
   question,
@@ -51,6 +52,24 @@ test('shows the Work Item’s state, Request, delegating User, Track and each Ph
   expect(phases.map((phase) => phase.getAttribute('aria-label'))).toEqual(['Triage Phase', 'Spec Phase', 'Plan Phase', 'Implement Phase'])
   expect(within(phases[1]).getAllByRole('group')).toHaveLength(2)
   expect(within(phases[2]).getByText('No Run yet.')).toBeDefined()
+})
+
+test('a Panel’s Phase shows each step of its Pattern with its Runs, each named by its Agent', async () => {
+  gateway(planning)
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const plan = await screen.findByRole('region', { name: 'Plan Phase' })
+  const steps = within(plan).getAllByRole('list')
+
+  expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual(['Panel', 'Synthesis'])
+  expect(within(steps[0]).getAllByRole('group').map((run) => run.getAttribute('aria-label'))).toEqual([
+    'Plan Run of the Simplest Planner',
+    'Plan Run of the Robust Planner',
+    'Plan Run of the Experience Planner',
+  ])
+  expect(within(steps[0]).getByText('Lost')).toBeDefined()
+  expect(within(steps[1]).getByText('Under way')).toBeDefined()
+  expect(within(steps[1]).getByRole('group').getAttribute('aria-label')).toBe('Plan Run of the Lead')
 })
 
 test('opening a Run shows its Brief, its Contribution with its screenshot as an image, and its Transcript', async () => {

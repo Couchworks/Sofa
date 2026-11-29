@@ -24,6 +24,27 @@ export const triageRun = { runId: 'run-triage', phase: 'Triage', startedAt: '202
 export const askingRun = { runId: 'run-spec-1', phase: 'Spec', startedAt: '2026-11-28T09:02:00Z', retryOf: null, endedAs: 'Finished, asking a Question', endedAt: '2026-11-28T09:03:00Z' }
 export const specRun = { runId: 'run-spec-2', phase: 'Spec', startedAt: '2026-11-28T09:10:00Z', retryOf: null, endedAs: 'Finished: specified', endedAt: '2026-11-28T09:12:00Z' }
 
+const planRun = (runId: string, step: string, agentName: string, endedAs: string | null) => ({
+  runId,
+  phase: 'Plan',
+  startedAt: step === 'Panel' ? '2026-11-28T09:20:00Z' : '2026-11-28T09:30:00Z',
+  retryOf: null,
+  endedAs,
+  endedAt: endedAs ? '2026-11-28T09:28:00Z' : null,
+  step,
+  agentId: `agent-${agentName}`,
+  agentName,
+  goneOnWithout: false,
+})
+
+export const panelRuns = [
+  planRun('run-simplest', 'Panel', 'Simplest Planner', 'Finished: planned'),
+  planRun('run-robust', 'Panel', 'Robust Planner', 'Lost'),
+  planRun('run-experience', 'Panel', 'Experience Planner', 'Finished: planned'),
+]
+
+export const synthesisRun = planRun('run-synthesis', 'Synthesis', 'Lead', null)
+
 export const question = {
   id: 'q1',
   runId: 'run-spec-1',
@@ -68,6 +89,22 @@ export const awaitingTheSpec = {
     ...asking.phaseEnds,
     { runId: 'run-spec-2', phase: 'Spec', outcome: 'specified', gate: 'Approve', standing: 'AwaitsApproval', endedAt: '2026-11-28T09:12:00Z', decidedByUserId: null, comment: null, decidedAt: null },
   ],
+}
+
+export const planning = {
+  ...awaitingTheSpec,
+  state: 'Running',
+  phase: 'Plan',
+  waiting: null,
+  runs: [...awaitingTheSpec.runs, ...panelRuns, synthesisRun],
+  phaseEnds: [...asking.phaseEnds, { ...awaitingTheSpec.phaseEnds[1], standing: 'Approved', decidedByUserId: ada, decidedAt: '2026-11-28T09:15:00Z' }],
+}
+
+export const aPlannerGoneWrong = {
+  ...planning,
+  state: 'AwaitsUser',
+  waiting: { waitId: 'run-robust', kind: 'RunGoneWrong', why: 'Its Plan Run ended Lost.', since: '2026-11-28T09:28:00Z', mayGoOnWithoutIt: true },
+  runs: [...awaitingTheSpec.runs, ...panelRuns],
 }
 
 export const theSpec = {

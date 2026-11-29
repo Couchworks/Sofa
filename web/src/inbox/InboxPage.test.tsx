@@ -3,7 +3,7 @@ import { afterEach, expect, test, vi } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me } from '@/test/signedIn'
-import { api, asking, awaitingTheSpec, theSpec, workItemApi } from '@/test/workItems'
+import { aPlannerGoneWrong, api, asking, awaitingTheSpec, theSpec, workItemApi } from '@/test/workItems'
 import { InboxPage } from './InboxPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
@@ -117,6 +117,37 @@ test('a Run gone wrong is retried from the Inbox', async () => {
 
   await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
   expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${api}/runs/run-spec-1/retry`)
+})
+
+test('a Panel’s Run gone wrong is gone on without from the Inbox, beside Retry', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${inbox}`]: { body: [item('RunGoneWrong', { subjectId: 'run-robust', detail: aPlannerGoneWrong.waiting.why })] },
+    [`GET ${workItemApi}`]: { body: aPlannerGoneWrong },
+    [`POST ${workItemApi}/runs/run-robust/going-on-without`]: { body: aPlannerGoneWrong },
+  })
+  renderWithQueries(<InboxPage />)
+
+  expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined()
+  expect(screen.getByText(/the Lead synthesises the plans that finished without it/)).toBeDefined()
+  fireEvent.click(screen.getByRole('button', { name: 'Go on without it' }))
+
+  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${workItemApi}/runs/run-robust/going-on-without`)
+})
+
+test('a Run gone wrong that isn’t a Panel’s offers Retry only', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${inbox}`]: { body: [item('RunGoneWrong', { subjectId: 'run-spec-1' })] },
+    [`GET ${workItemApi}`]: {
+      body: { ...asking, state: 'AwaitsUser', waiting: { waitId: 'run-spec-1', kind: 'RunGoneWrong', why: 'Its Spec Run ended Lost.', since: '2026-11-28T09:03:00Z', mayGoOnWithoutIt: false } },
+    },
+  })
+  renderWithQueries(<InboxPage />)
+
+  expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined()
+  expect(screen.queryByRole('button', { name: 'Go on without it' })).toBeNull()
 })
 
 test('a pull request closed unmerged links to it', async () => {
