@@ -69,7 +69,7 @@ A User's judgement on finished work in its Preview, with the code that made it: 
 _Avoid_: Approval, sign-off, QA, verification
 
 **Blocks**:
-How one Request relates to another whose work needs its own: the blocked Request's Integration branch starts from those of every Request blocking it, and its work never reaches the main branch before theirs. A User sets it by hand, or an Agent adds it, such as from a Spec or Plan Phase; only a User removes one.
+How one Request relates to another whose work needs its own: the blocked Request's Integration branch starts from those of every Request blocking it, and its work never reaches the main branch before theirs. A User sets it by hand, or an Agent adds it, such as from a Spec or Plan Phase; only a User removes one. Child Work Items of one Request block each other the same way: a blocked child starts only once every child blocking it has merged into their Integration branch.
 _Avoid_: Depends on, dependency, prerequisite
 
 **Stack**:
