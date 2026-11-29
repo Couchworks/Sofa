@@ -15,3 +15,5 @@ Flow moves a Work Item waiting for its pull request to its delegating User's Inb
 - Code now hears every push to a default branch, not only those made by Sofa's App.
 - A check spends a few GitHub calls per open pull request each time the main branch moves.
 - A conflict GitHub takes longer to work out than Code asks for is noticed only at the next push to the main branch or to the pull request.
+
+Integration branches: ADR 0061.
