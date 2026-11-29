@@ -13,11 +13,13 @@ import { isAboutWorkItems } from '@/live/liveConnection'
 import { Markdown } from './Markdown'
 import { RunCard } from './RunCard'
 import { WaitActions } from './WaitActions'
-import { gates, isWaitingOnAUser, momentOf, standings, workItemStates } from './words'
+import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, workItemStates } from './words'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Phase = components['schemas']['PhaseDetails']
 type PhaseEnd = components['schemas']['PhaseEndDetails']
+type WorkItemRun = components['schemas']['WorkItemRunDetails']
+type PatternStep = components['schemas']['PatternStep']
 type Track = NonNullable<components['schemas']['Track']>
 
 const tracks: Record<Track, string> = {
@@ -198,11 +200,32 @@ function PhaseSection({
         <PhaseEndLine key={end.runId} workspaceId={workspaceId} projectKey={projectKey} workItem={workItem} end={end} nameOf={nameOf} />
       ))}
       {runs.length === 0 && !skipped && <p className="text-muted-foreground text-sm">No Run yet.</p>}
-      {runs.map((run) => (
-        <RunCard key={run.runId} workspaceId={workspaceId} run={run} />
-      ))}
+      {runs.every((run) => run.step === 'Solo')
+        ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
+        : stepsOf(runs).map(({ step, runsOfTheStep }, position) => (
+            <div key={`${step}-${position}`} className="flex flex-col gap-2">
+              <h3 className="text-muted-foreground text-xs font-medium">{patternSteps[step]}</h3>
+              <ul aria-label={step} className="flex flex-col gap-2">
+                {runsOfTheStep.map((run) => (
+                  <li key={run.runId}>
+                    <RunCard workspaceId={workspaceId} run={run} />
+                  </li>
+                ))}
+              </ul>
+            </div>
+          ))}
     </section>
   )
+}
+
+function stepsOf(runs: WorkItemRun[]) {
+  const steps: { step: PatternStep; runsOfTheStep: WorkItemRun[] }[] = []
+  for (const run of runs) {
+    const last = steps.at(-1)
+    if (last && last.step === run.step) last.runsOfTheStep.push(run)
+    else steps.push({ step: run.step, runsOfTheStep: [run] })
+  }
+  return steps
 }
 
 function PhaseEndLine({

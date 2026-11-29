@@ -63,12 +63,14 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.PullRequestRepository).HasMaxLength(ProjectRules.LongestRepository);
             workItem.Property(w => w.PullRequestUrl).HasMaxLength(WorkItemRules.LongestUrl);
             workItem.Property(w => w.PullRequestState).HasConversion<string>().HasMaxLength(20);
+            workItem.Property(w => w.Step).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);
             workItem.HasMany(w => w.PhaseEnds).WithOne().HasForeignKey(e => e.WorkItemId);
             workItem.Ignore(w => w.Request);
             workItem.Ignore(w => w.Waiting);
             workItem.Ignore(w => w.PullRequest);
+            workItem.Ignore(w => w.RunsUnderWay);
         });
 
         model.Entity<WorkItemRun>(run =>
@@ -78,7 +80,11 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             run.Property(r => r.Phase).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.EndedAs).HasMaxLength(100);
             run.HasIndex(r => new { r.WorkItemId, r.StartedAt });
-            run.Ignore(r => r.Details);
+            run.Property(r => r.Step).HasConversion<string>().HasMaxLength(20);
+            run.Property(r => r.Outcome).HasMaxLength(40);
+            run.Property(r => r.NeedsAUserBecause).HasMaxLength(WorkItemRules.LongestWhy);
+            run.Ignore(r => r.IsUnderWay);
+            run.Ignore(r => r.HasGoneWrong);
         });
 
         model.Entity<PhaseEnd>(end =>

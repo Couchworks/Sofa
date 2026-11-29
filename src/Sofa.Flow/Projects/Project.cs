@@ -63,6 +63,8 @@ public sealed class Phase
 
     public required Guid CastAgentId { get; set; }
 
+    public List<Guid> PanelAgentIds { get; set; } = [];
+
     public required Gate Gate { get; set; }
 
     public required Sandbox Sandbox { get; set; }

@@ -54,9 +54,19 @@ public sealed record QuestionDetails(
     Guid? AnsweredByUserId,
     DateTimeOffset? AnsweredAt);
 
-public sealed record WaitDetails(Guid WaitId, WaitKind Kind, string Why, DateTimeOffset Since);
+public sealed record WaitDetails(Guid WaitId, WaitKind Kind, string Why, DateTimeOffset Since, bool MayGoOnWithoutIt = false);
 
-public sealed record WorkItemRunDetails(Guid RunId, PhaseName Phase, DateTimeOffset StartedAt, Guid? RetryOf, string? EndedAs, DateTimeOffset? EndedAt);
+public sealed record WorkItemRunDetails(
+    Guid RunId,
+    PhaseName Phase,
+    DateTimeOffset StartedAt,
+    Guid? RetryOf,
+    string? EndedAs,
+    DateTimeOffset? EndedAt,
+    PatternStep Step = PatternStep.Solo,
+    Guid? AgentId = null,
+    string? AgentName = null,
+    bool GoneOnWithout = false);
 
 public sealed record PhaseEndDetails(
     Guid RunId,
@@ -95,6 +105,8 @@ public sealed record WorkItemAwaitsUser(
     DateTimeOffset Since);
 
 public sealed record WorkItemNoLongerAwaitsUser(Guid WaitId, Guid WorkspaceId, Guid WorkItemId, DateTimeOffset At);
+
+public sealed record GoOnWithoutRun(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid RunId, Guid ByUserId);
 
 public sealed record ChangeTrack(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Track Track, Guid ByUserId);
 

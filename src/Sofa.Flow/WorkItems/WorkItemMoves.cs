@@ -30,7 +30,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
 
     public async Task<FlowOfAProject> FlowOfAsync(Guid projectId, CancellationToken cancellation) =>
         new(await db.Phases.AsNoTracking().Where(p => p.ProjectId == projectId)
-            .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate))
+            .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds))
             .ToListAsync(cancellation));
 
     public async Task<OutgoingMessages> MessagesForAsync(WorkItem workItem, IReadOnlyList<FlowStep> steps, CancellationToken cancellation)
@@ -81,7 +81,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
     private async Task<StartRun> StartRunAsync(Project project, WorkItem workItem, StartRunOf start, CancellationToken cancellation)
     {
         var phase = await db.Phases.AsNoTracking().SingleAsync(p => p.ProjectId == project.Id && p.Name == start.Phase, cancellation);
-        var agent = await db.Agents.AsNoTracking().SingleAsync(a => a.ProjectId == project.Id && a.Id == phase.CastAgentId, cancellation);
+        var agents = await db.Agents.AsNoTracking().Where(a => a.ProjectId == project.Id).ToListAsync(cancellation);
+        var agent = agents.Single(a => a.Id == start.AgentId);
         return new StartRun(
             start.RunId,
             workItem.WorkspaceId,
@@ -94,11 +95,23 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             phase.Sandbox,
             workItem.DelegatingUserId!.Value,
             Priority.None,
-            Briefs.For(project, workItem, phase, agent, start.ResolvingConflictOf),
+            Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf)),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts);
     }
+
+    private static IReadOnlyList<PanelRun> PanelOf(WorkItem workItem, StartRunOf start, IReadOnlyList<Agent> agents) =>
+        start.Step switch
+        {
+            PatternStep.Panel => [.. agents.Where(a => a.Id != start.AgentId && workItem.RunsUnderWay.Any(r => r.AgentId == a.Id && r.Step == PatternStep.Panel))
+                .Select(a => new PanelRun(null, a.Name, null))],
+            PatternStep.Synthesis => [.. workItem.Runs
+                .Where(r => r.Phase == start.Phase && r.Step == PatternStep.Panel && (r.Outcome is not null || r.GoneOnWithout))
+                .OrderBy(r => r.PlaceInStep)
+                .Select(r => new PanelRun(r.RunId, agents.SingleOrDefault(a => a.Id == r.AgentId)?.Name ?? "A Planner", r.GoneOnWithout ? null : r.Outcome))],
+            _ => [],
+        };
 
     private IQueryable<WorkItem> WithItsRunsAndPhaseEnds() =>
         db.WorkItems.Include(w => w.Runs).Include(w => w.PhaseEnds);

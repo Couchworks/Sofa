@@ -15,7 +15,7 @@ public static class RetryHandler
         }
 
         var steps = workItem.HearRetriedByAUser(retried, moves.Now);
-        if (workItem.CurrentRunId != retried.RunId)
+        if (workItem.RunsUnderWay.All(r => r.RunId != retried.RunId))
         {
             return [];
         }

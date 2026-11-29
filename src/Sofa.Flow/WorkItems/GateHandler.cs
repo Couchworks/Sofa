@@ -31,7 +31,8 @@ public static class GateHandler
             return (FlowAnswer.Refused(FlowRefusal.Invalid, problem), []);
         }
 
-        return await TakenAsync(workItem.SendBack(command.Phase, command.ByUserId, command.Comment, moves.Now), workItem, db, moves, cancellation);
+        var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
+        return await TakenAsync(workItem.SendBack(command.Phase, command.ByUserId, command.Comment, flow, moves.Now), workItem, db, moves, cancellation);
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
@@ -42,7 +43,26 @@ public static class GateHandler
             return NoSuchWorkItem;
         }
 
-        return await TakenAsync(workItem.Resolve(command.ByUserId, moves.Now), workItem, db, moves, cancellation);
+        var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
+        return await TakenAsync(workItem.Resolve(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        GoOnWithoutRun command, FlowDb db, WorkItemMoves moves, ILogger<GoOnWithoutRun> logger, CancellationToken cancellation)
+    {
+        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
+        {
+            return NoSuchWorkItem;
+        }
+
+        var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
+        var taken = await TakenAsync(workItem.GoOnWithout(command.RunId, flow, moves.Now), workItem, db, moves, cancellation);
+        if (taken.Item1.Refusal is null)
+        {
+            logger.LogInformation("{Key} goes on without Run {RunId}, as User {UserId} decided", workItem.Key, command.RunId, command.ByUserId);
+        }
+
+        return taken;
     }
 
     private static async Task<(FlowAnswer, OutgoingMessages)> TakenAsync(

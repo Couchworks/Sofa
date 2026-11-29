@@ -4,6 +4,13 @@ type WorkItemState = components['schemas']['WorkItemState']
 type PhaseEndStanding = components['schemas']['PhaseEndStanding']
 type Gate = components['schemas']['Gate']
 type RunState = components['schemas']['RunState']
+type PatternStep = components['schemas']['PatternStep']
+
+export const patternSteps: Record<PatternStep, string> = {
+  Solo: 'One Agent',
+  Panel: 'Panel: each Agent on its own, at once',
+  Synthesis: 'Synthesis: the Lead weighs the Panel’s Contributions',
+}
 
 export const workItemStates: Record<WorkItemState, string> = {
   AwaitsDelegation: 'Waiting for a delegating User',

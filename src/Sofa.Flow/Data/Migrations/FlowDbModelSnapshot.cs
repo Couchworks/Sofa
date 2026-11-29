@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128175536_KeepAProjectsPackageHosts";
+    public override string LastMigrationId => "20261129102934_FollowAPatternsSetOfRuns";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -127,6 +127,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20000)
                     .HasColumnType("character varying(20000)")
                     .HasColumnName("instructions");
+
+                b.PrimitiveCollection<List<Guid>>("PanelAgentIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("panel_agent_ids");
 
                 b.Property<string>("Pattern")
                     .IsRequired()
@@ -353,10 +358,6 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
-                b.Property<Guid?>("CurrentRunId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("current_run_id");
-
                 b.Property<Guid?>("DelegatingUserId")
                     .HasColumnType("uuid")
                     .HasColumnName("delegating_user_id");
@@ -431,11 +432,20 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)")
                     .HasColumnName("request_url");
 
+                b.Property<int>("RunEndsHeard")
+                    .HasColumnType("integer")
+                    .HasColumnName("run_ends_heard");
+
                 b.Property<string>("State")
                     .IsRequired()
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
                     .HasColumnName("state");
+
+                b.Property<string>("Step")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("step");
 
                 b.Property<string>("Title")
                     .IsRequired()
@@ -500,6 +510,14 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("run_id");
 
+                b.Property<Guid?>("AgentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("agent_id");
+
+                b.Property<Guid?>("AskedQuestionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("asked_question_id");
+
                 b.Property<string>("EndedAs")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
@@ -509,11 +527,37 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("ended_at");
 
+                b.Property<bool>("GoneOnWithout")
+                    .HasColumnType("boolean")
+                    .HasColumnName("gone_on_without");
+
+                b.Property<bool>("InStep")
+                    .HasColumnType("boolean")
+                    .HasColumnName("in_step");
+
+                b.Property<string>("NeedsAUserBecause")
+                    .HasMaxLength(2000)
+                    .HasColumnType("character varying(2000)")
+                    .HasColumnName("needs_a_user_because");
+
+                b.Property<string>("Outcome")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("outcome");
+
                 b.Property<string>("Phase")
                     .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
+
+                b.Property<int>("PlaceInStep")
+                    .HasColumnType("integer")
+                    .HasColumnName("place_in_step");
+
+                b.Property<bool>("QuestionAnswered")
+                    .HasColumnType("boolean")
+                    .HasColumnName("question_answered");
 
                 b.Property<Guid?>("RetryOf")
                     .HasColumnType("uuid")
@@ -522,6 +566,12 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("started_at");
+
+                b.Property<string>("Step")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("step");
 
                 b.Property<Guid>("WorkItemId")
                     .HasColumnType("uuid")

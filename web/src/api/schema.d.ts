@@ -414,6 +414,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Goes on without a Panel's Run gone wrong that the Work Item waits on, while at least two of the Panel's Runs finished. */
+        post: operations["GoOnWithoutRun"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track": {
         parameters: {
             query?: never;
@@ -713,7 +730,7 @@ export interface components {
         /** @enum {unknown} */
         AgentRegistrationState: "Pending" | "Registered" | "Refused";
         /** @enum {unknown} */
-        AgentRole: "Triager" | "Lead" | "Builder";
+        AgentRole: "Triager" | "Lead" | "Builder" | "Planner";
         AnswerToQuestion: {
             answer: null | string;
         };
@@ -829,7 +846,12 @@ export interface components {
             hosts: null | string[];
         };
         /** @enum {unknown} */
-        Pattern: "Solo";
+        Pattern: "Solo" | "Panel";
+        /**
+         * @default Solo
+         * @enum {unknown}
+         */
+        PatternStep: "Solo" | "Panel" | "Synthesis";
         PhaseConfiguration: {
             /** Format: uuid */
             castAgentId: string;
@@ -847,6 +869,7 @@ export interface components {
             gate: components["schemas"]["Gate"];
             sandbox: components["schemas"]["Sandbox"];
             instructions: string;
+            panel: string[];
         };
         PhaseEndDetails: {
             /** Format: uuid */
@@ -1135,6 +1158,8 @@ export interface components {
             why: string;
             /** Format: date-time */
             since: string;
+            /** @default false */
+            mayGoOnWithoutIt: boolean;
         };
         /** @enum {unknown} */
         WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting";
@@ -1196,6 +1221,12 @@ export interface components {
             endedAs: null | string;
             /** Format: date-time */
             endedAt: null | string;
+            step?: components["schemas"]["PatternStep"];
+            /** Format: uuid */
+            agentId?: null | string;
+            agentName?: null | string;
+            /** @default false */
+            goneOnWithout: boolean;
         };
         /** @enum {unknown} */
         WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Done";
@@ -2536,6 +2567,68 @@ export interface operations {
                 workspaceId: string;
                 key: string;
                 workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GoOnWithoutRun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+                runId: string;
             };
             cookie?: never;
         };

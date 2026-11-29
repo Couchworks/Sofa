@@ -1897,6 +1897,104 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Goes on without a Panel's Run gone wrong that the Work Item waits on, while at least two of the Panel's Runs finished.",
+        "operationId": "GoOnWithoutRun",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track": {
       "put": {
         "tags": [
@@ -3211,7 +3309,8 @@
         "enum": [
           "Triager",
           "Lead",
-          "Builder"
+          "Builder",
+          "Planner"
         ]
       },
       "AnswerToQuestion": {
@@ -3671,8 +3770,17 @@
       },
       "Pattern": {
         "enum": [
-          "Solo"
+          "Solo",
+          "Panel"
         ]
+      },
+      "PatternStep": {
+        "enum": [
+          "Solo",
+          "Panel",
+          "Synthesis"
+        ],
+        "default": "Solo"
       },
       "PhaseConfiguration": {
         "required": [
@@ -3708,7 +3816,8 @@
           "castAgentId",
           "gate",
           "sandbox",
-          "instructions"
+          "instructions",
+          "panel"
         ],
         "type": "object",
         "properties": {
@@ -3738,6 +3847,13 @@
           },
           "instructions": {
             "type": "string"
+          },
+          "panel": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
           }
         }
       },
@@ -4825,6 +4941,10 @@
           "since": {
             "type": "string",
             "format": "date-time"
+          },
+          "mayGoOnWithoutIt": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -5104,6 +5224,26 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "step": {
+            "$ref": "#/components/schemas/PatternStep"
+          },
+          "agentId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "agentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "goneOnWithout": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
