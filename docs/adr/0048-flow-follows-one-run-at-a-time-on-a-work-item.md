@@ -16,3 +16,5 @@ What a Work Item waits for goes to its delegating User's Inbox as `WorkItemAwait
 - A User's Retry shows as waiting until its Run ends, as Flow hears of the retry only then.
 - Work Items opened before this have no Phase and never start; they show as awaiting delegation.
 - `WorkItemDetails`, read through the App Gateway, gains the state, Track, Runs, Phase ends, what it waits for and its pull request, and `RunDetails` gains the Run's Brief.
+
+Partly superseded by ADR 0058: Flow follows a Pattern's set of Runs on a Work Item.
