@@ -94,14 +94,13 @@ public sealed class WorkItem
         var steps = new List<FlowStep>();
         if (Runs.SingleOrDefault(r => r.RunId == ended.RunId && r.IsUnderWay) is not { } run)
         {
-            if (!IsAUsersRetryOfTheRunGoneWrong(ended))
+            if (ended.RetryOf is not { } retryOf || !IsAUsersRetryOfARunGoneWrong(retryOf, ended.Phase))
             {
                 return [];
             }
 
-            steps.AddRange(StopAwaiting());
-            State = WorkItemState.Running;
-            run = FollowRetry(ended.RetryOf!.Value, ended.RunId, now);
+            steps.AddRange(FollowAUsersRetry(retryOf, ended.RunId, now));
+            run = Runs.Single(r => r.RunId == ended.RunId);
         }
 
         RunEndsHeard++;
@@ -137,18 +136,10 @@ public sealed class WorkItem
         return steps;
     }
 
-    public IReadOnlyList<FlowStep> HearRetriedByAUser(RunRetriedByAUser retried, DateTimeOffset now)
-    {
-        if (State != WorkItemState.AwaitsUser || WaitingFor != WaitKind.RunGoneWrong || WaitId != retried.RetryOf || retried.Phase != Phase)
-        {
-            return [];
-        }
-
-        var steps = StopAwaiting();
-        State = WorkItemState.Running;
-        FollowRetry(retried.RetryOf, retried.RunId, now);
-        return steps;
-    }
+    public IReadOnlyList<FlowStep> HearRetriedByAUser(RunRetriedByAUser retried, DateTimeOffset now) =>
+        IsAUsersRetryOfARunGoneWrong(retried.RetryOf, retried.Phase) && Runs.All(r => r.RunId != retried.RunId)
+            ? FollowAUsersRetry(retried.RetryOf, retried.RunId, now)
+            : [];
 
     public UsersDecision GoOnWithout(Guid runId, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -280,12 +271,22 @@ public sealed class WorkItem
         };
     }
 
-    private bool IsAUsersRetryOfTheRunGoneWrong(RunEnded ended) =>
-        ended.RetryOf is { } retryOf
-        && State == WorkItemState.AwaitsUser
-        && WaitingFor == WaitKind.RunGoneWrong
-        && WaitId == retryOf
-        && ended.Phase == Phase;
+    private bool IsAUsersRetryOfARunGoneWrong(Guid retryOf, PhaseName phase) =>
+        State is WorkItemState.AwaitsUser or WorkItemState.Running
+        && phase == Phase
+        && OfTheStep.Any(r => r.RunId == retryOf && r.HasGoneWrong && !r.GoneOnWithout);
+
+    private List<FlowStep> FollowAUsersRetry(Guid retryOf, Guid retryId, DateTimeOffset now)
+    {
+        FollowRetry(retryOf, retryId, now);
+        if (WaitingFor != WaitKind.RunGoneWrong || WaitId != retryOf)
+        {
+            return [];
+        }
+
+        State = WorkItemState.Running;
+        return StopAwaiting();
+    }
 
     private IEnumerable<WorkItemRun> OfTheStep => Runs.Where(r => r.InStep).OrderBy(r => r.PlaceInStep).ThenBy(r => r.StartedAt);
 
@@ -318,6 +319,12 @@ public sealed class WorkItem
     {
         var phase = Phase!.Value;
         var ofTheStep = OfTheStep.ToList();
+        if (ofTheStep.Any(r => r.IsUnderWay))
+        {
+            State = WorkItemState.Running;
+            return [];
+        }
+
         if (ofTheStep.FirstOrDefault(r => r.HasGoneWrong && !r.GoneOnWithout) is { } goneWrong)
         {
             State = WorkItemState.AwaitsUser;
