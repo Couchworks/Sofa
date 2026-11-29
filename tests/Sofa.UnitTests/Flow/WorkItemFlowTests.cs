@@ -665,6 +665,31 @@ public class WorkItemFlowTests
     }
 
     [Fact]
+    public void A_Users_Retry_of_a_Planners_Run_gone_wrong_the_Work_Item_doesnt_wait_on_yet_is_followed_and_waited_for()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var retryOfRobust = Guid.NewGuid();
+
+        var retriedWhileWaitingOnSimplest = workItem.HearRetriedByAUser(
+            new RunRetriedByAUser(retryOfRobust, robust, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now);
+        var goingOnWithoutSimplest = workItem.GoOnWithout(simplest, TheDefaultFlow, Now);
+
+        Assert.Empty(retriedWhileWaitingOnSimplest);
+        Assert.Equal("DEMO-1 goes on without a Run of its Panel only while at least two of the Panel's Runs finished.", goingOnWithoutSimplest.Refusal);
+        var retryOfSimplest = Guid.NewGuid();
+        Assert.Equal([new FlowStep.StopAwaiting(simplest)],
+            workItem.HearRetriedByAUser(new RunRetriedByAUser(retryOfSimplest, simplest, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now));
+        Assert.Empty(workItem.HearRunEnded(Finishing(workItem, retryOfSimplest, "planned"), TheDefaultFlow, Now));
+        var synthesisStarted = workItem.HearRunEnded(Finishing(workItem, retryOfRobust, "planned"), TheDefaultFlow, Now);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], synthesisStarted);
+        Assert.Equal((WorkItemState.Running, PatternStep.Synthesis), (workItem.State, workItem.Step));
+    }
+
+    [Fact]
     public void A_Synthesis_gone_wrong_is_only_retried_never_gone_on_without()
     {
         var workItem = InPlansPanel();
