@@ -22,7 +22,8 @@ public class ProjectTests(SofaApp sofa)
         Assert.Equal(["Triage", "Spec", "Plan", "Implement"], demo.Phases.Select(p => p.Name));
         Assert.Equal(["Solo", "Solo", "Panel", "Solo"], demo.Phases.Select(p => p.Pattern));
         Assert.Equal(["Triager", "Lead", "Builder", "Planner", "Planner", "Planner"], demo.Agents.Select(a => a.Role));
-        Assert.Equal(demo.Agents.Where(a => a.Role == "Planner").Select(a => a.Id), demo.Phases.Single(p => p.Name == "Plan").Panel);
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"],
+            demo.Phases.Single(p => p.Name == "Plan").Panel.Select(id => demo.Agents.Single(a => a.Id == id).Name));
         Assert.Equal("Approve", demo.Phases.Single(p => p.Name == "Spec").Gate);
         Assert.Equal("OwnBranch", demo.Phases.Single(p => p.Name == "Implement").Sandbox);
         Assert.Equal(demo.Agents.Single(a => a.Role == "Lead").Id, demo.Phases.Single(p => p.Name == "Plan").CastAgentId);
