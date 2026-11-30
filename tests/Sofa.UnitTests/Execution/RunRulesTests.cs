@@ -60,4 +60,12 @@ public class RunRulesTests
         Assert.NotNull(RunRules.ProblemWith(new EndRunWithQuestion(
             Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), new string('?', RunLimits.LongestQuestion + 1))));
     }
+
+    [Fact]
+    public void A_Discussion_rounds_Run_finishes_with_an_Outcome_of_its_step_not_of_its_Phase()
+    {
+        Assert.Null(RunRules.ProblemWith(Finishing("objects"), PhaseName.Plan, PatternStep.Comment));
+        Assert.Contains("`agrees`, `objects`", RunRules.ProblemWith(Finishing("planned"), PhaseName.Plan, PatternStep.Comment));
+        Assert.NotNull(RunRules.ProblemWith(Finishing("agreed"), PhaseName.Plan));
+    }
 }

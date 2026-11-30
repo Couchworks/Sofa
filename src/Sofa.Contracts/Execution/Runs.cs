@@ -18,7 +18,8 @@ public sealed record StartRun(
     string Brief,
     int RetryLimit,
     string? WorkItemKey = null,
-    IReadOnlyList<string>? PackageHosts = null);
+    IReadOnlyList<string>? PackageHosts = null,
+    PatternStep Step = PatternStep.Solo);
 
 public sealed record FinishRun(Guid RunId, Guid AgentId, string Outcome, string Contribution, IReadOnlyList<string> AttachmentPaths);
 

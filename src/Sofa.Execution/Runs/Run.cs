@@ -18,6 +18,8 @@ public sealed class Run
 
     public required PhaseName Phase { get; init; }
 
+    public PatternStep Step { get; init; } = PatternStep.Solo;
+
     public required Guid AgentId { get; init; }
 
     public required Vendor Vendor { get; init; }
@@ -84,6 +86,7 @@ public sealed class Run
         WorkItemId = start.WorkItemId,
         WorkItemKey = start.WorkItemKey,
         Phase = start.Phase,
+        Step = start.Step,
         AgentId = start.AgentId,
         Vendor = start.Vendor,
         Model = start.Model,
@@ -219,6 +222,7 @@ public sealed class Run
             WorkItemId = WorkItemId,
             WorkItemKey = WorkItemKey,
             Phase = Phase,
+            Step = Step,
             AgentId = AgentId,
             Vendor = Vendor,
             Model = Model,

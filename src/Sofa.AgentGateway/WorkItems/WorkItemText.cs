@@ -100,12 +100,19 @@ public static class WorkItemText
     }
 
     private static bool IsOfTheSamePanel(WorkItemRunDetails? reading, WorkItemRunDetails? made) =>
-        reading is { Step: PatternStep.Panel } && made is { Step: PatternStep.Panel } && made.Phase == reading.Phase && made.RunId != reading.RunId;
+        reading is { Step: PatternStep.Panel or PatternStep.Comment }
+        && made is not null
+        && made.Step == reading.Step
+        && made.Round == reading.Round
+        && made.Phase == reading.Phase
+        && made.RunId != reading.RunId;
 
     private static string MadeBy(WorkItemRunDetails? run) => run switch
     {
         { Step: PatternStep.Panel, AgentName: { } name } => $"on its Panel by the {name} (Run {run.RunId}), ",
-        { Step: PatternStep.Synthesis, AgentName: { } name } => $"the Synthesis by the {name}, ",
+        { Step: PatternStep.Synthesis, AgentName: { } name } => $"the Synthesis by the {name} (Run {run.RunId}), ",
+        { Step: PatternStep.Comment, AgentName: { } name } => $"commenting in round {run.Round} by the {name} (Run {run.RunId}), ",
+        { Step: PatternStep.Revision, AgentName: { } name } => $"the revision of round {run.Round} by the {name} (Run {run.RunId}), ",
         { AgentName: { } name } => $"by the {name}, ",
         _ => "",
     };

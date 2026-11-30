@@ -132,4 +132,51 @@ public class BriefsTests
         Assert.Contains("keep, merge and discard their parts, giving your reasons for each", brief);
         Assert.Contains("Your Contribution is the plan", brief);
     }
+
+    [Fact]
+    public void A_Planners_comment_Brief_names_the_plan_under_discussion_and_asks_it_to_agree_or_object()
+    {
+        var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var robust = Default.Agents.Single(a => a.Name == "Robust Planner");
+        var synthesis = Guid.NewGuid();
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), plan, robust, PatternStep.Comment,
+            Discussion: new DiscussionRound(1, 2, synthesis, [])));
+
+        Assert.Contains("## Commenting on the plan, round 1 of 2", brief);
+        Assert.Contains($"the Lead's plan, the Contribution of Run {synthesis}", brief);
+        Assert.Contains("from your own brief", brief);
+        Assert.Contains("End with `agrees`", brief);
+        Assert.Contains("or `objects`", brief);
+        Assert.Contains("You don't write the plan", brief);
+    }
+
+    [Fact]
+    public void The_Leads_revision_Brief_names_every_comment_of_the_round_and_asks_it_to_answer_each_objection()
+    {
+        var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var lead = Default.Agents.Single(a => a.Id == plan.CastAgentId);
+        var synthesis = Guid.NewGuid();
+        var simplest = Guid.NewGuid();
+        var robust = Guid.NewGuid();
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), plan, lead, PatternStep.Revision,
+            Discussion: new DiscussionRound(2, 2, synthesis,
+            [
+                new PanelRun(simplest, "Simplest Planner", "agrees"),
+                new PanelRun(robust, "Robust Planner", "objects"),
+                new PanelRun(Guid.NewGuid(), "Experience Planner", null),
+            ])));
+
+        Assert.Contains("## Revising the plan, round 2 of 2", brief);
+        Assert.Contains($"the Contribution of Run {synthesis}", brief);
+        Assert.Contains($"- the Simplest Planner agrees, in the Contribution of Run {simplest}", brief);
+        Assert.Contains($"- the Robust Planner objects, in the Contribution of Run {robust}", brief);
+        Assert.Contains("- the Experience Planner's comment went wrong, and a User went on without it", brief);
+        Assert.Contains("revise the plan or overrule the objection, giving your reason", brief);
+        Assert.Contains("Your Contribution is the whole plan as it now stands", brief);
+        Assert.Contains("`agreed`", brief);
+        Assert.Contains("`revised`", brief);
+        Assert.Contains("This is the Discussion's last round", brief);
+    }
 }

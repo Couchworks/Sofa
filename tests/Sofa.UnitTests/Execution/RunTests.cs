@@ -170,4 +170,17 @@ public class RunTests
         Assert.Equal(["pkgs.example.com"], run.PackageHosts);
         Assert.Equal(["pkgs.example.com"], retry!.PackageHosts);
     }
+
+    [Fact]
+    public void A_Run_keeps_the_step_of_the_Pattern_it_was_started_in_and_its_retry_too()
+    {
+        var comment = Run.From(new StartRun(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(), Vendor.Anthropic, "sonnet",
+            Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Comment on the plan.", 2, Step: PatternStep.Comment), Now);
+        comment.StartOn(Guid.NewGuid(), Now);
+        comment.Fail("Its container ended.", Now);
+
+        Assert.Equal(PatternStep.Comment, comment.Step);
+        Assert.Equal(PatternStep.Comment, comment.RetryOnItsOwn(Guid.NewGuid(), Now)!.Step);
+    }
 }

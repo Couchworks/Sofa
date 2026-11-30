@@ -10,6 +10,8 @@ export const patternSteps: Record<PatternStep, string> = {
   Solo: 'One Agent',
   Panel: 'Panel: each Agent on its own, at once',
   Synthesis: 'Synthesis: the Lead weighs the Panel’s Contributions',
+  Comment: 'Discussion: each Planner comments on the plan, agreeing or objecting',
+  Revision: 'Revision: the Lead answers the objections, revising the plan or overruling them',
 }
 
 export const workItemStates: Record<WorkItemState, string> = {

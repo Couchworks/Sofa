@@ -170,6 +170,19 @@ public class WorkerCommandTests
     }
 
     [Fact]
+    public void A_Discussion_comments_Brief_names_its_steps_Outcomes()
+    {
+        var comment = Run.From(new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(),
+            Vendor.Anthropic, "sonnet", Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Comment on it.", 2, Step: PatternStep.Comment), DateTimeOffset.UnixEpoch);
+
+        var brief = SpecOf(comment, RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey)).Environment["SOFA_BRIEF"];
+
+        Assert.Contains("- `agrees`: you stand behind the plan as it is", brief);
+        Assert.Contains("- `objects`:", brief);
+        Assert.DoesNotContain("`planned`", brief);
+    }
+
+    [Fact]
     public void An_attachment_is_copied_out_of_the_container_by_its_path_as_an_argument_never_in_the_script()
     {
         var command = WorkerCommand.CopyingOutAttachment("/work/a'; rm -rf / #.png", 1000);

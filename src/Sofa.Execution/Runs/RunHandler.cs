@@ -50,7 +50,7 @@ public static class RunHandler
             return RunAnswer.Refused(RunRefusal.NotNow, RunRules.WhyItCannotEnd(run));
         }
 
-        if (RunRules.ProblemWith(command, run.Phase) is { } problem)
+        if (RunRules.ProblemWith(command, run.Phase, run.Step) is { } problem)
         {
             return RunAnswer.Refused(RunRefusal.Invalid, problem);
         }
@@ -68,7 +68,7 @@ public static class RunHandler
             }
         }
 
-        var outcome = PhaseOutcomes.Named(run.Phase, command.Outcome)!.Name;
+        var outcome = PhaseOutcomes.Named(run.Phase, run.Step, command.Outcome)!.Name;
         await records.KeepAsync(run, outcome, command.Contribution, attachments, cancellation);
         var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now), cancellation);
         if (!finished)

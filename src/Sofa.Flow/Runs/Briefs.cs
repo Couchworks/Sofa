@@ -5,6 +5,8 @@ namespace Sofa.Flow.Runs;
 
 public sealed record PanelRun(Guid? RunId, string AgentName, string? Outcome);
 
+public sealed record DiscussionRound(int Round, int Rounds, Guid PlanRunId, IReadOnlyList<PanelRun> Comments);
+
 public sealed record BriefOfARun(
     Project Project,
     WorkItems.WorkItem WorkItem,
@@ -12,13 +14,14 @@ public sealed record BriefOfARun(
     Agent Agent,
     PatternStep Step = PatternStep.Solo,
     IReadOnlyList<PanelRun>? Panel = null,
-    string? ResolvingConflictOf = null);
+    string? ResolvingConflictOf = null,
+    DiscussionRound? Discussion = null);
 
 public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -30,7 +33,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{StepOf(phase.Name, step, panel ?? [])}{ResolvingTheConflictOf(resolvingConflictOf)}
+            {phase.Instructions.Trim()}{StepOf(phase.Name, step, panel ?? [])}{DiscussionOf(step, discussion)}{ResolvingTheConflictOf(resolvingConflictOf)}
             """;
     }
 
@@ -56,6 +59,39 @@ public static class Briefs
             """,
         _ => "",
     };
+
+    private static string DiscussionOf(PatternStep step, DiscussionRound? discussion) => (step, discussion) switch
+    {
+        (PatternStep.Comment, { } round) => $"""
+
+
+            ## Commenting on the plan, round {round.Round} of {round.Rounds}
+
+            You wrote a plan on the Panel, and the Lead weighed the Panel's plans into one. You don't write the plan in this Run: you comment on it. The plan under discussion is the Lead's plan, the Contribution of Run {round.PlanRunId}; read it among the Contributions of earlier Runs, with the comments and revisions of earlier rounds. Comment on it from your own brief: what it gets right, and each objection you hold, saying why and what you would change. The other Planners comment at the same time, and you don't read their comments this round. End with `agrees` when you stand behind the plan as it is, or `objects` when it should change, naming every objection in your Contribution; then the Lead revises it or overrules you with a reason.
+            """,
+        (PatternStep.Revision, { } round) => $"""
+
+
+            ## Revising the plan, round {round.Round} of {round.Rounds}
+
+            The Planners commented on the plan under discussion, the Contribution of Run {round.PlanRunId}:
+
+            {string.Join('\n', round.Comments.Select(CommentOf))}
+
+            Read their comments among the Contributions of earlier Runs. For each objection, revise the plan or overrule the objection, giving your reason either way. Your Contribution is the whole plan as it now stands, written as the Phase asks, followed by how you answered each objection. End with `agreed` when the plan stands, every objection answered or overruled, or `revised` when you changed it for the Planners to comment on again.{LastRound(round)}
+            """,
+        _ => "",
+    };
+
+    private static string LastRound(DiscussionRound round) =>
+        round.Round >= round.Rounds
+            ? " This is the Discussion's last round: the plan goes to its Gate either way, and after `revised` it goes marked as having run out of rounds, the objections beside it."
+            : "";
+
+    private static string CommentOf(PanelRun run) =>
+        run is { RunId: { } runId, Outcome: { } outcome }
+            ? $"- the {run.AgentName} {outcome}, in the Contribution of Run {runId}"
+            : $"- the {run.AgentName}'s comment went wrong, and a User went on without it";
 
     private static string PlanOf(PanelRun run) =>
         run is { RunId: { } runId, Outcome: not null }

@@ -205,7 +205,11 @@ if (!initialized.error) {
   const asking = askingOnce
     ? (workItemText.includes("**Answered") ? null : askingOnce)
     : /STUB: ask (?!once )(.+)/.exec(brief);
-  const outcome = /STUB: outcome (\S+)/.exec(brief)?.[1] ?? /^- `([^`]+)`:/m.exec(brief)?.[1];
+  const offeredOutcomes = [...brief.matchAll(/^- `([^`]+)`:/gm)].map((offered) => offered[1]);
+  const outcomesAsked = [...brief.matchAll(/STUB: outcome (\S+)/g)].map((asked) => asked[1]);
+  const outcome = /STUB: insist on outcome (\S+)/.exec(brief)?.[1]
+    ?? outcomesAsked.find((asked) => offeredOutcomes.includes(asked))
+    ?? offeredOutcomes[0];
   const attachments = [];
   if (brief.includes("STUB: attach a screenshot")) {
     writeFileSync("/work/screenshot.png", onePixelPng());

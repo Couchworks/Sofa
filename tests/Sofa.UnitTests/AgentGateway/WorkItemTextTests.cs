@@ -103,6 +103,35 @@ public class WorkItemTextTests
     }
 
     [Fact]
+    public void A_Planners_comment_reads_earlier_rounds_and_revisions_but_not_the_other_comments_of_its_own_round()
+    {
+        var (simplestOne, revisionOne, simplestTwo, robustTwo) = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+        var workItem = WorkItem() with
+        {
+            Phase = PhaseName.Plan,
+            Runs =
+            [
+                new WorkItemRunDetails(simplestOne, PhaseName.Plan, Asked, null, "Finished: objects", Asked, PatternStep.Comment, Guid.NewGuid(), "Simplest Planner", Round: 1),
+                new WorkItemRunDetails(revisionOne, PhaseName.Plan, Asked, null, "Finished: revised", Asked, PatternStep.Revision, Guid.NewGuid(), "Lead", Round: 1),
+                new WorkItemRunDetails(simplestTwo, PhaseName.Plan, Asked, null, "Finished: agrees", Asked, PatternStep.Comment, Guid.NewGuid(), "Simplest Planner", Round: 2),
+                new WorkItemRunDetails(robustTwo, PhaseName.Plan, Asked, null, null, null, PatternStep.Comment, Guid.NewGuid(), "Robust Planner", Round: 2),
+            ],
+        };
+        ContributionDetails[] contributions =
+        [
+            new(simplestOne, workItem.Id, PhaseName.Plan, Guid.NewGuid(), "objects", "Too much at once.", [], Asked),
+            new(revisionOne, workItem.Id, PhaseName.Plan, Guid.NewGuid(), "revised", "The revised plan.", [], Asked),
+            new(simplestTwo, workItem.Id, PhaseName.Plan, Guid.NewGuid(), "agrees", "Fine now.", [], Asked),
+        ];
+
+        var robustReads = WorkItemText.Of(new WorkItemRead(RunIn(PhaseName.Plan) with { Id = robustTwo }, workItem, IssueNow("T", "B"), contributions));
+
+        Assert.Contains($"### Plan, commenting in round 1 by the Simplest Planner (Run {simplestOne}), ended `objects`", robustReads);
+        Assert.Contains($"### Plan, the revision of round 1 by the Lead (Run {revisionOne}), ended `revised`", robustReads);
+        Assert.DoesNotContain("Fine now.", robustReads);
+    }
+
+    [Fact]
     public void A_test_Run_on_no_Work_Item_is_told_so()
     {
         Assert.Contains("test Run of the Triage Phase", WorkItemText.NoWorkItem(RunIn(PhaseName.Triage)));

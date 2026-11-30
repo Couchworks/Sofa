@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261129102934_FollowAPatternsSetOfRuns";
+    public override string LastMigrationId => "20261130101758_FollowADiscussionsRounds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -333,6 +333,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
 
+                b.Property<bool>("RanOutOfRounds")
+                    .HasColumnType("boolean")
+                    .HasColumnName("ran_out_of_rounds");
+
                 b.Property<string>("Standing")
                     .IsRequired()
                     .HasMaxLength(20)
@@ -562,6 +566,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("RetryOf")
                     .HasColumnType("uuid")
                     .HasColumnName("retry_of");
+
+                b.Property<int>("Round")
+                    .HasColumnType("integer")
+                    .HasColumnName("round");
 
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("timestamp with time zone")

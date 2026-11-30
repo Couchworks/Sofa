@@ -102,7 +102,7 @@ public static class WorkerCommand
             ["SOFA_MCP_URL"] = new Uri(placement.AgentGateway, SofaTools.McpPath).ToString(),
             ["SOFA_RUN_TOKEN"] = secrets.RunToken,
             ["SOFA_RUN_ID"] = run.Id.ToString(),
-            ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.AllowedIn(run.Sandbox), PhaseOutcomes.Of(run.Phase), secrets.Repositories),
+            ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.AllowedIn(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories),
             ["SOFA_MODEL"] = run.Model,
             ["GH_TOKEN"] = secrets.Repositories.Token,
             ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
@@ -139,7 +139,7 @@ public static class WorkerCommand
         Sofa's tools for this Run are ready to call, with no need to search for them:
         {string.Join('\n', tools.Select(tool => $"- {tool.AsClaudeCodeNamesIt}: {tool.Purpose}"))}
 
-        The Outcomes this Phase's finish takes:
+        The Outcomes this Run's finish takes:
         {string.Join('\n', outcomes.Select(outcome => $"- `{outcome.Name}`: {outcome.Meaning}"))}
 
         Attach files by their paths in your working directory, {WorkingDirectory}.

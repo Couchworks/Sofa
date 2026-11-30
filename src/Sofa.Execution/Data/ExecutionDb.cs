@@ -52,6 +52,7 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
         {
             run.Property(r => r.Id).ValueGeneratedNever();
             run.Property(r => r.Phase).HasConversion<string>().HasMaxLength(20);
+            run.Property(r => r.Step).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Vendor).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Sandbox).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Priority).HasConversion<string>().HasMaxLength(20);
