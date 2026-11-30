@@ -32,6 +32,8 @@ public static class SandboxTools
         "Bash(curl -s localhost:*)", "Bash(curl -s 127.0.0.1:*)", "Bash(curl localhost:*)", "Bash(curl 127.0.0.1:*)",
     ];
 
+    private static readonly string[] ReadingItsPullRequest = ["Bash(gh pr view:*)", "Bash(gh pr diff:*)"];
+
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
     [
         .. SofaTools.AllowedIn(sandbox).Select(tool => tool.AsClaudeCodeNamesIt),
@@ -39,6 +41,7 @@ public static class SandboxTools
         .. sandbox switch
         {
             Sandbox.ReadOnly => [],
+            Sandbox.ReadOnlyOnItsBranch => ReadingItsPullRequest,
             Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingStartingAndScreenshotting],
             Sandbox.IntegrationBranch => ChangingItsOwnBranch,
             _ => throw new ArgumentOutOfRangeException(nameof(sandbox), sandbox, "Sofa knows no such Sandbox."),

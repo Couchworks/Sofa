@@ -41,7 +41,10 @@ public static class WorkItemEndpoints
                 .Select(r => r.DetailsNaming(r.AgentId is { } agentId ? agentNames.GetValueOrDefault(agentId) : null))
                 .ToList(),
             workItem.PhaseEnds.OrderBy(e => e.EndedAt).Select(e => e.Details).ToList(),
-            workItem.PullRequest, workItem.DoneAt));
+            workItem.PullRequest, workItem.DoneAt,
+            workItem.Findings.OrderBy(f => f.Number)
+                .Select(f => f.DetailsNaming(f.ReviewerId is { } reviewerId ? agentNames.GetValueOrDefault(reviewerId) : null))
+                .ToList()));
     }
 
     private static async Task<IResult> WorkItemsOf(Guid workspaceId, string key, FlowDb db, CancellationToken cancellation)

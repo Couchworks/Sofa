@@ -16,7 +16,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128172749_KeepTheMergeReportsComment";
+    public override string LastMigrationId => "20261130115104_KeepFollowUpIssues";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -141,6 +141,49 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_question_comments_request_id");
 
                 b.ToTable("question_comments", "intake");
+            });
+
+        modelBuilder.Entity("Sofa.Intake.Reports.FollowUpIssue", b =>
+            {
+                b.Property<Guid>("WorkItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("work_item_id");
+
+                b.Property<int>("Finding")
+                    .HasColumnType("integer")
+                    .HasColumnName("finding");
+
+                b.Property<DateTimeOffset>("FiledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("filed_at");
+
+                b.Property<long>("Number")
+                    .HasColumnType("bigint")
+                    .HasColumnName("number");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("repository");
+
+                b.Property<Guid>("RequestId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("request_id");
+
+                b.Property<string>("Url")
+                    .IsRequired()
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("url");
+
+                b.HasKey("WorkItemId", "Finding")
+                    .HasName("pk_follow_up_issues");
+
+                b.HasIndex("RequestId")
+                    .HasDatabaseName("ix_follow_up_issues_request_id");
+
+                b.ToTable("follow_up_issues", "intake");
             });
 
         modelBuilder.Entity("Sofa.Intake.Reports.ReportComment", b =>

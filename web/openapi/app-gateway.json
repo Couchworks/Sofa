@@ -1995,6 +1995,184 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/one-more-round": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Gives a Review past its fix round limit one more fix round: Implement makes the fixes still open, and the Review runs again.",
+        "operationId": "GrantOneMoreFixRound",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/leaving-as-is": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Leaves a Review past its fix round limit as is: its fixes still open become follow-ups, filed as new issues, and the Work Item waits for its pull request.",
+        "operationId": "LeaveFixesAsIs",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track": {
       "put": {
         "tags": [
@@ -3310,7 +3488,8 @@
           "Triager",
           "Lead",
           "Builder",
-          "Planner"
+          "Planner",
+          "Reviewer"
         ]
       },
       "AnswerToQuestion": {
@@ -3498,6 +3677,154 @@
           },
           "name": {
             "type": "string"
+          }
+        }
+      },
+      "FindingDetails": {
+        "required": [
+          "number",
+          "round",
+          "raisedByRunId",
+          "reviewerId",
+          "reviewerName",
+          "title",
+          "detail",
+          "blocking",
+          "file",
+          "fromLine",
+          "toLine",
+          "raisedAt",
+          "settledAs",
+          "reason",
+          "settledByRunId",
+          "settledByUserId",
+          "settledAt",
+          "fixRound",
+          "followUpUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "number": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "round": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "raisedByRunId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "reviewerId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "reviewerName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "title": {
+            "type": "string"
+          },
+          "detail": {
+            "type": "string"
+          },
+          "blocking": {
+            "type": "boolean"
+          },
+          "file": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "fromLine": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "toLine": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "raisedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "settledAs": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Settlement"
+              }
+            ]
+          },
+          "reason": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "settledByRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "settledByUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "settledAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          },
+          "fixRound": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "followUpUrl": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -3771,7 +4098,8 @@
       "Pattern": {
         "enum": [
           "Solo",
-          "Panel"
+          "Panel",
+          "ReviewAndTriage"
         ]
       },
       "PatternStep": {
@@ -3780,7 +4108,8 @@
           "Panel",
           "Synthesis",
           "Comment",
-          "Revision"
+          "Revision",
+          "Triage"
         ],
         "default": "Solo"
       },
@@ -3934,7 +4263,8 @@
           "Triage",
           "Spec",
           "Plan",
-          "Implement"
+          "Implement",
+          "Review"
         ]
       },
       "Priority": {
@@ -4580,7 +4910,8 @@
         "enum": [
           "ReadOnly",
           "OwnBranch",
-          "IntegrationBranch"
+          "IntegrationBranch",
+          "ReadOnlyOnItsBranch"
         ]
       },
       "SendingBack": {
@@ -4596,6 +4927,14 @@
             ]
           }
         }
+      },
+      "Settlement": {
+        "enum": [
+          "Fix",
+          "FollowUp",
+          "Dismiss",
+          null
+        ]
       },
       "Status": {
         "required": [
@@ -4960,7 +5299,8 @@
           "Approval",
           "RunGoneWrong",
           "PullRequestClosedUnmerged",
-          "PullRequestConflicting"
+          "PullRequestConflicting",
+          "FixRoundsRunOut"
         ]
       },
       "WorkItemDetails": {
@@ -5088,6 +5428,15 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "findings": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/FindingDetails"
+            }
           }
         }
       },

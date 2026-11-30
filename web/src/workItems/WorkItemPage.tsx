@@ -20,6 +20,8 @@ type Phase = components['schemas']['PhaseDetails']
 type PhaseEnd = components['schemas']['PhaseEndDetails']
 type WorkItemRun = components['schemas']['WorkItemRunDetails']
 type PatternStep = components['schemas']['PatternStep']
+type Finding = components['schemas']['FindingDetails']
+type Settlement = NonNullable<Finding['settledAs']>
 type Track = NonNullable<components['schemas']['Track']>
 
 const tracks: Record<Track, string> = {
@@ -107,6 +109,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           ))}
         </CardContent>
       </Card>
+      <FindingsCard workItem={item} nameOf={nameOf} />
       <QuestionsCard workItem={item} nameOf={nameOf} />
       <PullRequestCard workItem={item} />
     </>
@@ -200,13 +203,12 @@ function PhaseSection({
         <PhaseEndLine key={end.runId} workspaceId={workspaceId} projectKey={projectKey} workItem={workItem} end={end} nameOf={nameOf} />
       ))}
       {runs.length === 0 && !skipped && <p className="text-muted-foreground text-sm">No Run yet.</p>}
-      {runs.every((run) => run.step === 'Solo')
+      {runs.every((run) => run.step === 'Solo' && !Number(run.round))
         ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
         : stepsOf(runs).map(({ step, round, runsOfTheStep }, position) => (
             <div key={`${step}-${position}`} className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium">
-                {round > 0 && `Round ${round} · `}
-                {patternSteps[step]}
+                {step === 'Solo' ? (round > 0 ? `Fix round ${round}` : 'Built') : `${round > 0 ? `Round ${round} · ` : ''}${patternSteps[step]}`}
               </h3>
               <ul aria-label={nameOfStep(step, round)} className="flex flex-col gap-2">
                 {runsOfTheStep.map((run) => (
@@ -234,6 +236,8 @@ function stepsOf(runs: WorkItemRun[]) {
 function nameOfStep(step: PatternStep, round: number) {
   if (step === 'Comment') return `Comments of round ${round}`
   if (step === 'Revision') return `Revision of round ${round}`
+  if (step === 'Solo') return round > 0 ? `Fix round ${round}` : 'Built'
+  if (round > 0) return `${step} of round ${round}`
   return step
 }
 
@@ -292,6 +296,77 @@ function PhaseEndLine({
         </div>
       )}
     </div>
+  )
+}
+
+const settlements: Record<Settlement, string> = {
+  Fix: 'Fix',
+  FollowUp: 'Follow-up',
+  Dismiss: 'Dismissed',
+}
+
+function placeOf(finding: Finding) {
+  if (!finding.file) return null
+  const from = finding.fromLine == null ? null : Number(finding.fromLine)
+  const to = finding.toLine == null ? null : Number(finding.toLine)
+  if (from !== null && to !== null && to > from) return `${finding.file}, lines ${from} to ${to}`
+  if (from !== null) return `${finding.file}, line ${from}`
+  return finding.file
+}
+
+function settlementOf(finding: Finding) {
+  if (!finding.settledAs) return 'Not settled yet'
+  if (finding.settledAs === 'Fix') return finding.fixRound == null ? 'Fix, still open' : `Fix, made in fix round ${String(finding.fixRound)}`
+  return settlements[finding.settledAs]
+}
+
+function issueOf(url: string) {
+  const match = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/(\d+)$/.exec(url)
+  return match ? `${match[1]}#${match[2]}` : url
+}
+
+function FindingsCard({ workItem, nameOf }: { workItem: WorkItem; nameOf: (userId: string | null | undefined) => string }) {
+  const findings = workItem.findings ?? []
+  if (findings.length === 0) return null
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Findings</CardTitle>
+        <CardDescription>What its Reviewers raised, and how the Lead’s triage, or a User, settled each.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <ul aria-label="Findings" className="flex flex-col gap-4">
+          {findings.map((finding) => (
+            <li key={finding.number} className="flex flex-col gap-1 text-sm">
+              <p className="flex flex-wrap items-center gap-2 font-medium">
+                <span>
+                  Finding {String(finding.number)}: {finding.title}
+                </span>
+                {finding.blocking && <Badge variant="destructive">blocking</Badge>}
+              </p>
+              <span className="text-muted-foreground text-xs">
+                {[`Round ${String(finding.round)}`, `by the ${finding.reviewerName ?? 'Reviewer'}`, placeOf(finding) && `at ${placeOf(finding)}`]
+                  .filter(Boolean)
+                  .join(' · ')}
+              </span>
+              <Markdown>{finding.detail}</Markdown>
+              <div className="flex flex-col gap-1 border-l-2 pl-3">
+                <span className="flex flex-wrap items-center gap-2">
+                  <Badge variant={finding.settledAs === 'Fix' && finding.fixRound == null ? 'destructive' : 'outline'}>{settlementOf(finding)}</Badge>
+                  {finding.followUpUrl && (
+                    <a className="underline underline-offset-4" href={finding.followUpUrl}>
+                      {issueOf(finding.followUpUrl)}
+                    </a>
+                  )}
+                  {finding.settledByUserId && <span className="text-muted-foreground text-xs">by {nameOf(finding.settledByUserId)}</span>}
+                </span>
+                {finding.reason && <span>{finding.reason}</span>}
+              </div>
+            </li>
+          ))}
+        </ul>
+      </CardContent>
+    </Card>
   )
 }
 

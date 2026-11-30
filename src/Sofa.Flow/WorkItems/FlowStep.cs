@@ -19,6 +19,10 @@ public abstract record FlowStep
     public sealed record StopAwaiting(Guid WaitId) : FlowStep;
 
     public sealed record ReachMainBranch : FlowStep;
+
+    public sealed record FileAFollowUp(int Finding) : FlowStep;
+
+    public sealed record ReportReview : FlowStep;
 }
 
 public sealed record UsersDecision(string? Refusal, IReadOnlyList<FlowStep> Steps)

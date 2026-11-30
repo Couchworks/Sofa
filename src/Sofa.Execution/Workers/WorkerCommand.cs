@@ -106,7 +106,7 @@ public static class WorkerCommand
             ["SOFA_MODEL"] = run.Model,
             ["GH_TOKEN"] = secrets.Repositories.Token,
             ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
-            ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? "",
+            ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? secrets.Repositories.ChecksOut ?? "",
             ["GH_CONFIG_DIR"] = GitHubCliConfiguration,
             ["GH_PROMPT_DISABLED"] = "1",
             ["GH_NO_UPDATE_NOTIFIER"] = "1",
@@ -160,6 +160,8 @@ public static class WorkerCommand
         + string.Join(", ", repositories.Repositories.Select(ClonedAt))
         + (repositories.PushesTo is { } ownBranch
             ? $", with your own branch, {ownBranch}, checked out: as pushed before, or else new from the main branch."
+            : repositories.ChecksOut is { } workItemsBranch
+            ? $", with the Work Item's branch, {workItemsBranch}, checked out as last pushed, which you read and never change."
             : ", on the main branch.")
         + $" The Run starts in {ClonedAt(repositories.Repositories[0])}. Run git there as plain `git <command>`: Claude Code "
         + "refuses `git -C <path>` and `cd <path> && git`, which could run what a Repository configures. `git branch -r` "

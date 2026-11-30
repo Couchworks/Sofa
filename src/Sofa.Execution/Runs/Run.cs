@@ -20,6 +20,12 @@ public sealed class Run
 
     public PatternStep Step { get; init; } = PatternStep.Solo;
 
+    public List<int> FindingsToSettle { get; init; } = [];
+
+    public List<RaisedFinding>? Findings { get; private set; }
+
+    public List<SettlementOfAFinding>? Settlements { get; private set; }
+
     public required Guid AgentId { get; init; }
 
     public required Vendor Vendor { get; init; }
@@ -87,6 +93,7 @@ public sealed class Run
         WorkItemKey = start.WorkItemKey,
         Phase = start.Phase,
         Step = start.Step,
+        FindingsToSettle = [.. start.FindingsToSettle ?? []],
         AgentId = start.AgentId,
         Vendor = start.Vendor,
         Model = start.Model,
@@ -127,7 +134,8 @@ public sealed class Run
 
     public AskedQuestion? Asked => QuestionId is { } questionId ? new AskedQuestion(questionId, Question!) : null;
 
-    public bool Finish(string outcome, DateTimeOffset now)
+    public bool Finish(
+        string outcome, DateTimeOffset now, IReadOnlyList<RaisedFinding>? findings = null, IReadOnlyList<SettlementOfAFinding>? settlements = null)
     {
         if (!EndWhileRunning(RunState.Finished, why: null, now))
         {
@@ -135,6 +143,8 @@ public sealed class Run
         }
 
         Outcome = outcome;
+        Findings = findings is { Count: > 0 } ? [.. findings] : null;
+        Settlements = settlements is { Count: > 0 } ? [.. settlements] : null;
         return true;
     }
 
@@ -188,7 +198,7 @@ public sealed class Run
     public Run? RetryForAUser(Guid retryId, DateTimeOffset now) =>
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
-    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf);
+    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 
@@ -223,6 +233,7 @@ public sealed class Run
             WorkItemKey = WorkItemKey,
             Phase = Phase,
             Step = Step,
+            FindingsToSettle = [.. FindingsToSettle],
             AgentId = AgentId,
             Vendor = Vendor,
             Model = Model,

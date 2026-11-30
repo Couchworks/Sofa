@@ -43,6 +43,10 @@ public sealed class WorkItem
 
     public int RunEndsHeard { get; private set; }
 
+    public int FixRounds { get; private set; }
+
+    public int FixRoundsGranted { get; private set; }
+
     public Guid? WaitId { get; private set; }
 
     public WaitKind? WaitingFor { get; private set; }
@@ -68,6 +72,8 @@ public sealed class WorkItem
     public List<WorkItemRun> Runs { get; init; } = [];
 
     public List<PhaseEnd> PhaseEnds { get; init; } = [];
+
+    public List<Finding> Findings { get; init; } = [];
 
     public RequestRef Request => new(RequestRepository, RequestNumber, RequestUrl);
 
@@ -121,6 +127,7 @@ public sealed class WorkItem
         else if (ended.State == RunState.Finished && PhaseOutcomes.Named(phase, run.Step, ended.Outcome) is { } outcome)
         {
             run.Outcome = outcome.Name;
+            KeepTheFindingsOf(run, ended, now);
         }
         else
         {
@@ -156,7 +163,9 @@ public sealed class WorkItem
 
         if (!MayGoOnWithout(runId))
         {
-            return UsersDecision.Refused($"{Key} goes on without a Run of its Panel only while at least two of the Panel's Runs finished.");
+            return UsersDecision.Refused(FlowOfAProject.FinishedRunsToGoOnWith(run.Phase, Track) == 1
+                ? $"{Key} goes on without a Run of its Panel only while at least one of the Panel's Runs finished."
+                : $"{Key} goes on without a Run of its Panel only while at least two of the Panel's Runs finished.");
         }
 
         run.GoneOnWithout = true;
@@ -267,7 +276,8 @@ public sealed class WorkItem
         return pullRequest.State switch
         {
             Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitThePullRequest()],
-            Contracts.Code.PullRequestState.Merged when pullRequest.IntoDefaultBranch && Phase == PhaseName.Implement && State != WorkItemState.Running =>
+            Contracts.Code.PullRequestState.Merged when pullRequest.IntoDefaultBranch && Phase is PhaseName.Implement or PhaseName.Review
+                && State != WorkItemState.Running =>
                 Finish(pullRequest, now),
             Contracts.Code.PullRequestState.ClosedUnmerged when State == WorkItemState.AwaitsPullRequest => ClosedUnmerged(pullRequest, now),
             _ => [],
@@ -297,7 +307,7 @@ public sealed class WorkItem
         WaitingFor == WaitKind.RunGoneWrong
         && Runs.SingleOrDefault(r => r.RunId == runId) is { InStep: true } run
         && IsOneOfMany(run.Step)
-        && OfTheStep.Count(r => r.Outcome is not null) >= FlowOfAProject.FinishedRunsAPanelGoesOnWith;
+        && OfTheStep.Count(r => r.Outcome is not null) >= FlowOfAProject.FinishedRunsToGoOnWith(run.Phase, Track);
 
     private static bool IsOneOfMany(PatternStep step) => step is PatternStep.Panel or PatternStep.Comment;
 
@@ -355,6 +365,8 @@ public sealed class WorkItem
         var round = ofTheStep[0].Round;
         return Step switch
         {
+            PatternStep.Panel when flow.ReviewsAndTriages(phase) => ReviewersEnded(phase, round, flow, now),
+            PatternStep.Triage => Triaged(finished.Single(), flow, now),
             PatternStep.Panel => StartStep(phase, PatternStep.Synthesis, [flow.PhaseOf(phase).Cast], now),
             PatternStep.Synthesis when Discusses(phase, flow) => StartComments(phase, round + 1, now),
             PatternStep.Comment when finished.All(r => r.Outcome == PhaseOutcomes.Agrees.Name) =>
@@ -368,6 +380,151 @@ public sealed class WorkItem
             _ => Finished(phase, finished.Single().Outcome!, finished.Single().RunId, flow, now),
         };
     }
+
+    public UsersDecision GrantOneMoreFixRound(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (!FixRoundsRanOut)
+        {
+            return UsersDecision.Refused($"{Key} has no fixes left open past its fix round limit.");
+        }
+
+        FixRoundsGranted++;
+        return UsersDecision.Taken([.. StopAwaiting(), .. StartAFixRound(flow, now)]);
+    }
+
+    public UsersDecision LeaveFixesAsIs(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (!FixRoundsRanOut)
+        {
+            return UsersDecision.Refused($"{Key} has no fixes left open past its fix round limit.");
+        }
+
+        var leftAsIs = Findings.Where(f => f.IsAFixStillOpen).OrderBy(f => f.Number).ToList();
+        foreach (var finding in leftAsIs)
+        {
+            finding.LeaveAsIs(byUserId, FixRounds, now);
+        }
+
+        var lastTriage = Runs.Where(r => r is { Phase: PhaseName.Review, Step: PatternStep.Triage, Outcome: not null }).OrderBy(r => r.StartedAt).Last();
+        return UsersDecision.Taken(
+        [
+            .. StopAwaiting(),
+            .. leftAsIs.Select(f => new FileAFollowUp(f.Number)),
+            .. Finished(PhaseName.Review, PhaseOutcomes.Reviewed.Name, lastTriage.RunId, flow, now),
+        ]);
+    }
+
+    public IReadOnlyList<FlowStep> HearFollowUpFiled(int number, string url)
+    {
+        if (Findings.SingleOrDefault(f => f.Number == number && f.SettledAs == Settlement.FollowUp) is not { } followUp || followUp.FollowUpUrl == url)
+        {
+            return [];
+        }
+
+        followUp.FollowUpUrl = url;
+        return [new ReportReview()];
+    }
+
+    private bool IsAFixRound(Guid runId) => Runs.SingleOrDefault(r => r.RunId == runId) is { Phase: PhaseName.Implement, Round: > 0 };
+
+    private bool FixRoundsRanOut => State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.FixRoundsRunOut;
+
+    private int NextReviewRound => Runs.Where(r => r.Phase == PhaseName.Review).Select(r => r.Round).DefaultIfEmpty(0).Max() + 1;
+
+    private void KeepTheFindingsOf(WorkItemRun run, RunEnded ended, DateTimeOffset now)
+    {
+        if (run.Phase != PhaseName.Review)
+        {
+            return;
+        }
+
+        if (run.Step is PatternStep.Panel or PatternStep.Solo)
+        {
+            foreach (var raised in ended.Findings ?? [])
+            {
+                Findings.Add(new Finding
+                {
+                    WorkItemId = Id,
+                    Number = Findings.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1,
+                    Round = run.Round,
+                    RaisedByRunId = run.RunId,
+                    ReviewerId = run.AgentId,
+                    Title = raised.Title.Trim(),
+                    Detail = raised.Detail.Trim(),
+                    Blocking = raised.Blocking,
+                    File = string.IsNullOrWhiteSpace(raised.File) ? null : raised.File.Trim(),
+                    FromLine = raised.FromLine,
+                    ToLine = raised.ToLine ?? raised.FromLine,
+                    RaisedAt = now,
+                });
+            }
+        }
+
+        if (run.Step == PatternStep.Triage)
+        {
+            foreach (var settlement in ended.Settlements ?? [])
+            {
+                if (Findings.SingleOrDefault(f => f.Number == settlement.Finding && f.Round == run.Round && f.SettledAs is null) is { } finding
+                    && Settlements.Named(settlement.As) is { } settledAs)
+                {
+                    finding.SettleByTheTriage(settledAs, settlement.Reason, run.RunId, now);
+                }
+            }
+        }
+    }
+
+    private List<FlowStep> ReviewersEnded(PhaseName phase, int round, FlowOfAProject flow, DateTimeOffset now) =>
+        Findings.Any(f => f.Round == round && f.SettledAs is null)
+            ? StartStep(phase, PatternStep.Triage, [flow.PhaseOf(phase).Cast], now, round)
+            : Finished(phase, PhaseOutcomes.Reviewed.Name, OfTheStep.Last(r => r.Outcome is not null).RunId, flow, now);
+
+    private List<FlowStep> Triaged(WorkItemRun triage, FlowOfAProject flow, DateTimeOffset now)
+    {
+        List<FlowStep> filing =
+        [
+            .. Findings.Where(f => f.SettledByRunId == triage.RunId && f.SettledAs == Settlement.FollowUp)
+                .OrderBy(f => f.Number)
+                .Select(f => new FileAFollowUp(f.Number)),
+        ];
+        var openFixes = Findings.Count(f => f.IsAFixStillOpen);
+        if (openFixes == 0 || PullRequest is { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true })
+        {
+            return [.. filing, .. Finished(triage.Phase, PhaseOutcomes.Reviewed.Name, triage.RunId, flow, now)];
+        }
+
+        if (FixRounds < flow.PhaseOf(triage.Phase).FixRounds + FixRoundsGranted)
+        {
+            return [.. filing, .. StartAFixRound(flow, now)];
+        }
+
+        State = WorkItemState.AwaitsUser;
+        return
+        [
+            .. filing,
+            new ReportReview(),
+            Await(Guid.CreateVersion7(), WaitKind.FixRoundsRunOut, WhyTheFixRoundsRanOut(openFixes), PullRequestUrl ?? RequestUrl, now),
+        ];
+    }
+
+    private List<FlowStep> StartAFixRound(FlowOfAProject flow, DateTimeOffset now)
+    {
+        FixRounds++;
+        foreach (var fix in Findings.Where(f => f.IsAFixStillOpen))
+        {
+            fix.FixRound = FixRounds;
+        }
+
+        return
+        [
+            new EnterPhase(PhaseName.Implement),
+            .. StartStep(PhaseName.Implement, PatternStep.Solo, [flow.PhaseOf(PhaseName.Implement).Cast], now, FixRounds),
+        ];
+    }
+
+    private string WhyTheFixRoundsRanOut(int open) =>
+        open == 1
+            ? $"Its Review left 1 fix open after {FixRounds} fix rounds, its limit: give it one more round, or leave it as is as a follow-up."
+            : $"Its Review left {open} fixes open after {FixRounds} fix rounds, its limit: give them one more round, or leave them as is as follow-ups.";
 
     private bool Discusses(PhaseName phase, FlowOfAProject flow) =>
         flow.PhaseOf(phase).DiscussionRounds > 0
@@ -444,7 +601,7 @@ public sealed class WorkItem
         };
         PhaseEnds.Add(end);
 
-        List<FlowStep> steps = FlowOfAProject.Reports(phase) ? [new ReportPhase(phase, runId)] : [];
+        List<FlowStep> steps = FlowOfAProject.Reports(phase) && !IsAFixRound(runId) ? [new ReportPhase(phase, runId)] : [];
         if (gate == Gate.Approve)
         {
             State = WorkItemState.AwaitsApproval;
@@ -466,6 +623,11 @@ public sealed class WorkItem
 
     private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
+        if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } mergedBeforeItsReview)
+        {
+            return Finish(mergedBeforeItsReview, now);
+        }
+
         if (flow.After(phase, Track) is { } next)
         {
             return Enter(next, flow, now);
@@ -509,7 +671,7 @@ public sealed class WorkItem
         [
             new EnterPhase(phase),
             .. flow.RunsAPanel(phase, Track)
-                ? StartStep(phase, PatternStep.Panel, entering.PanelCast, now)
+                ? StartStep(phase, PatternStep.Panel, entering.PanelCast, now, flow.ReviewsAndTriages(phase) ? NextReviewRound : 0)
                 : StartStep(phase, PatternStep.Solo, [entering.Cast], now),
         ];
     }

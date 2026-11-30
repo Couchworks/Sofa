@@ -73,6 +73,17 @@ public static class WorkItemText
             }
         }
 
+        if (workItem.Findings is { Count: > 0 } findings)
+        {
+            text.AppendLine("## Findings of its Reviews");
+            text.AppendLine();
+            foreach (var finding in findings.OrderBy(f => f.Number))
+            {
+                text.AppendLine(FindingText(finding));
+                text.AppendLine();
+            }
+        }
+
         var runs = workItem.Runs.ToDictionary(r => r.RunId);
         var readable = contributions.Where(c => !IsOfTheSamePanel(runs.GetValueOrDefault(run.Id), runs.GetValueOrDefault(c.RunId))).ToList();
         text.AppendLine("## Contributions of earlier Runs");
@@ -113,9 +124,30 @@ public static class WorkItemText
         { Step: PatternStep.Synthesis, AgentName: { } name } => $"the Synthesis by the {name} (Run {run.RunId}), ",
         { Step: PatternStep.Comment, AgentName: { } name } => $"commenting in round {run.Round} by the {name} (Run {run.RunId}), ",
         { Step: PatternStep.Revision, AgentName: { } name } => $"the revision of round {run.Round} by the {name} (Run {run.RunId}), ",
+        { Step: PatternStep.Triage, AgentName: { } name } => $"the triage of round {run.Round} by the {name} (Run {run.RunId}), ",
         { AgentName: { } name } => $"by the {name}, ",
         _ => "",
     };
+
+    private static string FindingText(FindingDetails finding)
+    {
+        var place = finding.File switch
+        {
+            null => "",
+            { } file when finding is { FromLine: { } from, ToLine: { } to } && to > from => $", at {file}, lines {from} to {to}",
+            { } file when finding.FromLine is { } line => $", at {file}, line {line}",
+            { } file => $", at {file}",
+        };
+        var settled = finding switch
+        {
+            { SettledAs: null } => "*Not settled yet.*",
+            { SettledAs: Settlement.Fix, FixRound: { } fixRound } => $"Settled as `fix`, made in fix round {fixRound}: {finding.Reason}",
+            { SettledAs: Settlement.FollowUp, FollowUpUrl: { } url } => $"Settled as `follow-up`, filed as {url}: {finding.Reason}",
+            { SettledAs: { } settledAs } => $"Settled as `{Settlements.NameOf(settledAs)}`: {finding.Reason}",
+        };
+        return $"### Finding {finding.Number}: {finding.Title}\n\nRaised in round {finding.Round} by the {finding.ReviewerName ?? "Reviewer"}, "
+            + $"{(finding.Blocking ? "blocking" : "not blocking")}{place}.\n\n{finding.Detail.Trim()}\n\n{settled}";
+    }
 
     private static string When(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 

@@ -85,6 +85,7 @@ public enum PhaseName
     Spec,
     Plan,
     Implement,
+    Review,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Pattern>))]
@@ -92,6 +93,7 @@ public enum Pattern
 {
     Solo,
     Panel,
+    ReviewAndTriage,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PatternStep>))]
@@ -102,6 +104,7 @@ public enum PatternStep
     Synthesis,
     Comment,
     Revision,
+    Triage,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Gate>))]
@@ -118,6 +121,7 @@ public enum Sandbox
     ReadOnly,
     OwnBranch,
     IntegrationBranch,
+    ReadOnlyOnItsBranch,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<AgentRole>))]
@@ -127,6 +131,7 @@ public enum AgentRole
     Lead,
     Builder,
     Planner,
+    Reviewer,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Vendor>))]

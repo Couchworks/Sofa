@@ -42,7 +42,8 @@ public sealed record WorkItemDetails(
     IReadOnlyList<WorkItemRunDetails> Runs,
     IReadOnlyList<PhaseEndDetails> PhaseEnds,
     WorkItemPullRequest? PullRequest,
-    DateTimeOffset? DoneAt);
+    DateTimeOffset? DoneAt,
+    IReadOnlyList<FindingDetails>? Findings = null);
 
 public sealed record QuestionDetails(
     Guid Id,
@@ -108,6 +109,10 @@ public sealed record WorkItemAwaitsUser(
 
 public sealed record WorkItemNoLongerAwaitsUser(Guid WaitId, Guid WorkspaceId, Guid WorkItemId, DateTimeOffset At);
 
+public sealed record GrantOneMoreFixRound(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid ByUserId);
+
+public sealed record LeaveFixesAsIs(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid ByUserId);
+
 public sealed record GoOnWithoutRun(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid RunId, Guid ByUserId);
 
 public sealed record ChangeTrack(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Track Track, Guid ByUserId);
@@ -141,6 +146,7 @@ public enum WaitKind
     RunGoneWrong,
     PullRequestClosedUnmerged,
     PullRequestConflicting,
+    FixRoundsRunOut,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PhaseEndStanding>))]

@@ -87,6 +87,7 @@ public static class RepositoryTokenEndpoints
 
         logger.LogInformation("Run {RunId} may {Access} in {Repositories}{Branch}, until {ExpiresAt}",
             runId, access.Access, string.Join(", ", binding.Repositories), pushesTo is null ? "" : $", pushing {pushesTo}", token.ExpiresAt);
-        return Results.Ok(new RepositoryToken(token.Token, token.ExpiresAt, binding.Repositories, access.Access, pushesTo));
+        return Results.Ok(new RepositoryToken(token.Token, token.ExpiresAt, binding.Repositories, access.Access, pushesTo,
+            access.ChecksOutItsBranch ? request.OwnBranch : null));
     }
 }

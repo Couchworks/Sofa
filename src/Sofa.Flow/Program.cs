@@ -30,6 +30,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<AskOnRequest>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostMergeReport>().ToRabbitQueue(SofaServices.Intake);
+    options.PublishMessage<FileFollowUp>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<ReportPhaseOnRequest>().ToLocalQueue(ReportsQueue).UseDurableInbox();
     options.PublishEvent<ProjectBound>(SofaEvents.ProjectBound);
     options.PublishEvent<WorkItemEnteredPhase>(SofaEvents.WorkItemEnteredPhase);

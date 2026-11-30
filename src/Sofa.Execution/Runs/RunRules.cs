@@ -22,19 +22,88 @@ public static partial class RunRules
     [GeneratedRegex("^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,9}$")]
     private static partial Regex WorkItemKey();
 
-    public static string? ProblemWith(FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo) =>
+    public static string? ProblemWith(
+        FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo, IReadOnlyList<int>? findingsToSettle = null) =>
         PhaseOutcomes.Named(phase, step, finish.Outcome) is null
             ? $"{OutcomesOf(phase, step)} are {string.Join(", ", PhaseOutcomes.Of(phase, step).Select(outcome => $"`{outcome.Name}`"))}; `{finish.Outcome}` is none of them."
         : string.IsNullOrWhiteSpace(finish.Contribution) || finish.Contribution.Length > RunLimits.LongestContribution
             ? $"A Contribution has 1 to {RunLimits.LongestContribution} characters of Markdown."
         : finish.AttachmentPaths.Count > RunLimits.MostAttachments
             ? $"A Contribution has at most {RunLimits.MostAttachments} attachments."
-        : finish.AttachmentPaths.Select(ProblemWithAttachmentPath).FirstOrDefault(problem => problem is not null);
+        : finish.AttachmentPaths.Select(ProblemWithAttachmentPath).FirstOrDefault(problem => problem is not null)
+            ?? ProblemWithTheFindings(finish.Findings ?? [], phase, step)
+            ?? ProblemWithTheSettlements(finish.Settlements ?? [], step, findingsToSettle ?? []);
+
+    public static bool RaisesFindings(PhaseName phase, PatternStep step) => phase == PhaseName.Review && step is PatternStep.Panel or PatternStep.Solo;
+
+    private static string? ProblemWithTheFindings(IReadOnlyList<RaisedFinding> findings, PhaseName phase, PatternStep step) =>
+        findings.Count == 0 ? null
+        : !RaisesFindings(phase, step) ? "Only a Reviewer's Run in the Review Phase raises Findings; finish this Run without `findings`."
+        : findings.Count > FindingLimits.MostFindings ? $"A Review Run raises at most {FindingLimits.MostFindings} Findings; raise the ones that matter most."
+        : findings.Select((finding, index) => ProblemWith(finding, index + 1)).FirstOrDefault(problem => problem is not null);
+
+    private static string? ProblemWith(RaisedFinding finding, int place) =>
+        string.IsNullOrWhiteSpace(finding.Title) || finding.Title.Trim().Length > FindingLimits.LongestTitle
+            ? $"Finding {place} needs a title of 1 to {FindingLimits.LongestTitle} characters."
+        : string.IsNullOrWhiteSpace(finding.Detail) || finding.Detail.Length > FindingLimits.LongestDetail
+            ? $"Finding {place} needs its detail, of 1 to {FindingLimits.LongestDetail} characters of Markdown."
+        : finding.File is { } file && (string.IsNullOrWhiteSpace(file) || file.Length > FindingLimits.LongestFile || file.Any(char.IsControl))
+            ? $"Finding {place}'s file is a path of 1 to {FindingLimits.LongestFile} characters, or none."
+        : (finding.FromLine ?? finding.ToLine) is not null && finding.File is null
+            ? $"Finding {place} has lines but no file: name the file its lines are in, or give no lines."
+        : finding.FromLine is < 1 || finding.ToLine is < 1 || finding.FromLine > finding.ToLine || (finding.FromLine is null && finding.ToLine is not null)
+            ? $"Finding {place}'s lines run from its first line to its last, each 1 or more."
+        : null;
+
+    private static string? ProblemWithTheSettlements(IReadOnlyList<SettlementOfAFinding> settlements, PatternStep step, IReadOnlyList<int> findingsToSettle)
+    {
+        if (step != PatternStep.Triage)
+        {
+            return settlements.Count == 0 ? null : "Only the Lead's triage in the Review Phase settles Findings; finish this Run without `settlements`.";
+        }
+
+        if (settlements.FirstOrDefault(s => !findingsToSettle.Contains(s.Finding)) is { } unknown)
+        {
+            return $"This round has no Finding {unknown.Finding}; its Findings are {Together(findingsToSettle)}.";
+        }
+
+        if (settlements.GroupBy(s => s.Finding).FirstOrDefault(settled => settled.Count() > 1) is { } twice)
+        {
+            return $"Finding {twice.Key} is settled more than once.";
+        }
+
+        if (settlements.FirstOrDefault(s => Sofa.Contracts.Flow.Settlements.Named(s.As) is null) is { } unnamed)
+        {
+            return $"`{unnamed.As}` settles no Finding: settle Finding {unnamed.Finding} as `fix`, `follow-up` or `dismiss`.";
+        }
+
+        if (settlements.FirstOrDefault(s => string.IsNullOrWhiteSpace(s.Reason) || s.Reason.Length > FindingLimits.LongestReason) is { } unreasoned)
+        {
+            return $"Finding {unreasoned.Finding}'s settlement needs its reason, of 1 to {FindingLimits.LongestReason} characters.";
+        }
+
+        var unsettled = findingsToSettle.Where(number => settlements.All(s => s.Finding != number)).ToList();
+        return unsettled.Count switch
+        {
+            0 => null,
+            1 => $"Finding {unsettled[0]} is left unsettled: settle every Finding of the round, {Together(findingsToSettle)}, as `fix`, `follow-up` or `dismiss`.",
+            _ => $"Findings {Together(unsettled)} are left unsettled: settle every Finding of the round, {Together(findingsToSettle)}, as `fix`, `follow-up` or `dismiss`.",
+        };
+    }
+
+    private static string Together(IReadOnlyList<int> numbers) =>
+        numbers.Count switch
+        {
+            0 => "none",
+            1 => $"{numbers[0]}",
+            _ => $"{string.Join(", ", numbers.Take(numbers.Count - 1))} and {numbers[^1]}",
+        };
 
     private static string OutcomesOf(PhaseName phase, PatternStep step) => step switch
     {
         PatternStep.Comment => $"The Outcomes of a comment in the {phase} Phase's Discussion",
         PatternStep.Revision => $"The Outcomes of a revision in the {phase} Phase's Discussion",
+        PatternStep.Triage => $"The Outcomes of the triage in the {phase} Phase",
         _ => $"The {phase} Phase's Outcomes",
     };
 

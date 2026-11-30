@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Contracts.Flow;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 
@@ -53,6 +54,10 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
             run.Property(r => r.Id).ValueGeneratedNever();
             run.Property(r => r.Phase).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Step).HasConversion<string>().HasMaxLength(20);
+            run.Property(r => r.FindingsToSettle).HasDefaultValueSql("'{}'::integer[]");
+            run.Property(r => r.Findings).HasColumnType("jsonb").HasConversion(KeptAsJson.Converter<List<RaisedFinding>>(), KeptAsJson.Comparer<List<RaisedFinding>>());
+            run.Property(r => r.Settlements).HasColumnType("jsonb")
+                .HasConversion(KeptAsJson.Converter<List<SettlementOfAFinding>>(), KeptAsJson.Comparer<List<SettlementOfAFinding>>());
             run.Property(r => r.Vendor).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Sandbox).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Priority).HasConversion<string>().HasMaxLength(20);

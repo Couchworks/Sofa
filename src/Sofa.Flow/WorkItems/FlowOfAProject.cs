@@ -9,7 +9,8 @@ public sealed record PhaseInFlow(
     Guid Cast,
     Pattern Pattern = Pattern.Solo,
     IReadOnlyList<Guid>? Panel = null,
-    int DiscussionRounds = FlowOfAProject.DefaultDiscussionRounds)
+    int DiscussionRounds = FlowOfAProject.DefaultDiscussionRounds,
+    int FixRounds = FlowOfAProject.DefaultFixRounds)
 {
     public IReadOnlyList<Guid> PanelCast => Panel ?? [];
 }
@@ -21,6 +22,10 @@ public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases)
     public const int FinishedRunsAPanelGoesOnWith = 2;
 
     public const int DefaultDiscussionRounds = 2;
+
+    public const int DefaultFixRounds = 2;
+
+    public const int FinishedRunsASmallReviewGoesOnWith = 1;
 
     public PhaseName? First => InOrder.FirstOrDefault()?.Name;
 
@@ -35,8 +40,15 @@ public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases)
         return track == Track.Small && phase == PhaseName.Plan && configured == Gate.Approve ? Gate.ReviewAfterwards : configured;
     }
 
+    public bool Has(PhaseName phase) => Phases.Any(p => p.Name == phase);
+
+    public bool ReviewsAndTriages(PhaseName phase) => Has(phase) && PhaseOf(phase).Pattern == Pattern.ReviewAndTriage;
+
+    public static int FinishedRunsToGoOnWith(PhaseName phase, Track? track) =>
+        phase == PhaseName.Review && track == Track.Small ? FinishedRunsASmallReviewGoesOnWith : FinishedRunsAPanelGoesOnWith;
+
     public bool RunsAPanel(PhaseName phase, Track? track) =>
-        PhaseOf(phase) is { Pattern: Pattern.Panel } panelled
+        PhaseOf(phase) is { Pattern: Pattern.Panel or Pattern.ReviewAndTriage } panelled
         && panelled.PanelCast.Count >= SmallestPanel
         && !(track == Track.Small && phase == PhaseName.Plan);
 

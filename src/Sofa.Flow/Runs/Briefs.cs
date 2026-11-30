@@ -7,6 +7,27 @@ public sealed record PanelRun(Guid? RunId, string AgentName, string? Outcome);
 
 public sealed record DiscussionRound(int Round, int Rounds, Guid PlanRunId, IReadOnlyList<PanelRun> Comments);
 
+public sealed record FindingInBrief(
+    int Number,
+    int Round,
+    string ReviewerName,
+    string Title,
+    string Detail,
+    bool Blocking,
+    string? Place,
+    string? SettledAs,
+    string? Reason,
+    int? FixRound);
+
+public sealed record ReviewInBrief(
+    int Round,
+    IReadOnlyList<FindingInBrief> ThisRound,
+    IReadOnlyList<FindingInBrief> Earlier,
+    int FixRound,
+    int FixRounds,
+    string? PullRequestUrl,
+    IReadOnlyList<string> Reviewers);
+
 public sealed record BriefOfARun(
     Project Project,
     WorkItems.WorkItem WorkItem,
@@ -15,13 +36,14 @@ public sealed record BriefOfARun(
     PatternStep Step = PatternStep.Solo,
     IReadOnlyList<PanelRun>? Panel = null,
     string? ResolvingConflictOf = null,
-    DiscussionRound? Discussion = null);
+    DiscussionRound? Discussion = null,
+    ReviewInBrief? Review = null);
 
 public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -33,12 +55,13 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{StepOf(phase.Name, step, panel ?? [])}{DiscussionOf(step, discussion)}{ResolvingTheConflictOf(resolvingConflictOf)}
+            {phase.Instructions.Trim()}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf)}
             """;
     }
 
-    private static string StepOf(PhaseName phase, PatternStep step, IReadOnlyList<PanelRun> panel) => step switch
+    private static string StepOf(PhaseName phase, PatternStep step, IReadOnlyList<PanelRun> panel, ReviewInBrief? review) => step switch
     {
+        PatternStep.Panel when review is not null => "",
         PatternStep.Panel => $"""
 
 
@@ -83,6 +106,65 @@ public static class Briefs
         _ => "",
     };
 
+    private static string ReviewOf(PhaseName phase, PatternStep step, ReviewInBrief? review) => (phase, step, review) switch
+    {
+        (PhaseName.Review, PatternStep.Panel or PatternStep.Solo, { } round) => $"""
+
+
+            ## On the Review's Panel, round {round.Round}
+
+            This Run is one of a Panel: {Together(round.Reviewers.Select(name => $"the {name}"), "the other Reviewers")} each review the change at the same time, each from their own brief, and you don't read each other's Findings this round. {ThePullRequest(round)}Raise each issue in finish's `findings`; the Lead then settles every Finding of the round as a fix, a follow-up or dismissed.{EarlierFindings(round, "Raise no Finding again that was dismissed or made a follow-up, as the Lead settled it already; check that each fix holds, and raise it again only if it doesn't.")}
+            """,
+        (PhaseName.Review, PatternStep.Triage, { } round) => $"""
+
+
+            ## Triaging the Review's Findings, round {round.Round}
+
+            The Reviewers raised these Findings on the change this round. {ThePullRequest(round)}Read each against the code, and their Contributions among those of earlier Runs:
+
+            {string.Join("\n\n", round.ThisRound.Select(f => FindingText(f, inThisRound: true)))}
+
+            Settle every one of {Numbers(round.ThisRound)} in finish's `settlements`, each by its number as `{Settlements.Fix}` (the Builder fixes it on the Work Item's branch before the pull request goes on), `{Settlements.FollowUp}` (worth doing, but as new work: Sofa files it as a new issue on the Request's Repository) or `{Settlements.Dismiss}` (not worth doing, or not so), each with its reason. You may overrule a Reviewer's blocking, saying why. Any fix sends the Work Item to fix round {round.FixRound + 1} of {round.FixRounds}{(round.FixRound >= round.FixRounds ? ", past its limit, so a User decides whether it gets one" : "")}. Your Contribution says how you weighed them. Finish with `settled`.{EarlierFindings(round, "Weigh them against how earlier Findings were settled.")}
+            """,
+        (PhaseName.Implement, _, { FixRound: > 0 } round) => $"""
+
+
+            ## Fixing the Review's Findings, fix round {round.FixRound} of {round.FixRounds}
+
+            This Run is not the Phase's first: the change is built, and its pull request {round.PullRequestUrl ?? "is open"}. The Lead settled these Findings of its Review as fixes:
+
+            {string.Join("\n\n", round.ThisRound.Select(f => FindingText(f, inThisRound: false)))}
+
+            Make only these fixes, with tests, on your own branch, which the pull request already has: commit and push it. Open no new pull request. Finish with `implemented`, saying in your Contribution how you made each fix. The whole Review then runs again.
+            """,
+        _ => "",
+    };
+
+    private static string ThePullRequest(ReviewInBrief round) =>
+        round.PullRequestUrl is { } url ? $"The change is the Work Item's pull request, {url}, on its branch. " : "The change is on the Work Item's branch. ";
+
+    private static string EarlierFindings(ReviewInBrief round, string asking) =>
+        round.Earlier.Count == 0
+            ? ""
+            : $"\n\n## Findings of earlier rounds\n\n{asking}\n\n{string.Join("\n\n", round.Earlier.Select(f => FindingText(f, inThisRound: false, namingItsFixRound: true)))}";
+
+    private static string FindingText(FindingInBrief finding, bool inThisRound, bool namingItsFixRound = false)
+    {
+        var raised = inThisRound ? "Raised" : $"Raised in round {finding.Round}";
+        var place = finding.Place is { } at ? $", at {at}" : "";
+        var settled = finding.SettledAs switch
+        {
+            null => "",
+            Settlements.Fix when finding.FixRound is { } fixRound && namingItsFixRound =>
+                $"\n\nSettled as `{finding.SettledAs}`, made in fix round {fixRound}: {finding.Reason}",
+            _ => $"\n\nSettled as `{finding.SettledAs}`: {finding.Reason}",
+        };
+        return $"### Finding {finding.Number}: {finding.Title}\n\n{raised} by the {finding.ReviewerName}, {(finding.Blocking ? "blocking" : "not blocking")}{place}.\n\n{finding.Detail.Trim()}{settled}";
+    }
+
+    private static string Numbers(IReadOnlyList<FindingInBrief> findings) =>
+        findings.Count == 1 ? $"Finding {findings[0].Number}" : $"Findings {Together(findings.Select(f => f.Number.ToString(System.Globalization.CultureInfo.InvariantCulture)), "")}";
+
     private static string LastRound(DiscussionRound round) =>
         round.Round >= round.Rounds
             ? " This is the Discussion's last round: the plan goes to its Gate either way, and after `revised` it goes marked as having run out of rounds, the objections beside it."
@@ -98,12 +180,12 @@ public static class Briefs
             ? $"- the {run.AgentName}'s plan, the Contribution of Run {runId}"
             : $"- the {run.AgentName}'s Run went wrong, and a User went on without it";
 
-    private static string Together(IEnumerable<string> names)
+    private static string Together(IEnumerable<string> names, string whenNone = "the other Planners")
     {
         var all = names.ToList();
         return all.Count switch
         {
-            0 => "the other Planners",
+            0 => whenNone,
             1 => all[0],
             _ => $"{string.Join(", ", all[..^1])} and {all[^1]}",
         };

@@ -48,6 +48,30 @@ public static class GateHandler
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        GrantOneMoreFixRound command, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
+    {
+        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
+        {
+            return NoSuchWorkItem;
+        }
+
+        var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
+        return await TakenAsync(workItem.GrantOneMoreFixRound(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        LeaveFixesAsIs command, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
+    {
+        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
+        {
+            return NoSuchWorkItem;
+        }
+
+        var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
+        return await TakenAsync(workItem.LeaveFixesAsIs(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
         GoOnWithoutRun command, FlowDb db, WorkItemMoves moves, ILogger<GoOnWithoutRun> logger, CancellationToken cancellation)
     {
         if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)

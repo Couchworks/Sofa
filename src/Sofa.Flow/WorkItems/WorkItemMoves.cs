@@ -64,6 +64,14 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                 case ReachMainBranch:
                     messages.Add(new WorkItemReachedMainBranch(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key));
                     break;
+                case FileAFollowUp filing:
+                    messages.Add(FollowUpOf(workItem, filing.Finding, await ReviewerNamesAsync(workItem, cancellation)));
+                    break;
+                case ReportReview:
+                    var (summary, detail) = ReviewReports.Of(workItem.Findings, await ReviewerNamesAsync(workItem, cancellation),
+                        workItem.WaitingFor == WaitKind.FixRoundsRunOut ? workItem.WaitingBecause : null);
+                    messages.Add(new PostReport(workItem.RequestId, workItem.Key, PhaseName.Review, summary, detail));
+                    break;
             }
         }
 
@@ -77,6 +85,19 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.Phase is { } phase ? $" in {phase}" : "", string.Join(", ", steps.Select(s => s.GetType().Name)));
         return messages;
     }
+
+    private static FileFollowUp FollowUpOf(WorkItem workItem, int number, IReadOnlyDictionary<Guid, string> reviewerNames)
+    {
+        var finding = workItem.Findings.Single(f => f.Number == number);
+        var followUp = ReviewReports.FollowUpOf(finding, NameOf(finding, reviewerNames), workItem.Key);
+        return new FileFollowUp(workItem.WorkspaceId, workItem.RequestId, workItem.Id, workItem.Key, number, followUp.Title, followUp.Body);
+    }
+
+    private static string NameOf(Finding finding, IReadOnlyDictionary<Guid, string> reviewerNames) =>
+        finding.ReviewerId is { } reviewerId ? reviewerNames.GetValueOrDefault(reviewerId, "Reviewer") : "Reviewer";
+
+    private async Task<IReadOnlyDictionary<Guid, string>> ReviewerNamesAsync(WorkItem workItem, CancellationToken cancellation) =>
+        await db.Agents.AsNoTracking().Where(a => a.ProjectId == workItem.ProjectId).ToDictionaryAsync(a => a.Id, a => a.Name, cancellation);
 
     private async Task<StartRun> StartRunAsync(Project project, WorkItem workItem, StartRunOf start, CancellationToken cancellation)
     {
@@ -96,11 +117,44 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.DelegatingUserId!.Value,
             Priority.None,
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
-                DiscussionOf(workItem, start, agents))),
+                DiscussionOf(workItem, start, agents), ReviewOf(workItem, start, phase, agents))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,
-            start.Step);
+            start.Step,
+            start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null);
+    }
+
+    private static IEnumerable<Finding> FindingsTriagedBy(WorkItem workItem, StartRunOf start) =>
+        workItem.Findings.Where(f => f.Round == start.Round && f.SettledAs is null).OrderBy(f => f.Number);
+
+    private static ReviewInBrief? ReviewOf(WorkItem workItem, StartRunOf start, Phase phase, IReadOnlyList<Agent> agents)
+    {
+        var names = agents.ToDictionary(a => a.Id, a => a.Name);
+        FindingInBrief InBrief(Finding f) => new(f.Number, f.Round, NameOf(f, names), f.Title, f.Detail, f.Blocking, f.Place,
+            f.SettledAs is { } settledAs ? Settlements.NameOf(settledAs) : null, f.Reason, f.FixRound);
+        var fixRounds = FlowOfAProject.DefaultFixRounds + workItem.FixRoundsGranted;
+        var pullRequest = workItem.PullRequest?.Url;
+        return (start.Phase, start.Step) switch
+        {
+            (PhaseName.Review, PatternStep.Panel or PatternStep.Solo or PatternStep.Triage) => new ReviewInBrief(
+                start.Round,
+                start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(InBrief)] : [],
+                [.. workItem.Findings.Where(f => f.Round < start.Round).OrderBy(f => f.Number).Select(InBrief)],
+                workItem.FixRounds,
+                fixRounds,
+                pullRequest,
+                [.. phase.PanelAgentIds.Select(id => names.GetValueOrDefault(id)).OfType<string>()]),
+            (PhaseName.Implement, _) when start.Round > 0 => new ReviewInBrief(
+                start.Round,
+                [.. workItem.Findings.Where(f => f.FixRound == start.Round).OrderBy(f => f.Number).Select(InBrief)],
+                [],
+                start.Round,
+                fixRounds,
+                pullRequest,
+                []),
+            _ => null,
+        };
     }
 
     private static IReadOnlyList<PanelRun> PanelOf(WorkItem workItem, StartRunOf start, IReadOnlyList<Agent> agents) =>
@@ -130,5 +184,5 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
         };
 
     private IQueryable<WorkItem> WithItsRunsAndPhaseEnds() =>
-        db.WorkItems.Include(w => w.Runs).Include(w => w.PhaseEnds);
+        db.WorkItems.Include(w => w.Runs).Include(w => w.PhaseEnds).Include(w => w.Findings);
 }

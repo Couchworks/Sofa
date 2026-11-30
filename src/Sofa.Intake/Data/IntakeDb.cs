@@ -16,6 +16,7 @@ public sealed class IntakeDb(DbContextOptions<IntakeDb> options) : DbContext(opt
     public DbSet<Request> Requests => Set<Request>();
     public DbSet<ReportComment> ReportComments => Set<ReportComment>();
     public DbSet<QuestionComment> QuestionComments => Set<QuestionComment>();
+    public DbSet<FollowUpIssue> FollowUpIssues => Set<FollowUpIssue>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -53,6 +54,14 @@ public sealed class IntakeDb(DbContextOptions<IntakeDb> options) : DbContext(opt
             request.HasIndex(r => new { r.ConnectionId, r.Repository, r.Number });
             request.Ignore(r => r.Issue);
             request.Ignore(r => r.Ref);
+        });
+
+        model.Entity<FollowUpIssue>(followUp =>
+        {
+            followUp.HasKey(f => new { f.WorkItemId, f.Finding });
+            followUp.Property(f => f.Repository).HasMaxLength(140);
+            followUp.Property(f => f.Url).HasMaxLength(500);
+            followUp.HasIndex(f => f.RequestId);
         });
 
         model.Entity<ReportComment>(report =>
