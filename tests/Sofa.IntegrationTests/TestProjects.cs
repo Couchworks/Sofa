@@ -42,7 +42,14 @@ public static class TestProjects
     }
 
     public static async Task<JsonElement> ChangePhaseAsync(
-        WebClientSignIn user, Guid workspaceId, JsonElement project, string phase, string? gate = null, string? instructions = null)
+        WebClientSignIn user,
+        Guid workspaceId,
+        JsonElement project,
+        string phase,
+        string? gate = null,
+        string? instructions = null,
+        IReadOnlyList<Guid>? panel = null,
+        int? discussionRounds = null)
     {
         var current = project.GetProperty("phases").EnumerateArray().Single(p => p.GetProperty("name").GetString() == phase);
         using var changed = await user.SendAsync(HttpMethod.Put,
@@ -52,6 +59,8 @@ public static class TestProjects
                 gate = gate ?? current.GetProperty("gate").GetString(),
                 sandbox = current.GetProperty("sandbox").GetString(),
                 instructions,
+                panel,
+                discussionRounds,
             }, CancellationToken.None);
         if (changed.StatusCode != HttpStatusCode.OK)
         {

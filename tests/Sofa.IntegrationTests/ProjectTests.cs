@@ -91,6 +91,56 @@ public class ProjectTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_User_lowers_Plans_Panel_to_two_Planners_and_its_Discussion_to_no_rounds_and_adds_the_security_Reviewer_with_three_fix_rounds()
+    {
+        var project = await CreateAsync("SLOTS");
+        Guid Named(string name) => project.Agents.Single(a => a.Name == name).Id;
+        var plan = project.Phases.Single(p => p.Name == "Plan");
+        var review = project.Phases.Single(p => p.Name == "Review");
+        using var bea = await sofa.BeaSignedInAsync(Cancellation);
+
+        using var lowered = await bea.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/SLOTS/phases/Plan", new
+        {
+            castAgentId = plan.CastAgentId, gate = plan.Gate, sandbox = plan.Sandbox,
+            panel = new[] { Named("Simplest Planner"), Named("Experience Planner") }, discussionRounds = 0,
+        }, Cancellation);
+        using var added = await bea.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/SLOTS/phases/Review", new
+        {
+            castAgentId = review.CastAgentId, gate = review.Gate, sandbox = review.Sandbox,
+            panel = review.Panel.Append(Named("Security Reviewer")), fixRounds = 3,
+        }, Cancellation);
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        var readAgain = await ProjectAsync(ada, "SLOTS");
+
+        Assert.Equal((HttpStatusCode.OK, HttpStatusCode.OK), (lowered.StatusCode, added.StatusCode));
+        var planAgain = readAgain.Phases.Single(p => p.Name == "Plan");
+        Assert.Equal([Named("Simplest Planner"), Named("Experience Planner")], planAgain.Panel);
+        Assert.Equal((0, (int?)null), (planAgain.DiscussionRounds, planAgain.FixRounds));
+        var reviewAgain = readAgain.Phases.Single(p => p.Name == "Review");
+        Assert.Equal(["Correctness Reviewer", "Standards Reviewer", "Security Reviewer"],
+            reviewAgain.Panel.Select(id => readAgain.Agents.Single(a => a.Id == id).Name));
+        Assert.Equal(((int?)null, 3), (reviewAgain.DiscussionRounds, reviewAgain.FixRounds));
+        Assert.Equal((2, (int?)null), (project.Phases.Single(p => p.Name == "Plan").DiscussionRounds, project.Phases.Single(p => p.Name == "Spec").FixRounds));
+    }
+
+    [Fact]
+    public async Task A_Panel_lowered_to_one_Agent_is_refused_and_keeps_its_cast()
+    {
+        var project = await CreateAsync("ONEPLAN");
+        var plan = project.Phases.Single(p => p.Name == "Plan");
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+
+        using var response = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/ONEPLAN/phases/Plan", new
+        {
+            castAgentId = plan.CastAgentId, gate = plan.Gate, sandbox = plan.Sandbox, panel = plan.Panel.Take(1),
+        }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+        Assert.Equal("A Panel keeps at least two Agents.", await ProblemOf(response));
+        Assert.Equal(plan.Panel, (await ProjectAsync(ada, "ONEPLAN")).Phases.Single(p => p.Name == "Plan").Panel);
+    }
+
+    [Fact]
     public async Task A_Phase_casts_only_its_own_Projects_Agents()
     {
         var demo = await TheDemoProjectAsync();
@@ -240,7 +290,8 @@ public class ProjectTests(SofaApp sofa)
 
     private sealed record CodeBinding(Guid ConnectionId, List<string> Repositories);
 
-    private sealed record Phase(string Name, string Pattern, Guid CastAgentId, string Gate, string Sandbox, List<Guid> Panel);
+    private sealed record Phase(
+        string Name, string Pattern, Guid CastAgentId, string Gate, string Sandbox, List<Guid> Panel, int? DiscussionRounds, int? FixRounds);
 
     private sealed record AgentOfProject(
         Guid Id, string Name, string Role, string Instructions, string Vendor, string Model);

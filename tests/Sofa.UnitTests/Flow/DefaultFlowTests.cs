@@ -90,4 +90,68 @@ public class DefaultFlowTests
             Assert.Equal(AgentOwner.Team(TeamId), registration.Owner);
         });
     }
+
+    [Fact]
+    public void A_Project_from_before_many_agents_gets_Plans_three_Planners_Review_with_its_two_Reviewers_and_the_security_Reviewer_to_add()
+    {
+        var (agents, phases) = BeforeManyAgents();
+
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(agents, phases, DateTimeOffset.UnixEpoch);
+
+        var everyAgent = agents.Concat(added).ToList();
+        string NameOf(Guid id) => everyAgent.Single(a => a.Id == id).Name;
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner", "Correctness Reviewer", "Standards Reviewer", "Security Reviewer"],
+            added.Select(a => a.Name));
+        Assert.All(added, agent => Assert.Equal((ProjectId, WorkspaceId, TeamId, AgentRegistrationState.Pending),
+            (agent.ProjectId, agent.WorkspaceId, agent.OwnerTeamId, agent.Registration)));
+        var plan = phases.Single(p => p.Name == PhaseName.Plan);
+        Assert.Equal(Pattern.Panel, plan.Pattern);
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"], plan.PanelAgentIds.Select(NameOf));
+        Assert.Equal("Lead", NameOf(plan.CastAgentId));
+        var review = Assert.Single(addedPhases);
+        Assert.Equal((PhaseName.Review, (int)PhaseName.Review, Pattern.ReviewAndTriage, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, "Lead"),
+            (review.Name, review.Position, review.Pattern, review.Gate, review.Sandbox, NameOf(review.CastAgentId)));
+        Assert.Equal(["Correctness Reviewer", "Standards Reviewer"], review.PanelAgentIds.Select(NameOf));
+        Assert.Equal((DefaultFlow.ReviewInstructions, 2), (review.Instructions, review.FixRounds));
+        Assert.Equal(2, plan.DiscussionRounds);
+    }
+
+    [Fact]
+    public void A_Project_whose_Plan_has_its_Panel_but_no_Review_gets_only_Review_and_the_Reviewers()
+    {
+        var (agents, phases) = BeforeManyAgents();
+        var withPlanners = DefaultFlow.FillInWhatAnOlderProjectLacks(agents, phases, DateTimeOffset.UnixEpoch);
+        var planners = agents.Concat(withPlanners.Agents).Where(a => a.Role == AgentRole.Planner).ToList();
+        var withoutReview = phases.ToList();
+
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks([.. agents, .. planners], withoutReview, DateTimeOffset.UnixEpoch);
+
+        Assert.All(added, agent => Assert.Equal(AgentRole.Reviewer, agent.Role));
+        Assert.Equal([PhaseName.Review], addedPhases.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void A_Project_made_with_the_default_Flow_lacks_nothing()
+    {
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(Default.Agents, Default.Phases, DateTimeOffset.UnixEpoch);
+
+        Assert.Empty(added);
+        Assert.Empty(addedPhases);
+    }
+
+    private static (List<Agent> Agents, List<Phase> Phases) BeforeManyAgents()
+    {
+        var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
+        var older = agents.Where(a => a.Role is AgentRole.Triager or AgentRole.Lead or AgentRole.Builder).ToList();
+        foreach (var agent in older)
+        {
+            agent.HeardFromIdentity(AgentRegistration.Accepted(agent.Id));
+        }
+
+        var olderPhases = phases.Where(p => p.Name != PhaseName.Review).ToList();
+        var plan = olderPhases.Single(p => p.Name == PhaseName.Plan);
+        plan.Pattern = Pattern.Solo;
+        plan.PanelAgentIds = [];
+        return (older, olderPhases);
+    }
 }

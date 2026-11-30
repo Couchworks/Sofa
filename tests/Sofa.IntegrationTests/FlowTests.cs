@@ -432,6 +432,33 @@ public class FlowTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_Plan_lowered_to_two_Planners_and_no_Discussion_rounds_plans_the_next_Request_that_way()
+    {
+        const long issue = 240;
+        var (fen, _) = await UserWithARunnerAsync(FakeGitHub.Fen, "Fen's key", runsAtOnce: 3);
+        var project = await ProjectAsync("LOWERED", "sofa-lowered", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        Guid Named(string name) =>
+            project.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == name).GetProperty("id").GetGuid();
+        List<Guid> planners = [Named("Simplest Planner"), Named("Robust Planner")];
+        using (var ada = await sofa.AdaSignedInAsync(Cancellation))
+        {
+            await TestProjects.ChangePhaseAsync(ada, (await sofa.SetUp).FirstUser.WorkspaceId, project, "Plan", panel: planners, discussionRounds: 0);
+        }
+
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-lowered", FakeGitHub.Fen);
+        var planned = await WorkItemUntilAsync(fen, project, "LOWERED-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var synthesis = planned.Runs.Single(r => r.Step == "Synthesis");
+
+        Assert.Equal(["Simplest Planner", "Robust Planner"], planned.Runs.Where(r => r.Step == "Panel").Select(r => r.AgentName));
+        Assert.DoesNotContain(planned.Runs, r => r.Step is "Comment" or "Revision");
+        var end = Assert.Single(planned.PhaseEnds, e => e.Phase == "Plan");
+        Assert.Equal((synthesis.RunId, false), (end.RunId, end.RanOutOfRounds));
+        Assert.Equal(synthesis.RunId, planned.Waiting!.WaitId);
+    }
+
+    [Fact]
     public async Task A_Review_settles_a_fix_a_follow_up_and_a_dismissal_and_the_fix_round_comes_back_clean()
     {
         const long issue = 220;

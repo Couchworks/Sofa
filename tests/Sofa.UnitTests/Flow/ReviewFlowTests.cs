@@ -279,6 +279,24 @@ public class ReviewFlowTests
     }
 
     [Fact]
+    public void A_Review_allowed_no_fix_rounds_waits_for_its_User_at_its_first_fix()
+    {
+        var noFixRounds = new FlowOfAProject(
+        [
+            .. WithAReview.Phases.Where(p => p.Name != PhaseName.Review),
+            WithAReview.PhaseOf(PhaseName.Review) with { FixRounds = 0 },
+        ]);
+        var workItem = InReview(flow: noFixRounds);
+        Reviewing(workItem, CorrectnessReviewer, NullCheck);
+        Reviewing(workItem, StandardsReviewer);
+
+        Triaging(workItem, noFixRounds, (1, Settlements.Fix));
+
+        Assert.Equal((WorkItemState.AwaitsUser, WaitKind.FixRoundsRunOut, 0), (workItem.State, workItem.WaitingFor, workItem.FixRounds));
+        Assert.DoesNotContain(workItem.RunsUnderWay, r => r.Phase == PhaseName.Implement);
+    }
+
+    [Fact]
     public void One_more_round_sends_the_open_fixes_back_to_Implement()
     {
         var workItem = OutOfFixRounds();
