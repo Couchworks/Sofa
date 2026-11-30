@@ -155,7 +155,7 @@ public static class MergeQueueHandler
         var outgoing = new OutgoingMessages();
         var wasMerging = queued.MergingSince is not null;
         db.MergeQueue.Remove(queued);
-        if (outcome == MergeOutcome.Merged && mergeCommit is not null)
+        if (outcome == MergeOutcome.Merged && mergeCommit is not null && wasMerging)
         {
             db.PushesByCode.Add(PushByCode.Leaving(queued.Repository, PushRules.Branches + queued.IntoBranch, mergeCommit, CodesPush.Merge, time.GetUtcNow()));
         }
