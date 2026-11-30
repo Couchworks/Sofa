@@ -248,4 +248,40 @@ public class WorkItemTextTests
         Assert.Equal("DEMO-1 reads in 1 part; there is no part 2.", WorkItemText.Part(read, 2, largestPart: 10_000));
         Assert.Equal(WorkItemText.Of(read), WorkItemText.Part(read, 1, largestPart: 10_000));
     }
+
+    [Fact]
+    public void A_child_reads_its_part_and_its_roots_spec_and_approved_plan_before_its_own_Contributions()
+    {
+        var rootId = Guid.NewGuid();
+        var child = WorkItem() with
+        {
+            Key = "DEMO-3",
+            Title = "Font size",
+            Phase = PhaseName.Implement,
+            Root = new WorkItemRef("DEMO-1", "Add a settings page", rootId),
+            Part = new PartOfItsRoot(2, "The choice of font size.", ["The font size applies everywhere."], ["DEMO-2"]),
+        };
+        var spec = new ContributionDetails(Guid.NewGuid(), rootId, PhaseName.Spec, Guid.NewGuid(), "specified", "The spec of the settings page.", [], Asked);
+        var plan = new ContributionDetails(Guid.NewGuid(), rootId, PhaseName.Plan, Guid.NewGuid(), "planned", "The approved plan, in three children.", [], Asked);
+
+        var text = WorkItemText.Of(new WorkItemRead(RunIn(PhaseName.Implement), child, IssueNow("Add a settings page", "With a theme."), [],
+            new RootRead("DEMO-1", [spec, plan])));
+
+        Assert.Contains("""
+            ## Its part of DEMO-1
+
+            DEMO-3 is child 2 of DEMO-1, Add a settings page, built and reviewed on its own. It covers:
+
+            The choice of font size.
+
+            It meets these acceptance criteria of the spec:
+
+            - The font size applies everywhere.
+
+            It started once DEMO-2 was done.
+            """, text);
+        Assert.Contains("## DEMO-1's spec and approved plan\n\n### Spec, ended `specified`, 2026-11-27 14:05 UTC\n\nThe spec of the settings page.", text);
+        Assert.Contains("### Plan, ended `planned`, 2026-11-27 14:05 UTC\n\nThe approved plan, in three children.", text);
+        Assert.True(text.IndexOf("## DEMO-1's spec and approved plan", StringComparison.Ordinal) < text.IndexOf("## Contributions of earlier Runs", StringComparison.Ordinal));
+    }
 }

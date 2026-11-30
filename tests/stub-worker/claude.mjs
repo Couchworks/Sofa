@@ -254,10 +254,25 @@ if (!initialized.error) {
   const finishing = { outcome, contribution, attachments };
   if (offeredOutcomes.includes("reviewed")) finishing.findings = findings;
   if (offeredOutcomes.includes("settled")) finishing.settlements = settlements;
+  const children = [...brief.matchAll(/STUB: child (.+?)(?: after ([\d, ]+))?$/gm)]
+    .map((child) => ({
+      title: child[1].trim(),
+      covers: `The stub's part: ${child[1].trim()}.`,
+      acceptanceCriteria: [`${child[1].trim()} works.`],
+      blockedBy: child[2] ? child[2].split(",").map((place) => Number(place.trim())) : [],
+    }));
+  if (children.length > 0 && brief.includes("## Splitting the work into child Work Items")) finishing.children = children;
 
   ended = asking
     ? await callTool("ask", { question: asking[1].trim() })
     : await callTool("finish", finishing);
+  const refusal = /^The Run wasn't finished: (.+)$/s.exec(ended.result?.content?.[0]?.text ?? "");
+  if (!asking && refusal) {
+    print({ type: "system", subtype: "stub_finish_refused", content: refusal[1] });
+    if (brief.includes("STUB: correct the children")) {
+      ended = await callTool("finish", { ...finishing, children: children.map((child) => ({ ...child, blockedBy: [] })) });
+    }
+  }
 
   if (!ended.error && !ended.result?.isError) {
     const afterTheEnd = await call("tools/call", { name: "read_work_item", arguments: {} });
