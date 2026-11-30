@@ -28,6 +28,11 @@ public sealed record ReviewInBrief(
     string? PullRequestUrl,
     IReadOnlyList<string> Reviewers);
 
+public sealed record SiblingInBrief(string Key, string Title, bool BlocksIt);
+
+public sealed record PartOfASplit(
+    string RootKey, string RootTitle, int Place, string Covers, IReadOnlyList<string> Criteria, IReadOnlyList<SiblingInBrief> Siblings);
+
 public sealed record BriefOfARun(
     Project Project,
     WorkItems.WorkItem WorkItem,
@@ -37,13 +42,14 @@ public sealed record BriefOfARun(
     IReadOnlyList<PanelRun>? Panel = null,
     string? ResolvingConflictOf = null,
     DiscussionRound? Discussion = null,
-    ReviewInBrief? Review = null);
+    ReviewInBrief? Review = null,
+    PartOfASplit? Part = null);
 
 public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -55,9 +61,44 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf)}
+            {phase.Instructions.Trim()}{PartOf(part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf)}{SplittingTheWork(phase.Name, step)}
             """;
     }
+
+    private static string PartOf(PartOfASplit? part) =>
+        part is null
+            ? ""
+            : $"""
+
+
+              ## Its part of {part.RootKey}
+
+              This Work Item is child {part.Place} of {part.RootKey}, {part.RootTitle}, whose approved plan split it into child Work Items, each built and reviewed on its own. Its spec and plan are {part.RootKey}'s, which read_work_item shows. This child covers:
+
+              {part.Covers.Trim()}
+
+              {CriteriaOf(part)}
+
+              Its siblings cover the rest; leave their parts to them:
+
+              {string.Join('\n', part.Siblings.Select(s => $"- {s.Key}, {s.Title}{(s.BlocksIt ? ", done before this one started" : "")}"))}
+              """;
+
+    private static string CriteriaOf(PartOfASplit part) =>
+        part.Criteria.Count == 0
+            ? "It meets none of the spec's acceptance criteria on its own."
+            : $"It meets these acceptance criteria of the spec:\n\n{string.Join('\n', part.Criteria.Select(c => $"- {c.Trim()}"))}";
+
+    private static string SplittingTheWork(PhaseName phase, PatternStep step) =>
+        phase == PhaseName.Plan && step is PatternStep.Solo or PatternStep.Synthesis or PatternStep.Revision
+            ? $"""
+
+
+              ## Splitting the work into child Work Items
+
+              When the work is too large for one pull request a Reviewer can read whole, the plan splits it into child Work Items, each one pull request's worth, and lists them in finish's `children`, in order: each with its title, what it covers, the spec's acceptance criteria it meets, and the children it is blocked by, by their place in the list, from 1. A child blocked by others starts only once each of them is done, so block one only by the children whose work it builds on; children blocked by nothing are built at once. No child may be blocked by itself, or by others in a cycle. Name the children in your Contribution too. When a User approves the plan, Sofa makes the children and takes each through Implement and Review on its own. List no children, or one, to have this Work Item built as it is.
+              """
+            : "";
 
     private static string StepOf(PhaseName phase, PatternStep step, IReadOnlyList<PanelRun> panel, ReviewInBrief? review) => step switch
     {

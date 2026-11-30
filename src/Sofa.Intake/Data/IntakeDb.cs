@@ -66,7 +66,8 @@ public sealed class IntakeDb(DbContextOptions<IntakeDb> options) : DbContext(opt
 
         model.Entity<ReportComment>(report =>
         {
-            report.HasKey(r => new { r.RequestId, r.Phase });
+            report.HasKey(r => new { r.RequestId, r.Phase, r.ChildKey });
+            report.Property(r => r.ChildKey).HasMaxLength(40).HasDefaultValue(ReportComment.OfTheRoot);
             report.Property(r => r.Phase).HasConversion<string>().HasMaxLength(20);
             report.HasOne<Request>().WithMany().HasForeignKey(r => r.RequestId);
         });

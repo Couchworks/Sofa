@@ -3551,6 +3551,70 @@
           }
         }
       },
+      "ChildOfAWorkItem": {
+        "required": [
+          "id",
+          "key",
+          "title",
+          "state",
+          "phase",
+          "waiting",
+          "pullRequest",
+          "blockedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkItemState"
+          },
+          "phase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhaseName"
+              }
+            ]
+          },
+          "waiting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WaitDetails"
+              }
+            ]
+          },
+          "pullRequest": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkItemPullRequest"
+              }
+            ]
+          },
+          "blockedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "CodeProviderBinding": {
         "required": [
           "connectionId",
@@ -4095,6 +4159,40 @@
           }
         }
       },
+      "PartOfItsRoot": {
+        "required": [
+          "place",
+          "covers",
+          "acceptanceCriteria",
+          "blockedBy"
+        ],
+        "type": "object",
+        "properties": {
+          "place": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "covers": {
+            "type": "string"
+          },
+          "acceptanceCriteria": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockedBy": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          }
+        }
+      },
       "Pattern": {
         "enum": [
           "Solo",
@@ -4293,6 +4391,15 @@
           "ranOutOfRounds": {
             "type": "boolean",
             "default": false
+          },
+          "children": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/PlannedChild"
+            }
           }
         }
       },
@@ -4314,6 +4421,65 @@
           "Implement",
           "Review"
         ]
+      },
+      "PlannedChild": {
+        "required": [
+          "title",
+          "covers"
+        ],
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string",
+            "description": "A short title for the child Work Item, as its pull request would name it."
+          },
+          "covers": {
+            "type": "string",
+            "description": "What this child covers and builds, in Markdown, so its Builder knows its part and what its siblings leave to it."
+          },
+          "acceptanceCriteria": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "description": "The spec's acceptance criteria this child meets, each as the spec words it; none if the spec has none for it."
+          },
+          "blockedBy": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            },
+            "description": "The children that must be done before this one starts, by their place in this list, from 1; none if it can start at once."
+          },
+          "criteria": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            }
+          },
+          "blockers": {
+            "type": "array",
+            "items": {
+              "pattern": "^-?(?:0|[1-9]\\d*)$",
+              "type": [
+                "integer",
+                "string"
+              ],
+              "format": "int32"
+            }
+          }
+        }
       },
       "Priority": {
         "enum": [
@@ -5485,6 +5651,35 @@
             "items": {
               "$ref": "#/components/schemas/FindingDetails"
             }
+          },
+          "root": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkItemRef"
+              }
+            ]
+          },
+          "part": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PartOfItsRoot"
+              }
+            ]
+          },
+          "children": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ChildOfAWorkItem"
+            }
           }
         }
       },
@@ -5498,7 +5693,8 @@
           "openedAt",
           "state",
           "phase",
-          "track"
+          "track",
+          "rootKey"
         ],
         "type": "object",
         "properties": {
@@ -5551,6 +5747,12 @@
                 "$ref": "#/components/schemas/Track"
               }
             ]
+          },
+          "rootKey": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5583,6 +5785,26 @@
           },
           "intoDefaultBranch": {
             "type": "boolean"
+          }
+        }
+      },
+      "WorkItemRef": {
+        "required": [
+          "key",
+          "title",
+          "id"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "id": {
+            "type": "string",
+            "format": "uuid"
           }
         }
       },
@@ -5667,6 +5889,8 @@
           "AwaitsApproval",
           "AwaitsPullRequest",
           "AwaitsUser",
+          "Blocked",
+          "AwaitsChildren",
           "Done"
         ]
       },

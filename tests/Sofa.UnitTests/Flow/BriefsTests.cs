@@ -257,4 +257,60 @@ public class BriefsTests
         Assert.Contains("Open no new pull request", brief);
         Assert.DoesNotContain("Rename the helper", brief);
     }
+
+    [Theory]
+    [InlineData(PatternStep.Solo)]
+    [InlineData(PatternStep.Synthesis)]
+    [InlineData(PatternStep.Revision)]
+    public void A_Run_writing_the_plan_is_told_to_list_the_children_it_splits_the_work_into(PatternStep step)
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), step,
+            Discussion: step == PatternStep.Revision ? new DiscussionRound(1, 2, Guid.NewGuid(), []) : null));
+
+        Assert.Contains("## Splitting the work into child Work Items", brief);
+        Assert.Contains("finish's `children`", brief);
+        Assert.Contains("by their place in the list, from 1", brief);
+    }
+
+    [Fact]
+    public void A_Planner_on_the_Panel_lists_no_children_in_finish()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), PatternStep.Panel));
+
+        Assert.DoesNotContain("## Splitting the work into child Work Items", brief);
+    }
+
+    [Theory]
+    [InlineData(PhaseName.Implement)]
+    [InlineData(PhaseName.Review)]
+    public void A_childs_Brief_says_its_part_of_the_root_what_it_covers_its_criteria_and_what_its_siblings_cover(PhaseName name)
+    {
+        var phase = Default.Phases.Single(p => p.Name == name);
+        var part = new PartOfASplit("DEMO-1", "Add a settings page", 3, "The choice of font size.", ["The font size applies everywhere."],
+        [
+            new SiblingInBrief("DEMO-2", "Settings page", BlocksIt: true),
+            new SiblingInBrief("DEMO-3", "Theme switch", BlocksIt: false),
+        ]);
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), Part: part));
+
+        Assert.Contains("""
+            ## Its part of DEMO-1
+
+            This Work Item is child 3 of DEMO-1, Add a settings page, whose approved plan split it into child Work Items, each built and reviewed on its own. Its spec and plan are DEMO-1's, which read_work_item shows. This child covers:
+
+            The choice of font size.
+
+            It meets these acceptance criteria of the spec:
+
+            - The font size applies everywhere.
+
+            Its siblings cover the rest; leave their parts to them:
+
+            - DEMO-2, Settings page, done before this one started
+            - DEMO-3, Theme switch
+            """, brief);
+    }
 }

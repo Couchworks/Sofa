@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130115102_KeepARunsFindingsAndSettlements";
+    public override string LastMigrationId => "20261130152516_KeepAPlansChildren";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -134,6 +134,10 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(100000)
                     .HasColumnType("character varying(100000)")
                     .HasColumnName("brief");
+
+                b.Property<string>("Children")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("children");
 
                 b.Property<Guid>("DelegatingUserId")
                     .HasColumnType("uuid")

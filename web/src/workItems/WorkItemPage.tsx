@@ -13,7 +13,7 @@ import { isAboutWorkItems } from '@/live/liveConnection'
 import { Markdown } from './Markdown'
 import { RunCard } from './RunCard'
 import { WaitActions } from './WaitActions'
-import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, workItemStates } from './words'
+import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, together, workItemPath, workItemStates } from './words'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Phase = components['schemas']['PhaseDetails']
@@ -23,6 +23,10 @@ type PatternStep = components['schemas']['PatternStep']
 type Finding = components['schemas']['FindingDetails']
 type Settlement = NonNullable<Finding['settledAs']>
 type Track = NonNullable<components['schemas']['Track']>
+type PlannedChild = components['schemas']['PlannedChild']
+type ChildOfAWorkItem = components['schemas']['ChildOfAWorkItem']
+
+const phasesOfAChild = new Set(['Triage', 'Spec', 'Plan'])
 
 const tracks: Record<Track, string> = {
   Full: 'Full: every Phase',
@@ -72,6 +76,11 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           <a className="underline-offset-4 hover:underline" href={item.request.url}>
             {item.request.repository}#{String(item.request.number)}
           </a>
+          {item.root && item.part && (
+            <a className="underline-offset-4 hover:underline" href={workItemPath(projectKey, item.root.key)}>
+              child {String(item.part.place)} of {item.root.key}
+            </a>
+          )}
           <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
           <a className="underline-offset-4 hover:underline" href={`/projects/${encodeURIComponent(projectKey)}`}>
             Project {projectKey}
@@ -89,6 +98,8 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           </CardContent>
         </Card>
       )}
+      {item.root && item.part && <PartCard root={item.root.key} part={item.part} />}
+      {item.children && item.children.length > 0 && <ChildrenCard projectKey={projectKey} items={item.children} />}
       <TrackCard key={item.track ?? 'not picked'} workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
       <Card>
         <CardHeader>
@@ -96,7 +107,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           <CardDescription>Each Phase it went through, with how it ended and every Run in it.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {project.data?.phases.map((phase, position, phases) => (
+          {project.data?.phases.filter((phase) => !item.root || !phasesOfAChild.has(phase.name)).map((phase, position, phases) => (
             <PhaseSection
               key={phase.name}
               workspaceId={workspaceId}
@@ -284,6 +295,7 @@ function PhaseEndLine({
         <p className="text-destructive">Its Discussion ran out of rounds; still objecting: {stillObjecting(workItem, end)}.</p>
       )}
       {end.comment && <p className="text-muted-foreground border-l-2 pl-3 whitespace-pre-wrap">{end.comment}</p>}
+      {end.children && end.children.length > 1 && <PlannedChildren workItemKey={workItem.key} end={end} items={end.children} />}
       {end.standing === 'Unverified' && isTheLatestOfItsPhase && (
         <div>
           <Button
@@ -296,6 +308,122 @@ function PhaseEndLine({
         </div>
       )}
     </div>
+  )
+}
+
+function PlannedChildren({ workItemKey, end, items }: { workItemKey: string; end: PhaseEnd; items: PlannedChild[] }) {
+  const approved = end.standing === 'Approved' || end.standing === 'WentOn' || end.standing === 'Unverified' || end.standing === 'Verified'
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-muted-foreground">
+        {approved
+          ? `${workItemKey} was split into these ${items.length} child Work Items.`
+          : `Approving it splits ${workItemKey} into these ${items.length} child Work Items.`}
+      </p>
+      <ol aria-label="Children of the plan" className="flex flex-col gap-2">
+        {items.map((child, at) => (
+          <li key={at} className="flex flex-col gap-1 border-l-2 pl-3">
+            <span className="font-medium">
+              {at + 1}. {child.title}
+              {child.blockedBy && child.blockedBy.length > 0 && (
+                <span className="text-muted-foreground font-normal">
+                  , once {together(child.blockedBy.map(String))} {child.blockedBy.length === 1 ? 'is' : 'are'} done
+                </span>
+              )}
+            </span>
+            <Markdown>{child.covers}</Markdown>
+            {child.acceptanceCriteria && child.acceptanceCriteria.length > 0 && (
+              <ul className="text-muted-foreground list-disc pl-5">
+                {child.acceptanceCriteria.map((criterion) => (
+                  <li key={criterion}>{criterion}</li>
+                ))}
+              </ul>
+            )}
+          </li>
+        ))}
+      </ol>
+    </div>
+  )
+}
+
+function PartCard({ root, part }: { root: string; part: NonNullable<WorkItem['part']> }) {
+  return (
+    <Card size="sm">
+      <section aria-label={`Its part of ${root}`}>
+        <CardHeader>
+          <CardTitle>Its part of {root}</CardTitle>
+          <CardDescription>What {root}’s approved plan leaves to this child; its spec and plan are {root}’s.</CardDescription>
+        </CardHeader>
+        <CardContent className="mt-3 flex flex-col gap-2 text-sm">
+          <Markdown>{part.covers}</Markdown>
+          {part.acceptanceCriteria.length > 0 && (
+            <ul className="list-disc pl-5">
+              {part.acceptanceCriteria.map((criterion) => (
+                <li key={criterion}>{criterion}</li>
+              ))}
+            </ul>
+          )}
+          <p className="text-muted-foreground">
+            {part.blockedBy.length === 0
+              ? 'Nothing blocks it.'
+              : `It starts once ${together(part.blockedBy)} ${part.blockedBy.length === 1 ? 'is' : 'are'} done.`}
+          </p>
+        </CardContent>
+      </section>
+    </Card>
+  )
+}
+
+function waitOf(child: ChildOfAWorkItem) {
+  if (child.waiting) return child.waiting.why
+  if (child.state === 'Blocked') return `Blocked by ${together(child.blockedBy)}`
+  return workItemStates[child.state]
+}
+
+function ChildrenCard({ projectKey, items }: { projectKey: string; items: ChildOfAWorkItem[] }) {
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Children</CardTitle>
+        <CardDescription>The child Work Items its approved plan split it into, each built and reviewed on its own.</CardDescription>
+      </CardHeader>
+      <CardContent>
+        <table aria-label="Children" className="w-full text-left text-sm">
+          <thead className="text-muted-foreground text-xs">
+            <tr>
+              <th className="py-1 font-medium">Key</th>
+              <th className="py-1 font-medium">Title</th>
+              <th className="py-1 font-medium">Phase</th>
+              <th className="py-1 font-medium">What it waits for</th>
+              <th className="py-1 font-medium">Pull request</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y">
+            {items.map((child) => (
+              <tr key={child.id}>
+                <td className="py-2 pr-2 font-mono">
+                  <a className="underline-offset-4 hover:underline" href={workItemPath(projectKey, child.key)}>
+                    {child.key}
+                  </a>
+                </td>
+                <td className="py-2 pr-2">{child.title}</td>
+                <td className="py-2 pr-2">{child.phase ?? '—'}</td>
+                <td className={`py-2 pr-2 ${isWaitingOnAUser(child.state) ? 'text-destructive' : ''}`}>{waitOf(child)}</td>
+                <td className="py-2">
+                  {child.pullRequest ? (
+                    <a className="underline-offset-4 hover:underline" href={child.pullRequest.url}>
+                      {child.pullRequest.repository}#{String(child.pullRequest.number)}
+                    </a>
+                  ) : (
+                    '—'
+                  )}
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
   )
 }
 

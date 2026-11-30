@@ -6,8 +6,10 @@ using Sofa.Contracts.Records;
 
 namespace Sofa.AgentGateway.WorkItems;
 
+public sealed record RootRead(string Key, IReadOnlyList<ContributionDetails> SpecAndPlan);
+
 public sealed record WorkItemRead(
-    RunDetails Run, WorkItemDetails WorkItem, RequestRead Request, IReadOnlyList<ContributionDetails> Contributions);
+    RunDetails Run, WorkItemDetails WorkItem, RequestRead Request, IReadOnlyList<ContributionDetails> Contributions, RootRead? Root = null);
 
 public static class WorkItemText
 {
@@ -109,7 +111,7 @@ public static class WorkItemText
 
     private static List<string> SectionsOf(WorkItemRead read)
     {
-        var (run, workItem, request, contributions) = read;
+        var (run, workItem, request, contributions, root) = read;
         var sections = new List<string>();
         var text = new StringBuilder();
         text.AppendLine($"# {workItem.Key}: {workItem.Title}");
@@ -117,6 +119,12 @@ public static class WorkItemText
         text.AppendLine($"This Run is in the {run.Phase} Phase. The Request is {workItem.Request.Repository}#{workItem.Request.Number}, {workItem.Request.Url}."
             + (workItem.Track is { } track ? $" The Work Item is on the {track} Track." : ""));
         text.AppendLine();
+        if (workItem is { Root: { } itsRoot, Part: { } part })
+        {
+            text.AppendLine(PartText(workItem.Key, itsRoot, part));
+            text.AppendLine();
+        }
+
         text.AppendLine("## The Request, as it is now on its issue");
         text.AppendLine();
         switch (request)
@@ -178,6 +186,18 @@ public static class WorkItemText
             }
         }
 
+        if (root is { SpecAndPlan.Count: > 0 })
+        {
+            text.AppendLine($"## {root.Key}'s spec and approved plan");
+            text.AppendLine();
+            foreach (var contribution in root.SpecAndPlan)
+            {
+                sections.Add(text.ToString());
+                text.Clear();
+                AppendContribution(text, contribution, "");
+            }
+        }
+
         var runs = workItem.Runs.ToDictionary(r => r.RunId);
         var readable = contributions.Where(c => !IsOfTheSamePanel(runs.GetValueOrDefault(run.Id), runs.GetValueOrDefault(c.RunId))).ToList();
         text.AppendLine("## Contributions of earlier Runs");
@@ -191,21 +211,41 @@ public static class WorkItemText
         {
             sections.Add(text.ToString());
             text.Clear();
-            text.AppendLine($"### {contribution.Phase}, {MadeBy(runs.GetValueOrDefault(contribution.RunId))}ended `{contribution.Outcome}`, {When(contribution.MadeAt)}");
-            text.AppendLine();
-            text.AppendLine(contribution.Markdown.Trim());
-            if (contribution.Attachments.Count > 0)
-            {
-                text.AppendLine();
-                text.AppendLine($"Attached: {string.Join(", ", contribution.Attachments.Select(a => $"{a.Name} ({a.ContentType}, {a.Size} bytes)"))}");
-            }
-
-            text.AppendLine();
+            AppendContribution(text, contribution, MadeBy(runs.GetValueOrDefault(contribution.RunId)));
         }
 
         sections.Add(text.ToString());
         return sections;
     }
+
+    private static void AppendContribution(StringBuilder text, ContributionDetails contribution, string madeBy)
+    {
+        text.AppendLine($"### {contribution.Phase}, {madeBy}ended `{contribution.Outcome}`, {When(contribution.MadeAt)}");
+        text.AppendLine();
+        text.AppendLine(contribution.Markdown.Trim());
+        if (contribution.Attachments.Count > 0)
+        {
+            text.AppendLine();
+            text.AppendLine($"Attached: {string.Join(", ", contribution.Attachments.Select(a => $"{a.Name} ({a.ContentType}, {a.Size} bytes)"))}");
+        }
+
+        text.AppendLine();
+    }
+
+    private static string PartText(string key, WorkItemRef root, PartOfItsRoot part)
+    {
+        var criteria = part.AcceptanceCriteria.Count == 0
+            ? "It meets none of the spec's acceptance criteria on its own."
+            : $"It meets these acceptance criteria of the spec:\n\n{string.Join('\n', part.AcceptanceCriteria.Select(c => $"- {c}"))}";
+        var blocked = part.BlockedBy.Count == 0
+            ? "Nothing blocked it."
+            : $"It started once {Together(part.BlockedBy)} {(part.BlockedBy.Count == 1 ? "was" : "were")} done.";
+        return $"## Its part of {root.Key}\n\n{key} is child {part.Place} of {root.Key}, {root.Title}, built and reviewed on its own. It covers:\n\n"
+            + $"{part.Covers.Trim()}\n\n{criteria}\n\n{blocked}";
+    }
+
+    private static string Together(IReadOnlyList<string> keys) =>
+        keys.Count == 1 ? keys[0] : $"{string.Join(", ", keys.Take(keys.Count - 1))} and {keys[^1]}";
 
     private static bool IsOfTheSamePanel(WorkItemRunDetails? reading, WorkItemRunDetails? made) =>
         reading is { Step: PatternStep.Panel or PatternStep.Comment }

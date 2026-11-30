@@ -32,7 +32,16 @@ public static partial class RunRules
             ? $"A Contribution has at most {RunLimits.MostAttachments} attachments."
         : finish.AttachmentPaths.Select(ProblemWithAttachmentPath).FirstOrDefault(problem => problem is not null)
             ?? ProblemWithTheFindings(finish.Findings ?? [], phase, step)
-            ?? ProblemWithTheSettlements(finish.Settlements ?? [], step, findingsToSettle ?? []);
+            ?? ProblemWithTheSettlements(finish.Settlements ?? [], step, findingsToSettle ?? [])
+            ?? ProblemWithTheChildren(finish.Children ?? [], phase, step);
+
+    public static bool WritesThePlan(PhaseName phase, PatternStep step) =>
+        phase == PhaseName.Plan && step is PatternStep.Solo or PatternStep.Synthesis or PatternStep.Revision;
+
+    private static string? ProblemWithTheChildren(IReadOnlyList<PlannedChild> children, PhaseName phase, PatternStep step) =>
+        children.Count == 0 ? null
+        : !WritesThePlan(phase, step) ? "Only a Run writing the plan in the Plan Phase lists its children; finish this Run without `children`."
+        : PlannedChildren.ProblemWith(children);
 
     public static bool RaisesFindings(PhaseName phase, PatternStep step) => phase == PhaseName.Review && step is PatternStep.Panel or PatternStep.Solo;
 

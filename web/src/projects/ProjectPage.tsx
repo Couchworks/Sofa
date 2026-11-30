@@ -262,6 +262,7 @@ function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; proje
                     </Badge>
                     {workItem.phase && workItem.state !== 'Done' && <Badge variant="outline">{workItem.phase}</Badge>}
                     {workItem.track && <Badge variant="outline">{workItem.track} Track</Badge>}
+                    {workItem.rootKey && <Badge variant="outline">child of {workItem.rootKey}</Badge>}
                   </span>
                 </span>
                 <span className="text-muted-foreground flex flex-col sm:items-end">

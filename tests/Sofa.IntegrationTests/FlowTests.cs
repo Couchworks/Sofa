@@ -6,7 +6,7 @@ using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
 
-public class FlowTests(SofaApp sofa)
+public partial class FlowTests(SofaApp sofa)
 {
     private const string Demo = TestProjects.DemoRepository;
     private const string TheQuestion = "Should the toggle follow the system setting by default?";
@@ -795,7 +795,18 @@ public class FlowTests(SofaApp sofa)
         List<WorkItemRun> Runs,
         List<PhaseEnd> PhaseEnds,
         PullRequest? PullRequest,
-        List<Finding> Findings);
+        List<Finding> Findings,
+        Root? Root = null,
+        Part? Part = null,
+        List<Child>? Children = null);
+
+    private sealed record Root(string Key, string Title);
+
+    private sealed record Part(int Place, string Covers, List<string> AcceptanceCriteria, List<string> BlockedBy);
+
+    private sealed record Child(string Key, string Title, string State, string? Phase, Wait? Waiting, PullRequest? PullRequest, List<string> BlockedBy);
+
+    private sealed record PlannedChild(string Title, string Covers, List<string>? AcceptanceCriteria, List<int>? BlockedBy);
 
     private sealed record Finding(
         int Number, int Round, string Title, string? ReviewerName, bool Blocking, string? File, string? SettledAs, string? Reason, int? FixRound, string? FollowUpUrl);
@@ -807,7 +818,8 @@ public class FlowTests(SofaApp sofa)
     private sealed record WorkItemRun(
         Guid RunId, string Phase, string? EndedAs, Guid? RetryOf, string Step, string? AgentName, bool GoneOnWithout, int Round);
 
-    private sealed record PhaseEnd(Guid RunId, string Phase, string Gate, string Standing, string? Comment, string Outcome, bool RanOutOfRounds);
+    private sealed record PhaseEnd(
+        Guid RunId, string Phase, string Gate, string Standing, string? Comment, string Outcome, bool RanOutOfRounds, List<PlannedChild>? Children = null);
 
     private sealed record PullRequest(long Number, string Url, string State);
 

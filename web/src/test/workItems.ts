@@ -267,3 +267,48 @@ export const outOfFixRounds = {
     finding(4, 2, 'Correctness Reviewer', 'Still broken', { blocking: true, settledAs: 'Fix', reason: 'It still crashes.', fixRound: null }),
   ],
 }
+
+export const plannedChildren = [
+  { title: 'Settings page', covers: 'The page and its route.', acceptanceCriteria: ['A settings page opens from the header.'], blockedBy: [] },
+  { title: 'Theme switch', covers: 'The switch between light and dark.', acceptanceCriteria: ['The theme switches at once.'], blockedBy: [] },
+  { title: 'Font size', covers: 'The choice of font size.', acceptanceCriteria: ['The font size applies everywhere.'], blockedBy: [1, 2] },
+]
+
+export const awaitingASplitPlan = {
+  ...planning,
+  state: 'AwaitsApproval',
+  waiting: { waitId: 'run-synthesis', kind: 'Approval', why: 'Its Plan waits for a User’s approval.', since: '2026-11-28T09:30:00Z' },
+  runs: [...awaitingTheSpec.runs, ...panelRuns, finishedSynthesis],
+  phaseEnds: [
+    ...planning.phaseEnds,
+    { runId: 'run-synthesis', phase: 'Plan', outcome: 'planned', gate: 'Approve', standing: 'AwaitsApproval', endedAt: '2026-11-28T09:30:00Z', decidedByUserId: null, comment: null, decidedAt: null, children: plannedChildren },
+  ],
+}
+
+export const split = {
+  ...awaitingASplitPlan,
+  state: 'AwaitsChildren',
+  waiting: null,
+  phaseEnds: [...planning.phaseEnds, { ...awaitingASplitPlan.phaseEnds.at(-1), standing: 'Approved', decidedByUserId: ada, decidedAt: '2026-11-28T09:35:00Z' }],
+  children: [
+    { id: 'c2', key: 'DEMO-2', title: 'Settings page', state: 'AwaitsPullRequest', phase: 'Review', waiting: null, pullRequest: { repository: 'acme/demo', number: 21, url: 'https://github.com/acme/demo/pull/21', state: 'Open', intoDefaultBranch: true }, blockedBy: [] },
+    { id: 'c3', key: 'DEMO-3', title: 'Theme switch', state: 'AwaitsUser', phase: 'Implement', waiting: { waitId: 'run-c3', kind: 'RunGoneWrong', why: 'Its Implement Run ended Lost.', since: '2026-11-28T09:50:00Z' }, pullRequest: null, blockedBy: [] },
+    { id: 'c4', key: 'DEMO-4', title: 'Font size', state: 'Blocked', phase: null, waiting: null, pullRequest: null, blockedBy: ['DEMO-2', 'DEMO-3'] },
+  ],
+}
+
+export const aChild = {
+  ...asking,
+  id: 'w4',
+  key: 'DEMO-4',
+  title: 'Font size',
+  state: 'Blocked',
+  phase: null,
+  waiting: null,
+  questions: [],
+  runs: [],
+  phaseEnds: [],
+  root: { key: 'DEMO-1', title: 'Add a dark mode toggle', id: 'w1' },
+  part: { place: 3, covers: 'The choice of font size.', acceptanceCriteria: ['The font size applies everywhere.'], blockedBy: ['DEMO-2', 'DEMO-3'] },
+  children: [],
+}

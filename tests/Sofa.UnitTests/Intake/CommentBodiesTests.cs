@@ -100,4 +100,27 @@ public class CommentBodiesTests
             [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
             """, body);
     }
+
+    [Fact]
+    public void The_Split_is_reported_listing_each_child_with_what_blocks_it_and_a_link_into_Sofa()
+    {
+        var body = CommentBodies.SplitReport("WEB-13",
+        [
+            new("WEB-14", "Settings page", []),
+            new("WEB-15", "Theme switch", []),
+            new("WEB-16", "Font size", ["WEB-14", "WEB-15"]),
+        ], new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+
+        Assert.Equal("""
+            ### Split · WEB-13
+
+            The plan is approved, and WEB-13 is split into 3 child Work Items, each built and reviewed on its own:
+
+            - **WEB-14** Settings page
+            - **WEB-15** Theme switch
+            - **WEB-16** Font size, once WEB-14 and WEB-15 are done
+
+            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            """, body);
+    }
 }

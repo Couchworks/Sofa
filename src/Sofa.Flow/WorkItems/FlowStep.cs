@@ -23,6 +23,10 @@ public abstract record FlowStep
     public sealed record FileAFollowUp(int Finding) : FlowStep;
 
     public sealed record ReportReview : FlowStep;
+
+    public sealed record SplitInto(int Children) : FlowStep;
+
+    public sealed record ChildDone : FlowStep;
 }
 
 public sealed record UsersDecision(string? Refusal, IReadOnlyList<FlowStep> Steps)

@@ -2,7 +2,11 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.Contracts.Intake;
 
-public sealed record PostReport(Guid RequestId, string WorkItemKey, PhaseName Phase, string Summary, string Detail);
+public sealed record PostReport(Guid RequestId, string WorkItemKey, PhaseName Phase, string Summary, string Detail, bool OfAChild = false);
+
+public sealed record PostSplitReport(Guid RequestId, string WorkItemKey, IReadOnlyList<ChildInTheSplit> Children);
+
+public sealed record ChildInTheSplit(string Key, string Title, IReadOnlyList<string> BlockedBy);
 
 public sealed record PostMergeReport(Guid RequestId, string WorkItemKey, string PullRequestUrl);
 

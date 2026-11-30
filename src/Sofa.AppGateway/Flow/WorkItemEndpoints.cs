@@ -168,7 +168,8 @@ public static class WorkItemEndpoints
                 w.OpenedAt,
                 w.State,
                 w.Phase,
-                w.Track))
+                w.Track,
+                w.RootKey))
             .ToList());
     }
 }
@@ -182,7 +183,8 @@ public sealed record WorkItemOfProject(
     DateTimeOffset OpenedAt,
     WorkItemState State,
     PhaseName? Phase,
-    Track? Track);
+    Track? Track,
+    string? RootKey);
 
 public sealed record SendingBack(string? Comment);
 

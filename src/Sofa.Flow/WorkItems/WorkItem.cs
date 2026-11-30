@@ -29,6 +29,16 @@ public sealed class WorkItem
 
     public Guid? DelegatingUserId { get; set; }
 
+    public Guid? ParentId { get; init; }
+
+    public int? PlaceInPlan { get; init; }
+
+    public string? Covers { get; init; }
+
+    public List<string> AcceptanceCriteria { get; init; } = [];
+
+    public List<Guid> BlockedBy { get; init; } = [];
+
     public required DateTimeOffset OpenedAt { get; init; }
 
     public WorkItemState State { get; private set; } = WorkItemState.AwaitsDelegation;
@@ -90,10 +100,80 @@ public sealed class WorkItem
 
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
-    public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now) =>
-        State == WorkItemState.AwaitsDelegation && Phase is null && DelegatingUserId is not null && flow.First is { } first
-            ? Enter(first, flow, now)
+    public bool IsAChild => ParentId is not null;
+
+    public IReadOnlyList<PlannedChild> ChildrenOfThePlan =>
+        PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Plan) is { } planned
+            ? Runs.SingleOrDefault(r => r.RunId == planned.RunId)?.Children ?? []
             : [];
+
+    public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (State != WorkItemState.AwaitsDelegation || Phase is not null || DelegatingUserId is null)
+        {
+            return [];
+        }
+
+        if (!IsAChild)
+        {
+            return flow.First is { } first ? Enter(first, flow, now) : [];
+        }
+
+        if (BlockedBy.Count > 0)
+        {
+            State = WorkItemState.Blocked;
+            return [];
+        }
+
+        return BeginItsPart(flow, now);
+    }
+
+    public IReadOnlyList<WorkItem> Children(int firstNumber, DateTimeOffset now)
+    {
+        var planned = ChildrenOfThePlan;
+        var ids = planned.Select(_ => Guid.CreateVersion7()).ToList();
+        var projectKey = Key[..Key.LastIndexOf('-')];
+        return [.. planned.Select((child, at) => new WorkItem
+        {
+            Id = ids[at],
+            WorkspaceId = WorkspaceId,
+            ProjectId = ProjectId,
+            Number = firstNumber + at,
+            Key = KeyOf(projectKey, firstNumber + at),
+            Title = WorkItemRules.TitleOf(child.Title),
+            RequestId = RequestId,
+            RequestRepository = RequestRepository,
+            RequestNumber = RequestNumber,
+            RequestUrl = RequestUrl,
+            DelegatingUserId = DelegatingUserId,
+            OpenedAt = now,
+            ParentId = Id,
+            PlaceInPlan = at + 1,
+            Covers = child.Covers,
+            AcceptanceCriteria = [.. child.Criteria],
+            BlockedBy = [.. child.Blockers.Select(place => ids[place - 1])],
+            Track = Track,
+            TrackChosenByAUser = TrackChosenByAUser,
+        })];
+    }
+
+    public IReadOnlyList<FlowStep> HearSiblingsDone(IReadOnlyCollection<Guid> done, FlowOfAProject flow, DateTimeOffset now) =>
+        State == WorkItemState.Blocked && BlockedBy.All(done.Contains) ? BeginItsPart(flow, now) : [];
+
+    public IReadOnlyList<FlowStep> HearChildrenDone(int done, int children, DateTimeOffset now)
+    {
+        if (State != WorkItemState.AwaitsChildren || done < children)
+        {
+            return [];
+        }
+
+        State = WorkItemState.Done;
+        DoneAt = now;
+        return [new ReachMainBranch()];
+    }
+
+    private List<FlowStep> BeginItsPart(FlowOfAProject flow, DateTimeOffset now) =>
+        flow.After(PhaseName.Plan, Track) is { } first ? Enter(first, flow, now) : [];
 
     public IReadOnlyList<FlowStep> HearRunEnded(RunEnded ended, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -127,6 +207,7 @@ public sealed class WorkItem
         else if (ended.State == RunState.Finished && PhaseOutcomes.Named(phase, run.Step, ended.Outcome) is { } outcome)
         {
             run.Outcome = outcome.Name;
+            run.Children = ended.Children is { Count: > 0 } children ? [.. children] : null;
             KeepTheFindingsOf(run, ended, now);
         }
         else
@@ -603,7 +684,7 @@ public sealed class WorkItem
         };
         PhaseEnds.Add(end);
 
-        List<FlowStep> steps = FlowOfAProject.Reports(phase) && !IsAFixRound(runId) ? [new ReportPhase(phase, runId)] : [];
+        List<FlowStep> steps = FlowOfAProject.Reports(phase) && !IsAFixRound(runId) && !IsAChild ? [new ReportPhase(phase, runId)] : [];
         if (gate == Gate.Approve)
         {
             State = WorkItemState.AwaitsApproval;
@@ -628,6 +709,12 @@ public sealed class WorkItem
         if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } mergedBeforeItsReview)
         {
             return Finish(mergedBeforeItsReview, now);
+        }
+
+        if (phase == PhaseName.Plan && PlannedChildren.Split(ChildrenOfThePlan))
+        {
+            State = WorkItemState.AwaitsChildren;
+            return [new SplitInto(ChildrenOfThePlan.Count)];
         }
 
         if (flow.After(phase, Track) is { } next)
@@ -661,6 +748,12 @@ public sealed class WorkItem
         var steps = StopAwaiting();
         State = WorkItemState.Done;
         DoneAt = now;
+        if (IsAChild)
+        {
+            steps.Add(new ChildDone());
+            return steps;
+        }
+
         steps.Add(new ReachMainBranch());
         steps.Add(new ReportMerged(pullRequest));
         return steps;

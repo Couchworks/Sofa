@@ -61,7 +61,11 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.RequestUrl).HasMaxLength(WorkItemRules.LongestUrl);
             workItem.HasOne<Project>().WithMany().HasForeignKey(w => w.ProjectId);
             workItem.HasIndex(w => new { w.ProjectId, w.Number }).IsUnique();
-            workItem.HasIndex(w => w.RequestId).IsUnique();
+            workItem.HasIndex(w => w.RequestId).IsUnique().HasFilter("parent_id is null");
+            workItem.HasOne<WorkItem>().WithMany().HasForeignKey(w => w.ParentId);
+            workItem.Property(w => w.Covers).HasMaxLength(PlannedChildren.LongestCovers);
+            workItem.Property(w => w.AcceptanceCriteria).HasDefaultValueSql("'{}'::text[]");
+            workItem.Property(w => w.BlockedBy).HasDefaultValueSql("'{}'::uuid[]");
             workItem.Property(w => w.State).HasConversion<string>().HasMaxLength(30);
             workItem.Property(w => w.Phase).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Track).HasConversion<string>().HasMaxLength(20);
@@ -81,6 +85,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Ignore(w => w.Waiting);
             workItem.Ignore(w => w.PullRequest);
             workItem.Ignore(w => w.RunsUnderWay);
+            workItem.Ignore(w => w.IsAChild);
+            workItem.Ignore(w => w.ChildrenOfThePlan);
         });
 
         model.Entity<WorkItemRun>(run =>
@@ -93,6 +99,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             run.Property(r => r.Step).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Outcome).HasMaxLength(40);
             run.Property(r => r.NeedsAUserBecause).HasMaxLength(WorkItemRules.LongestWhy);
+            run.Property(r => r.Children).HasColumnType("jsonb")
+                .HasConversion(KeptAsJson.Converter<List<PlannedChild>>(), KeptAsJson.Comparer<List<PlannedChild>>());
             run.Ignore(r => r.IsUnderWay);
             run.Ignore(r => r.HasGoneWrong);
         });

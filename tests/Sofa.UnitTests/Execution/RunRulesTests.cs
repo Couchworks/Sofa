@@ -123,4 +123,36 @@ public class RunRulesTests
             RunRules.ProblemWith(Settling((1, "ignore", "a")), PhaseName.Review, PatternStep.Triage, [1]));
         Assert.Contains("reason", RunRules.ProblemWith(Settling((1, "fix", " ")), PhaseName.Review, PatternStep.Triage, [1]));
     }
+
+    private static FinishRun Planning(string outcome, params PlannedChild[] children) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), outcome, "The plan.", [], Children: children);
+
+    private static readonly PlannedChild SettingsPage = new("Settings page", "The page and its route.");
+
+    [Theory]
+    [InlineData(PatternStep.Solo, "planned")]
+    [InlineData(PatternStep.Synthesis, "planned")]
+    [InlineData(PatternStep.Revision, "revised")]
+    [InlineData(PatternStep.Revision, "agreed")]
+    public void A_Run_writing_the_plan_lists_its_children(PatternStep step, string outcome)
+    {
+        Assert.Null(RunRules.ProblemWith(Planning(outcome, SettingsPage, new PlannedChild("Theme switch", "The switch.", BlockedBy: [1])), PhaseName.Plan, step));
+    }
+
+    [Fact]
+    public void Only_a_Run_writing_the_plan_lists_children()
+    {
+        Assert.Equal("Only a Run writing the plan in the Plan Phase lists its children; finish this Run without `children`.",
+            RunRules.ProblemWith(Planning("agrees", SettingsPage), PhaseName.Plan, PatternStep.Comment));
+        Assert.NotNull(RunRules.ProblemWith(Planning("planned", SettingsPage), PhaseName.Plan, PatternStep.Panel));
+        Assert.NotNull(RunRules.ProblemWith(Planning("specified", SettingsPage), PhaseName.Spec));
+    }
+
+    [Fact]
+    public void A_plan_whose_children_block_each_other_in_a_cycle_is_refused_at_finish()
+    {
+        var cycle = Planning("planned", new PlannedChild("Settings page", "The page.", BlockedBy: [2]), new PlannedChild("Theme switch", "The switch.", BlockedBy: [1]));
+
+        Assert.StartsWith("Children 1 and 2 block each other in a cycle", RunRules.ProblemWith(cycle, PhaseName.Plan, PatternStep.Synthesis));
+    }
 }

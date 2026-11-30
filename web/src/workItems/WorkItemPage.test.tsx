@@ -5,7 +5,9 @@ import { liveServer } from '@/test/liveServer'
 import { me, workspaceId } from '@/test/signedIn'
 import {
   api,
+  aChild,
   asking,
+  awaitingASplitPlan,
   awaitingTheSpec,
   planning,
   outOfRounds,
@@ -15,6 +17,7 @@ import {
   project,
   question,
   runDetails,
+  split,
   specRun,
   theSpec,
   userNames,
@@ -308,4 +311,48 @@ test('a Review past its fix round limit gives it one more round or leaves its fi
   await waitFor(() => expect(requests.some((request) => request.url.endsWith('/review/one-more-round'))).toBe(true))
   fireEvent.click(within(waiting).getByRole('button', { name: 'Leave as is' }))
   await waitFor(() => expect(requests.some((request) => request.url.endsWith('/review/leaving-as-is'))).toBe(true))
+})
+
+test('a plan waiting at its Gate shows the children it splits the work into, each with what blocks it', async () => {
+  gateway(awaitingASplitPlan)
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const plan = await screen.findByRole('region', { name: 'Plan Phase' })
+  const children = within(plan).getByRole('list', { name: 'Children of the plan' })
+
+  expect(Array.from(children.children).map((child) => child.textContent)).toEqual([
+    '1. Settings pageThe page and its route.A settings page opens from the header.',
+    '2. Theme switchThe switch between light and dark.The theme switches at once.',
+    '3. Font size, once 1 and 2 are doneThe choice of font size.The font size applies everywhere.',
+  ])
+  expect(within(plan).getByText('Approving it splits DEMO-1 into these 3 child Work Items.')).toBeDefined()
+})
+
+test('a split Work Item lists its children with their Phase, what each waits for and its pull request', async () => {
+  gateway(split)
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const children = await screen.findByRole('table', { name: 'Children' })
+  const rows = within(children).getAllByRole('row').slice(1)
+
+  expect(screen.getAllByText('Waiting for its children').length).toBeGreaterThan(0)
+  expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
+    ['DEMO-2', 'Settings page', 'Review', 'Waiting for its pull request', 'acme/demo#21'],
+    ['DEMO-3', 'Theme switch', 'Implement', 'Its Implement Run ended Lost.', '—'],
+    ['DEMO-4', 'Font size', '—', 'Blocked by DEMO-2 and DEMO-3', '—'],
+  ])
+  expect(within(rows[0]).getByRole('link', { name: 'DEMO-2' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-2')
+})
+
+test('a child shows its root, its part of the plan and the Phases after Plan only', async () => {
+  gateway(aChild, { [`GET ${project}/work-items/DEMO-4`]: { body: aChild } })
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-4" />)
+  const part = await screen.findByRole('region', { name: 'Its part of DEMO-1' })
+
+  expect(screen.getByRole('link', { name: 'child 3 of DEMO-1' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-1')
+  expect(within(part).getByText('The choice of font size.')).toBeDefined()
+  expect(within(part).getByText('The font size applies everywhere.')).toBeDefined()
+  expect(within(part).getByText('It starts once DEMO-2 and DEMO-3 are done.')).toBeDefined()
+  expect(screen.getAllByRole('region', { name: /Phase$/ }).map((phase) => phase.getAttribute('aria-label'))).toEqual(['Implement Phase'])
 })

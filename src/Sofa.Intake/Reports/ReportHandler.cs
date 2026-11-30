@@ -23,7 +23,8 @@ public static class ReportHandler
 
         var body = CommentBodies.Report(report.Phase, report.WorkItemKey, report.Summary, report.Detail,
             sofa.OfWorkItem(request.ProjectKey, report.WorkItemKey));
-        var kept = await db.ReportComments.FindAsync([request.Id, report.Phase], cancellation);
+        var childKey = report.OfAChild ? report.WorkItemKey : ReportComment.OfTheRoot;
+        var kept = await db.ReportComments.FindAsync([request.Id, report.Phase, childKey], cancellation);
         if (kept is not null && await reporter.UpdateAsync(new CommentRef(request.Issue, kept.CommentId), body, cancellation))
         {
             kept.UpdatedAt = time.GetUtcNow();
@@ -37,7 +38,7 @@ public static class ReportHandler
         {
             db.ReportComments.Add(new ReportComment
             {
-                RequestId = request.Id, Phase = report.Phase, CommentId = posted.CommentId, PostedAt = time.GetUtcNow(),
+                RequestId = request.Id, Phase = report.Phase, ChildKey = childKey, CommentId = posted.CommentId, PostedAt = time.GetUtcNow(),
             });
         }
         else

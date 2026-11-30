@@ -22,6 +22,8 @@ export const workItemStates: Record<WorkItemState, string> = {
   AwaitsApproval: 'Waiting for approval',
   AwaitsPullRequest: 'Waiting for its pull request',
   AwaitsUser: 'Waiting for a User',
+  Blocked: 'Blocked by other children',
+  AwaitsChildren: 'Waiting for its children',
   Done: 'Done',
 }
 
@@ -52,6 +54,10 @@ export const runStates: Record<RunState, string> = {
 
 export function workItemPath(projectKey: string, workItemKey: string) {
   return `/projects/${encodeURIComponent(projectKey)}/work-items/${encodeURIComponent(workItemKey)}`
+}
+
+export function together(names: string[]) {
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
 }
 
 export function isWaitingOnAUser(state: WorkItemState) {

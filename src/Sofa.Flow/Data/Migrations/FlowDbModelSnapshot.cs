@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130130920_KeepAPhasesRoundLimits";
+    public override string LastMigrationId => "20261130152705_SplitAPlansChildren";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -462,6 +462,25 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<List<string>>("AcceptanceCriteria")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text[]")
+                    .HasColumnName("acceptance_criteria")
+                    .HasDefaultValueSql("'{}'::text[]");
+
+                b.Property<List<Guid>>("BlockedBy")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("blocked_by")
+                    .HasDefaultValueSql("'{}'::uuid[]");
+
+                b.Property<string>("Covers")
+                    .HasMaxLength(10000)
+                    .HasColumnType("character varying(10000)")
+                    .HasColumnName("covers");
+
                 b.Property<Guid?>("DelegatingUserId")
                     .HasColumnType("uuid")
                     .HasColumnName("delegating_user_id");
@@ -496,10 +515,18 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("opened_at");
 
+                b.Property<Guid?>("ParentId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("parent_id");
+
                 b.Property<string>("Phase")
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
+
+                b.Property<int?>("PlaceInPlan")
+                    .HasColumnType("integer")
+                    .HasColumnName("place_in_plan");
 
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
@@ -609,9 +636,13 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_work_items");
 
+                b.HasIndex("ParentId")
+                    .HasDatabaseName("ix_work_items_parent_id");
+
                 b.HasIndex("RequestId")
                     .IsUnique()
-                    .HasDatabaseName("ix_work_items_request_id");
+                    .HasDatabaseName("ix_work_items_request_id")
+                    .HasFilter("parent_id is null");
 
                 b.HasIndex("ProjectId", "Number")
                     .IsUnique()
@@ -633,6 +664,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("AskedQuestionId")
                     .HasColumnType("uuid")
                     .HasColumnName("asked_question_id");
+
+                b.Property<string>("Children")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("children");
 
                 b.Property<string>("EndedAs")
                     .HasMaxLength(100)
@@ -766,6 +801,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Sofa.Flow.WorkItems.WorkItem", b =>
             {
+                b.HasOne("Sofa.Flow.WorkItems.WorkItem", null)
+                    .WithMany()
+                    .HasForeignKey("ParentId")
+                    .HasConstraintName("fk_work_items_work_items_parent_id");
+
                 b.HasOne("Sofa.Flow.Projects.Project", null)
                     .WithMany()
                     .HasForeignKey("ProjectId")

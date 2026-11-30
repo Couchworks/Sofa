@@ -32,6 +32,8 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<PostMergeReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<FileFollowUp>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<ReportPhaseOnRequest>().ToLocalQueue(ReportsQueue).UseDurableInbox();
+    options.PublishMessage<ChildWorkItemDone>().ToLocalQueue(SplitsQueue).UseDurableInbox();
+    options.PublishMessage<PostSplitReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishEvent<ProjectBound>(SofaEvents.ProjectBound);
     options.PublishEvent<WorkItemEnteredPhase>(SofaEvents.WorkItemEnteredPhase);
     options.PublishEvent<WorkItemReachedMainBranch>(SofaEvents.WorkItemReachedMainBranch);
@@ -91,4 +93,5 @@ app.Run();
 public partial class Program
 {
     private const string ReportsQueue = "reports";
+    private const string SplitsQueue = "splits";
 }

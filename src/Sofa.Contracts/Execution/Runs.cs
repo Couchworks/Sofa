@@ -29,7 +29,8 @@ public sealed record FinishRun(
     string Contribution,
     IReadOnlyList<string> AttachmentPaths,
     IReadOnlyList<RaisedFinding>? Findings = null,
-    IReadOnlyList<SettlementOfAFinding>? Settlements = null);
+    IReadOnlyList<SettlementOfAFinding>? Settlements = null,
+    IReadOnlyList<PlannedChild>? Children = null);
 
 public sealed record EndRunWithQuestion(Guid RunId, Guid AgentId, Guid QuestionId, string Question);
 
@@ -116,7 +117,8 @@ public sealed record RunEnded(
     AskedQuestion? Question,
     Guid? RetryOf = null,
     IReadOnlyList<RaisedFinding>? Findings = null,
-    IReadOnlyList<SettlementOfAFinding>? Settlements = null);
+    IReadOnlyList<SettlementOfAFinding>? Settlements = null,
+    IReadOnlyList<PlannedChild>? Children = null);
 
 public sealed record RunRetriedByAUser(
     Guid RunId, Guid RetryOf, Guid WorkspaceId, Guid WorkItemId, PhaseName Phase, Guid ByUserId, DateTimeOffset At);

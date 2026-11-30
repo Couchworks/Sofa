@@ -781,6 +781,17 @@ export interface components {
             /** Format: int64 */
             size: number | string;
         };
+        ChildOfAWorkItem: {
+            /** Format: uuid */
+            id: string;
+            key: string;
+            title: string;
+            state: components["schemas"]["WorkItemState"];
+            phase: null | components["schemas"]["PhaseName"];
+            waiting: null | components["schemas"]["WaitDetails"];
+            pullRequest: null | components["schemas"]["WorkItemPullRequest"];
+            blockedBy: string[];
+        };
         CodeProviderBinding: {
             /** Format: uuid */
             connectionId: string;
@@ -911,6 +922,13 @@ export interface components {
         PackageHosts: {
             hosts: null | string[];
         };
+        PartOfItsRoot: {
+            /** Format: int32 */
+            place: number | string;
+            covers: string;
+            acceptanceCriteria: string[];
+            blockedBy: string[];
+        };
         /** @enum {unknown} */
         Pattern: "Solo" | "Panel" | "ReviewAndTriage";
         /**
@@ -962,11 +980,24 @@ export interface components {
             decidedAt: null | string;
             /** @default false */
             ranOutOfRounds: boolean;
+            children?: null | components["schemas"]["PlannedChild"][];
         };
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
         /** @enum {unknown} */
         PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review";
+        PlannedChild: {
+            /** @description A short title for the child Work Item, as its pull request would name it. */
+            title: string;
+            /** @description What this child covers and builds, in Markdown, so its Builder knows its part and what its siblings leave to it. */
+            covers: string;
+            /** @description The spec's acceptance criteria this child meets, each as the spec words it; none if the spec has none for it. */
+            acceptanceCriteria?: null | string[];
+            /** @description The children that must be done before this one starts, by their place in this list, from 1; none if it can start at once. */
+            blockedBy?: null | (number | string)[];
+            criteria?: string[];
+            blockers?: (number | string)[];
+        };
         /** @enum {unknown} */
         Priority: "Urgent" | "High" | "Medium" | "Low" | "None";
         ProblemDetails: {
@@ -1268,6 +1299,9 @@ export interface components {
             /** Format: date-time */
             doneAt: null | string;
             findings?: null | components["schemas"]["FindingDetails"][];
+            root?: null | components["schemas"]["WorkItemRef"];
+            part?: null | components["schemas"]["PartOfItsRoot"];
+            children?: null | components["schemas"]["ChildOfAWorkItem"][];
         };
         WorkItemOfProject: {
             key: string;
@@ -1281,6 +1315,7 @@ export interface components {
             state: components["schemas"]["WorkItemState"];
             phase: null | components["schemas"]["PhaseName"];
             track: null | components["schemas"]["Track"];
+            rootKey: null | string;
         };
         WorkItemPullRequest: {
             repository: string;
@@ -1289,6 +1324,12 @@ export interface components {
             url: string;
             state: components["schemas"]["PullRequestState"];
             intoDefaultBranch: boolean;
+        };
+        WorkItemRef: {
+            key: string;
+            title: string;
+            /** Format: uuid */
+            id: string;
         };
         WorkItemRunDetails: {
             /** Format: uuid */
@@ -1314,7 +1355,7 @@ export interface components {
             round: number | string;
         };
         /** @enum {unknown} */
-        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Done";
+        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done";
         WorkspaceMember: {
             /** Format: uuid */
             userId: string;
