@@ -58,7 +58,7 @@ public class BriefsTests
         var brief = BriefOf(phase);
 
         Assert.StartsWith($"You are the {role} of Project DEMO, on a Run of its {phase} Phase on Work Item DEMO-1: Add a dark mode toggle.", brief);
-        Assert.Contains("Read your Work Item with Sofa's read_work_item tool first.", brief);
+        Assert.Contains("Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts.", brief);
         Assert.Contains("Its key, DEMO-1, starts the title of any pull request you open.", brief);
         Assert.Contains($"## As the {role}\n\n{Default.Agents.Single(a => a.Role.ToString() == role).Instructions}", brief);
         Assert.Contains($"## In the {phase} Phase\n\n{DefaultFlow.InstructionsFor(phase)}", brief);

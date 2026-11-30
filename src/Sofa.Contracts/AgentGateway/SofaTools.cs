@@ -14,7 +14,7 @@ public static class SofaTools
 
     public static readonly SofaTool ReadWorkItem = new(
         "read_work_item",
-        "reads this Run's Work Item: its Request as it is now on the issue, the Contributions of earlier Runs, and its Questions with their answers; call it first");
+        "reads this Run's Work Item: its Request as it is now on the issue, the Contributions of earlier Runs, and its Questions with their answers; call it first, and read every part of a Work Item that reads in parts");
 
     public static readonly SofaTool Ask = new(
         "ask",

@@ -17,8 +17,10 @@ public sealed class RunTools(
     private RunDetails Run => OnlyWhileTheRunRuns.RunServedTo(http.HttpContext!);
 
     [McpServerTool(Name = "read_work_item", ReadOnly = true, Idempotent = true)]
-    [Description("Reads this Run's Work Item: its Request as it is now on its issue, its Questions with their answers, and the Contributions of earlier Runs. Call it first.")]
-    public async Task<string> ReadWorkItem(CancellationToken cancellation)
+    [Description("Reads this Run's Work Item: its Request as it is now on its issue, its Questions with their answers, and the Contributions of earlier Runs. Call it first. A large Work Item reads in parts, each saying how to read the next: read every part.")]
+    public async Task<string> ReadWorkItem(
+        CancellationToken cancellation,
+        [Description("Which part to read, from 1; leave it out for the first.")] int part = 1)
     {
         var run = Run;
         if (await flow.WorkItemAsync(run.WorkspaceId, run.WorkItemId, cancellation) is not { } workItem)
@@ -28,7 +30,7 @@ public sealed class RunTools(
 
         var request = intake.RequestNowAsync(run.WorkspaceId, workItem.RequestId, cancellation);
         var contributions = records.OnAsync(run.WorkspaceId, workItem.Id, cancellation);
-        return WorkItemText.Of(new WorkItemRead(run, workItem, await request, await contributions));
+        return WorkItemText.Part(new WorkItemRead(run, workItem, await request, await contributions), part);
     }
 
     [McpServerTool(Name = "ask", Destructive = false, Idempotent = false)]

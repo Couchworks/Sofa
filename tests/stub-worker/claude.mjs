@@ -199,7 +199,23 @@ if (!initialized.error) {
   const listed = await call("tools/list", {});
   print({ type: "system", subtype: "stub_tools_offered", content: listed.error ?? (listed.result?.tools ?? []).map((tool) => tool.name).join(", ") });
   const workItem = await callTool("read_work_item", {});
-  const workItemText = workItem.result?.content?.[0]?.text ?? "";
+  let workItemText = workItem.result?.content?.[0]?.text ?? "";
+  for (let next = /Read part (\d+) with read_work_item's `part`/.exec(workItemText); next; ) {
+    const part = await callTool("read_work_item", { part: Number(next[1]) });
+    const partText = part.result?.content?.[0]?.text ?? "";
+    workItemText += "\n" + partText;
+    next = /Read part (\d+) with read_work_item's `part`/.exec(partText);
+  }
+  print({
+    type: "system",
+    subtype: "stub_read_work_item",
+    content: JSON.stringify({
+      parts: (workItemText.match(/^\*Part \d+ of \d+ of /gm) ?? []).length + 1,
+      longestPart: Math.max(...workItemText.split(/\n(?=\*Part \d+ of \d+ of )/).map((part) => Buffer.byteLength(part))),
+      panel: [...workItemText.matchAll(/on its Panel by the ([^(]+) \(Run/g)].map((made) => made[1]),
+      longContributionsEnded: workItemText.split("Line 239 of the stub's long Contribution").length - 1,
+    }),
+  });
 
   const askingOnce = /STUB: ask once (.+)/.exec(brief);
   const asking = askingOnce
@@ -231,7 +247,11 @@ if (!initialized.error) {
           reason: "The stub settled it so.",
         }))
     : [];
-  const finishing = { outcome, contribution: "## What the stub did\n\nIt played back a recorded Run.", attachments };
+  const contributing = /STUB: contribute (\d+) KB/.exec(brief);
+  const contribution = "## What the stub did\n\nIt played back a recorded Run." + (contributing
+    ? "\n\n" + Array.from({ length: Number(contributing[1]) * 16 }, (_, line) => `Line ${line} of the stub's long Contribution, made to fill it.`).join("\n")
+    : "");
+  const finishing = { outcome, contribution, attachments };
   if (offeredOutcomes.includes("reviewed")) finishing.findings = findings;
   if (offeredOutcomes.includes("settled")) finishing.settlements = settlements;
 

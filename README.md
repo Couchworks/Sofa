@@ -218,7 +218,7 @@ These need your GitHub App installed on a test Repository and Sofa behind a publ
 
 The Agent Gateway serves a Run three tools over MCP, at `/mcp`, each acting only for the Run its token names and only while Execution says it is running (ADR 0039); a call with an ended Run's token is refused with 403. A Run is offered only the tools its Phase's Sandbox allows, which in this milestone is all three in every Sandbox, and its Brief names them and its Phase's Outcomes, so it doesn't spend a turn finding them.
 
-- **`read_work_item`** gives the Work Item, its Request as the issue reads now (Intake reads its title and body from GitHub, so edits after labelling reach the Run, ADR 0042), its Questions with their answers, and the Contributions of earlier Runs on it.
+- **`read_work_item`** gives the Work Item, its Request as the issue reads now (Intake reads its title and body from GitHub, so edits after labelling reach the Run, ADR 0042), its Questions with their answers, and the Contributions of earlier Runs on it. A Work Item larger than 30 KB, such as a plan read with three Planners' plans and a Synthesis, reads in parts cut between Contributions (`part`, from 1), each saying how to read the next: Claude Code saves a larger tool result under its configuration folder, `/claude`, which a Run may never read, as the subscription's sign-in is kept there.
 - **`ask`** ends the Run with a Question. Flow keeps it on the Work Item and Intake posts it on the issue; the answer given there comes back to Flow, and Flow starts a new Run of the same Phase, whose `read_work_item` shows it (ADR 0041).
 - **`finish`** ends the Run with one of its Phase's Outcomes and its Contribution in Markdown, with up to 10 files from its working directory, `/work`, attached, each up to 10 MiB. Execution copies them out of the container and hands the Contribution to Records before the Run ends (ADR 0040).
 
@@ -287,7 +287,7 @@ With the App installed on the test Repository behind a public address (see *Tryi
 5. Merge the pull request on GitHub: `DEMO-1` is *Done*, a new `Merged · DEMO-1` comment says the pull request is merged, and the issue is closed.
 6. Every Run of it is listed on `DEMO-1`, each with its Brief (`GET …/runs/<runId>`), Contribution and Transcript.
 
-The integration tests run the same Flow against a fake GitHub and the stub Worker, which asks once, finishes with the Outcome its Phase's instructions name and attaches a one-pixel screenshot, so no tokens are spent. An Agent's instructions steer its Review: `STUB: find [once] [blocking] <title>` raises a Finding (once: only in the first round), and `STUB: settle <word> as <fix|follow-up|dismiss>` settles each Finding whose title has the word, the rest being dismissed.
+The integration tests run the same Flow against a fake GitHub and the stub Worker, which asks once, finishes with the Outcome its Phase's instructions name and attaches a one-pixel screenshot, so no tokens are spent. An Agent's instructions steer its Review: `STUB: find [once] [blocking] <title>` raises a Finding (once: only in the first round), and `STUB: settle <word> as <fix|follow-up|dismiss>` settles each Finding whose title has the word, the rest being dismissed. `STUB: contribute <n> KB` makes a Contribution about that large, and the stub reads every part of its Work Item as a real Run should.
 
 ### The web client
 

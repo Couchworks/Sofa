@@ -175,4 +175,77 @@ public class WorkItemTextTests
         Assert.Contains("Raised in round 2 by the Standards Reviewer, not blocking.\n\nNone covers it.\n\n*Not settled yet.*", text);
         Assert.Contains($"### Review, the triage of round 1 by the Lead (Run {triage}), ended `settled`", text);
     }
+
+    private static ContributionDetails PlanOf(int bytes, string phrase = "Sort by title. ") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(), "planned",
+            string.Join("\n", Enumerable.Range(0, bytes / 64).Select(line => $"{line:D4} {string.Concat(Enumerable.Repeat(phrase, 4))}"[..60])), [], Asked);
+
+    private static int BytesOf(string part) => System.Text.Encoding.UTF8.GetByteCount(part);
+
+    [Fact]
+    public void A_Work_Item_that_fits_in_a_part_reads_in_one_saying_nothing_of_parts()
+    {
+        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), [PlanOf(2_000)]);
+
+        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
+
+        Assert.Equal([WorkItemText.Of(read)], parts);
+    }
+
+    [Fact]
+    public void A_Work_Item_larger_than_a_part_reads_in_parts_cut_between_Contributions_each_saying_how_to_read_the_next()
+    {
+        var plans = Enumerable.Range(0, 5).Select(plan => PlanOf(4_000, $"Plan {plan} sorts. ")).ToList();
+        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), plans);
+
+        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
+
+        Assert.InRange(parts.Count, 3, 4);
+        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        Assert.StartsWith("# DEMO-1: Add a dark mode toggle\n", parts[0]);
+        for (var part = 1; part < parts.Count; part++)
+        {
+            Assert.EndsWith($"*This is part {part} of {parts.Count} of DEMO-1. Read part {part + 1} with read_work_item's `part` set to {part + 1}.*\n", parts[part - 1]);
+            Assert.StartsWith($"*Part {part + 1} of {parts.Count} of DEMO-1, going on from part {part}.*\n\n### Plan, ", parts[part]);
+        }
+
+        Assert.All(plans, plan => Assert.Single(parts, part => part.Contains(plan.Markdown)));
+        Assert.EndsWith(plans[^1].Markdown + "\n", parts[^1]);
+    }
+
+    [Fact]
+    public void A_Contribution_larger_than_a_part_is_cut_between_its_lines_across_parts()
+    {
+        var plan = PlanOf(25_000);
+        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), [plan]);
+
+        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
+
+        Assert.InRange(parts.Count, 3, 4);
+        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        var lines = plan.Markdown.Split('\n');
+        Assert.All(lines, line => Assert.Single(parts, part => part.Split('\n').Contains(line)));
+    }
+
+    [Fact]
+    public void A_line_longer_than_a_part_is_cut_without_splitting_a_character()
+    {
+        var plan = PlanOf(64) with { Markdown = string.Concat(Enumerable.Repeat("Trié ", 5_000)) };
+        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), [plan]);
+
+        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
+
+        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        Assert.DoesNotContain(parts, part => part.Contains('\uFFFD'));
+        Assert.Equal(5_000, parts.Sum(part => part.Split("Trié").Length - 1));
+    }
+
+    [Fact]
+    public void A_part_past_the_last_says_how_many_there_are()
+    {
+        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), [PlanOf(2_000)]);
+
+        Assert.Equal("DEMO-1 reads in 1 part; there is no part 2.", WorkItemText.Part(read, 2, largestPart: 10_000));
+        Assert.Equal(WorkItemText.Of(read), WorkItemText.Part(read, 1, largestPart: 10_000));
+    }
 }
