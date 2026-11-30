@@ -21,6 +21,11 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
     public DbSet<PhaseEnd> PhaseEnds => Set<PhaseEnd>();
     public DbSet<Finding> Findings => Set<Finding>();
 
+    public const string FindingsKey = "pk_findings";
+
+    public static bool IsANumberTakenByAnotherMoveOfTheSameWorkItem(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: FindingsKey };
+
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
 
@@ -107,7 +112,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
 
         model.Entity<Finding>(finding =>
         {
-            finding.HasKey(f => new { f.WorkItemId, f.Number });
+            finding.HasKey(f => new { f.WorkItemId, f.Number }).HasName(FindingsKey);
             finding.Property(f => f.Title).HasMaxLength(FindingLimits.LongestTitle);
             finding.Property(f => f.Detail).HasMaxLength(FindingLimits.LongestDetail);
             finding.Property(f => f.File).HasMaxLength(FindingLimits.LongestFile);

@@ -40,6 +40,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishEvent<WorkItemChanged>(SofaEvents.WorkItemChanged);
     options.PublishMessage<QuestionAnsweredInSofa>().ToRabbitQueue(SofaServices.Intake);
     options.Policies.OnException<DbUpdateConcurrencyException>().RetryTimes(5);
+    options.Policies.OnException<DbUpdateException>(FlowDb.IsANumberTakenByAnotherMoveOfTheSameWorkItem).RetryTimes(5);
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
         TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
