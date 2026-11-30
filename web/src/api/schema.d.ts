@@ -851,7 +851,7 @@ export interface components {
          * @default Solo
          * @enum {unknown}
          */
-        PatternStep: "Solo" | "Panel" | "Synthesis";
+        PatternStep: "Solo" | "Panel" | "Synthesis" | "Comment" | "Revision";
         PhaseConfiguration: {
             /** Format: uuid */
             castAgentId: string;
@@ -885,6 +885,8 @@ export interface components {
             comment: null | string;
             /** Format: date-time */
             decidedAt: null | string;
+            /** @default false */
+            ranOutOfRounds: boolean;
         };
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
@@ -1227,6 +1229,11 @@ export interface components {
             agentName?: null | string;
             /** @default false */
             goneOnWithout: boolean;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            round: number | string;
         };
         /** @enum {unknown} */
         WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Done";

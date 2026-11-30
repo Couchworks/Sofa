@@ -22,14 +22,21 @@ public static partial class RunRules
     [GeneratedRegex("^[A-Z][A-Z0-9]{0,9}-[1-9][0-9]{0,9}$")]
     private static partial Regex WorkItemKey();
 
-    public static string? ProblemWith(FinishRun finish, PhaseName phase) =>
-        PhaseOutcomes.Named(phase, finish.Outcome) is null
-            ? $"The {phase} Phase's Outcomes are {string.Join(", ", PhaseOutcomes.Of(phase).Select(outcome => $"`{outcome.Name}`"))}; `{finish.Outcome}` is none of them."
+    public static string? ProblemWith(FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo) =>
+        PhaseOutcomes.Named(phase, step, finish.Outcome) is null
+            ? $"{OutcomesOf(phase, step)} are {string.Join(", ", PhaseOutcomes.Of(phase, step).Select(outcome => $"`{outcome.Name}`"))}; `{finish.Outcome}` is none of them."
         : string.IsNullOrWhiteSpace(finish.Contribution) || finish.Contribution.Length > RunLimits.LongestContribution
             ? $"A Contribution has 1 to {RunLimits.LongestContribution} characters of Markdown."
         : finish.AttachmentPaths.Count > RunLimits.MostAttachments
             ? $"A Contribution has at most {RunLimits.MostAttachments} attachments."
         : finish.AttachmentPaths.Select(ProblemWithAttachmentPath).FirstOrDefault(problem => problem is not null);
+
+    private static string OutcomesOf(PhaseName phase, PatternStep step) => step switch
+    {
+        PatternStep.Comment => $"The Outcomes of a comment in the {phase} Phase's Discussion",
+        PatternStep.Revision => $"The Outcomes of a revision in the {phase} Phase's Discussion",
+        _ => $"The {phase} Phase's Outcomes",
+    };
 
     public static string? ProblemWith(EndRunWithQuestion asked) =>
         string.IsNullOrWhiteSpace(asked.Question) || asked.Question.Trim().Length > RunLimits.LongestQuestion

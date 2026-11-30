@@ -66,7 +66,8 @@ public sealed record WorkItemRunDetails(
     PatternStep Step = PatternStep.Solo,
     Guid? AgentId = null,
     string? AgentName = null,
-    bool GoneOnWithout = false);
+    bool GoneOnWithout = false,
+    int Round = 0);
 
 public sealed record PhaseEndDetails(
     Guid RunId,
@@ -77,7 +78,8 @@ public sealed record PhaseEndDetails(
     DateTimeOffset EndedAt,
     Guid? DecidedByUserId,
     string? Comment,
-    DateTimeOffset? DecidedAt);
+    DateTimeOffset? DecidedAt,
+    bool RanOutOfRounds = false);
 
 public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch);
 

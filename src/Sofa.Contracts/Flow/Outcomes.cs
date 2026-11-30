@@ -9,6 +9,10 @@ public static class PhaseOutcomes
     public static readonly Outcome Specified = new("specified", "the spec is written, with its acceptance criteria");
     public static readonly Outcome Planned = new("planned", "the plan is written, with the decisions it makes");
     public static readonly Outcome Implemented = new("implemented", "the change is built and its pull request opened");
+    public static readonly Outcome Agrees = new("agrees", "you stand behind the plan as it is");
+    public static readonly Outcome Objects = new("objects", "the plan should change, for the objections your comment names");
+    public static readonly Outcome Agreed = new("agreed", "the plan stands, every objection answered or overruled with your reason");
+    public static readonly Outcome Revised = new("revised", "you revised the plan, for the Planners to comment on again");
 
     public static IReadOnlyList<Outcome> Of(PhaseName phase) => phase switch
     {
@@ -19,6 +23,15 @@ public static class PhaseOutcomes
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
-    public static Outcome? Named(PhaseName phase, string? name) =>
-        Of(phase).FirstOrDefault(outcome => string.Equals(outcome.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
+    public static IReadOnlyList<Outcome> Of(PhaseName phase, PatternStep step) => step switch
+    {
+        PatternStep.Comment => [Agrees, Objects],
+        PatternStep.Revision => [Agreed, Revised],
+        _ => Of(phase),
+    };
+
+    public static Outcome? Named(PhaseName phase, string? name) => Named(phase, PatternStep.Solo, name);
+
+    public static Outcome? Named(PhaseName phase, PatternStep step, string? name) =>
+        Of(phase, step).FirstOrDefault(outcome => string.Equals(outcome.Name, name?.Trim(), StringComparison.OrdinalIgnoreCase));
 }

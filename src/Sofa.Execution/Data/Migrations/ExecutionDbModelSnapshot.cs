@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128175537_KeepTheRunsPackageHosts";
+    public override string LastMigrationId => "20261130101801_KeepTheRunsStepOfItsPattern";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -228,6 +228,12 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("state");
+
+                b.Property<string>("Step")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("step");
 
                 b.Property<string>("Vendor")
                     .IsRequired()

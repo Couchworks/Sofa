@@ -118,7 +118,7 @@ public sealed class WorkItem
             run.AskedQuestionId = question.QuestionId;
             run.NeedsAUserBecause = $"Its {phase} Run asked: {question.Text}";
         }
-        else if (ended.State == RunState.Finished && PhaseOutcomes.Named(phase, ended.Outcome) is { } outcome)
+        else if (ended.State == RunState.Finished && PhaseOutcomes.Named(phase, run.Step, ended.Outcome) is { } outcome)
         {
             run.Outcome = outcome.Name;
         }
@@ -149,9 +149,9 @@ public sealed class WorkItem
         }
 
         var run = Runs.Single(r => r.RunId == runId);
-        if (run.Step != PatternStep.Panel)
+        if (!IsOneOfMany(run.Step))
         {
-            return UsersDecision.Refused($"{Key} goes on without a Run only of a Panel; Retry its {run.Phase} Run instead.");
+            return UsersDecision.Refused($"{Key} goes on without a Run only of a Panel or of a Discussion's comments; Retry its {run.Phase} Run instead.");
         }
 
         if (!MayGoOnWithout(runId))
@@ -205,8 +205,11 @@ public sealed class WorkItem
         }
 
         end.Decide(PhaseEndStanding.SentBack, byUserId, comment.Trim(), now);
-        var stepThatWroteIt = Runs.SingleOrDefault(r => r.RunId == end.RunId)?.Step ?? PatternStep.Solo;
-        return UsersDecision.Taken([.. StopAwaiting(), .. StartStep(phase, stepThatWroteIt, [flow.PhaseOf(phase).Cast], now)]);
+        var runThatWroteIt = Runs.SingleOrDefault(r => r.RunId == end.RunId);
+        return UsersDecision.Taken([
+            .. StopAwaiting(),
+            .. StartStep(phase, runThatWroteIt?.Step ?? PatternStep.Solo, [flow.PhaseOf(phase).Cast], now, runThatWroteIt?.Round ?? 0),
+        ]);
     }
 
     public IReadOnlyList<FlowStep> HearQuestionAnswered(Guid questionId, FlowOfAProject flow, DateTimeOffset now)
@@ -292,8 +295,11 @@ public sealed class WorkItem
 
     private bool MayGoOnWithout(Guid runId) =>
         WaitingFor == WaitKind.RunGoneWrong
-        && Runs.SingleOrDefault(r => r.RunId == runId) is { Step: PatternStep.Panel, InStep: true }
+        && Runs.SingleOrDefault(r => r.RunId == runId) is { InStep: true } run
+        && IsOneOfMany(run.Step)
         && OfTheStep.Count(r => r.Outcome is not null) >= FlowOfAProject.FinishedRunsAPanelGoesOnWith;
+
+    private static bool IsOneOfMany(PatternStep step) => step is PatternStep.Panel or PatternStep.Comment;
 
     private WorkItemRun FollowRetry(Guid retryOf, Guid retryId, DateTimeOffset now)
     {
@@ -307,6 +313,7 @@ public sealed class WorkItem
             AgentId = retried.AgentId,
             Step = retried.Step,
             PlaceInStep = retried.PlaceInStep,
+            Round = retried.Round,
             InStep = true,
             StartedAt = now,
             RetryOf = retryOf,
@@ -344,14 +351,47 @@ public sealed class WorkItem
             return [Await(unanswered.AskedQuestionId!.Value, WaitKind.Question, unanswered.NeedsAUserBecause!, RequestUrl, now)];
         }
 
-        if (Step == PatternStep.Panel)
+        var finished = ofTheStep.Where(r => r.Outcome is not null).ToList();
+        var round = ofTheStep[0].Round;
+        return Step switch
         {
-            return StartStep(phase, PatternStep.Synthesis, [flow.PhaseOf(phase).Cast], now);
-        }
-
-        var finished = ofTheStep.Single(r => r.Outcome is not null);
-        return Finished(phase, finished.Outcome!, finished.RunId, flow, now);
+            PatternStep.Panel => StartStep(phase, PatternStep.Synthesis, [flow.PhaseOf(phase).Cast], now),
+            PatternStep.Synthesis when Discusses(phase, flow) => StartComments(phase, round + 1, now),
+            PatternStep.Comment when finished.All(r => r.Outcome == PhaseOutcomes.Agrees.Name) =>
+                Finished(phase, PhaseOutcomes.Planned.Name, PlanUnderDiscussion(phase).RunId, flow, now),
+            PatternStep.Comment => StartStep(phase, PatternStep.Revision, [flow.PhaseOf(phase).Cast], now, round),
+            PatternStep.Revision when finished.Single().Outcome == PhaseOutcomes.Revised.Name && Discusses(phase, flow) =>
+                round < flow.PhaseOf(phase).DiscussionRounds
+                    ? StartComments(phase, round + 1, now)
+                    : Finished(phase, PhaseOutcomes.Planned.Name, finished.Single().RunId, flow, now, ObjectionsOpenIn(phase, round)),
+            PatternStep.Revision => Finished(phase, PhaseOutcomes.Planned.Name, finished.Single().RunId, flow, now),
+            _ => Finished(phase, finished.Single().Outcome!, finished.Single().RunId, flow, now),
+        };
     }
+
+    private bool Discusses(PhaseName phase, FlowOfAProject flow) =>
+        flow.PhaseOf(phase).DiscussionRounds > 0
+        && !PhaseEnds.Any(e => e.Phase == phase && e.Standing == PhaseEndStanding.SentBack);
+
+    private List<FlowStep> StartComments(PhaseName phase, int round, DateTimeOffset now) =>
+        StartStep(phase, PatternStep.Comment, PlannersWhoseRunsFinishedOnThePanelOf(phase), now, round);
+
+    private List<Guid> PlannersWhoseRunsFinishedOnThePanelOf(PhaseName phase) =>
+    [
+        .. Runs.Where(r => r is { Step: PatternStep.Panel, AgentId: not null, Outcome: not null } && r.Phase == phase)
+            .OrderBy(r => r.PlaceInStep)
+            .Select(r => r.AgentId!.Value)
+            .Distinct(),
+    ];
+
+    public WorkItemRun PlanUnderDiscussion(PhaseName phase) =>
+        Runs.Where(r => r.Phase == phase && r.Step is PatternStep.Synthesis or PatternStep.Revision && r.Outcome is not null)
+            .OrderBy(r => r.Round)
+            .ThenBy(r => r.StartedAt)
+            .Last();
+
+    private int ObjectionsOpenIn(PhaseName phase, int round) =>
+        Runs.Count(r => r.Phase == phase && r.Step == PatternStep.Comment && r.Round == round && r.Outcome == PhaseOutcomes.Objects.Name);
 
     private List<FlowStep> AskAgain(WorkItemRun asked, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -364,11 +404,12 @@ public sealed class WorkItem
             AgentId = asked.AgentId ?? flow.PhaseOf(asked.Phase).Cast,
             Step = asked.Step,
             PlaceInStep = asked.PlaceInStep,
+            Round = asked.Round,
             InStep = true,
             StartedAt = now,
         };
         Runs.Add(again);
-        return [new StartRunOf(again.Phase, again.RunId, again.AgentId.Value, again.Step)];
+        return [new StartRunOf(again.Phase, again.RunId, again.AgentId.Value, again.Step, again.Round)];
     }
 
     private PhaseEnd? AwaitingApproval(PhaseName phase) =>
@@ -376,7 +417,8 @@ public sealed class WorkItem
             ? PhaseEnds.LastOrDefault(e => e.Phase == phase && e.Standing == PhaseEndStanding.AwaitsApproval)
             : null;
 
-    private List<FlowStep> Finished(PhaseName phase, string outcome, Guid runId, FlowOfAProject flow, DateTimeOffset now)
+    private List<FlowStep> Finished(
+        PhaseName phase, string outcome, Guid runId, FlowOfAProject flow, DateTimeOffset now, int? objectionsOpenOnRunningOutOfRounds = null)
     {
         if (phase == PhaseName.Triage && !TrackChosenByAUser)
         {
@@ -398,6 +440,7 @@ public sealed class WorkItem
                 _ => PhaseEndStanding.WentOn,
             },
             EndedAt = now,
+            RanOutOfRounds = objectionsOpenOnRunningOutOfRounds is not null,
         };
         PhaseEnds.Add(end);
 
@@ -405,13 +448,21 @@ public sealed class WorkItem
         if (gate == Gate.Approve)
         {
             State = WorkItemState.AwaitsApproval;
-            steps.Add(Await(runId, WaitKind.Approval, $"Its {phase} waits for a User's approval.", RequestUrl, now));
+            steps.Add(Await(runId, WaitKind.Approval, WhyItWaitsForApproval(phase, objectionsOpenOnRunningOutOfRounds), RequestUrl, now));
             return steps;
         }
 
         steps.AddRange(GoOnFrom(phase, flow, now));
         return steps;
     }
+
+    private static string WhyItWaitsForApproval(PhaseName phase, int? objectionsOpenOnRunningOutOfRounds) =>
+        objectionsOpenOnRunningOutOfRounds switch
+        {
+            null => $"Its {phase} waits for a User's approval.",
+            1 => $"Its {phase} waits for a User's approval, its Discussion having run out of rounds with 1 objection open.",
+            var open => $"Its {phase} waits for a User's approval, its Discussion having run out of rounds with {open} objections open.",
+        };
 
     private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -464,7 +515,7 @@ public sealed class WorkItem
     }
 
     private List<FlowStep> StartStep(
-        PhaseName phase, PatternStep step, IReadOnlyList<Guid> cast, DateTimeOffset now, string? resolvingConflictOf = null)
+        PhaseName phase, PatternStep step, IReadOnlyList<Guid> cast, DateTimeOffset now, int round = 0, string? resolvingConflictOf = null)
     {
         foreach (var earlier in Runs.Where(r => r.InStep))
         {
@@ -480,9 +531,10 @@ public sealed class WorkItem
             var runId = Guid.CreateVersion7();
             Runs.Add(new WorkItemRun
             {
-                RunId = runId, WorkItemId = Id, Phase = phase, AgentId = agentId, Step = step, PlaceInStep = place, InStep = true, StartedAt = now,
+                RunId = runId, WorkItemId = Id, Phase = phase, AgentId = agentId, Step = step, PlaceInStep = place, Round = round, InStep = true,
+                StartedAt = now,
             });
-            starts.Add(new StartRunOf(phase, runId, agentId, step, resolvingConflictOf));
+            starts.Add(new StartRunOf(phase, runId, agentId, step, round, resolvingConflictOf));
         }
 
         return starts;

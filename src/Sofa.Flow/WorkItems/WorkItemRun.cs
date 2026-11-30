@@ -18,6 +18,8 @@ public sealed class WorkItemRun
 
     public int PlaceInStep { get; init; }
 
+    public int Round { get; init; }
+
     public bool InStep { get; set; }
 
     public Guid? RetryOf { get; init; }
@@ -41,7 +43,7 @@ public sealed class WorkItemRun
     public bool HasGoneWrong => NeedsAUserBecause is not null && AskedQuestionId is null;
 
     public WorkItemRunDetails DetailsNaming(string? agentName) =>
-        new(RunId, Phase, StartedAt, RetryOf, EndedAs, EndedAt, Step, AgentId, agentName, GoneOnWithout);
+        new(RunId, Phase, StartedAt, RetryOf, EndedAs, EndedAt, Step, AgentId, agentName, GoneOnWithout, Round);
 }
 
 public sealed class PhaseEnd
@@ -60,6 +62,8 @@ public sealed class PhaseEnd
 
     public required DateTimeOffset EndedAt { get; init; }
 
+    public bool RanOutOfRounds { get; init; }
+
     public Guid? DecidedByUserId { get; private set; }
 
     public string? Comment { get; private set; }
@@ -74,5 +78,5 @@ public sealed class PhaseEnd
         DecidedAt = at;
     }
 
-    public PhaseEndDetails Details => new(RunId, Phase, Outcome, Gate, Standing, EndedAt, DecidedByUserId, Comment, DecidedAt);
+    public PhaseEndDetails Details => new(RunId, Phase, Outcome, Gate, Standing, EndedAt, DecidedByUserId, Comment, DecidedAt, RanOutOfRounds);
 }

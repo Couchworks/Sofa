@@ -100,6 +100,8 @@ public enum PatternStep
     Solo,
     Panel,
     Synthesis,
+    Comment,
+    Revision,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Gate>))]

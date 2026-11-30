@@ -95,10 +95,12 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             phase.Sandbox,
             workItem.DelegatingUserId!.Value,
             Priority.None,
-            Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf)),
+            Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
+                DiscussionOf(workItem, start, agents))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
-            project.PackageHosts);
+            project.PackageHosts,
+            start.Step);
     }
 
     private static IReadOnlyList<PanelRun> PanelOf(WorkItem workItem, StartRunOf start, IReadOnlyList<Agent> agents) =>
@@ -111,6 +113,20 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                 .OrderBy(r => r.PlaceInStep)
                 .Select(r => new PanelRun(r.RunId, agents.SingleOrDefault(a => a.Id == r.AgentId)?.Name ?? "A Planner", r.GoneOnWithout ? null : r.Outcome))],
             _ => [],
+        };
+
+    private static DiscussionRound? DiscussionOf(WorkItem workItem, StartRunOf start, IReadOnlyList<Agent> agents) =>
+        start.Step switch
+        {
+            PatternStep.Comment => new DiscussionRound(start.Round, FlowOfAProject.DefaultDiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId, []),
+            PatternStep.Revision => new DiscussionRound(start.Round, FlowOfAProject.DefaultDiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId,
+            [
+                .. workItem.Runs
+                    .Where(r => r.Phase == start.Phase && r.Step == PatternStep.Comment && r.Round == start.Round && (r.Outcome is not null || r.GoneOnWithout))
+                    .OrderBy(r => r.PlaceInStep)
+                    .Select(r => new PanelRun(r.RunId, agents.SingleOrDefault(a => a.Id == r.AgentId)?.Name ?? "A Planner", r.GoneOnWithout ? null : r.Outcome)),
+            ]),
+            _ => null,
         };
 
     private IQueryable<WorkItem> WithItsRunsAndPhaseEnds() =>

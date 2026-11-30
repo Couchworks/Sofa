@@ -202,10 +202,13 @@ function PhaseSection({
       {runs.length === 0 && !skipped && <p className="text-muted-foreground text-sm">No Run yet.</p>}
       {runs.every((run) => run.step === 'Solo')
         ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
-        : stepsOf(runs).map(({ step, runsOfTheStep }, position) => (
+        : stepsOf(runs).map(({ step, round, runsOfTheStep }, position) => (
             <div key={`${step}-${position}`} className="flex flex-col gap-2">
-              <h3 className="text-muted-foreground text-xs font-medium">{patternSteps[step]}</h3>
-              <ul aria-label={step} className="flex flex-col gap-2">
+              <h3 className="text-muted-foreground text-xs font-medium">
+                {round > 0 && `Round ${round} · `}
+                {patternSteps[step]}
+              </h3>
+              <ul aria-label={nameOfStep(step, round)} className="flex flex-col gap-2">
                 {runsOfTheStep.map((run) => (
                   <li key={run.runId}>
                     <RunCard workspaceId={workspaceId} run={run} />
@@ -219,13 +222,27 @@ function PhaseSection({
 }
 
 function stepsOf(runs: WorkItemRun[]) {
-  const steps: { step: PatternStep; runsOfTheStep: WorkItemRun[] }[] = []
+  const steps: { step: PatternStep; round: number; runsOfTheStep: WorkItemRun[] }[] = []
   for (const run of runs) {
     const last = steps.at(-1)
-    if (last && last.step === run.step) last.runsOfTheStep.push(run)
-    else steps.push({ step: run.step, runsOfTheStep: [run] })
+    if (last && last.step === run.step && last.round === Number(run.round)) last.runsOfTheStep.push(run)
+    else steps.push({ step: run.step, round: Number(run.round), runsOfTheStep: [run] })
   }
   return steps
+}
+
+function nameOfStep(step: PatternStep, round: number) {
+  if (step === 'Comment') return `Comments of round ${round}`
+  if (step === 'Revision') return `Revision of round ${round}`
+  return step
+}
+
+function stillObjecting(workItem: WorkItem, end: PhaseEnd) {
+  const round = workItem.runs.find((run) => run.runId === end.runId)?.round
+  const names = workItem.runs
+    .filter((run) => run.phase === end.phase && run.step === 'Comment' && run.round === round && run.endedAs === 'Finished: objects')
+    .map((run) => `the ${run.agentName ?? 'Planner'}`)
+  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? 'no one')
 }
 
 function PhaseEndLine({
@@ -259,6 +276,9 @@ function PhaseEndLine({
           </span>
         )}
       </p>
+      {end.ranOutOfRounds && (
+        <p className="text-destructive">Its Discussion ran out of rounds; still objecting: {stillObjecting(workItem, end)}.</p>
+      )}
       {end.comment && <p className="text-muted-foreground border-l-2 pl-3 whitespace-pre-wrap">{end.comment}</p>}
       {end.standing === 'Unverified' && isTheLatestOfItsPhase && (
         <div>
