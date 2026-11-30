@@ -328,7 +328,7 @@ test('a plan waiting at its Gate shows the children it splits the work into, eac
   expect(within(plan).getByText('Approving it splits DEMO-1 into these 3 child Work Items.')).toBeDefined()
 })
 
-test('a split Work Item lists its children with their Phase, what each waits for and its pull request', async () => {
+test('a split Work Item lists its children with their Phase, what each waits for and its pull request, and names its Integration branch', async () => {
   gateway(split)
 
   renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
@@ -337,11 +337,12 @@ test('a split Work Item lists its children with their Phase, what each waits for
 
   expect(screen.getAllByText('Waiting for its children').length).toBeGreaterThan(0)
   expect(rows.map((row) => within(row).getAllByRole('cell').map((cell) => cell.textContent))).toEqual([
-    ['DEMO-2', 'Settings page', 'Review', 'Waiting for its pull request', 'acme/demo#21'],
+    ['DEMO-2', 'Settings page', 'Review', 'Queued for Sofa to merge', 'acme/demo#21'],
     ['DEMO-3', 'Theme switch', 'Implement', 'Its Implement Run ended Lost.', '—'],
     ['DEMO-4', 'Font size', '—', 'Blocked by DEMO-2 and DEMO-3', '—'],
   ])
   expect(within(rows[0]).getByRole('link', { name: 'DEMO-2' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-2')
+  expect(screen.getByText('sofa/DEMO-1')).toBeDefined()
 })
 
 test('a child shows its root, its part of the plan and the Phases after Plan only', async () => {

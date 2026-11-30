@@ -339,4 +339,19 @@ public class WorkerCommandTests
         Assert.Contains("with your own branch, sofa/DEMO-1, checked out", pushing.Environment["SOFA_BRIEF"]);
         Assert.Contains("into /work/<its name>: /work/demo, on the main branch.", reading.Environment["SOFA_BRIEF"]);
     }
+
+    [Fact]
+    public void A_childs_Run_starts_its_own_branch_from_its_Integration_branch_when_it_has_none_yet()
+    {
+        var start = new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(),
+            Vendor.Anthropic, "opus", Sandbox.OwnBranch, Guid.NewGuid(), Priority.None, "Build it.", 2, "DEMO-2", StartsFrom: "sofa/DEMO-1");
+        var child = SpecOf(Run.From(start, DateTimeOffset.UnixEpoch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
+        var unsplit = SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
+
+        Assert.Equal("sofa/DEMO-1", child.Environment["SOFA_STARTS_FROM"]);
+        Assert.Equal("", unsplit.Environment["SOFA_STARTS_FROM"]);
+        Assert.Contains("checkout --quiet -b \"$SOFA_OWN_BRANCH\" \"origin/$SOFA_STARTS_FROM\"", WorkerCommand.Script);
+        Assert.Contains("checked out: as pushed before, or else new from the Integration branch sofa/DEMO-1.", child.Environment["SOFA_BRIEF"]);
+        Assert.Contains("checked out: as pushed before, or else new from the main branch.", unsplit.Environment["SOFA_BRIEF"]);
+    }
 }

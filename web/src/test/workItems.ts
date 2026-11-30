@@ -289,9 +289,10 @@ export const split = {
   ...awaitingASplitPlan,
   state: 'AwaitsChildren',
   waiting: null,
+  integrationBranch: 'sofa/DEMO-1',
   phaseEnds: [...planning.phaseEnds, { ...awaitingASplitPlan.phaseEnds.at(-1), standing: 'Approved', decidedByUserId: ada, decidedAt: '2026-11-28T09:35:00Z' }],
   children: [
-    { id: 'c2', key: 'DEMO-2', title: 'Settings page', state: 'AwaitsPullRequest', phase: 'Review', waiting: null, pullRequest: { repository: 'acme/demo', number: 21, url: 'https://github.com/acme/demo/pull/21', state: 'Open', intoDefaultBranch: true }, blockedBy: [] },
+    { id: 'c2', key: 'DEMO-2', title: 'Settings page', state: 'QueuedToMerge', phase: 'Review', waiting: null, pullRequest: { repository: 'acme/demo', number: 21, url: 'https://github.com/acme/demo/pull/21', state: 'Open', intoDefaultBranch: false, baseBranch: 'sofa/DEMO-1' }, blockedBy: [] },
     { id: 'c3', key: 'DEMO-3', title: 'Theme switch', state: 'AwaitsUser', phase: 'Implement', waiting: { waitId: 'run-c3', kind: 'RunGoneWrong', why: 'Its Implement Run ended Lost.', since: '2026-11-28T09:50:00Z' }, pullRequest: null, blockedBy: [] },
     { id: 'c4', key: 'DEMO-4', title: 'Font size', state: 'Blocked', phase: null, waiting: null, pullRequest: null, blockedBy: ['DEMO-2', 'DEMO-3'] },
   ],

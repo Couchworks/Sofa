@@ -76,11 +76,45 @@ public class PushRulesTests
     [Fact]
     public void The_push_GitHub_sends_for_Codes_own_undoing_is_known_as_such()
     {
-        var undone = new UndonePush { Id = Guid.NewGuid(), Repository = "acme/demo", Ref = "refs/heads/main", PutBackTo = Before, UndoneAt = Now };
+        var undone = PushByCode.Leaving("acme/demo", "refs/heads/main", Before, CodesPush.Undoing, Now);
         var theUndoing = new Pushed("ACME/demo", "refs/heads/main", After, Before, false, false, "sofa-acme[bot]");
 
-        Assert.True(PushRules.IsTheUndoingOf(undone, theUndoing));
-        Assert.False(PushRules.IsTheUndoingOf(undone, PushTo("refs/heads/main")));
+        Assert.True(PushRules.IsMadeByCode(undone, theUndoing));
+        Assert.False(PushRules.IsMadeByCode(undone, PushTo("refs/heads/main")));
+    }
+
+    [Fact]
+    public void The_push_making_an_Integration_branch_and_the_one_merging_a_child_into_it_are_Codes_own_and_never_judged_as_a_Runs()
+    {
+        var made = PushByCode.Leaving("acme/demo", "refs/heads/sofa/DEMO-1", Before, CodesPush.IntegrationBranch, Now);
+        var merged = PushByCode.Leaving("acme/demo", "refs/heads/sofa/DEMO-1", After, CodesPush.Merge, Now);
+
+        Assert.True(PushRules.IsMadeByCode(made, PushTo("refs/heads/sofa/DEMO-1", created: true) with { After = Before }));
+        Assert.True(PushRules.IsMadeByCode(merged, PushTo("refs/heads/sofa/DEMO-1")));
+        Assert.False(PushRules.IsMadeByCode(merged, PushTo("refs/heads/sofa/DEMO-1") with { After = "3333333333333333333333333333333333333333" }));
+    }
+
+    [Fact]
+    public void A_push_to_an_Integration_branch_that_Code_did_not_make_is_caught_as_any_other_even_with_a_childs_Run_under_way()
+    {
+        var builder = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/DEMO-2");
+
+        var verdict = PushRules.Judge(PushTo("refs/heads/sofa/DEMO-1"), [builder], Now);
+
+        Assert.False(verdict.Allowed);
+        Assert.Equal([builder.RunId], verdict.RunsThatCouldHavePushed);
+    }
+
+    [Fact]
+    public void A_push_by_the_App_to_a_branch_Code_is_merging_into_waits_until_Code_knows_the_merges_commit()
+    {
+        var merging = MergeQueueRulesTests.Queued("sofa/DEMO-1", mergingSince: Now.AddSeconds(-2));
+        var waiting = MergeQueueRulesTests.Queued("sofa/DEMO-1");
+        var elsewhere = MergeQueueRulesTests.Queued("sofa/DEMO-9", mergingSince: Now.AddSeconds(-2));
+
+        Assert.True(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1"), [merging]));
+        Assert.False(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1"), [waiting, elsewhere]));
+        Assert.False(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1") with { Repository = "acme/other" }, [merging]));
     }
 
     [Fact]

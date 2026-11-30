@@ -31,7 +31,8 @@ public static class GitHubWebhooks
         });
 
     public static Task<HttpResponseMessage> PullRequestAsync(
-        SofaApp sofa, string repository, long number, string action, string title, string headBranch, bool merged = false, string baseBranch = "main") =>
+        SofaApp sofa, string repository, long number, string action, string title, string headBranch, bool merged = false, string baseBranch = "main",
+        string? headSha = null, string? mergeCommitSha = null) =>
         DeliverAsync(sofa, "pull_request", new
         {
             action,
@@ -43,8 +44,9 @@ public static class GitHubWebhooks
                 html_url = $"https://github.com/{repository}/pull/{number}",
                 state = action == "closed" ? "closed" : "open",
                 merged,
-                head = new { @ref = headBranch },
+                head = new { @ref = headBranch, sha = headSha },
                 @base = new { @ref = baseBranch },
+                merge_commit_sha = mergeCommitSha,
                 created_at = DateTimeOffset.UtcNow.AddMinutes(-5),
                 closed_at = action == "closed" ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
                 merged_at = merged ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,

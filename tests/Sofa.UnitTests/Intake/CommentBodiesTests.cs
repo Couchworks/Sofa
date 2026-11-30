@@ -123,4 +123,21 @@ public class CommentBodiesTests
             [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
             """, body);
     }
+
+    [Fact]
+    public void The_roots_pull_request_is_reported_once_every_child_is_merged_into_the_Integration_branch()
+    {
+        var body = CommentBodies.IntegratedReport("WEB-13", "sofa/WEB-13", ["WEB-14", "WEB-15", "WEB-16"],
+            "https://github.com/acme/web/pull/200", new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+
+        Assert.Equal("""
+            ### Integrated · WEB-13
+
+            Every child of WEB-13 is merged into its Integration branch, sofa/WEB-13: WEB-14, WEB-15 and WEB-16. Its pull request to the main branch waits for a User to merge it on GitHub:
+
+            https://github.com/acme/web/pull/200
+
+            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            """, body);
+    }
 }
