@@ -523,8 +523,10 @@ public sealed class WorkItem
 
     private string WhyTheFixRoundsRanOut(int open) =>
         open == 1
-            ? $"Its Review left 1 fix open after {FixRounds} fix rounds, its limit: give it one more round, or leave it as is as a follow-up."
-            : $"Its Review left {open} fixes open after {FixRounds} fix rounds, its limit: give them one more round, or leave them as is as follow-ups.";
+            ? $"Its Review left 1 fix open after {FixRoundsSaid(FixRounds)}, its limit: give it one more round, or leave it as is as a follow-up."
+            : $"Its Review left {open} fixes open after {FixRoundsSaid(FixRounds)}, its limit: give them one more round, or leave them as is as follow-ups.";
+
+    public static string FixRoundsSaid(int rounds) => rounds == 1 ? "1 fix round" : $"{rounds} fix rounds";
 
     private bool Discusses(PhaseName phase, FlowOfAProject flow) =>
         flow.PhaseOf(phase).DiscussionRounds > 0
