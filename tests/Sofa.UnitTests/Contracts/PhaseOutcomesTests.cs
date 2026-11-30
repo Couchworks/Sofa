@@ -28,4 +28,20 @@ public class PhaseOutcomesTests
         Assert.Null(PhaseOutcomes.Named(PhaseName.Triage, "specified"));
         Assert.Null(PhaseOutcomes.Named(PhaseName.Spec, null));
     }
+
+    [Fact]
+    public void A_Discussion_rounds_comment_ends_agreeing_or_objecting_and_its_revision_agreed_or_revised()
+    {
+        Assert.Equal(["agrees", "objects"], PhaseOutcomes.Of(PhaseName.Plan, PatternStep.Comment).Select(outcome => outcome.Name));
+        Assert.Equal(["agreed", "revised"], PhaseOutcomes.Of(PhaseName.Plan, PatternStep.Revision).Select(outcome => outcome.Name));
+        Assert.Equal(PhaseOutcomes.Of(PhaseName.Plan), PhaseOutcomes.Of(PhaseName.Plan, PatternStep.Synthesis));
+    }
+
+    [Fact]
+    public void An_Outcome_is_named_only_in_its_own_step_of_the_Pattern()
+    {
+        Assert.Equal(PhaseOutcomes.Objects, PhaseOutcomes.Named(PhaseName.Plan, PatternStep.Comment, "Objects"));
+        Assert.Null(PhaseOutcomes.Named(PhaseName.Plan, PatternStep.Comment, "planned"));
+        Assert.Null(PhaseOutcomes.Named(PhaseName.Plan, PatternStep.Panel, "agrees"));
+    }
 }

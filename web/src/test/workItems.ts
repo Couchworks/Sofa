@@ -24,8 +24,9 @@ export const triageRun = { runId: 'run-triage', phase: 'Triage', startedAt: '202
 export const askingRun = { runId: 'run-spec-1', phase: 'Spec', startedAt: '2026-11-28T09:02:00Z', retryOf: null, endedAs: 'Finished, asking a Question', endedAt: '2026-11-28T09:03:00Z' }
 export const specRun = { runId: 'run-spec-2', phase: 'Spec', startedAt: '2026-11-28T09:10:00Z', retryOf: null, endedAs: 'Finished: specified', endedAt: '2026-11-28T09:12:00Z' }
 
-const planRun = (runId: string, step: string, agentName: string, endedAs: string | null) => ({
+const planRun = (runId: string, step: string, agentName: string, endedAs: string | null, round = 0) => ({
   runId,
+  round,
   phase: 'Plan',
   startedAt: step === 'Panel' ? '2026-11-28T09:20:00Z' : '2026-11-28T09:30:00Z',
   retryOf: null,
@@ -105,6 +106,33 @@ export const aPlannerGoneWrong = {
   state: 'AwaitsUser',
   waiting: { waitId: 'run-robust', kind: 'RunGoneWrong', why: 'Its Plan Run ended Lost.', since: '2026-11-28T09:28:00Z', mayGoOnWithoutIt: true },
   runs: [...awaitingTheSpec.runs, ...panelRuns],
+}
+
+const finishedSynthesis = planRun('run-synthesis', 'Synthesis', 'Lead', 'Finished: planned')
+
+export const discussionRuns = [
+  planRun('run-simplest-1', 'Comment', 'Simplest Planner', 'Finished: agrees', 1),
+  planRun('run-experience-1', 'Comment', 'Experience Planner', 'Finished: objects', 1),
+  planRun('run-revision-1', 'Revision', 'Lead', 'Finished: revised', 1),
+  planRun('run-simplest-2', 'Comment', 'Simplest Planner', 'Finished: agrees', 2),
+  planRun('run-experience-2', 'Comment', 'Experience Planner', 'Finished: objects', 2),
+  planRun('run-revision-2', 'Revision', 'Lead', 'Finished: revised', 2),
+]
+
+export const outOfRounds = {
+  ...planning,
+  state: 'AwaitsApproval',
+  waiting: {
+    waitId: 'run-revision-2',
+    kind: 'Approval',
+    why: 'Its Plan waits for a User’s approval, its Discussion having run out of rounds with 1 objection open.',
+    since: '2026-11-28T09:40:00Z',
+  },
+  runs: [...awaitingTheSpec.runs, ...panelRuns, finishedSynthesis, ...discussionRuns],
+  phaseEnds: [
+    ...planning.phaseEnds,
+    { runId: 'run-revision-2', phase: 'Plan', outcome: 'planned', gate: 'Approve', standing: 'AwaitsApproval', endedAt: '2026-11-28T09:40:00Z', decidedByUserId: null, comment: null, decidedAt: null, ranOutOfRounds: true },
+  ],
 }
 
 export const theSpec = {

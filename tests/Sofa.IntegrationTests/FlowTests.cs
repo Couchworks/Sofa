@@ -50,7 +50,7 @@ public class FlowTests(SofaApp sofa)
         var planned = await WorkItemUntilAsync(rae, project, "FLOW-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
         var sendingThePlanBack = await DecideAsync(rae, project, "FLOW-1", "phases/Plan/sending-back", new { comment = "Keep the toggle in the header." });
         var replanned = await WorkItemUntilAsync(rae, project, "FLOW-1",
-            w => w is { State: "AwaitsApproval", Phase: "Plan" } && w.Runs.Count(r => r.Phase == "Plan") == 5);
+            w => w is { State: "AwaitsApproval", Phase: "Plan" } && w.Runs.Count(r => r.Phase == "Plan") == 8);
         var replanTranscript = await _runs.WholeTranscriptAsync(rae, replanned.Runs.Last(r => r.Phase == "Plan").RunId);
         var planReport = await EventuallyAsync(async () => await ReportOnAsync(issue, "Plan") is { Edits: 1 } edited ? edited : null);
 
@@ -348,6 +348,89 @@ public class FlowTests(SofaApp sofa)
         Assert.Contains("- the Experience Planner's plan, the Contribution of Run", brief);
     }
 
+    [Fact]
+    public async Task A_Discussion_in_which_every_Planner_agrees_skips_the_revision_and_takes_the_Synthesis_to_the_Approve_Gate()
+    {
+        const long issue = 190;
+        var (abe, _) = await UserWithARunnerAsync(FakeGitHub.Abe, "Abe's key", runsAtOnce: 3);
+        var project = await ProjectAsync("AGREE", "sofa-agree", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-agree", FakeGitHub.Abe);
+        var planned = await WorkItemUntilAsync(abe, project, "AGREE-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var synthesis = planned.Runs.Single(r => r.Step == "Synthesis");
+        var comments = planned.Runs.Where(r => r.Step == "Comment").ToList();
+        var commentBrief = await BriefOfAsync(abe, comments[1].RunId);
+        var commentRead = WorkItemReadIn(await _runs.WholeTranscriptAsync(abe, comments[1].RunId));
+
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"], comments.Select(r => r.AgentName));
+        Assert.All(comments, comment => Assert.Equal((1, "Finished: agrees"), (comment.Round, comment.EndedAs)));
+        Assert.DoesNotContain(planned.Runs, r => r.Step == "Revision");
+        Assert.Contains("## Commenting on the plan, round 1 of 2", commentBrief);
+        Assert.Contains($"the Lead's plan, the Contribution of Run {synthesis.RunId}", commentBrief);
+        Assert.Contains($"the Synthesis by the Lead (Run {synthesis.RunId})", commentRead);
+        var end = Assert.Single(planned.PhaseEnds, e => e.Phase == "Plan");
+        Assert.Equal((synthesis.RunId, false), (end.RunId, end.RanOutOfRounds));
+        Assert.Equal("Its Plan waits for a User's approval.", planned.Waiting!.Why);
+    }
+
+    [Fact]
+    public async Task A_Discussion_ends_by_agreement_when_the_Lead_answers_a_Planners_objection_and_its_revision_waits_at_the_Gate()
+    {
+        const long issue = 200;
+        var (bo, _) = await UserWithARunnerAsync(FakeGitHub.Bo, "Bo's key", runsAtOnce: 3);
+        var project = await ProjectAsync("AGREED", "sofa-agreed", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        await ChangeAgentAsync(project, "Robust Planner", "STUB: outcome objects");
+        await ChangeAgentAsync(project, "Lead", "STUB: outcome agreed");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-agreed", FakeGitHub.Bo);
+        var planned = await WorkItemUntilAsync(bo, project, "AGREED-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var revision = Assert.Single(planned.Runs, r => r.Step == "Revision");
+        var robustComment = planned.Runs.Single(r => r is { Step: "Comment", AgentName: "Robust Planner" });
+        var revisionBrief = await BriefOfAsync(bo, revision.RunId);
+        var planReport = await ReportOnAsync(issue, "Plan");
+
+        Assert.Equal((1, "Finished: agreed", "Lead"), (revision.Round, revision.EndedAs, revision.AgentName));
+        Assert.Equal("Finished: objects", robustComment.EndedAs);
+        Assert.Contains("## Revising the plan, round 1 of 2", revisionBrief);
+        Assert.Contains($"- the Robust Planner objects, in the Contribution of Run {robustComment.RunId}", revisionBrief);
+        var end = Assert.Single(planned.PhaseEnds, e => e.Phase == "Plan");
+        Assert.Equal((revision.RunId, "planned", false), (end.RunId, end.Outcome, end.RanOutOfRounds));
+        Assert.Equal(revision.RunId, planned.Waiting!.WaitId);
+        Assert.StartsWith("### Plan · AGREED-1", planReport.Body);
+    }
+
+    [Fact]
+    public async Task A_Discussion_that_runs_out_of_rounds_takes_its_last_revision_to_the_Gate_marked_so_with_the_objections_open()
+    {
+        const long issue = 210;
+        var (cy, _) = await UserWithARunnerAsync(FakeGitHub.Cy, "Cy's key", runsAtOnce: 3);
+        var project = await ProjectAsync("ROUNDS", "sofa-rounds", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        await ChangeAgentAsync(project, "Experience Planner", "STUB: outcome objects");
+        await ChangeAgentAsync(project, "Lead", "STUB: outcome revised");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-rounds", FakeGitHub.Cy);
+        var planned = await WorkItemUntilAsync(cy, project, "ROUNDS-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var inTheInbox = await InboxUntilAsync(cy, items => items.SingleOrDefault(i => i.Kind == "Approval" && i.WorkItemKey == "ROUNDS-1"));
+        var revisions = planned.Runs.Where(r => r.Step == "Revision").ToList();
+        var lastRevisionBrief = await BriefOfAsync(cy, revisions[^1].RunId);
+        var secondRoundRead = WorkItemReadIn(await _runs.WholeTranscriptAsync(cy,
+            planned.Runs.Single(r => r is { Step: "Comment", Round: 2, AgentName: "Simplest Planner" }).RunId));
+
+        Assert.Equal([1, 2], revisions.Select(r => r.Round));
+        Assert.All(revisions, revision => Assert.Equal("Finished: revised", revision.EndedAs));
+        Assert.Equal(6, planned.Runs.Count(r => r.Step == "Comment"));
+        Assert.Contains("This is the Discussion's last round", lastRevisionBrief);
+        Assert.Contains($"the revision of round 1 by the Lead (Run {revisions[0].RunId})", secondRoundRead);
+        var end = Assert.Single(planned.PhaseEnds, e => e.Phase == "Plan");
+        Assert.Equal((revisions[^1].RunId, true), (end.RunId, end.RanOutOfRounds));
+        const string why = "Its Plan waits for a User's approval, its Discussion having run out of rounds with 1 objection open.";
+        Assert.Equal(why, planned.Waiting!.Why);
+        Assert.Equal(why, inTheInbox.Detail);
+    }
+
     private async Task<(List<TestRuns.Run> Panel, TestRuns.Run Synthesis, string LastPlannerRead)> PlannedByAPanelAsync(
         WebClientSignIn user, string key, string label, long issue)
     {
@@ -549,9 +632,10 @@ public class FlowTests(SofaApp sofa)
 
     private sealed record Question(Guid Id, string Text, string? Answer);
 
-    private sealed record WorkItemRun(Guid RunId, string Phase, string? EndedAs, Guid? RetryOf, string Step, string? AgentName, bool GoneOnWithout);
+    private sealed record WorkItemRun(
+        Guid RunId, string Phase, string? EndedAs, Guid? RetryOf, string Step, string? AgentName, bool GoneOnWithout, int Round);
 
-    private sealed record PhaseEnd(Guid RunId, string Phase, string Gate, string Standing, string? Comment);
+    private sealed record PhaseEnd(Guid RunId, string Phase, string Gate, string Standing, string? Comment, string Outcome, bool RanOutOfRounds);
 
     private sealed record PullRequest(long Number, string Url, string State);
 

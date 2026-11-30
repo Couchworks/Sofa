@@ -8,6 +8,7 @@ import {
   asking,
   awaitingTheSpec,
   planning,
+  outOfRounds,
   demoProject,
   project,
   question,
@@ -70,6 +71,25 @@ test('a Panel’s Phase shows each step of its Pattern with its Runs, each named
   expect(within(steps[0]).getByText('Lost')).toBeDefined()
   expect(within(steps[1]).getByText('Under way')).toBeDefined()
   expect(within(steps[1]).getByRole('group').getAttribute('aria-label')).toBe('Plan Run of the Lead')
+})
+
+test('a discussed plan shows each round’s comments and revision after the Synthesis, and that its Discussion ran out of rounds with the objections open', async () => {
+  gateway(outOfRounds)
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const plan = await screen.findByRole('region', { name: 'Plan Phase' })
+  const steps = within(plan).getAllByRole('list')
+
+  expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
+    'Panel',
+    'Synthesis',
+    'Comments of round 1',
+    'Revision of round 1',
+    'Comments of round 2',
+    'Revision of round 2',
+  ])
+  expect(within(steps[4]).getByText('Finished: objects')).toBeDefined()
+  expect(within(plan).getByText('Its Discussion ran out of rounds; still objecting: the Experience Planner.')).toBeDefined()
 })
 
 test('opening a Run shows its Brief, its Contribution with its screenshot as an image, and its Transcript', async () => {

@@ -83,7 +83,7 @@ public class RunToolTests(SofaApp sofa)
     {
         var (nia, niaId) = await NiaWithARunnerAsync();
 
-        var runId = await StartTestRunAsync(niaId, "Triage", "STUB: outcome implemented", workItemKey: null, retryLimit: 0);
+        var runId = await StartTestRunAsync(niaId, "Triage", "STUB: insist on outcome implemented", workItemKey: null, retryLimit: 0);
         var failed = await RunUntilAsync(nia, runId, r => r.State == "Failed");
         var transcript = await WholeTranscriptAsync(nia, runId);
         using var contribution = await nia.GetWithTokenAsync($"{await WorkspaceApiAsync()}/runs/{runId}/contribution", Cancellation);
