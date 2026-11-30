@@ -33,7 +33,7 @@ public partial class FlowTests
         await OpenedIntoTheIntegrationBranchAsync(mo, project, 401, "MERGE-3", "Theme switch", "MERGE-1");
         var queuedBehind = await WorkItemUntilAsync(mo, project, "MERGE-3", w => w.State == "QueuedToMerge");
         await Task.Delay(TimeSpan.FromSeconds(4), Cancellation);
-        var askedWhileTheFirstMerges = sofa.GitHub.MergesAsked.Select(m => m.Number).ToList();
+        var askedWhileTheFirstMerges = sofa.GitHub.MergesAsked.Where(m => m.Repository == Demo && m.Number is >= 400 and <= 402).Select(m => m.Number).ToList();
 
         await MergedBySofaAsync(400, "MERGE-2", "Settings page", "MERGE-1");
         await WorkItemUntilAsync(mo, project, "MERGE-2", w => w.State == "Done");
