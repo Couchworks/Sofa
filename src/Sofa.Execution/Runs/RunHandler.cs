@@ -74,7 +74,16 @@ public static class RunHandler
             .Select(s => s with { As = Settlements.NameOf(Settlements.Named(s.As)!.Value), Reason = s.Reason.Trim() })
             .OrderBy(s => s.Finding)
             .ToList();
-        var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now, command.Findings, settlements), cancellation);
+        var children = command.Children?
+            .Select(c => c with
+            {
+                Title = c.Title.Trim(),
+                Covers = c.Covers.Trim(),
+                AcceptanceCriteria = [.. c.Criteria.Select(criterion => criterion.Trim())],
+                BlockedBy = [.. c.Blockers.Distinct().Order()],
+            })
+            .ToList();
+        var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now, command.Findings, settlements, children), cancellation);
         if (!finished)
         {
             logger.LogWarning("Run {RunId}'s Contribution is kept, but the Run ended otherwise before it finished: it is {State}",

@@ -1,4 +1,5 @@
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 
 namespace Sofa.Intake.Reports;
 
@@ -30,6 +31,25 @@ public static class CommentBodies
 
         [See {workItemKey} in Sofa]({inSofa})
         """;
+
+    public static string SplitReport(string workItemKey, IReadOnlyList<ChildInTheSplit> children, Uri inSofa) =>
+        $"""
+        ### Split · {workItemKey}
+
+        The plan is approved, and {workItemKey} is split into {children.Count} child Work Items, each built and reviewed on its own:
+
+        {string.Join('\n', children.Select(ChildLine))}
+
+        [See {workItemKey} in Sofa]({inSofa})
+        """;
+
+    private static string ChildLine(ChildInTheSplit child) =>
+        child.BlockedBy.Count == 0
+            ? $"- **{child.Key}** {Trimmed(child.Title)}"
+            : $"- **{child.Key}** {Trimmed(child.Title)}, once {Together(child.BlockedBy)} {(child.BlockedBy.Count == 1 ? "is" : "are")} done";
+
+    private static string Together(IReadOnlyList<string> keys) =>
+        keys.Count == 1 ? keys[0] : $"{string.Join(", ", keys.Take(keys.Count - 1))} and {keys[^1]}";
 
     public static string Question(PhaseName phase, string workItemKey, string question, Uri inSofa) =>
         $"""

@@ -8,6 +8,10 @@ public sealed class ReportComment
 
     public required PhaseName Phase { get; init; }
 
+    public string ChildKey { get; init; } = OfTheRoot;
+
+    public const string OfTheRoot = "";
+
     public required long CommentId { get; set; }
 
     public required DateTimeOffset PostedAt { get; init; }

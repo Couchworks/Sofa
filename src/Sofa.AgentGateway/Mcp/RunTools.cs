@@ -30,7 +30,23 @@ public sealed class RunTools(
 
         var request = intake.RequestNowAsync(run.WorkspaceId, workItem.RequestId, cancellation);
         var contributions = records.OnAsync(run.WorkspaceId, workItem.Id, cancellation);
-        return WorkItemText.Part(new WorkItemRead(run, workItem, await request, await contributions), part);
+        var root = RootOfAsync(run, workItem, cancellation);
+        return WorkItemText.Part(new WorkItemRead(run, workItem, await request, await contributions, await root), part);
+    }
+
+    private async Task<RootRead?> RootOfAsync(RunDetails run, WorkItemDetails workItem, CancellationToken cancellation)
+    {
+        if (workItem.Root is not { } root || await flow.WorkItemAsync(run.WorkspaceId, root.Id, cancellation) is not { } rootNow)
+        {
+            return null;
+        }
+
+        var specAndPlan = new[] { PhaseName.Spec, PhaseName.Plan }
+            .Select(phase => rootNow.PhaseEnds.LastOrDefault(e => e.Phase == phase)?.RunId)
+            .OfType<Guid>()
+            .ToHashSet();
+        var contributions = await records.OnAsync(run.WorkspaceId, root.Id, cancellation);
+        return new RootRead(root.Key, [.. contributions.Where(c => specAndPlan.Contains(c.RunId))]);
     }
 
     [McpServerTool(Name = "ask", Destructive = false, Idempotent = false)]
@@ -48,18 +64,19 @@ public sealed class RunTools(
     }
 
     [McpServerTool(Name = "finish", Destructive = false, Idempotent = false)]
-    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, and the Review's triage its settlements. Call it once, last, then stop.")]
+    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, the Review's triage its settlements, and a Run writing the plan the child Work Items it splits the work into. Call it once, last, then stop.")]
     public async Task<string> Finish(
         [Description("One of this Phase's Outcomes, as the Brief names them.")] string outcome,
         [Description("Your Contribution, in Markdown: what you made, and the reasoning later Runs need.")] string contribution,
         [Description("Paths of files in your working directory to attach, such as screenshots; none if there are none.")] string[]? attachments,
         CancellationToken cancellation,
         [Description("Only for a Reviewer in the Review Phase: each issue you found, or none.")] RaisedFinding[]? findings = null,
-        [Description("Only for the Review's triage: every Finding of the round settled by its number as `fix`, `follow-up` or `dismiss`, with its reason.")] SettlementOfAFinding[]? settlements = null)
+        [Description("Only for the Review's triage: every Finding of the round settled by its number as `fix`, `follow-up` or `dismiss`, with its reason.")] SettlementOfAFinding[]? settlements = null,
+        [Description("Only for a Run writing the plan in the Plan Phase: the child Work Items the work splits into, in order, each with the children blocking it by their place in this list; none, or one, to build the Work Item as it is.")] PlannedChild[]? children = null)
     {
         var run = Run;
         var answer = await bus.InvokeAsync<RunAnswer>(
-            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? [], findings, settlements), cancellation,
+            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? [], findings, settlements, children), cancellation,
             ExecutionKeepsTheContributionWithin);
         return answer.Refusal is null
             ? "Your Contribution is kept and the Run has finished. Stop now."

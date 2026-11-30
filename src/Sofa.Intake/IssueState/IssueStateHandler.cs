@@ -10,7 +10,7 @@ public static class IssueStateHandler
     public static async Task Handle(
         WorkItemEnteredPhase entered, IntakeDb db, IRequestState state, ILogger<WorkItemEnteredPhase> logger, CancellationToken cancellation)
     {
-        if (await RequestKeepingItsIssueStateAsync(db, entered.RequestId, cancellation) is not { } request)
+        if (entered.OfAChild || await RequestKeepingItsIssueStateAsync(db, entered.RequestId, cancellation) is not { } request)
         {
             return;
         }

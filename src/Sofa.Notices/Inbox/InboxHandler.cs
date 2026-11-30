@@ -68,7 +68,7 @@ public static class InboxHandler
             ProjectId = awaits.ProjectId,
             ProjectKey = awaits.ProjectKey,
             WorkItemKey = awaits.WorkItemKey,
-            Title = $"{awaits.WorkItemKey}: {awaits.Title}",
+            Title = InboxRules.TitleOf(awaits.WorkItemKey, awaits.RootKey, awaits.Title),
             Detail = awaits.Why.Length <= InboxRules.LongestDetail ? awaits.Why : awaits.Why[..(InboxRules.LongestDetail - 1)] + "…",
             Url = awaits.Url,
             RaisedAt = awaits.Since,
@@ -118,4 +118,7 @@ public static class InboxHandler
 public static class InboxRules
 {
     public const int LongestDetail = 2000;
+
+    public static string TitleOf(string workItemKey, string? rootKey, string title) =>
+        rootKey is null ? $"{workItemKey}: {title}" : $"{workItemKey} of {rootKey}: {title}";
 }

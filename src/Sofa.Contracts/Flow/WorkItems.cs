@@ -18,9 +18,24 @@ public sealed record WorkItemSummary(
     DateTimeOffset OpenedAt,
     WorkItemState State,
     PhaseName? Phase,
-    Track? Track);
+    Track? Track,
+    string? RootKey = null);
 
-public sealed record WorkItemEnteredPhase(Guid WorkItemId, Guid WorkspaceId, Guid RequestId, string Key, PhaseName Phase);
+public sealed record WorkItemRef(string Key, string Title, Guid Id);
+
+public sealed record PartOfItsRoot(int Place, string Covers, IReadOnlyList<string> AcceptanceCriteria, IReadOnlyList<string> BlockedBy);
+
+public sealed record ChildOfAWorkItem(
+    Guid Id,
+    string Key,
+    string Title,
+    WorkItemState State,
+    PhaseName? Phase,
+    WaitDetails? Waiting,
+    WorkItemPullRequest? PullRequest,
+    IReadOnlyList<string> BlockedBy);
+
+public sealed record WorkItemEnteredPhase(Guid WorkItemId, Guid WorkspaceId, Guid RequestId, string Key, PhaseName Phase, bool OfAChild = false);
 
 public sealed record WorkItemReachedMainBranch(Guid WorkItemId, Guid WorkspaceId, Guid RequestId, string Key);
 
@@ -43,7 +58,10 @@ public sealed record WorkItemDetails(
     IReadOnlyList<PhaseEndDetails> PhaseEnds,
     WorkItemPullRequest? PullRequest,
     DateTimeOffset? DoneAt,
-    IReadOnlyList<FindingDetails>? Findings = null);
+    IReadOnlyList<FindingDetails>? Findings = null,
+    WorkItemRef? Root = null,
+    PartOfItsRoot? Part = null,
+    IReadOnlyList<ChildOfAWorkItem>? Children = null);
 
 public sealed record QuestionDetails(
     Guid Id,
@@ -80,7 +98,8 @@ public sealed record PhaseEndDetails(
     Guid? DecidedByUserId,
     string? Comment,
     DateTimeOffset? DecidedAt,
-    bool RanOutOfRounds = false);
+    bool RanOutOfRounds = false,
+    IReadOnlyList<PlannedChild>? Children = null);
 
 public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch);
 
@@ -105,7 +124,8 @@ public sealed record WorkItemAwaitsUser(
     WaitKind Kind,
     string Why,
     string Url,
-    DateTimeOffset Since);
+    DateTimeOffset Since,
+    string? RootKey = null);
 
 public sealed record WorkItemNoLongerAwaitsUser(Guid WaitId, Guid WorkspaceId, Guid WorkItemId, DateTimeOffset At);
 
@@ -128,6 +148,8 @@ public enum WorkItemState
     AwaitsApproval,
     AwaitsPullRequest,
     AwaitsUser,
+    Blocked,
+    AwaitsChildren,
     Done,
 }
 

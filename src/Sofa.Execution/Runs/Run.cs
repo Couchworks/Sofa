@@ -26,6 +26,8 @@ public sealed class Run
 
     public List<SettlementOfAFinding>? Settlements { get; private set; }
 
+    public List<PlannedChild>? Children { get; private set; }
+
     public required Guid AgentId { get; init; }
 
     public required Vendor Vendor { get; init; }
@@ -135,7 +137,11 @@ public sealed class Run
     public AskedQuestion? Asked => QuestionId is { } questionId ? new AskedQuestion(questionId, Question!) : null;
 
     public bool Finish(
-        string outcome, DateTimeOffset now, IReadOnlyList<RaisedFinding>? findings = null, IReadOnlyList<SettlementOfAFinding>? settlements = null)
+        string outcome,
+        DateTimeOffset now,
+        IReadOnlyList<RaisedFinding>? findings = null,
+        IReadOnlyList<SettlementOfAFinding>? settlements = null,
+        IReadOnlyList<PlannedChild>? children = null)
     {
         if (!EndWhileRunning(RunState.Finished, why: null, now))
         {
@@ -145,6 +151,7 @@ public sealed class Run
         Outcome = outcome;
         Findings = findings is { Count: > 0 } ? [.. findings] : null;
         Settlements = settlements is { Count: > 0 } ? [.. settlements] : null;
+        Children = children is { Count: > 0 } ? [.. children] : null;
         return true;
     }
 
@@ -198,7 +205,7 @@ public sealed class Run
     public Run? RetryForAUser(Guid retryId, DateTimeOffset now) =>
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
-    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements);
+    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 

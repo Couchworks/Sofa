@@ -38,6 +38,8 @@ public sealed class WorkItemRun
 
     public bool GoneOnWithout { get; set; }
 
+    public List<PlannedChild>? Children { get; set; }
+
     public bool IsUnderWay => InStep && EndedAt is null;
 
     public bool HasGoneWrong => NeedsAUserBecause is not null && AskedQuestionId is null;

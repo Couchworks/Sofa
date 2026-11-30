@@ -37,6 +37,8 @@ public sealed class Request
 
     public long? MergeReportCommentId { get; set; }
 
+    public long? SplitReportCommentId { get; set; }
+
     public IssueRef Issue => new(ConnectionId, Repository, Number);
 
     public RequestRef Ref => new(Repository, Number, Url);

@@ -42,7 +42,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             switch (step)
             {
                 case EnterPhase entered:
-                    messages.Add(new WorkItemEnteredPhase(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key, entered.Phase));
+                    messages.Add(new WorkItemEnteredPhase(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key, entered.Phase, workItem.IsAChild));
                     break;
                 case StartRunOf start:
                     messages.Add(await StartRunAsync(project, workItem, start, cancellation));
@@ -56,7 +56,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                 case AwaitUser awaiting:
                     messages.Add(new WorkItemAwaitsUser(awaiting.WaitId, workItem.WorkspaceId, workItem.ProjectId, project.Key,
                         workItem.Id, workItem.Key, workItem.Title, workItem.DelegatingUserId!.Value, awaiting.Kind, awaiting.Why,
-                        awaiting.Url, Now));
+                        awaiting.Url, Now, await RootKeyOfAsync(workItem, cancellation)));
                     break;
                 case FlowStep.StopAwaiting stopped:
                     messages.Add(new WorkItemNoLongerAwaitsUser(stopped.WaitId, workItem.WorkspaceId, workItem.Id, Now));
@@ -70,7 +70,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                 case ReportReview:
                     var (summary, detail) = ReviewReports.Of(workItem.Findings, await ReviewerNamesAsync(workItem, cancellation),
                         workItem.WaitingFor == WaitKind.FixRoundsRunOut ? workItem.WaitingBecause : null);
-                    messages.Add(new PostReport(workItem.RequestId, workItem.Key, PhaseName.Review, summary, detail));
+                    messages.Add(new PostReport(workItem.RequestId, workItem.Key, PhaseName.Review, summary, detail, workItem.IsAChild));
+                    break;
+                case SplitInto:
+                    messages.AddRange(await SplitAsync(project, workItem, cancellation));
+                    break;
+                case ChildDone:
+                    messages.Add(new ChildWorkItemDone(workItem.WorkspaceId, workItem.ParentId!.Value, workItem.Id));
                     break;
             }
         }
@@ -85,6 +91,57 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.Phase is { } phase ? $" in {phase}" : "", string.Join(", ", steps.Select(s => s.GetType().Name)));
         return messages;
     }
+
+    private async Task<OutgoingMessages> SplitAsync(Project project, WorkItem root, CancellationToken cancellation)
+    {
+        var count = root.ChildrenOfThePlan.Count;
+        var last = (await db.Database.SqlQuery<int>($"""
+            update flow.projects set last_work_item_number = last_work_item_number + {count}
+            where id = {project.Id}
+            returning last_work_item_number as "Value"
+            """).ToListAsync(cancellation)).Single();
+        var children = root.Children(last - count + 1, Now);
+        db.WorkItems.AddRange(children);
+        var flow = await FlowOfAsync(project.Id, cancellation);
+        var keys = children.ToDictionary(c => c.Id, c => c.Key);
+        var messages = new OutgoingMessages
+        {
+            new PostSplitReport(root.RequestId, root.Key,
+                [.. children.Select(c => new ChildInTheSplit(c.Key, c.Title, [.. c.BlockedBy.Select(id => keys[id])]))]),
+        };
+        foreach (var child in children)
+        {
+            messages.AddRange(await MessagesForAsync(child, child.Begin(flow, Now), cancellation));
+        }
+
+        logger.LogInformation("{Key} is split into {Children}", root.Key, string.Join(", ", children.Select(c => c.Key)));
+        return messages;
+    }
+
+    private async Task<PartOfASplit?> PartOfASplitAsync(WorkItem child, CancellationToken cancellation)
+    {
+        if (child.ParentId is not { } rootId)
+        {
+            return null;
+        }
+
+        var root = db.WorkItems.Local.SingleOrDefault(w => w.Id == rootId)
+            ?? await db.WorkItems.AsNoTracking().SingleAsync(w => w.Id == rootId, cancellation);
+        var saved = await db.WorkItems.AsNoTracking().Where(w => w.ParentId == rootId).ToListAsync(cancellation);
+        var siblings = db.WorkItems.Local.Where(w => w.ParentId == rootId)
+            .Concat(saved)
+            .DistinctBy(w => w.Id)
+            .Where(w => w.Id != child.Id)
+            .OrderBy(w => w.PlaceInPlan);
+        return new PartOfASplit(root.Key, root.Title, child.PlaceInPlan ?? 0, child.Covers ?? "", child.AcceptanceCriteria,
+            [.. siblings.Select(s => new SiblingInBrief(s.Key, s.Title, child.BlockedBy.Contains(s.Id)))]);
+    }
+
+    private async Task<string?> RootKeyOfAsync(WorkItem workItem, CancellationToken cancellation) =>
+        workItem.ParentId is { } parentId
+            ? db.WorkItems.Local.SingleOrDefault(w => w.Id == parentId)?.Key
+                ?? await db.WorkItems.AsNoTracking().Where(w => w.Id == parentId).Select(w => w.Key).SingleOrDefaultAsync(cancellation)
+            : null;
 
     private static FileFollowUp FollowUpOf(WorkItem workItem, int number, IReadOnlyDictionary<Guid, string> reviewerNames)
     {
@@ -121,7 +178,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.DelegatingUserId!.Value,
             Priority.None,
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
-                DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents))),
+                DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents),
+                await PartOfASplitAsync(workItem, cancellation))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,

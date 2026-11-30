@@ -30,6 +30,13 @@ public static class WorkItemEndpoints
             .Where(q => q.WorkItemId == workItem.Id)
             .OrderBy(q => q.AskedAt)
             .ToListAsync(cancellation);
+        var family = await db.WorkItems.AsNoTracking()
+            .Where(w => w.Id == workItem.ParentId || w.ParentId == workItem.Id || (workItem.ParentId != null && w.ParentId == workItem.ParentId))
+            .ToListAsync(cancellation);
+        var keys = family.ToDictionary(w => w.Id, w => w.Key);
+        var root = family.SingleOrDefault(w => w.Id == workItem.ParentId);
+        var children = family.Where(w => w.ParentId == workItem.Id).OrderBy(w => w.PlaceInPlan).ToList();
+        var runs = workItem.Runs.ToDictionary(r => r.RunId);
         var agentNames = await db.Agents.AsNoTracking()
             .Where(a => a.ProjectId == workItem.ProjectId)
             .ToDictionaryAsync(a => a.Id, a => a.Name, cancellation);
@@ -40,12 +47,25 @@ public static class WorkItemEndpoints
             workItem.Runs.OrderBy(r => r.StartedAt).ThenBy(r => r.PlaceInStep).ThenBy(r => r.RunId)
                 .Select(r => r.DetailsNaming(r.AgentId is { } agentId ? agentNames.GetValueOrDefault(agentId) : null))
                 .ToList(),
-            workItem.PhaseEnds.OrderBy(e => e.EndedAt).Select(e => e.Details).ToList(),
+            workItem.PhaseEnds.OrderBy(e => e.EndedAt)
+                .Select(e => e.Details with { Children = runs.GetValueOrDefault(e.RunId)?.Children })
+                .ToList(),
             workItem.PullRequest, workItem.DoneAt,
             workItem.Findings.OrderBy(f => f.Number)
                 .Select(f => f.DetailsNaming(f.ReviewerId is { } reviewerId ? agentNames.GetValueOrDefault(reviewerId) : null))
-                .ToList()));
+                .ToList(),
+            root is null ? null : new WorkItemRef(root.Key, root.Title, root.Id),
+            workItem.IsAChild
+                ? new PartOfItsRoot(workItem.PlaceInPlan ?? 0, workItem.Covers ?? "", workItem.AcceptanceCriteria, KeysOf(workItem.BlockedBy, keys))
+                : null,
+            [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))]));
     }
+
+    private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>
+        [.. ids.Select(id => keys.GetValueOrDefault(id, "?"))];
+
+    private static string? RootKeyOf(WorkItem workItem, IReadOnlyDictionary<Guid, string> rootKeys) =>
+        workItem.ParentId is { } parentId ? rootKeys.GetValueOrDefault(parentId) : null;
 
     private static async Task<IResult> WorkItemsOf(Guid workspaceId, string key, FlowDb db, CancellationToken cancellation)
     {
@@ -61,8 +81,10 @@ public static class WorkItemEndpoints
             .Where(w => w.ProjectId == project.Id)
             .OrderByDescending(w => w.Number)
             .ToListAsync(cancellation);
+        var rootKeys = workItems.ToDictionary(w => w.Id, w => w.Key);
         return Results.Ok(workItems
-            .Select(w => new WorkItemSummary(w.Id, w.Key, w.Title, w.RequestId, w.Request, w.DelegatingUserId, w.OpenedAt, w.State, w.Phase, w.Track))
+            .Select(w => new WorkItemSummary(
+                w.Id, w.Key, w.Title, w.RequestId, w.Request, w.DelegatingUserId, w.OpenedAt, w.State, w.Phase, w.Track, RootKeyOf(w, rootKeys)))
             .ToList());
     }
 }

@@ -16,7 +16,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130115104_KeepFollowUpIssues";
+    public override string LastMigrationId => "20261130152832_KeepChildrensReportsAndTheSplitReport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -197,6 +197,13 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
 
+                b.Property<string>("ChildKey")
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasDefaultValue("")
+                    .HasColumnName("child_key");
+
                 b.Property<long>("CommentId")
                     .HasColumnType("bigint")
                     .HasColumnName("comment_id");
@@ -209,7 +216,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("updated_at");
 
-                b.HasKey("RequestId", "Phase")
+                b.HasKey("RequestId", "Phase", "ChildKey")
                     .HasName("pk_report_comments");
 
                 b.ToTable("report_comments", "intake");
@@ -275,6 +282,10 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(140)
                     .HasColumnType("character varying(140)")
                     .HasColumnName("repository");
+
+                b.Property<long?>("SplitReportCommentId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("split_report_comment_id");
 
                 b.Property<string>("Title")
                     .IsRequired()
