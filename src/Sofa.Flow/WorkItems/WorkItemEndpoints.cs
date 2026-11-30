@@ -30,11 +30,16 @@ public static class WorkItemEndpoints
             .Where(q => q.WorkItemId == workItem.Id)
             .OrderBy(q => q.AskedAt)
             .ToListAsync(cancellation);
+        var agentNames = await db.Agents.AsNoTracking()
+            .Where(a => a.ProjectId == workItem.ProjectId)
+            .ToDictionaryAsync(a => a.Id, a => a.Name, cancellation);
         return Results.Ok(new WorkItemDetails(
             workItem.Id, workItem.Key, workItem.Title, workItem.ProjectId, workItem.RequestId, workItem.Request,
             workItem.DelegatingUserId, workItem.OpenedAt, questions.Select(q => q.Details).ToList(),
             workItem.State, workItem.Phase, workItem.Track, workItem.TrackChosenByAUser, workItem.Waiting,
-            workItem.Runs.OrderBy(r => r.StartedAt).ThenBy(r => r.RunId).Select(r => r.Details).ToList(),
+            workItem.Runs.OrderBy(r => r.StartedAt).ThenBy(r => r.PlaceInStep).ThenBy(r => r.RunId)
+                .Select(r => r.DetailsNaming(r.AgentId is { } agentId ? agentNames.GetValueOrDefault(agentId) : null))
+                .ToList(),
             workItem.PhaseEnds.OrderBy(e => e.EndedAt).Select(e => e.Details).ToList(),
             workItem.PullRequest, workItem.DoneAt));
     }

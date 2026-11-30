@@ -79,7 +79,7 @@ public static class ProjectHandler
             return (KeyTaken(key), registrations);
         }
 
-        logger.LogInformation("Created Project {Key} ({ProjectId}) in Workspace {WorkspaceId} with milestone 1's Flow",
+        logger.LogInformation("Created Project {Key} ({ProjectId}) in Workspace {WorkspaceId} with the default Flow",
             key, project.Id, project.WorkspaceId);
         registrations.AddRange(RegistrationsOf(agents));
         registrations.Add(project.Bound);

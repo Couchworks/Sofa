@@ -171,21 +171,42 @@ function ResolveTheConflict({ workspaceId, projectKey, workItem, wait }: Props) 
   )
 }
 
-function RetryTheRun({ workspaceId, wait }: Props) {
+function RetryTheRun({ workspaceId, projectKey, workItem, wait }: Props) {
   const settled = useSettled()
   const retrying = api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry', { onSuccess: settled })
+  const goingOnWithout = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without', {
+    onSuccess: settled,
+  })
+  const failure = retrying.error ?? goingOnWithout.error
+  const deciding = retrying.isPending || goingOnWithout.isPending
 
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">{wait.why}</p>
-      <div>
-        <Button disabled={retrying.isPending} onClick={() => retrying.mutate({ params: { path: { workspaceId, runId: wait.waitId } } })}>
+      {wait.mayGoOnWithoutIt && (
+        <p className="text-muted-foreground text-xs">
+          It is one Run of a Panel: retry it, or go on without it, and the Lead synthesises the plans that finished without it.
+        </p>
+      )}
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={deciding} onClick={() => retrying.mutate({ params: { path: { workspaceId, runId: wait.waitId } } })}>
           Retry
         </Button>
+        {wait.mayGoOnWithoutIt && (
+          <Button
+            variant="outline"
+            disabled={deciding}
+            onClick={() =>
+              goingOnWithout.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key, runId: wait.waitId } } })
+            }
+          >
+            Go on without it
+          </Button>
+        )}
       </div>
-      {retrying.isError && (
+      {failure && (
         <p role="alert" className="text-destructive text-sm">
-          {problemOf(retrying.error, 'The Run couldn’t be retried.')}
+          {problemOf(failure, 'Sofa couldn’t do that.')}
         </p>
       )}
     </div>

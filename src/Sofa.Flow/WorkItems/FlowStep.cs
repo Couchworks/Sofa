@@ -6,7 +6,8 @@ public abstract record FlowStep
 {
     public sealed record EnterPhase(PhaseName Phase) : FlowStep;
 
-    public sealed record StartRunOf(PhaseName Phase, Guid RunId, string? ResolvingConflictOf = null) : FlowStep;
+    public sealed record StartRunOf(
+        PhaseName Phase, Guid RunId, Guid AgentId, PatternStep Step = PatternStep.Solo, string? ResolvingConflictOf = null) : FlowStep;
 
     public sealed record ReportPhase(PhaseName Phase, Guid RunId) : FlowStep;
 

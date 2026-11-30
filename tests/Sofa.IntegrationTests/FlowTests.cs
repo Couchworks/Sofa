@@ -50,7 +50,7 @@ public class FlowTests(SofaApp sofa)
         var planned = await WorkItemUntilAsync(rae, project, "FLOW-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
         var sendingThePlanBack = await DecideAsync(rae, project, "FLOW-1", "phases/Plan/sending-back", new { comment = "Keep the toggle in the header." });
         var replanned = await WorkItemUntilAsync(rae, project, "FLOW-1",
-            w => w is { State: "AwaitsApproval", Phase: "Plan" } && w.Runs.Count(r => r.Phase == "Plan") == 2);
+            w => w is { State: "AwaitsApproval", Phase: "Plan" } && w.Runs.Count(r => r.Phase == "Plan") == 5);
         var replanTranscript = await _runs.WholeTranscriptAsync(rae, replanned.Runs.Last(r => r.Phase == "Plan").RunId);
         var planReport = await EventuallyAsync(async () => await ReportOnAsync(issue, "Plan") is { Edits: 1 } edited ? edited : null);
 
@@ -287,24 +287,145 @@ public class FlowTests(SofaApp sofa)
         Assert.Contains(transcript, e => e.Text == "GH_TOKEN=[scrubbed] ANTHROPIC_API_KEY=[scrubbed]");
     }
 
-    private async Task<(WebClientSignIn User, Guid UserId)> UserWithARunnerAsync(GitHubAccountOnFake account, string runnerName)
+    [Fact]
+    public async Task A_Full_Requests_Plan_runs_its_three_Planners_at_once_on_a_Runner_running_three_before_the_Leads_Synthesis()
+    {
+        var (yan, _) = await UserWithARunnerAsync(FakeGitHub.Yan, "Yan's key", runsAtOnce: 3);
+
+        var (panel, synthesis, _) = await PlannedByAPanelAsync(yan, "PANEL", "sofa-panel", 160);
+
+        Assert.True(panel.Max(r => r.StartedAt!.Value) < panel.Min(r => r.EndedAt!.Value),
+            $"The Planners' Runs didn't all run at once: {string.Join("; ", panel.Select(r => $"{r.StartedAt:O} to {r.EndedAt:O}"))}");
+        Assert.True(synthesis.StartedAt >= panel.Max(r => r.EndedAt!.Value));
+    }
+
+    [Fact]
+    public async Task A_Full_Requests_Plan_runs_its_three_Planners_one_after_another_on_a_Runner_running_one_before_the_Leads_Synthesis()
+    {
+        var (zoe, _) = await UserWithARunnerAsync(FakeGitHub.Zoe, "Zoe's key", runsAtOnce: 1);
+
+        var (panel, synthesis, lastPlannerRead) = await PlannedByAPanelAsync(zoe, "ONEBYONE", "sofa-one-by-one", 170);
+
+        var inTurn = panel.OrderBy(r => r.StartedAt).ToList();
+        Assert.True(inTurn[1].StartedAt >= inTurn[0].EndedAt && inTurn[2].StartedAt >= inTurn[1].EndedAt,
+            $"The Planners' Runs overlapped: {string.Join("; ", inTurn.Select(r => $"{r.StartedAt:O} to {r.EndedAt:O}"))}");
+        Assert.True(synthesis.StartedAt >= inTurn[2].EndedAt);
+        Assert.DoesNotContain("on its Panel by the", lastPlannerRead);
+    }
+
+    [Fact]
+    public async Task A_Planners_Run_gone_wrong_waits_in_the_Inbox_and_going_on_without_it_synthesises_the_plans_that_finished()
+    {
+        const long issue = 180;
+        var (ola, _) = await UserWithARunnerAsync(FakeGitHub.Ola, "Ola's key", runsAtOnce: 3);
+        var project = await ProjectAsync("WITHOUT", "sofa-without", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        await ChangeAgentAsync(project, "Robust Planner", "STUB: hang");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-without", FakeGitHub.Ola);
+        for (var attempt = 1; attempt <= 3; attempt++)
+        {
+            var running = await WorkItemUntilAsync(ola, project, "WITHOUT-1",
+                w => w.Runs.Count(r => r.AgentName == "Robust Planner") == attempt && w.Runs.Last(r => r.AgentName == "Robust Planner").EndedAs is null);
+            var runId = running.Runs.Last(r => r.AgentName == "Robust Planner").RunId;
+            await _runs.RunningContainerAsync(ola, runId);
+            await StubWorker.KillAsync(runId, Cancellation);
+        }
+
+        var goneWrong = await WorkItemUntilAsync(ola, project, "WITHOUT-1", w => w is { State: "AwaitsUser", Waiting.Kind: "RunGoneWrong" });
+        var inTheInbox = await InboxUntilAsync(ola, items => items.SingleOrDefault(i => i.Kind == "RunGoneWrong" && i.WorkItemKey == "WITHOUT-1"));
+        using var goingOnWithout = await DecideAsync(ola, project, "WITHOUT-1", $"runs/{goneWrong.Waiting!.WaitId}/going-on-without", new { });
+        var planned = await WorkItemUntilAsync(ola, project, "WITHOUT-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var brief = await BriefOfAsync(ola, planned.Runs.Single(r => r.Step == "Synthesis").RunId);
+
+        Assert.True(goneWrong.Waiting.MayGoOnWithoutIt);
+        Assert.Equal("Robust Planner", goneWrong.Runs.Single(r => r.RunId == goneWrong.Waiting.WaitId).AgentName);
+        Assert.Equal(goneWrong.Waiting.Why, inTheInbox.Detail);
+        Assert.Equal(HttpStatusCode.OK, goingOnWithout.StatusCode);
+        Assert.True(planned.Runs.Single(r => r.RunId == goneWrong.Waiting.WaitId).GoneOnWithout);
+        Assert.Contains("- the Robust Planner's Run went wrong, and a User went on without it", brief);
+        Assert.Contains("- the Simplest Planner's plan, the Contribution of Run", brief);
+        Assert.Contains("- the Experience Planner's plan, the Contribution of Run", brief);
+    }
+
+    private async Task<(List<TestRuns.Run> Panel, TestRuns.Run Synthesis, string LastPlannerRead)> PlannedByAPanelAsync(
+        WebClientSignIn user, string key, string label, long issue)
+    {
+        var project = await ProjectAsync(key, label, new()
+        {
+            ["Triage"] = "STUB: outcome full",
+            ["Plan"] = "STUB: take 6s",
+        }, specGate: "Auto");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list with a filter", "Sort by name, filter by tag.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list with a filter", label, _accountsOf[user]);
+        var planned = await WorkItemUntilAsync(user, project, $"{key}-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var panelRuns = planned.Runs.Where(r => r is { Phase: "Plan", Step: "Panel" }).ToList();
+        var synthesisRun = planned.Runs.Single(r => r is { Phase: "Plan", Step: "Synthesis" });
+        var panel = new List<TestRuns.Run>();
+        foreach (var run in panelRuns)
+        {
+            panel.Add(await _runs.UntilAsync(user, run.RunId, r => r.State == "Finished"));
+        }
+
+        var synthesis = await _runs.UntilAsync(user, synthesisRun.RunId, r => r.State == "Finished");
+        var lastPlanner = panel.OrderBy(r => r.StartedAt).Last();
+        var lastPlannerRead = WorkItemReadIn(await _runs.WholeTranscriptAsync(user, lastPlanner.Id));
+        var synthesisRead = WorkItemReadIn(await _runs.WholeTranscriptAsync(user, synthesis.Id));
+        var synthesisBrief = await BriefOfAsync(user, synthesis.Id);
+        var planReport = await ReportOnAsync(issue, "Plan");
+
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"], panelRuns.Select(r => r.AgentName));
+        Assert.Equal("Lead", synthesisRun.AgentName);
+        Assert.Equal(synthesisRun.RunId, planned.Waiting!.WaitId);
+        Assert.Equal(synthesisRun.RunId, planned.PhaseEnds.Single(e => e.Phase == "Plan").RunId);
+        Assert.Contains("## Synthesising the Panel's plans", synthesisBrief);
+        Assert.All(panelRuns, run => Assert.Contains($"plan, the Contribution of Run {run.RunId}", synthesisBrief));
+        Assert.Equal(3, synthesisRead.Split("on its Panel by the").Length - 1);
+        Assert.StartsWith($"### Plan · {key}-1", planReport.Body);
+        return (panel, synthesis, lastPlannerRead);
+    }
+
+    private static string WorkItemReadIn(List<TestRuns.TranscriptEntry> transcript) =>
+        transcript.First(e => (e.ToolResult ?? "").Contains("## Contributions of earlier Runs", StringComparison.Ordinal)).ToolResult!;
+
+    private async Task ChangeAgentAsync(JsonElement project, string name, string instructions)
+    {
+        var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
+        var key = project.GetProperty("key").GetString();
+        var agent = project.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == name);
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var changed = await ada.SendAsync(HttpMethod.Put, $"/api/workspaces/{workspaceId}/projects/{key}/agents/{agent.GetProperty("id").GetGuid()}", new
+        {
+            role = agent.GetProperty("role").GetString(),
+            instructions,
+            vendor = agent.GetProperty("vendor").GetString(),
+            model = agent.GetProperty("model").GetString(),
+        }, Cancellation);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+    }
+
+    private async Task<(WebClientSignIn User, Guid UserId)> UserWithARunnerAsync(GitHubAccountOnFake account, string runnerName, int runsAtOnce = 3)
     {
         var (user, userId) = await _runs.UserOfTheirOwnAsync(account);
-        await RunnerOnceAsync(user, account, runnerName);
+        await RunnerOnceAsync(user, account, runnerName, runsAtOnce);
+        _accountsOf[user] = account;
         return (user, userId);
     }
+
+    private readonly Dictionary<WebClientSignIn, GitHubAccountOnFake> _accountsOf = [];
 
     private static readonly SemaphoreSlim OneRunnerAtATime = new(1, 1);
     private static readonly HashSet<long> HaveARunner = [];
 
-    private async Task RunnerOnceAsync(WebClientSignIn user, GitHubAccountOnFake account, string runnerName)
+    private async Task RunnerOnceAsync(WebClientSignIn user, GitHubAccountOnFake account, string runnerName, int runsAtOnce)
     {
         await OneRunnerAtATime.WaitAsync(Cancellation);
         try
         {
             if (HaveARunner.Add(account.Id))
             {
-                await _runs.AddRunnerAsync(user, "api-key", new { name = runnerName, apiKey = $"sk-ant-api03-{account.Login}-{Guid.NewGuid():N}", runsAtOnce = 3, forTheTeam = false });
+                await _runs.AddRunnerAsync(user, "api-key", new { name = runnerName, apiKey = $"sk-ant-api03-{account.Login}-{Guid.NewGuid():N}", runsAtOnce, forTheTeam = false });
             }
         }
         finally
@@ -313,11 +434,16 @@ public class FlowTests(SofaApp sofa)
         }
     }
 
-    private async Task<JsonElement> ProjectAsync(string key, string label, Dictionary<string, string> instructions)
+    private async Task<JsonElement> ProjectAsync(string key, string label, Dictionary<string, string> instructions, string? specGate = null)
     {
         var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
         var project = await TestProjects.CreateAsync(sofa, key, label, keepsIssueState: true, holdsAfterTriage: false);
         using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        if (specGate is not null)
+        {
+            project = await TestProjects.ChangePhaseAsync(ada, workspaceId, project, "Spec", gate: specGate);
+        }
+
         foreach (var (phase, said) in instructions)
         {
             project = await TestProjects.ChangePhaseAsync(ada, workspaceId, project, phase, instructions: said);
@@ -419,11 +545,11 @@ public class FlowTests(SofaApp sofa)
         List<PhaseEnd> PhaseEnds,
         PullRequest? PullRequest);
 
-    private sealed record Wait(Guid WaitId, string Kind, string Why);
+    private sealed record Wait(Guid WaitId, string Kind, string Why, bool MayGoOnWithoutIt);
 
     private sealed record Question(Guid Id, string Text, string? Answer);
 
-    private sealed record WorkItemRun(Guid RunId, string Phase, string? EndedAs, Guid? RetryOf);
+    private sealed record WorkItemRun(Guid RunId, string Phase, string? EndedAs, Guid? RetryOf, string Step, string? AgentName, bool GoneOnWithout);
 
     private sealed record PhaseEnd(Guid RunId, string Phase, string Gate, string Standing, string? Comment);
 

@@ -15,6 +15,18 @@ public static class DefaultFlow
         "You build what the plan says, with tests, in small commits, keeping to the Project's conventions, and you " +
         "screenshot anything visual you change.";
 
+    public const string SimplestPlannerInstructions =
+        "You plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing " +
+        "ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.";
+
+    public const string RobustPlannerInstructions =
+        "You plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is " +
+        "rolled out safely, and where the code will need to change next, so the change leaves room for it.";
+
+    public const string ExperiencePlannerInstructions =
+        "You plan from the experience of the people using the Project's software first: what they see and do, step by " +
+        "step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.";
+
     public const string TriageInstructions =
         "Read the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards " +
         "instead of approving first) for a small change whose intent is clear, or Full (a spec and a plan, each approved " +
@@ -62,12 +74,12 @@ public static class DefaultFlow
     public static (IReadOnlyList<Agent> Agents, IReadOnlyList<Phase> Phases) For(
         Guid projectId, Guid workspaceId, Guid agentsOwnedByTeamId, DateTimeOffset now)
     {
-        Agent AgentFor(AgentRole role, string model, string instructions) => new()
+        Agent AgentFor(AgentRole role, string model, string instructions, string? name = null) => new()
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspaceId,
             ProjectId = projectId,
-            Name = role.ToString(),
+            Name = name ?? role.ToString(),
             OwnerTeamId = agentsOwnedByTeamId,
             Role = role,
             Instructions = instructions,
@@ -79,24 +91,28 @@ public static class DefaultFlow
         var triager = AgentFor(AgentRole.Triager, AgentModels.Haiku, TriagerInstructions);
         var lead = AgentFor(AgentRole.Lead, AgentModels.Opus, LeadInstructions);
         var builder = AgentFor(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
+        var simplestPlanner = AgentFor(AgentRole.Planner, AgentModels.Sonnet, SimplestPlannerInstructions, "Simplest Planner");
+        var robustPlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, RobustPlannerInstructions, "Robust Planner");
+        var experiencePlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, ExperiencePlannerInstructions, "Experience Planner");
 
-        Phase PhaseFor(PhaseName name, Agent cast, Gate gate, Sandbox sandbox) => new()
+        Phase PhaseFor(PhaseName name, Agent cast, Gate gate, Sandbox sandbox, params Agent[] panel) => new()
         {
             ProjectId = projectId,
             Name = name,
             Position = (int)name,
-            Pattern = Pattern.Solo,
+            Pattern = panel.Length > 0 ? Pattern.Panel : Pattern.Solo,
             CastAgentId = cast.Id,
+            PanelAgentIds = [.. panel.Select(planner => planner.Id)],
             Gate = gate,
             Sandbox = sandbox,
             Instructions = InstructionsFor(name),
         };
 
-        return ([triager, lead, builder],
+        return ([triager, lead, builder, simplestPlanner, robustPlanner, experiencePlanner],
         [
             PhaseFor(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
             PhaseFor(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
-            PhaseFor(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly),
+            PhaseFor(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly, simplestPlanner, robustPlanner, experiencePlanner),
             PhaseFor(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
         ]);
     }

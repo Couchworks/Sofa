@@ -44,7 +44,7 @@ public class BriefsTests
     private static string BriefOf(PhaseName name)
     {
         var phase = Default.Phases.Single(p => p.Name == name);
-        return Briefs.For(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId));
+        return Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId)));
     }
 
     [Theory]
@@ -81,8 +81,8 @@ public class BriefsTests
     public void A_Run_resolving_a_conflict_is_told_to_merge_the_main_branch_into_its_own_branch_and_push_without_a_new_pull_request()
     {
         var phase = Default.Phases.Single(p => p.Name == PhaseName.Implement);
-        var brief = Briefs.For(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
-            resolvingConflictOf: "https://github.com/acme/demo/pull/7");
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            ResolvingConflictOf: "https://github.com/acme/demo/pull/7"));
 
         Assert.Contains("## Resolving a conflict", brief);
         Assert.Contains("https://github.com/acme/demo/pull/7 conflicts with the main branch", brief);
@@ -90,5 +90,46 @@ public class BriefsTests
         Assert.Contains("git merge origin/", brief);
         Assert.Contains("Open no new pull request", brief);
         Assert.DoesNotContain("## Resolving a conflict", BriefOf(PhaseName.Implement));
+    }
+
+    [Fact]
+    public void A_Planners_Brief_on_a_Panel_says_it_plans_on_its_own_beside_the_other_Planners_for_the_Lead_to_synthesise()
+    {
+        var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var robust = Default.Agents.Single(a => a.Name == "Robust Planner");
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), plan, robust, PatternStep.Panel,
+            [new PanelRun(null, "Simplest Planner", null), new PanelRun(null, "Experience Planner", null)]));
+
+        Assert.StartsWith("You are the Robust Planner of Project DEMO, on a Run of its Plan Phase", brief);
+        Assert.Contains($"## As the Robust Planner\n\n{robust.Instructions}", brief);
+        Assert.Contains("## On the Plan's Panel", brief);
+        Assert.Contains("the Simplest Planner and the Experience Planner each write a plan of their own at the same time", brief);
+        Assert.Contains("You don't read their plans, nor they yours", brief);
+        Assert.Contains("the Lead synthesises them", brief);
+    }
+
+    [Fact]
+    public void The_Synthesis_Brief_names_every_plan_of_the_Panel_and_asks_the_Lead_to_keep_merge_and_discard_parts_with_reasons()
+    {
+        var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
+        var lead = Default.Agents.Single(a => a.Id == plan.CastAgentId);
+        var simplest = Guid.NewGuid();
+        var experience = Guid.NewGuid();
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), plan, lead, PatternStep.Synthesis,
+        [
+            new PanelRun(simplest, "Simplest Planner", "planned"),
+            new PanelRun(Guid.NewGuid(), "Robust Planner", null),
+            new PanelRun(experience, "Experience Planner", "planned"),
+        ]));
+
+        Assert.StartsWith("You are the Lead of Project DEMO, on a Run of its Plan Phase", brief);
+        Assert.Contains("## Synthesising the Panel's plans", brief);
+        Assert.Contains($"- the Simplest Planner's plan, the Contribution of Run {simplest}", brief);
+        Assert.Contains($"- the Experience Planner's plan, the Contribution of Run {experience}", brief);
+        Assert.Contains("- the Robust Planner's Run went wrong, and a User went on without it", brief);
+        Assert.Contains("keep, merge and discard their parts, giving your reasons for each", brief);
+        Assert.Contains("Your Contribution is the plan", brief);
     }
 }

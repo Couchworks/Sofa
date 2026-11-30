@@ -1,4 +1,5 @@
 using JasperFx.CodeGeneration.Model;
+using Wolverine.ErrorHandling;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
@@ -12,6 +13,7 @@ builder.AddServiceDefaults();
 builder.AddSofaMessaging(SofaServices.Notices, options =>
 {
     options.PublishEvent<InboxChanged>(SofaEvents.InboxChanged);
+    options.Policies.OnException<DbUpdateException>(LostARaceToInsertTheSameRow).RetryTimes(3);
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     options.CodeGeneration.AlwaysUseServiceLocationFor<NoticesDb>();
 }, eventsSubscribedTo:
@@ -38,3 +40,6 @@ app.MapDefaultEndpoints();
 app.MapInbox();
 
 app.Run();
+
+static bool LostARaceToInsertTheSameRow(DbUpdateException failed) =>
+    failed.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation };

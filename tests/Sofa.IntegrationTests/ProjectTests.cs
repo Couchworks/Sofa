@@ -12,7 +12,7 @@ public class ProjectTests(SofaApp sofa)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_and_three_Agents()
+    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_with_Plans_Panel_and_its_Agents()
     {
         var demo = await TheDemoProjectAsync();
 
@@ -20,8 +20,10 @@ public class ProjectTests(SofaApp sofa)
         Assert.Equal(new Binding(await ConnectionAsync(), "acme/demo", "sofa"), demo.Requests);
         Assert.Equal(["acme/demo"], demo.Code.Repositories);
         Assert.Equal(["Triage", "Spec", "Plan", "Implement"], demo.Phases.Select(p => p.Name));
-        Assert.All(demo.Phases, phase => Assert.Equal("Solo", phase.Pattern));
-        Assert.Equal(["Triager", "Lead", "Builder"], demo.Agents.Select(a => a.Role));
+        Assert.Equal(["Solo", "Solo", "Panel", "Solo"], demo.Phases.Select(p => p.Pattern));
+        Assert.Equal(["Triager", "Lead", "Builder", "Planner", "Planner", "Planner"], demo.Agents.Select(a => a.Role));
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"],
+            demo.Phases.Single(p => p.Name == "Plan").Panel.Select(id => demo.Agents.Single(a => a.Id == id).Name));
         Assert.Equal("Approve", demo.Phases.Single(p => p.Name == "Spec").Gate);
         Assert.Equal("OwnBranch", demo.Phases.Single(p => p.Name == "Implement").Sandbox);
         Assert.Equal(demo.Agents.Single(a => a.Role == "Lead").Id, demo.Phases.Single(p => p.Name == "Plan").CastAgentId);
@@ -235,7 +237,7 @@ public class ProjectTests(SofaApp sofa)
 
     private sealed record CodeBinding(Guid ConnectionId, List<string> Repositories);
 
-    private sealed record Phase(string Name, string Pattern, Guid CastAgentId, string Gate, string Sandbox);
+    private sealed record Phase(string Name, string Pattern, Guid CastAgentId, string Gate, string Sandbox, List<Guid> Panel);
 
     private sealed record AgentOfProject(
         Guid Id, string Name, string Role, string Instructions, string Vendor, string Model);

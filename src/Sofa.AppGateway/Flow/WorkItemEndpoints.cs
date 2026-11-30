@@ -38,6 +38,12 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/runs/{runId:guid}/going-on-without", GoOnWithoutRun)
+            .WithName("GoOnWithoutRun")
+            .WithSummary("Goes on without a Panel's Run gone wrong that the Work Item waits on, while at least two of the Panel's Runs finished.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPut("/projects/{key}/work-items/{workItemKey}/track", ChangeTrack)
             .WithName("ChangeTrack")
             .WithSummary("Puts the Work Item on another Track; it applies to the Phases still ahead of it, and Triage no longer picks one.")
@@ -78,6 +84,10 @@ public static class WorkItemEndpoints
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ResolveConflict(
         string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         DecideAsync(new ResolveConflict(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutRun(
+        string key, string workItemKey, Guid runId, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new GoOnWithoutRun(user.WorkspaceId, key, workItemKey, runId, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ChangeTrack(
         string key,

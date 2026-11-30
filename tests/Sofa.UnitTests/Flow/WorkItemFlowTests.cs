@@ -10,13 +10,19 @@ public class WorkItemFlowTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 28, 9, 0, 0, TimeSpan.Zero);
     private static readonly Guid Ada = Guid.NewGuid();
+    private static readonly Guid Triager = Guid.NewGuid();
+    private static readonly Guid Lead = Guid.NewGuid();
+    private static readonly Guid Builder = Guid.NewGuid();
+    private static readonly Guid SimplestPlanner = Guid.NewGuid();
+    private static readonly Guid RobustPlanner = Guid.NewGuid();
+    private static readonly Guid ExperiencePlanner = Guid.NewGuid();
 
     private static readonly FlowOfAProject TheDefaultFlow = new(
     [
-        new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto),
-        new PhaseInFlow(PhaseName.Spec, 1, Gate.Approve),
-        new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve),
-        new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto),
+        new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto, Triager),
+        new PhaseInFlow(PhaseName.Spec, 1, Gate.Approve, Lead),
+        new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve, Lead, Pattern.Panel, [SimplestPlanner, RobustPlanner, ExperiencePlanner]),
+        new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto, Builder),
     ]);
 
     private static readonly WorkItemPullRequest OpenPullRequest = new("acme/demo", 7, "https://github.com/acme/demo/pull/7", PullRequestState.Open, IntoDefaultBranch: true);
@@ -38,15 +44,38 @@ public class WorkItemFlowTests
     };
 
     private static RunEnded Finishing(WorkItem workItem, string outcome) =>
-        new(workItem.CurrentRunId!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, outcome, null);
+        new(UnderWay(workItem)!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, outcome, null);
 
     private static RunEnded Asking(WorkItem workItem, Guid questionId) =>
-        new(workItem.CurrentRunId!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, null,
+        new(UnderWay(workItem)!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, null,
             new AskedQuestion(questionId, "Should the toggle follow the system setting by default?"));
 
     private static RunEnded GoneWrong(WorkItem workItem, RunState state, Guid? retriedBy = null, Guid? retryOf = null, Guid? runId = null) =>
-        new(runId ?? workItem.CurrentRunId!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, state, "Its container ended.",
+        new(runId ?? UnderWay(workItem)!.Value, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, state, "Its container ended.",
             state == RunState.Refused ? RefusedAs.AgentNotRegistered : null, retriedBy, null, null, retryOf);
+
+    private static Guid? UnderWay(WorkItem workItem) => workItem.RunsUnderWay.SingleOrDefault()?.RunId;
+
+    private static RunEnded Finishing(WorkItem workItem, Guid runId, string outcome) =>
+        new(runId, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, outcome, null);
+
+    private static RunEnded GoneWrongFor(WorkItem workItem, Guid runId, RunState state, Guid? retriedBy = null) =>
+        new(runId, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, state, "Its container ended.", null, retriedBy, null, null);
+
+    private static RunEnded AskingFrom(WorkItem workItem, Guid runId, Guid questionId) =>
+        new(runId, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, null,
+            new AskedQuestion(questionId, "Which list should the filter apply to?"));
+
+    private static WorkItem InPlansPanel()
+    {
+        var workItem = StartedOnTheFullTrack();
+        workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
+        workItem.Approve(PhaseName.Spec, Ada, Now, TheDefaultFlow);
+        return workItem;
+    }
+
+    private static Guid PanelRunOf(WorkItem workItem, Guid agentId) =>
+        workItem.RunsUnderWay.Single(r => r.AgentId == agentId).RunId;
 
     private static WorkItem StartedOnTheFullTrack()
     {
@@ -73,9 +102,9 @@ public class WorkItemFlowTests
 
         var steps = workItem.Begin(TheDefaultFlow, Now);
 
-        Assert.Equal([new EnterPhase(PhaseName.Triage), new StartRunOf(PhaseName.Triage, workItem.CurrentRunId!.Value)], steps);
+        Assert.Equal([new EnterPhase(PhaseName.Triage), new StartRunOf(PhaseName.Triage, UnderWay(workItem)!.Value, Triager)], steps);
         Assert.Equal((WorkItemState.Running, PhaseName.Triage), (workItem.State, workItem.Phase));
-        Assert.Equal(workItem.CurrentRunId, Assert.Single(workItem.Runs).RunId);
+        Assert.Equal(UnderWay(workItem), Assert.Single(workItem.Runs).RunId);
     }
 
     [Fact]
@@ -95,7 +124,7 @@ public class WorkItemFlowTests
 
         var steps = workItem.HearRunEnded(Finishing(workItem, "full"), TheDefaultFlow, Now);
 
-        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, workItem.CurrentRunId!.Value)], steps);
+        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], steps);
         Assert.Equal((Track.Full, PhaseName.Spec), (workItem.Track, workItem.Phase));
         Assert.Equal(PhaseEndStanding.WentOn, Assert.Single(workItem.PhaseEnds).Standing);
     }
@@ -107,12 +136,12 @@ public class WorkItemFlowTests
         workItem.Begin(TheDefaultFlow, Now);
 
         var toPlan = workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
-        var planRun = workItem.CurrentRunId!.Value;
+        var planRun = UnderWay(workItem)!.Value;
         var toImplement = workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
 
-        Assert.Equal([new EnterPhase(PhaseName.Plan), new StartRunOf(PhaseName.Plan, planRun)], toPlan);
+        Assert.Equal([new EnterPhase(PhaseName.Plan), new StartRunOf(PhaseName.Plan, planRun, Lead)], toPlan);
         Assert.Equal(
-            [new ReportPhase(PhaseName.Plan, planRun), new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, workItem.CurrentRunId!.Value)],
+            [new ReportPhase(PhaseName.Plan, planRun), new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(workItem)!.Value, Builder)],
             toImplement);
         var plan = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Plan);
         Assert.Equal((Gate.ReviewAfterwards, PhaseEndStanding.Unverified), (plan.Gate, plan.Standing));
@@ -123,28 +152,34 @@ public class WorkItemFlowTests
     public void A_specified_Spec_is_reported_and_waits_for_a_Users_approval_in_their_Inbox()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = workItem.CurrentRunId!.Value;
+        var specRun = UnderWay(workItem)!.Value;
 
         var steps = workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
         Assert.Equal(
             [new ReportPhase(PhaseName.Spec, specRun), new AwaitUser(specRun, WaitKind.Approval, "Its Spec waits for a User's approval.", workItem.RequestUrl)],
             steps);
-        Assert.Equal((WorkItemState.AwaitsApproval, (Guid?)null), (workItem.State, workItem.CurrentRunId));
+        Assert.Equal((WorkItemState.AwaitsApproval, (Guid?)null), (workItem.State, UnderWay(workItem)));
     }
 
     [Fact]
     public void Approving_the_Spec_settles_the_Inbox_item_and_goes_on_to_Plan()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = workItem.CurrentRunId!.Value;
+        var specRun = UnderWay(workItem)!.Value;
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
         var decision = workItem.Approve(PhaseName.Spec, Ada, Now, TheDefaultFlow);
 
         Assert.Null(decision.Refusal);
         Assert.Equal(
-            [new FlowStep.StopAwaiting(specRun), new EnterPhase(PhaseName.Plan), new StartRunOf(PhaseName.Plan, workItem.CurrentRunId!.Value)],
+            [
+                new FlowStep.StopAwaiting(specRun),
+                new EnterPhase(PhaseName.Plan),
+                new StartRunOf(PhaseName.Plan, PanelRunOf(workItem, SimplestPlanner), SimplestPlanner, PatternStep.Panel),
+                new StartRunOf(PhaseName.Plan, PanelRunOf(workItem, RobustPlanner), RobustPlanner, PatternStep.Panel),
+                new StartRunOf(PhaseName.Plan, PanelRunOf(workItem, ExperiencePlanner), ExperiencePlanner, PatternStep.Panel),
+            ],
             decision.Steps);
         var spec = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Spec);
         Assert.Equal((PhaseEndStanding.Approved, Ada), (spec.Standing, spec.DecidedByUserId));
@@ -155,13 +190,13 @@ public class WorkItemFlowTests
     public void Sending_the_Spec_back_keeps_the_comment_and_starts_a_new_Run_of_Spec()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = workItem.CurrentRunId!.Value;
+        var specRun = UnderWay(workItem)!.Value;
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
-        var decision = workItem.SendBack(PhaseName.Spec, Ada, " Say what the toggle remembers. ", Now);
+        var decision = workItem.SendBack(PhaseName.Spec, Ada, " Say what the toggle remembers. ", TheDefaultFlow, Now);
 
-        Assert.Equal([new FlowStep.StopAwaiting(specRun), new StartRunOf(PhaseName.Spec, workItem.CurrentRunId!.Value)], decision.Steps);
-        Assert.NotEqual(specRun, workItem.CurrentRunId);
+        Assert.Equal([new FlowStep.StopAwaiting(specRun), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], decision.Steps);
+        Assert.NotEqual(specRun, UnderWay(workItem));
         var spec = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Spec);
         Assert.Equal((PhaseEndStanding.SentBack, "Say what the toggle remembers."), (spec.Standing, spec.Comment));
     }
@@ -171,9 +206,9 @@ public class WorkItemFlowTests
     {
         var workItem = StartedOnTheFullTrack();
 
-        var whileRunning = workItem.SendBack(PhaseName.Spec, Ada, "Change it.", Now);
+        var whileRunning = workItem.SendBack(PhaseName.Spec, Ada, "Change it.", TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
-        var withoutAComment = workItem.SendBack(PhaseName.Spec, Ada, " ", Now);
+        var withoutAComment = workItem.SendBack(PhaseName.Spec, Ada, " ", TheDefaultFlow, Now);
         var anotherPhase = workItem.Approve(PhaseName.Plan, Ada, Now, TheDefaultFlow);
 
         Assert.Equal("DEMO-1 has no Spec waiting for a User's approval.", whileRunning.Refusal);
@@ -198,17 +233,17 @@ public class WorkItemFlowTests
     public void A_Question_waits_for_its_answer_and_the_answer_starts_a_new_Run_of_the_same_Phase()
     {
         var workItem = StartedOnTheFullTrack();
-        var asking = workItem.CurrentRunId!.Value;
+        var asking = UnderWay(workItem)!.Value;
         var questionId = Guid.NewGuid();
 
         var asked = workItem.HearRunEnded(Asking(workItem, questionId), TheDefaultFlow, Now);
-        var otherAnswer = workItem.HearQuestionAnswered(Guid.NewGuid(), Now);
-        var answered = workItem.HearQuestionAnswered(questionId, Now);
+        var otherAnswer = workItem.HearQuestionAnswered(Guid.NewGuid(), TheDefaultFlow, Now);
+        var answered = workItem.HearQuestionAnswered(questionId, TheDefaultFlow, Now);
 
         Assert.Equal(WaitKind.Question, Assert.IsType<AwaitUser>(Assert.Single(asked)).Kind);
         Assert.Empty(otherAnswer);
-        Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Spec, workItem.CurrentRunId!.Value)], answered);
-        Assert.NotEqual(asking, workItem.CurrentRunId);
+        Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], answered);
+        Assert.NotEqual(asking, UnderWay(workItem));
         Assert.Equal((WorkItemState.Running, PhaseName.Spec), (workItem.State, workItem.Phase));
         Assert.Equal("Finished, asking a Question", workItem.Runs.Single(r => r.RunId == asking).EndedAs);
     }
@@ -218,13 +253,13 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var failed = workItem.CurrentRunId!.Value;
+        var failed = UnderWay(workItem)!.Value;
         var retry = Guid.NewGuid();
 
         var steps = workItem.HearRunEnded(GoneWrong(workItem, RunState.Failed, retriedBy: retry), TheDefaultFlow, Now);
 
         Assert.Empty(steps);
-        Assert.Equal((WorkItemState.Running, retry), (workItem.State, workItem.CurrentRunId!.Value));
+        Assert.Equal((WorkItemState.Running, retry), (workItem.State, UnderWay(workItem)!.Value));
         Assert.Equal(failed, workItem.Runs.Single(r => r.RunId == retry).RetryOf);
     }
 
@@ -233,7 +268,7 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var refused = workItem.CurrentRunId!.Value;
+        var refused = UnderWay(workItem)!.Value;
 
         var goneWrong = workItem.HearRunEnded(GoneWrong(workItem, RunState.Refused), TheDefaultFlow, Now);
         var retry = Guid.NewGuid();
@@ -252,7 +287,7 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var refused = workItem.CurrentRunId!.Value;
+        var refused = UnderWay(workItem)!.Value;
         workItem.HearRunEnded(GoneWrong(workItem, RunState.Refused), TheDefaultFlow, Now);
         var retry = Guid.NewGuid();
 
@@ -262,7 +297,7 @@ public class WorkItemFlowTests
             TheDefaultFlow, Now);
 
         Assert.Equal([new FlowStep.StopAwaiting(refused)], steps);
-        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, workItem.CurrentRunId!.Value)], ended);
+        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], ended);
         Assert.Equal(refused, workItem.Runs.Single(r => r.RunId == retry).RetryOf);
     }
 
@@ -270,13 +305,13 @@ public class WorkItemFlowTests
     public void A_Retry_of_a_Run_the_Work_Item_doesnt_wait_on_moves_nothing()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = workItem.CurrentRunId!.Value;
+        var specRun = UnderWay(workItem)!.Value;
 
         var steps = workItem.HearRetriedByAUser(
             new RunRetriedByAUser(Guid.NewGuid(), Guid.NewGuid(), workItem.WorkspaceId, workItem.Id, PhaseName.Spec, Ada, Now), Now);
 
         Assert.Empty(steps);
-        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, workItem.CurrentRunId!.Value));
+        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, UnderWay(workItem)!.Value));
     }
 
     [Fact]
@@ -287,10 +322,12 @@ public class WorkItemFlowTests
         var changed = workItem.ChangeTrack(Track.Small);
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
         workItem.Approve(PhaseName.Spec, Ada, Now, TheDefaultFlow);
+        var planningRuns = workItem.RunsUnderWay.Select(r => (r.AgentId, r.Step)).ToList();
         var planned = workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
 
         Assert.Null(changed.Refusal);
         Assert.Equal((Track.Small, true), (workItem.Track, workItem.TrackChosenByAUser));
+        Assert.Equal([((Guid?)Lead, PatternStep.Solo)], planningRuns);
         Assert.Contains(new EnterPhase(PhaseName.Implement), planned);
         Assert.Equal(PhaseEndStanding.Unverified, workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Plan).Standing);
     }
@@ -324,12 +361,12 @@ public class WorkItemFlowTests
     public void The_end_of_a_Run_Flow_didnt_start_such_as_a_test_Run_moves_nothing()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = workItem.CurrentRunId;
+        var specRun = UnderWay(workItem);
 
         var steps = workItem.HearRunEnded(GoneWrong(workItem, RunState.Failed, runId: Guid.NewGuid()), TheDefaultFlow, Now);
 
         Assert.Empty(steps);
-        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, workItem.CurrentRunId));
+        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, UnderWay(workItem)));
     }
 
     [Fact]
@@ -339,7 +376,7 @@ public class WorkItemFlowTests
         workItem.Begin(TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
-        var implementRun = workItem.CurrentRunId!.Value;
+        var implementRun = UnderWay(workItem)!.Value;
 
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
         var opened = workItem.HearPullRequest(OpenPullRequest, Now);
@@ -421,12 +458,12 @@ public class WorkItemFlowTests
         workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
         var waitId = workItem.Waiting!.WaitId;
 
-        var resolving = workItem.Resolve(Ada, Now);
-        var runId = workItem.CurrentRunId!.Value;
+        var resolving = workItem.Resolve(Ada, TheDefaultFlow, Now);
+        var runId = UnderWay(workItem)!.Value;
         var resolved = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
 
         Assert.Null(resolving.Refusal);
-        Assert.Equal([new FlowStep.StopAwaiting(waitId), new StartRunOf(PhaseName.Implement, runId, OpenPullRequest.Url)], resolving.Steps);
+        Assert.Equal([new FlowStep.StopAwaiting(waitId), new StartRunOf(PhaseName.Implement, runId, Builder, ResolvingConflictOf: OpenPullRequest.Url)], resolving.Steps);
         Assert.Equal([new ReportPhase(PhaseName.Implement, runId)], resolved);
         Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
     }
@@ -436,7 +473,7 @@ public class WorkItemFlowTests
     {
         var workItem = ImplementedOnTheSmallTrack();
 
-        Assert.Equal("DEMO-1's pull request has no conflict to resolve.", workItem.Resolve(Ada, Now).Refusal);
+        Assert.Equal("DEMO-1's pull request has no conflict to resolve.", workItem.Resolve(Ada, TheDefaultFlow, Now).Refusal);
     }
 
     [Fact]
@@ -477,6 +514,264 @@ public class WorkItemFlowTests
         Assert.Equal((WaitKind.PullRequestClosedUnmerged, OpenPullRequest.Url), (waiting.Kind, waiting.Url));
         Assert.Equal([new FlowStep.StopAwaiting(waitId)], reopened);
         Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
+    }
+
+    [Fact]
+    public void Plan_on_the_Full_Track_starts_a_Run_of_every_Planner_of_its_Panel_at_once()
+    {
+        var workItem = InPlansPanel();
+
+        Assert.Equal((WorkItemState.Running, PhaseName.Plan, PatternStep.Panel), (workItem.State, workItem.Phase, workItem.Step));
+        Assert.Equal([SimplestPlanner, RobustPlanner, ExperiencePlanner], workItem.RunsUnderWay.Select(r => r.AgentId!.Value));
+        Assert.All(workItem.RunsUnderWay, run => Assert.Equal(PatternStep.Panel, run.Step));
+    }
+
+    [Fact]
+    public void The_Panel_goes_on_to_the_Leads_Synthesis_only_once_every_Planners_Run_has_finished()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+
+        var first = workItem.HearRunEnded(Finishing(workItem, robust, "planned"), TheDefaultFlow, Now);
+        var second = workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
+        var last = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+
+        Assert.Empty(first);
+        Assert.Empty(second);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], last);
+        Assert.Equal((PatternStep.Synthesis, WorkItemState.Running), (workItem.Step, workItem.State));
+        Assert.DoesNotContain(workItem.PhaseEnds, e => e.Phase == PhaseName.Plan);
+    }
+
+    [Fact]
+    public void The_Synthesis_ends_the_Plan_reported_from_its_Run_and_waiting_at_the_Approve_Gate()
+    {
+        var workItem = InPlansPanel();
+        foreach (var planner in workItem.RunsUnderWay.ToList())
+        {
+            workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), TheDefaultFlow, Now);
+        }
+
+        var synthesis = UnderWay(workItem)!.Value;
+        var steps = workItem.HearRunEnded(Finishing(workItem, synthesis, "planned"), TheDefaultFlow, Now);
+
+        Assert.Equal(
+            [new ReportPhase(PhaseName.Plan, synthesis), new AwaitUser(synthesis, WaitKind.Approval, "Its Plan waits for a User's approval.", workItem.RequestUrl)],
+            steps);
+        Assert.Equal(synthesis, Assert.Single(workItem.PhaseEnds, e => e.Phase == PhaseName.Plan).RunId);
+    }
+
+    [Fact]
+    public void Sending_the_Plan_back_starts_only_a_new_Synthesis_which_reads_the_Panels_plans_again()
+    {
+        var workItem = InPlansPanel();
+        foreach (var planner in workItem.RunsUnderWay.ToList())
+        {
+            workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), TheDefaultFlow, Now);
+        }
+
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "planned"), TheDefaultFlow, Now);
+        var synthesis = workItem.Waiting!.WaitId;
+
+        var decision = workItem.SendBack(PhaseName.Plan, Ada, "Keep the filter above the list.", TheDefaultFlow, Now);
+
+        Assert.Equal(
+            [new FlowStep.StopAwaiting(synthesis), new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)],
+            decision.Steps);
+    }
+
+    [Fact]
+    public void A_Planners_Run_failed_and_retried_by_Execution_is_followed_by_its_retry_within_the_Panel()
+    {
+        var workItem = InPlansPanel();
+        var robust = PanelRunOf(workItem, RobustPlanner);
+        var retry = Guid.NewGuid();
+
+        var steps = workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Failed, retriedBy: retry), TheDefaultFlow, Now);
+
+        Assert.Empty(steps);
+        var followed = workItem.RunsUnderWay.Single(r => r.RunId == retry);
+        Assert.Equal((RobustPlanner, PatternStep.Panel, robust), (followed.AgentId!.Value, followed.Step, followed.RetryOf!.Value));
+        Assert.Equal(3, workItem.RunsUnderWay.Count);
+    }
+
+    [Fact]
+    public void A_Planners_Run_gone_wrong_for_good_waits_for_a_User_once_the_rest_of_the_Panel_has_ended()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+
+        var goneWrong = workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
+        var restEnded = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+
+        Assert.Empty(goneWrong);
+        var waiting = Assert.IsType<AwaitUser>(Assert.Single(restEnded));
+        Assert.Equal((robust, WaitKind.RunGoneWrong), (waiting.WaitId, waiting.Kind));
+        Assert.Equal((WorkItemState.AwaitsUser, true), (workItem.State, workItem.Waiting!.MayGoOnWithoutIt));
+    }
+
+    [Fact]
+    public void Going_on_without_a_Planners_Run_gone_wrong_starts_the_Synthesis_from_the_plans_that_finished()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+
+        var decision = workItem.GoOnWithout(robust, TheDefaultFlow, Now);
+
+        Assert.Null(decision.Refusal);
+        Assert.Equal(
+            [new FlowStep.StopAwaiting(robust), new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)],
+            decision.Steps);
+        Assert.True(workItem.Runs.Single(r => r.RunId == robust).GoneOnWithout);
+    }
+
+    [Fact]
+    public void A_Panel_with_fewer_than_two_finished_plans_isnt_gone_on_without_only_retried()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Refused), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+
+        var decision = workItem.GoOnWithout(simplest, TheDefaultFlow, Now);
+
+        Assert.False(workItem.Waiting!.MayGoOnWithoutIt);
+        Assert.Equal("DEMO-1 goes on without a Run of its Panel only while at least two of the Panel's Runs finished.", decision.Refusal);
+        Assert.Equal(WorkItemState.AwaitsUser, workItem.State);
+    }
+
+    [Fact]
+    public void Two_Planners_Runs_gone_wrong_wait_for_a_User_one_after_the_other_in_the_Panels_order()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var firstWait = workItem.Waiting!;
+        var retry = Guid.NewGuid();
+
+        workItem.HearRetriedByAUser(new RunRetriedByAUser(retry, simplest, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now);
+        var retried = workItem.HearRunEnded(Finishing(workItem, retry, "planned"), TheDefaultFlow, Now);
+
+        Assert.Equal((simplest, false), (firstWait.WaitId, firstWait.MayGoOnWithoutIt));
+        Assert.Equal(robust, Assert.IsType<AwaitUser>(Assert.Single(retried)).WaitId);
+        Assert.True(workItem.Waiting!.MayGoOnWithoutIt);
+    }
+
+    [Fact]
+    public void A_Users_Retry_of_a_Planners_Run_gone_wrong_the_Work_Item_doesnt_wait_on_yet_is_followed_and_waited_for()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Lost), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var retryOfRobust = Guid.NewGuid();
+
+        var retriedWhileWaitingOnSimplest = workItem.HearRetriedByAUser(
+            new RunRetriedByAUser(retryOfRobust, robust, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now);
+        var goingOnWithoutSimplest = workItem.GoOnWithout(simplest, TheDefaultFlow, Now);
+
+        Assert.Empty(retriedWhileWaitingOnSimplest);
+        Assert.Equal("DEMO-1 goes on without a Run of its Panel only while at least two of the Panel's Runs finished.", goingOnWithoutSimplest.Refusal);
+        var retryOfSimplest = Guid.NewGuid();
+        Assert.Equal([new FlowStep.StopAwaiting(simplest)],
+            workItem.HearRetriedByAUser(new RunRetriedByAUser(retryOfSimplest, simplest, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now));
+        Assert.Empty(workItem.HearRunEnded(Finishing(workItem, retryOfSimplest, "planned"), TheDefaultFlow, Now));
+        var synthesisStarted = workItem.HearRunEnded(Finishing(workItem, retryOfRobust, "planned"), TheDefaultFlow, Now);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], synthesisStarted);
+        Assert.Equal((WorkItemState.Running, PatternStep.Synthesis), (workItem.State, workItem.Step));
+    }
+
+    [Fact]
+    public void A_Synthesis_gone_wrong_is_only_retried_never_gone_on_without()
+    {
+        var workItem = InPlansPanel();
+        foreach (var planner in workItem.RunsUnderWay.ToList())
+        {
+            workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), TheDefaultFlow, Now);
+        }
+
+        var synthesis = UnderWay(workItem)!.Value;
+        workItem.HearRunEnded(GoneWrongFor(workItem, synthesis, RunState.Lost), TheDefaultFlow, Now);
+
+        var decision = workItem.GoOnWithout(synthesis, TheDefaultFlow, Now);
+
+        Assert.False(workItem.Waiting!.MayGoOnWithoutIt);
+        Assert.Equal("DEMO-1 goes on without a Run only of a Panel; Retry its Plan Run instead.", decision.Refusal);
+    }
+
+    [Fact]
+    public void A_Planner_asking_a_Question_waits_for_its_answer_once_the_Panel_has_ended_and_the_answer_starts_that_Planner_again()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var questionId = Guid.NewGuid();
+
+        var asked = workItem.HearRunEnded(AskingFrom(workItem, robust, questionId), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
+        var restEnded = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var answered = workItem.HearQuestionAnswered(questionId, TheDefaultFlow, Now);
+        var again = UnderWay(workItem)!.Value;
+        var replanned = workItem.HearRunEnded(Finishing(workItem, again, "planned"), TheDefaultFlow, Now);
+
+        Assert.Empty(asked);
+        var waiting = Assert.IsType<AwaitUser>(Assert.Single(restEnded));
+        Assert.Equal((questionId, WaitKind.Question), (waiting.WaitId, waiting.Kind));
+        Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Plan, again, RobustPlanner, PatternStep.Panel)], answered);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], replanned);
+    }
+
+    [Fact]
+    public void A_Planners_Question_answered_before_the_Panel_ended_starts_that_Planner_again_once_it_has()
+    {
+        var workItem = InPlansPanel();
+        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var questionId = Guid.NewGuid();
+
+        workItem.HearRunEnded(AskingFrom(workItem, robust, questionId), TheDefaultFlow, Now);
+        var answeredEarly = workItem.HearQuestionAnswered(questionId, TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
+        var restEnded = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+
+        Assert.Empty(answeredEarly);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, RobustPlanner, PatternStep.Panel)], restEnded);
+        Assert.Equal(WorkItemState.Running, workItem.State);
+    }
+
+    [Fact]
+    public void The_end_of_a_Panels_Run_heard_twice_moves_nothing_the_second_time()
+    {
+        var workItem = InPlansPanel();
+        var robust = PanelRunOf(workItem, RobustPlanner);
+
+        workItem.HearRunEnded(Finishing(workItem, robust, "planned"), TheDefaultFlow, Now);
+        var again = workItem.HearRunEnded(Finishing(workItem, robust, "planned"), TheDefaultFlow, Now);
+
+        Assert.Empty(again);
+        Assert.Equal(2, workItem.RunsUnderWay.Count);
+    }
+
+    [Fact]
+    public void A_Panel_Phase_whose_Project_has_fewer_than_two_Planners_runs_Solo_with_its_Lead()
+    {
+        var withOnePlanner = new FlowOfAProject(
+        [
+            new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto, Triager),
+            new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve, Lead, Pattern.Panel, [SimplestPlanner]),
+        ]);
+        var workItem = Opened(Ada);
+        workItem.Begin(withOnePlanner, Now);
+
+        workItem.HearRunEnded(Finishing(workItem, "full"), withOnePlanner, Now);
+
+        Assert.Equal(((Guid?)Lead, PatternStep.Solo), (workItem.RunsUnderWay.Single().AgentId, workItem.Step));
     }
 
     [Theory]

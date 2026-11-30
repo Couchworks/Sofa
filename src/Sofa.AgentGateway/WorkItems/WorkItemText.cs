@@ -73,16 +73,18 @@ public static class WorkItemText
             }
         }
 
+        var runs = workItem.Runs.ToDictionary(r => r.RunId);
+        var readable = contributions.Where(c => !IsOfTheSamePanel(runs.GetValueOrDefault(run.Id), runs.GetValueOrDefault(c.RunId))).ToList();
         text.AppendLine("## Contributions of earlier Runs");
         text.AppendLine();
-        if (contributions.Count == 0)
+        if (readable.Count == 0)
         {
             text.AppendLine("*No Run has made a Contribution to this Work Item yet.*");
         }
 
-        foreach (var contribution in contributions)
+        foreach (var contribution in readable)
         {
-            text.AppendLine($"### {contribution.Phase}, ended `{contribution.Outcome}`, {When(contribution.MadeAt)}");
+            text.AppendLine($"### {contribution.Phase}, {MadeBy(runs.GetValueOrDefault(contribution.RunId))}ended `{contribution.Outcome}`, {When(contribution.MadeAt)}");
             text.AppendLine();
             text.AppendLine(contribution.Markdown.Trim());
             if (contribution.Attachments.Count > 0)
@@ -96,6 +98,17 @@ public static class WorkItemText
 
         return text.ToString().TrimEnd() + "\n";
     }
+
+    private static bool IsOfTheSamePanel(WorkItemRunDetails? reading, WorkItemRunDetails? made) =>
+        reading is { Step: PatternStep.Panel } && made is { Step: PatternStep.Panel } && made.Phase == reading.Phase && made.RunId != reading.RunId;
+
+    private static string MadeBy(WorkItemRunDetails? run) => run switch
+    {
+        { Step: PatternStep.Panel, AgentName: { } name } => $"on its Panel by the {name} (Run {run.RunId}), ",
+        { Step: PatternStep.Synthesis, AgentName: { } name } => $"the Synthesis by the {name}, ",
+        { AgentName: { } name } => $"by the {name}, ",
+        _ => "",
+    };
 
     private static string When(DateTimeOffset at) => at.UtcDateTime.ToString("yyyy-MM-dd HH:mm 'UTC'", CultureInfo.InvariantCulture);
 

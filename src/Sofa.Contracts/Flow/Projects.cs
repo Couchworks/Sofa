@@ -58,7 +58,7 @@ public sealed record ProjectDetails(
     IReadOnlyList<string> PackageHosts);
 
 public sealed record PhaseDetails(
-    PhaseName Name, int Position, Pattern Pattern, Guid CastAgentId, Gate Gate, Sandbox Sandbox, string Instructions);
+    PhaseName Name, int Position, Pattern Pattern, Guid CastAgentId, Gate Gate, Sandbox Sandbox, string Instructions, IReadOnlyList<Guid> Panel);
 
 public sealed record AgentDetails(
     Guid Id,
@@ -91,6 +91,15 @@ public enum PhaseName
 public enum Pattern
 {
     Solo,
+    Panel,
+}
+
+[JsonConverter(typeof(JsonStringEnumConverter<PatternStep>))]
+public enum PatternStep
+{
+    Solo,
+    Panel,
+    Synthesis,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Gate>))]
@@ -115,6 +124,7 @@ public enum AgentRole
     Triager,
     Lead,
     Builder,
+    Planner,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Vendor>))]
