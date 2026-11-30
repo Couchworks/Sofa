@@ -30,7 +30,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
 
     public async Task<FlowOfAProject> FlowOfAsync(Guid projectId, CancellationToken cancellation) =>
         new(await db.Phases.AsNoTracking().Where(p => p.ProjectId == projectId)
-            .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds))
+            .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds, p.DiscussionRounds, p.FixRounds))
             .ToListAsync(cancellation));
 
     public async Task<OutgoingMessages> MessagesForAsync(WorkItem workItem, IReadOnlyList<FlowStep> steps, CancellationToken cancellation)
@@ -104,6 +104,10 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
         var phase = await db.Phases.AsNoTracking().SingleAsync(p => p.ProjectId == project.Id && p.Name == start.Phase, cancellation);
         var agents = await db.Agents.AsNoTracking().Where(a => a.ProjectId == project.Id).ToListAsync(cancellation);
         var agent = agents.Single(a => a.Id == start.AgentId);
+        var reviewsFixRounds = await db.Phases.AsNoTracking()
+            .Where(p => p.ProjectId == project.Id && p.Name == PhaseName.Review)
+            .Select(p => (int?)p.FixRounds)
+            .SingleOrDefaultAsync(cancellation) ?? FlowOfAProject.DefaultFixRounds;
         return new StartRun(
             start.RunId,
             workItem.WorkspaceId,
@@ -117,7 +121,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.DelegatingUserId!.Value,
             Priority.None,
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
-                DiscussionOf(workItem, start, agents), ReviewOf(workItem, start, phase, agents))),
+                DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,
@@ -128,12 +132,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
     private static IEnumerable<Finding> FindingsTriagedBy(WorkItem workItem, StartRunOf start) =>
         workItem.Findings.Where(f => f.Round == start.Round && f.SettledAs is null).OrderBy(f => f.Number);
 
-    private static ReviewInBrief? ReviewOf(WorkItem workItem, StartRunOf start, Phase phase, IReadOnlyList<Agent> agents)
+    private static ReviewInBrief? ReviewOf(
+        WorkItem workItem, StartRunOf start, Phase phase, int reviewsFixRounds, IReadOnlyList<Agent> agents)
     {
         var names = agents.ToDictionary(a => a.Id, a => a.Name);
         FindingInBrief InBrief(Finding f) => new(f.Number, f.Round, NameOf(f, names), f.Title, f.Detail, f.Blocking, f.Place,
             f.SettledAs is { } settledAs ? Settlements.NameOf(settledAs) : null, f.Reason, f.FixRound);
-        var fixRounds = FlowOfAProject.DefaultFixRounds + workItem.FixRoundsGranted;
+        var fixRounds = reviewsFixRounds + workItem.FixRoundsGranted;
         var pullRequest = workItem.PullRequest?.Url;
         return (start.Phase, start.Step) switch
         {
@@ -169,11 +174,11 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             _ => [],
         };
 
-    private static DiscussionRound? DiscussionOf(WorkItem workItem, StartRunOf start, IReadOnlyList<Agent> agents) =>
+    private static DiscussionRound? DiscussionOf(WorkItem workItem, StartRunOf start, Phase phase, IReadOnlyList<Agent> agents) =>
         start.Step switch
         {
-            PatternStep.Comment => new DiscussionRound(start.Round, FlowOfAProject.DefaultDiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId, []),
-            PatternStep.Revision => new DiscussionRound(start.Round, FlowOfAProject.DefaultDiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId,
+            PatternStep.Comment => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId, []),
+            PatternStep.Revision => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId,
             [
                 .. workItem.Runs
                     .Where(r => r.Phase == start.Phase && r.Step == PatternStep.Comment && r.Round == start.Round && (r.Outcome is not null || r.GoneOnWithout))

@@ -169,12 +169,8 @@ public static class ProjectHandler
             return FlowAnswer.Refused(FlowRefusal.NotFound, $"Project {project.Key}'s Flow has no {command.Phase} Phase.");
         }
 
-        if (!await db.Agents.AnyAsync(a => a.ProjectId == project.Id && a.Id == command.CastAgentId, cancellation))
-        {
-            return FlowAnswer.Refused(FlowRefusal.Invalid, $"Only Project {project.Key}'s own Agents are cast in its Phases.");
-        }
-
-        if (command.Instructions is { } instructions && ProjectRules.InstructionsProblem(instructions) is { } problem)
+        var projectsAgents = await db.Agents.Where(a => a.ProjectId == project.Id).Select(a => a.Id).ToListAsync(cancellation);
+        if (ProjectRules.PhaseProblem(project.Key, phase.Pattern, command, projectsAgents) is { } problem)
         {
             return FlowAnswer.Refused(FlowRefusal.Invalid, problem);
         }
@@ -183,6 +179,9 @@ public static class ProjectHandler
         phase.Gate = command.Gate;
         phase.Sandbox = command.Sandbox;
         phase.Instructions = command.Instructions?.Trim() ?? phase.Instructions;
+        phase.PanelAgentIds = phase.Pattern == Pattern.Solo ? phase.PanelAgentIds : [.. command.Panel ?? phase.PanelAgentIds];
+        phase.DiscussionRounds = command.DiscussionRounds ?? phase.DiscussionRounds;
+        phase.FixRounds = command.FixRounds ?? phase.FixRounds;
         await db.SaveChangesAsync(cancellation);
         return FlowAnswer.Done;
     }

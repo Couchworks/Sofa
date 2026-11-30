@@ -279,6 +279,48 @@ public class ReviewFlowTests
     }
 
     [Fact]
+    public void A_Review_allowed_no_fix_rounds_waits_for_its_User_at_its_first_fix()
+    {
+        var noFixRounds = new FlowOfAProject(
+        [
+            .. WithAReview.Phases.Where(p => p.Name != PhaseName.Review),
+            WithAReview.PhaseOf(PhaseName.Review) with { FixRounds = 0 },
+        ]);
+        var workItem = InReview(flow: noFixRounds);
+        Reviewing(workItem, CorrectnessReviewer, NullCheck);
+        Reviewing(workItem, StandardsReviewer);
+
+        Triaging(workItem, noFixRounds, (1, Settlements.Fix));
+
+        Assert.Equal((WorkItemState.AwaitsUser, WaitKind.FixRoundsRunOut, 0), (workItem.State, workItem.WaitingFor, workItem.FixRounds));
+        Assert.DoesNotContain(workItem.RunsUnderWay, r => r.Phase == PhaseName.Implement);
+    }
+
+    [Fact]
+    public void A_Review_allowed_one_fix_round_says_so_when_it_runs_out()
+    {
+        var oneFixRound = new FlowOfAProject(
+        [
+            .. WithAReview.Phases.Where(p => p.Name != PhaseName.Review),
+            WithAReview.PhaseOf(PhaseName.Review) with { FixRounds = 1 },
+        ]);
+        var workItem = InReview(flow: oneFixRound);
+        for (var round = 1; round <= 2; round++)
+        {
+            Reviewing(workItem, CorrectnessReviewer, NullCheck);
+            Reviewing(workItem, StandardsReviewer);
+            Triaging(workItem, oneFixRound, (round, Settlements.Fix));
+            if (round < 2)
+            {
+                Implementing(workItem, oneFixRound);
+            }
+        }
+
+        Assert.Equal("Its Review left 1 fix open after 1 fix round, its limit: give it one more round, or leave it as is as a follow-up.",
+            workItem.WaitingBecause);
+    }
+
+    [Fact]
     public void One_more_round_sends_the_open_fixes_back_to_Implement()
     {
         var workItem = OutOfFixRounds();

@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130115101_KeepReviewsFindingsAndFixRounds";
+    public override string LastMigrationId => "20261130130920_KeepAPhasesRoundLimits";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -115,6 +115,14 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("CastAgentId")
                     .HasColumnType("uuid")
                     .HasColumnName("cast_agent_id");
+
+                b.Property<int>("DiscussionRounds")
+                    .HasColumnType("integer")
+                    .HasColumnName("discussion_rounds");
+
+                b.Property<int>("FixRounds")
+                    .HasColumnType("integer")
+                    .HasColumnName("fix_rounds");
 
                 b.Property<string>("Gate")
                     .IsRequired()

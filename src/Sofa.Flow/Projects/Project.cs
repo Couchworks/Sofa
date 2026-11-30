@@ -1,5 +1,6 @@
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
+using Sofa.Flow.WorkItems;
 
 namespace Sofa.Flow.Projects;
 
@@ -59,11 +60,15 @@ public sealed class Phase
 
     public required int Position { get; init; }
 
-    public Pattern Pattern { get; init; } = Pattern.Solo;
+    public Pattern Pattern { get; set; } = Pattern.Solo;
 
     public required Guid CastAgentId { get; set; }
 
     public List<Guid> PanelAgentIds { get; set; } = [];
+
+    public int DiscussionRounds { get; set; } = FlowOfAProject.DefaultDiscussionRounds;
+
+    public int FixRounds { get; set; } = FlowOfAProject.DefaultFixRounds;
 
     public required Gate Gate { get; set; }
 

@@ -432,6 +432,33 @@ public class FlowTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_Plan_lowered_to_two_Planners_and_no_Discussion_rounds_plans_the_next_Request_that_way()
+    {
+        const long issue = 240;
+        var (fen, _) = await UserWithARunnerAsync(FakeGitHub.Fen, "Fen's key", runsAtOnce: 3);
+        var project = await ProjectAsync("LOWERED", "sofa-lowered", new() { ["Triage"] = "STUB: outcome full" }, specGate: "Auto");
+        Guid Named(string name) =>
+            project.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == name).GetProperty("id").GetGuid();
+        List<Guid> planners = [Named("Simplest Planner"), Named("Robust Planner")];
+        using (var ada = await sofa.AdaSignedInAsync(Cancellation))
+        {
+            await TestProjects.ChangePhaseAsync(ada, (await sofa.SetUp).FirstUser.WorkspaceId, project, "Plan", panel: planners, discussionRounds: 0);
+        }
+
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-lowered", FakeGitHub.Fen);
+        var planned = await WorkItemUntilAsync(fen, project, "LOWERED-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var synthesis = planned.Runs.Single(r => r.Step == "Synthesis");
+
+        Assert.Equal(["Simplest Planner", "Robust Planner"], planned.Runs.Where(r => r.Step == "Panel").Select(r => r.AgentName));
+        Assert.DoesNotContain(planned.Runs, r => r.Step is "Comment" or "Revision");
+        var end = Assert.Single(planned.PhaseEnds, e => e.Phase == "Plan");
+        Assert.Equal((synthesis.RunId, false), (end.RunId, end.RanOutOfRounds));
+        Assert.Equal(synthesis.RunId, planned.Waiting!.WaitId);
+    }
+
+    [Fact]
     public async Task A_Review_settles_a_fix_a_follow_up_and_a_dismissal_and_the_fix_round_comes_back_clean()
     {
         const long issue = 220;
@@ -513,6 +540,31 @@ public class FlowTests(SofaApp sofa)
         Assert.StartsWith("Left as is by a User after 2 fix rounds.", lastFinding.Reason);
         Assert.Equal("Still broken", followUp.Title);
         Assert.DoesNotContain(inboxOnceLeft, i => i.WorkItemKey == "LIMIT-1");
+    }
+
+    [Fact]
+    public async Task A_Review_given_one_fix_round_tells_its_Builder_so_and_waits_in_the_Inbox_at_its_next_fix()
+    {
+        const long issue = 250;
+        var (gil, _) = await UserWithARunnerAsync(FakeGitHub.Gil, "Gil's key", runsAtOnce: 3);
+        var project = await ProjectAsync("ONEFIX", "sofa-one-fix", new() { ["Triage"] = "STUB: outcome small" });
+        using (var ada = await sofa.AdaSignedInAsync(Cancellation))
+        {
+            await TestProjects.ChangePhaseAsync(ada, (await sofa.SetUp).FirstUser.WorkspaceId, project, "Review", fixRounds: 1);
+        }
+
+        await ChangeAgentAsync(project, "Correctness Reviewer", "STUB: find blocking Still broken");
+        await ChangeAgentAsync(project, "Lead", "STUB: settle Still as fix");
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-one-fix", FakeGitHub.Gil);
+        var outOfRounds = await WorkItemUntilAsync(gil, project, "ONEFIX-1", w => w.Waiting?.Kind == "FixRoundsRunOut");
+        var fixBrief = await BriefOfAsync(gil, outOfRounds.Runs.Where(r => r.Phase == "Implement").Last().RunId);
+
+        Assert.Equal(2, outOfRounds.Runs.Count(r => r.Phase == "Implement"));
+        Assert.Contains("fix round 1 of 1", fixBrief);
+        Assert.Equal("Its Review left 1 fix open after 1 fix round, its limit: give it one more round, or leave it as is as a follow-up.",
+            outOfRounds.Waiting!.Why);
     }
 
     private async Task<(List<TestRuns.Run> Panel, TestRuns.Run Synthesis, string LastPlannerRead)> PlannedByAPanelAsync(

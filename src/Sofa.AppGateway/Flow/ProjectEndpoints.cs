@@ -58,7 +58,7 @@ public static class ProjectEndpoints
 
         workspace.MapPut("/projects/{key}/phases/{phase}", ConfigurePhase)
             .WithName("ConfigurePhase")
-            .WithSummary("Changes a Phase's cast, Gate and Sandbox, and its instructions when given.")
+            .WithSummary("Changes a Phase's cast, Gate and Sandbox, and its instructions, Panel and round limit when given; a Panel keeps at least two Agents.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -132,7 +132,7 @@ public static class ProjectEndpoints
         CancellationToken cancellation) =>
         await ChangeAsync(
             new ConfigurePhase(user.WorkspaceId, key, phase, configuration.CastAgentId, configuration.Gate, configuration.Sandbox,
-                configuration.Instructions),
+                configuration.Instructions, configuration.Panel, configuration.DiscussionRounds, configuration.FixRounds),
             user.WorkspaceId, key, flow, bus, cancellation);
 
     private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> ChangeAsync(
@@ -175,4 +175,11 @@ public sealed record ProjectBinding(
 
 public sealed record AgentConfiguration(AgentRole Role, string? Instructions, Vendor Vendor, string? Model);
 
-public sealed record PhaseConfiguration(Guid CastAgentId, Gate Gate, Sandbox Sandbox, string? Instructions = null);
+public sealed record PhaseConfiguration(
+    Guid CastAgentId,
+    Gate Gate,
+    Sandbox Sandbox,
+    string? Instructions = null,
+    IReadOnlyList<Guid>? Panel = null,
+    int? DiscussionRounds = null,
+    int? FixRounds = null);

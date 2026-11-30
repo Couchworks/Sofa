@@ -73,6 +73,8 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<FlowDb>().Database.MigrateAsync();
+    await OlderProjects.FillInWhatTheyLackAsync(scope.ServiceProvider.GetRequiredService<FlowDb>(),
+        TimeProvider.System, app.Logger, CancellationToken.None);
 }
 
 app.UseExceptionHandler();

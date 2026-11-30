@@ -62,7 +62,7 @@ public sealed class Finding
 
     public void LeaveAsIs(Guid byUserId, int fixRounds, DateTimeOffset now)
     {
-        Reason = $"Left as is by a User after {fixRounds} fix rounds. The triage had settled it as a fix: {Reason}";
+        Reason = $"Left as is by a User after {WorkItem.FixRoundsSaid(fixRounds)}. The triage had settled it as a fix: {Reason}";
         SettledAs = Settlement.FollowUp;
         SettledByUserId = byUserId;
         SettledAt = now;

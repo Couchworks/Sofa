@@ -95,50 +95,108 @@ public static class DefaultFlow
     public static (IReadOnlyList<Agent> Agents, IReadOnlyList<Phase> Phases) For(
         Guid projectId, Guid workspaceId, Guid agentsOwnedByTeamId, DateTimeOffset now)
     {
-        Agent AgentFor(AgentRole role, string model, string instructions, string? name = null) => new()
+        var agents = new DefaultAgents(projectId, workspaceId, agentsOwnedByTeamId, now);
+        var triager = agents.Triager();
+        var lead = agents.Lead();
+        var builder = agents.Builder();
+        var planners = agents.Planners();
+        var (reviewers, securityReviewer) = agents.Reviewers();
+        var phases = new DefaultPhases(projectId);
+
+        return ([triager, lead, builder, .. planners, .. reviewers, securityReviewer],
+        [
+            phases.For(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
+            phases.For(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
+            phases.For(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly, planners),
+            phases.For(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
+            phases.For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers),
+        ]);
+    }
+
+    public static (IReadOnlyList<Agent> Agents, IReadOnlyList<Phase> Phases) FillInWhatAnOlderProjectLacks(
+        IReadOnlyList<Agent> agents, IReadOnlyList<Phase> phases, DateTimeOffset now)
+    {
+        var plan = phases.SingleOrDefault(p => p.Name == PhaseName.Plan);
+        var lacksPlanners = plan is { Pattern: Pattern.Solo };
+        var lacksReview = plan is not null && phases.All(p => p.Name != PhaseName.Review);
+        if (!lacksPlanners && !lacksReview)
+        {
+            return ([], []);
+        }
+
+        var lead = agents.FirstOrDefault(a => a.Role == AgentRole.Lead) ?? agents.Single(a => a.Id == plan!.CastAgentId);
+        var defaults = new DefaultAgents(plan!.ProjectId, lead.WorkspaceId, lead.OwnerTeamId, now);
+        var added = new List<Agent>();
+        if (lacksPlanners)
+        {
+            var planners = defaults.Planners();
+            plan.Pattern = Pattern.Panel;
+            plan.PanelAgentIds = [.. planners.Select(planner => planner.Id)];
+            added.AddRange(planners);
+        }
+
+        if (!lacksReview)
+        {
+            return (added, []);
+        }
+
+        var (reviewers, securityReviewer) = defaults.Reviewers();
+        added.AddRange([.. reviewers, securityReviewer]);
+        return (added,
+            [new DefaultPhases(plan.ProjectId).For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers)]);
+    }
+
+    private sealed class DefaultAgents(Guid projectId, Guid workspaceId, Guid ownedByTeamId, DateTimeOffset now)
+    {
+        public Agent Triager() => For(AgentRole.Triager, AgentModels.Haiku, TriagerInstructions);
+
+        public Agent Lead() => For(AgentRole.Lead, AgentModels.Opus, LeadInstructions);
+
+        public Agent Builder() => For(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
+
+        public IReadOnlyList<Agent> Planners() =>
+        [
+            For(AgentRole.Planner, AgentModels.Sonnet, SimplestPlannerInstructions, "Simplest Planner"),
+            For(AgentRole.Planner, AgentModels.Opus, RobustPlannerInstructions, "Robust Planner"),
+            For(AgentRole.Planner, AgentModels.Opus, ExperiencePlannerInstructions, "Experience Planner"),
+        ];
+
+        public (IReadOnlyList<Agent> InReviewsPanel, Agent ForAProjectToAdd) Reviewers() =>
+        (
+            [
+                For(AgentRole.Reviewer, AgentModels.Opus, CorrectnessReviewerInstructions, "Correctness Reviewer"),
+                For(AgentRole.Reviewer, AgentModels.Sonnet, StandardsReviewerInstructions, "Standards Reviewer"),
+            ],
+            For(AgentRole.Reviewer, AgentModels.Opus, SecurityReviewerInstructions, "Security Reviewer"));
+
+        private Agent For(AgentRole role, string model, string instructions, string? name = null) => new()
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspaceId,
             ProjectId = projectId,
             Name = name ?? role.ToString(),
-            OwnerTeamId = agentsOwnedByTeamId,
+            OwnerTeamId = ownedByTeamId,
             Role = role,
             Instructions = instructions,
             Vendor = Vendor.Anthropic,
             Model = model,
             CreatedAt = now,
         };
+    }
 
-        var triager = AgentFor(AgentRole.Triager, AgentModels.Haiku, TriagerInstructions);
-        var lead = AgentFor(AgentRole.Lead, AgentModels.Opus, LeadInstructions);
-        var builder = AgentFor(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
-        var simplestPlanner = AgentFor(AgentRole.Planner, AgentModels.Sonnet, SimplestPlannerInstructions, "Simplest Planner");
-        var robustPlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, RobustPlannerInstructions, "Robust Planner");
-        var experiencePlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, ExperiencePlannerInstructions, "Experience Planner");
-        var correctnessReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Opus, CorrectnessReviewerInstructions, "Correctness Reviewer");
-        var standardsReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Sonnet, StandardsReviewerInstructions, "Standards Reviewer");
-        var securityReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Opus, SecurityReviewerInstructions, "Security Reviewer");
-
-        Phase PhaseFor(PhaseName name, Agent cast, Gate gate, Sandbox sandbox, params Agent[] panel) => new()
+    private sealed class DefaultPhases(Guid projectId)
+    {
+        public Phase For(PhaseName name, Agent cast, Gate gate, Sandbox sandbox, IReadOnlyList<Agent>? panel = null) => new()
         {
             ProjectId = projectId,
             Name = name,
             Position = (int)name,
-            Pattern = panel.Length == 0 ? Pattern.Solo : name == PhaseName.Review ? Pattern.ReviewAndTriage : Pattern.Panel,
+            Pattern = panel is null ? Pattern.Solo : name == PhaseName.Review ? Pattern.ReviewAndTriage : Pattern.Panel,
             CastAgentId = cast.Id,
-            PanelAgentIds = [.. panel.Select(planner => planner.Id)],
+            PanelAgentIds = [.. (panel ?? []).Select(agent => agent.Id)],
             Gate = gate,
             Sandbox = sandbox,
             Instructions = InstructionsFor(name),
         };
-
-        return ([triager, lead, builder, simplestPlanner, robustPlanner, experiencePlanner, correctnessReviewer, standardsReviewer, securityReviewer],
-        [
-            PhaseFor(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
-            PhaseFor(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
-            PhaseFor(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly, simplestPlanner, robustPlanner, experiencePlanner),
-            PhaseFor(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
-            PhaseFor(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, correctnessReviewer, standardsReviewer),
-        ]);
     }
 }

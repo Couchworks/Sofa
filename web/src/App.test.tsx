@@ -305,6 +305,34 @@ test('a Work Item’s address from a Report opens the Work Item’s page', async
   expect(requestTo(fetch, `/api/workspaces/${workspace}/projects/DEMO/work-items/DEMO-1`)).toBeDefined()
 })
 
+test('a Phase’s address opens the Phase’s page of its Project', async () => {
+  const workspace = ada.workspaces[0].id
+  answering({
+    '/api/me': () => Response.json(ada),
+    [`/api/workspaces/${workspace}/projects/DEMO`]: () =>
+      Response.json({
+        id: 'p1',
+        key: 'DEMO',
+        name: 'The demo',
+        requests: { connectionId: 'c1', repository: 'acme/demo', label: 'sofa', keepsIssueState: false },
+        code: { connectionId: 'c1', repositories: ['acme/demo'] },
+        phases: [
+          {
+            name: 'Plan', instructions: 'Write the plan.', position: 2, pattern: 'Solo', castAgentId: 'a2', gate: 'Approve',
+            sandbox: 'ReadOnly', panel: [], discussionRounds: null, fixRounds: null,
+          },
+        ],
+        agents: [],
+        packageHosts: [],
+      }),
+  })
+
+  renderAt('/projects/DEMO/phases/Plan')
+
+  expect(await screen.findByRole('form', { name: 'Plan Phase' })).toBeDefined()
+  expect(screen.getByRole('heading', { name: 'Plan Phase' })).toBeDefined()
+})
+
 test('the Inbox has its own address', async () => {
   const workspace = ada.workspaces[0].id
   answering({

@@ -16,6 +16,9 @@ const registered = { registration: 'Registered', registrationRefusedBecause: nul
 const triager = { id: 'a1', name: 'Triager', role: 'Triager', instructions: 'Triage it.', vendor: 'Anthropic', model: 'haiku', ...registered }
 const lead = { id: 'a2', name: 'Lead', role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'opus', ...registered }
 const builder = { id: 'a3', name: 'Builder', role: 'Builder', instructions: 'Build it.', vendor: 'Anthropic', model: 'opus', ...registered }
+const simplest = { id: 'p1', name: 'Simplest Planner', role: 'Planner', instructions: 'Keep it simple.', vendor: 'Anthropic', model: 'sonnet', ...registered }
+const robust = { id: 'p2', name: 'Robust Planner', role: 'Planner', instructions: 'Make it hold.', vendor: 'Anthropic', model: 'opus', ...registered }
+const solo = { pattern: 'Solo', panel: [], discussionRounds: null, fixRounds: null }
 const demo = {
   id: 'p1',
   key: 'DEMO',
@@ -23,29 +26,35 @@ const demo = {
   requests: { connectionId: 'c1', repository: 'acme/demo', label: 'sofa', keepsIssueState: false },
   code: { connectionId: 'c1', repositories: ['acme/demo'] },
   phases: [
-    { name: 'Triage', instructions: 'Pick its Track.', position: 0, pattern: 'Solo', castAgentId: 'a1', gate: 'Auto', sandbox: 'ReadOnly' },
-    { name: 'Spec', instructions: 'Write the spec.', position: 1, pattern: 'Solo', castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly' },
-    { name: 'Plan', instructions: 'Write the plan.', position: 2, pattern: 'Solo', castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly' },
-    { name: 'Implement', instructions: 'Build it.', position: 3, pattern: 'Solo', castAgentId: 'a3', gate: 'Auto', sandbox: 'OwnBranch' },
+    { ...solo, name: 'Triage', instructions: 'Pick its Track.', position: 0, castAgentId: 'a1', gate: 'Auto', sandbox: 'ReadOnly' },
+    { ...solo, name: 'Spec', instructions: 'Write the spec.', position: 1, castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly' },
+    {
+      name: 'Plan', instructions: 'Write the plan.', position: 2, pattern: 'Panel', castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly',
+      panel: ['p1', 'p2'], discussionRounds: 0, fixRounds: null,
+    },
+    { ...solo, name: 'Implement', instructions: 'Build it.', position: 3, castAgentId: 'a3', gate: 'Auto', sandbox: 'OwnBranch' },
   ],
-  agents: [triager, lead, builder],
+  agents: [triager, lead, builder, simplest, robust],
   packageHosts: [],
 }
 const project = `/api/workspaces/${workspaceId}/projects/DEMO`
 
-test('shows the Project’s bindings, its Flow in order and its three Agents', async () => {
+test('shows the Project’s bindings, its Flow in order with each Phase’s cast and limits, linking to its page, and its Agents', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo } })
 
   renderWithQueries(<ProjectPage projectKey="DEMO" />)
 
   expect(await screen.findByText('The demo')).toBeDefined()
   expect(screen.getByText(/issues in acme\/demo labelled/)).toBeDefined()
-  const phases = screen.getAllByRole('form', { name: /Phase$/ })
-  expect(phases.map((phase) => phase.getAttribute('aria-label'))).toEqual([
-    'Triage Phase', 'Spec Phase', 'Plan Phase', 'Implement Phase',
-  ])
-  expect((within(phases[3]).getByLabelText('Sandbox') as HTMLSelectElement).value).toBe('OwnBranch')
-  expect(screen.getAllByRole('form', { name: /Agent$/ })).toHaveLength(3)
+  const flow = screen.getByRole('list', { name: 'Flow' })
+  const phases = within(flow).getAllByRole('link')
+  expect(phases.map((phase) => phase.textContent)).toEqual(['Triage', 'Spec', 'Plan', 'Implement'])
+  expect(phases[2].getAttribute('href')).toBe('/projects/DEMO/phases/Plan')
+  const plan = within(flow).getAllByRole('listitem')[2]
+  expect(plan.textContent).toContain('Lead, with Simplest Planner and Robust Planner')
+  expect(plan.textContent).toContain('no Discussion rounds')
+  expect(within(flow).getAllByRole('listitem')[3].textContent).toContain('Pushes to its own branch')
+  expect(screen.getAllByRole('form', { name: /Agent$/ })).toHaveLength(5)
 })
 
 test('a User with Write changes the Lead’s model', async () => {
@@ -63,44 +72,6 @@ test('a User with Write changes the Lead’s model', async () => {
   await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
   const put = requests.find((request) => request.method === 'PUT')!
   expect(await put.json()).toEqual({ role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'sonnet' })
-})
-
-test('a User with Write recasts a Phase and changes its Gate', async () => {
-  const { requests } = fakeGateway({
-    'GET /api/me': { body: me(false) },
-    [`GET ${project}`]: { body: demo },
-    [`PUT ${project}/phases/Plan`]: { body: demo },
-  })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
-
-  const plan = await screen.findByRole('form', { name: 'Plan Phase' })
-  fireEvent.change(within(plan).getByLabelText('Cast'), { target: { value: 'a3' } })
-  fireEvent.change(within(plan).getByLabelText('Gate'), { target: { value: 'ReviewAfterwards' } })
-  fireEvent.click(within(plan).getByRole('button', { name: 'Save' }))
-
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect(await requests.find((request) => request.method === 'PUT')!.json()).toEqual({
-    castAgentId: 'a3', gate: 'ReviewAfterwards', sandbox: 'ReadOnly', instructions: 'Write the plan.',
-  })
-})
-
-test('a User with Write changes what a Phase tells its Agent to do', async () => {
-  const { requests } = fakeGateway({
-    'GET /api/me': { body: me(false) },
-    [`GET ${project}`]: { body: demo },
-    [`PUT ${project}/phases/Spec`]: { body: demo },
-  })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
-
-  const spec = await screen.findByRole('form', { name: 'Spec Phase' })
-  expect((within(spec).getByLabelText('Instructions') as HTMLTextAreaElement).value).toBe('Write the spec.')
-  fireEvent.change(within(spec).getByLabelText('Instructions'), { target: { value: 'Write the spec, with a mock-up.' } })
-  fireEvent.click(within(spec).getByRole('button', { name: 'Save' }))
-
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect(await requests.find((request) => request.method === 'PUT')!.json()).toEqual({
-    castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly', instructions: 'Write the spec, with a mock-up.',
-  })
 })
 
 test('only an Admin is offered to change the binding', async () => {
