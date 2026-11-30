@@ -1272,7 +1272,7 @@ export interface components {
             mayGoOnWithoutIt: boolean;
         };
         /** @enum {unknown} */
-        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut";
+        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut" | "MergeRefused";
         WorkItemDetails: {
             /** Format: uuid */
             id: string;
@@ -1302,6 +1302,7 @@ export interface components {
             root?: null | components["schemas"]["WorkItemRef"];
             part?: null | components["schemas"]["PartOfItsRoot"];
             children?: null | components["schemas"]["ChildOfAWorkItem"][];
+            integrationBranch?: null | string;
         };
         WorkItemOfProject: {
             key: string;
@@ -1324,6 +1325,8 @@ export interface components {
             url: string;
             state: components["schemas"]["PullRequestState"];
             intoDefaultBranch: boolean;
+            /** @default  */
+            baseBranch: string;
         };
         WorkItemRef: {
             key: string;
@@ -1355,7 +1358,7 @@ export interface components {
             round: number | string;
         };
         /** @enum {unknown} */
-        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done";
+        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge";
         WorkspaceMember: {
             /** Format: uuid */
             userId: string;

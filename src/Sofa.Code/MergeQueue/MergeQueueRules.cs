@@ -1,0 +1,51 @@
+using Sofa.Code.GitHub;
+
+namespace Sofa.Code.MergeQueue;
+
+public enum MergeOutcome
+{
+    Merged,
+    HeadMoved,
+    Conflicting,
+    StillMerging,
+    NotMerged,
+}
+
+public static class MergeQueueRules
+{
+    public const int MostChecks = 20;
+
+    public static readonly TimeSpan ChecksEvery = TimeSpan.FromSeconds(3);
+
+    public static QueuedMerge? NextToMerge(IEnumerable<QueuedMerge> ofOneBranch)
+    {
+        var queued = ofOneBranch.ToList();
+        return queued.Any(q => q.MergingSince is not null) ? null : queued.OrderBy(q => q.QueuedAt).ThenBy(q => q.Id).FirstOrDefault();
+    }
+
+    public static string? ProblemQueueing(string into, PullRequestOnGitHub read) =>
+        read.State != "open" ? "It is no longer open."
+        : read.Base?.Ref != into ? $"It goes into {read.Base?.Ref}, not {into}."
+        : null;
+
+    public static MergeOutcome OutcomeOf(QueuedMerge merging, PullRequestOnGitHub? read, int checks) => read switch
+    {
+        null => MergeOutcome.NotMerged,
+        { Merged: true } => MergeOutcome.Merged,
+        _ when ProblemQueueing(merging.IntoBranch, read) is not null => MergeOutcome.NotMerged,
+        { Head.Sha: { } head } when merging.ExpectedHead is { } expected && head != expected => MergeOutcome.HeadMoved,
+        { Mergeable: false } => MergeOutcome.Conflicting,
+        _ when checks >= MostChecks => MergeOutcome.NotMerged,
+        _ => MergeOutcome.StillMerging,
+    };
+
+    public static string WhyNotMerged(QueuedMerge merging, PullRequestOnGitHub? read, string? refusal) => read switch
+    {
+        null => "GitHub no longer has it.",
+        { Head.Sha: { } head } when merging.ExpectedHead is { } expected && head != expected =>
+            $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} after its Review.",
+        { Mergeable: false } => $"It no longer merges into {merging.IntoBranch}.",
+        _ when ProblemQueueing(merging.IntoBranch, read) is { } problem => problem,
+        _ => refusal ?? $"GitHub neither merged nor refused it after {MostChecks} checks.",
+    };
+}

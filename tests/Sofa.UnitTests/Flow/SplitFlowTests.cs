@@ -70,7 +70,8 @@ public class SplitFlowTests
     }
 
     private static WorkItemPullRequest MergedPullRequestOf(WorkItem child) =>
-        new("acme/web", 100 + child.Number, $"https://github.com/acme/web/pull/{100 + child.Number}", PullRequestState.Merged, IntoDefaultBranch: true);
+        new("acme/web", 100 + child.Number, $"https://github.com/acme/web/pull/{100 + child.Number}", PullRequestState.Merged, IntoDefaultBranch: false,
+            "sofa/WEB-13");
 
     private static IReadOnlyList<FlowStep> Merging(WorkItem child)
     {
@@ -177,7 +178,7 @@ public class SplitFlowTests
     }
 
     [Fact]
-    public void The_root_finishes_and_reaches_the_main_branch_once_every_child_is_done()
+    public void The_root_opens_its_pull_request_once_every_child_is_done()
     {
         var (root, children) = Split(SettingsPage, ThemeSwitch);
         children.ForEach(c => c.Begin(Flow, Now));
@@ -188,8 +189,8 @@ public class SplitFlowTests
         var withNoneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Now);
 
         Assert.Empty(withOneLeft);
-        Assert.Equal([new ReachMainBranch()], withNoneLeft);
-        Assert.Equal(WorkItemState.Done, root.State);
+        Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
+        Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
         Assert.Empty(root.HearChildrenDone(2, 2, Now));
     }
 

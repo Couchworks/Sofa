@@ -40,3 +40,13 @@ public sealed record PullRequestClosedUnmerged(PullRequestOfWorkItem PullRequest
 public sealed record PullRequestConflicting(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
 
 public sealed record PullRequestMergeable(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
+
+public sealed record PullRequestMergeRefused(PullRequestOfWorkItem PullRequest, MergeRefusal Refusal, string Why) : IPullRequestEvent;
+
+[JsonConverter(typeof(JsonStringEnumConverter<MergeRefusal>))]
+public enum MergeRefusal
+{
+    HeadMoved,
+    Conflicting,
+    NotMerged,
+}

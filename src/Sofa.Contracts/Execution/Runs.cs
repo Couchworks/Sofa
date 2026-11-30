@@ -20,7 +20,8 @@ public sealed record StartRun(
     string? WorkItemKey = null,
     IReadOnlyList<string>? PackageHosts = null,
     PatternStep Step = PatternStep.Solo,
-    IReadOnlyList<int>? FindingsToSettle = null);
+    IReadOnlyList<int>? FindingsToSettle = null,
+    string? StartsFrom = null);
 
 public sealed record FinishRun(
     Guid RunId,

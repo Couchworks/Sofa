@@ -32,6 +32,8 @@ export function WaitActions(props: Props) {
       return <ResolveTheConflict {...props} />
     case 'FixRoundsRunOut':
       return <OneMoreRoundOrLeaveAsIs {...props} />
+    case 'MergeRefused':
+      return <p className="text-sm">{props.wait.why}</p>
     case 'PullRequestClosedUnmerged':
       return (
         <p className="text-sm">

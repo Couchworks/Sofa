@@ -25,6 +25,24 @@ public static class PullRequestHandler
         PullRequestMergeable mergeable, FlowDb db, WorkItemMoves moves, ILogger<PullRequestMergeable> logger, CancellationToken cancellation) =>
         HearWhetherItMergesAsync(mergeable, merges: true, db, moves, logger, cancellation);
 
+    public static async Task<OutgoingMessages> Handle(
+        PullRequestMergeRefused refused, FlowDb db, WorkItemMoves moves, ILogger<PullRequestMergeRefused> logger, CancellationToken cancellation)
+    {
+        var pull = refused.PullRequest;
+        if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem
+            || workItem.ProjectId != pull.ProjectId)
+        {
+            return [];
+        }
+
+        var steps = workItem.HearMergeRefused(refused.Refusal, refused.Why, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
+        var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
+        await db.SaveChangesAsync(cancellation);
+        logger.LogInformation("Flow heard Sofa couldn't merge {Key}'s pull request {Repository}#{Number}: {Refusal}, {Why}",
+            workItem.Key, pull.Repository, pull.Number, refused.Refusal, refused.Why);
+        return outgoing;
+    }
+
     private static async Task<OutgoingMessages> HearWhetherItMergesAsync(
         IPullRequestEvent heard, bool merges, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
     {
@@ -35,16 +53,16 @@ public static class PullRequestHandler
             return [];
         }
 
-        var steps = workItem.HearWhetherItMerges(PullRequestOf(pull), merges, moves.Now);
+        var steps = workItem.HearWhetherItMerges(PullRequestOf(pull), merges, moves.Now, await moves.FlowOfAsync(workItem.ProjectId, cancellation));
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Flow heard {Key}'s pull request {Repository}#{Number} {Merges}", workItem.Key, pull.Repository, pull.Number,
-            merges ? "merges again" : "conflicts with the main branch");
+            merges ? "merges again" : $"conflicts with {pull.BaseBranch}");
         return outgoing;
     }
 
     private static WorkItemPullRequest PullRequestOf(PullRequestOfWorkItem pull) =>
-        new(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch);
+        new(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch, pull.BaseBranch);
 
     private static async Task<OutgoingMessages> HearAsync(
         IPullRequestEvent heard, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)

@@ -31,13 +31,17 @@ public partial class FlowTests
         var settingsPageBrief = await BriefOfAsync(jun, settingsPage.Runs.Single(r => r.Phase == "Implement").RunId);
         var settingsPageRead = WorkItemReadIn(await _runs.WholeTranscriptAsync(jun, settingsPage.Runs.Single(r => r.Phase == "Implement").RunId));
 
-        await MergedAsync(jun, project, issue + 1, "SPLIT-2", "Settings page");
+        await MergedIntoTheIntegrationBranchAsync(jun, project, issue + 1, "SPLIT-2", "Settings page", "SPLIT-1");
         await WorkItemUntilAsync(jun, project, "SPLIT-2", w => w.State == "Done");
         var withOneBlockerLeft = await WorkItemUntilAsync(jun, project, "SPLIT-4", w => w.State == "Blocked");
-        await MergedAsync(jun, project, issue + 2, "SPLIT-3", "Theme switch");
+        await MergedIntoTheIntegrationBranchAsync(jun, project, issue + 2, "SPLIT-3", "Theme switch", "SPLIT-1");
         var fontSize = await WorkItemUntilAsync(jun, project, "SPLIT-4", w => w.State == "AwaitsPullRequest");
         var rootWhileTheLastChildWaits = await WorkItemUntilAsync(jun, project, "SPLIT-1", w => w.Children![2].State == "AwaitsPullRequest");
-        await MergedAsync(jun, project, issue + 3, "SPLIT-4", "Font size");
+        await MergedIntoTheIntegrationBranchAsync(jun, project, issue + 3, "SPLIT-4", "Font size", "SPLIT-1");
+        var rootPullRequest = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.PullRequestsOpenedBySofa
+            .SingleOrDefault(p => p.HeadBranch == "sofa/SPLIT-1")));
+        await WorkItemUntilAsync(jun, project, "SPLIT-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, rootPullRequest.Number, "closed", rootPullRequest.Title, "sofa/SPLIT-1", merged: true);
         var done = await WorkItemUntilAsync(jun, project, "SPLIT-1", w => w.State == "Done");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
 
@@ -68,7 +72,7 @@ public partial class FlowTests
         Assert.Equal("Done", done.State);
         Assert.All(done.Children!, c => Assert.Equal("Done", c.State));
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Implement · ", StringComparison.Ordinal));
-        Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Merged · ", StringComparison.Ordinal));
+        Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Merged · SPLIT-2", StringComparison.Ordinal));
         Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
     }
@@ -124,10 +128,10 @@ public partial class FlowTests
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Split · ", StringComparison.Ordinal));
     }
 
-    private async Task MergedAsync(WebClientSignIn user, JsonElement project, long pullRequest, string key, string title)
+    private async Task MergedIntoTheIntegrationBranchAsync(WebClientSignIn user, JsonElement project, long number, string key, string title, string rootKey)
     {
-        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pullRequest, "opened", $"{key}: {title}", $"sofa/{key}");
-        await WorkItemUntilAsync(user, project, key, w => w.PullRequest?.State == "Open");
-        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pullRequest, "closed", $"{key}: {title}", $"sofa/{key}", merged: true);
+        await OpenedIntoTheIntegrationBranchAsync(user, project, number, key, title, rootKey);
+        await sofa.GitHub.MergeAskedAsync(Demo, number, Cancellation);
+        await MergedBySofaAsync(number, key, title, rootKey);
     }
 }

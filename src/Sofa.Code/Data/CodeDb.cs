@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Code.Bindings;
+using Sofa.Code.MergeQueue;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Code.Repositories;
@@ -18,7 +19,9 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
 
     public DbSet<KeptPullRequest> PullRequests => Set<KeptPullRequest>();
 
-    public DbSet<UndonePush> UndonePushes => Set<UndonePush>();
+    public DbSet<PushByCode> PushesByCode => Set<PushByCode>();
+
+    public DbSet<QueuedMerge> MergeQueue => Set<QueuedMerge>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -64,19 +67,34 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             pull.Property(p => p.BaseBranch).HasMaxLength(255);
             pull.Property(p => p.DefaultBranch).HasMaxLength(255);
             pull.Property(p => p.State).HasConversion<string>().HasMaxLength(20);
+            pull.Property(p => p.HeadSha).HasMaxLength(40);
             pull.Ignore(p => p.AsRead);
             pull.HasIndex(p => new { p.ProjectId, p.Repository, p.Number }).IsUnique();
             pull.HasIndex(p => new { p.ProjectId, p.WorkItemKey });
         });
 
-        model.Entity<UndonePush>(undone =>
+        model.Entity<PushByCode>(made =>
         {
-            undone.ToTable("undone_pushes");
-            undone.Property(u => u.Id).ValueGeneratedNever();
-            undone.Property(u => u.Repository).HasMaxLength(140);
-            undone.Property(u => u.Ref).HasMaxLength(255);
-            undone.Property(u => u.PutBackTo).HasMaxLength(40);
-            undone.HasIndex(u => u.Ref);
+            made.ToTable("pushes_by_code");
+            made.Property(u => u.Id).ValueGeneratedNever();
+            made.Property(u => u.Repository).HasMaxLength(140);
+            made.Property(u => u.Ref).HasMaxLength(255);
+            made.Property(u => u.LeavesItAt).HasMaxLength(40);
+            made.Property(u => u.Why).HasConversion<string>().HasMaxLength(30);
+            made.HasIndex(u => u.Ref);
+        });
+
+        model.Entity<QueuedMerge>(queued =>
+        {
+            queued.ToTable("merge_queue");
+            queued.Property(q => q.Id).ValueGeneratedNever();
+            queued.Property(q => q.Repository).HasMaxLength(140);
+            queued.Property(q => q.WorkItemKey).HasMaxLength(21);
+            queued.Property(q => q.IntoBranch).HasMaxLength(255);
+            queued.Property(q => q.ExpectedHead).HasMaxLength(40);
+            queued.Property(q => q.Version).IsRowVersion();
+            queued.HasIndex(q => new { q.ProjectId, q.Repository, q.Number }).IsUnique();
+            queued.HasIndex(q => new { q.Repository, q.IntoBranch }).IsUnique().HasFilter("merging_since is not null");
         });
     }
 }

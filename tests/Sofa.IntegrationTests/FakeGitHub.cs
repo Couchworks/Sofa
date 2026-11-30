@@ -65,6 +65,9 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Jun = new(5038, "jun-gh", "Jun", "jun@example.com");
     public static readonly GitHubAccountOnFake Kai = new(5039, "kai-gh", "Kai", "kai@example.com");
     public static readonly GitHubAccountOnFake Liv = new(5040, "liv-gh", "Liv", "liv@example.com");
+    public static readonly GitHubAccountOnFake Mo = new(5041, "mo-gh", "Mo", "mo@example.com");
+
+    public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
     public static readonly RepositoryOnFake[] Repositories =
     [
@@ -74,7 +77,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -106,6 +109,43 @@ public sealed class FakeGitHub : IAsyncDisposable
     public ConcurrentDictionary<(string Repository, long Number), PullRequestOnFake> PullRequests { get; } = new();
 
     public ConcurrentDictionary<(string Repository, long Number), IssueOnFake> Issues { get; } = new();
+
+    public ConcurrentQueue<PullRequestOnFake> PullRequestsOpenedBySofa { get; } = new();
+
+    public ConcurrentQueue<MergeAskedOnFake> MergesAsked { get; } = new();
+
+    private readonly ConcurrentDictionary<(string Repository, string Branch), string> _branchHeads = new();
+
+    private long _lastOpenedPullRequestNumber = 70_000;
+
+    private long _lastMergeCommit;
+
+    public static string HeadOf(long pullRequest) => $"{pullRequest:D40}";
+
+    public string HeadOfBranch(string repository, string branch) =>
+        branch == "main" ? MainHead : _branchHeads.GetValueOrDefault((repository, branch), MainHead);
+
+    public string Merge(string repository, long number)
+    {
+        var mergeCommit = $"{Interlocked.Increment(ref _lastMergeCommit) + 900_000:D40}".Replace('0', 'e');
+        var pull = PullRequests[(repository, number)];
+        PullRequests[(repository, number)] = pull with { Merged = true, Closed = true, MergeCommitSha = mergeCommit };
+        _branchHeads[(repository, pull.BaseBranch)] = mergeCommit;
+        return mergeCommit;
+    }
+
+    public async Task<MergeAskedOnFake> MergeAskedAsync(string repository, long number, CancellationToken cancellation)
+    {
+        while (true)
+        {
+            if (MergesAsked.FirstOrDefault(m => m.Repository == repository && m.Number == number) is { } asked)
+            {
+                return asked;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellation);
+        }
+    }
 
     public ConcurrentDictionary<(string Repository, long Number), FiledIssueOnFake> FiledIssues { get; } = new();
 
@@ -346,8 +386,9 @@ public sealed class FakeGitHub : IAsyncDisposable
                     state = pull.Merged || pull.Closed ? "closed" : "open",
                     merged = pull.Merged,
                     mergeable = pull.Merged || pull.Closed || pull.NotWorkedOutFor > 0 ? (bool?)null : pull.Mergeable,
-                    head = new { @ref = pull.HeadBranch },
+                    head = new { @ref = pull.HeadBranch, sha = pull.HeadSha },
                     @base = new { @ref = pull.BaseBranch, repo = new { default_branch = "main" } },
+                    merge_commit_sha = pull.MergeCommitSha,
                     created_at = DateTimeOffset.UtcNow.AddHours(-1),
                     closed_at = pull.Merged || pull.Closed ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
                 })
@@ -373,9 +414,75 @@ public sealed class FakeGitHub : IAsyncDisposable
             }
 
             var body = await new StreamReader(request.Body).ReadToEndAsync();
-            var created = JsonDocument.Parse(body).RootElement.GetProperty("ref").GetString()!;
+            var made = JsonDocument.Parse(body).RootElement;
+            var created = made.GetProperty("ref").GetString()!;
             RefChanges.Enqueue(new RefChangeOnFake($"{owner}/{repo}", created, "POST", body));
+            if (created.StartsWith("refs/heads/", StringComparison.Ordinal))
+            {
+                _branchHeads[($"{owner}/{repo}", created["refs/heads/".Length..])] = made.GetProperty("sha").GetString()!;
+            }
+
             return Results.Json(new { @ref = created }, statusCode: StatusCodes.Status201Created);
+        });
+
+        _server.MapGet("/repos/{owner}/{repo}", (string owner, string repo, HttpRequest request) =>
+            ByTheInstallation(request)
+                ? Results.Json(new { full_name = $"{owner}/{repo}", default_branch = "main" })
+                : Results.Unauthorized());
+
+        _server.MapGet("/repos/{owner}/{repo}/git/ref/heads/{**branch}", (string owner, string repo, string branch, HttpRequest request) =>
+            !ByTheInstallation(request) ? Results.Unauthorized()
+            : branch == "main" || _branchHeads.ContainsKey(($"{owner}/{repo}", branch))
+                ? Results.Json(new { @ref = $"refs/heads/{branch}", @object = new { sha = HeadOfBranch($"{owner}/{repo}", branch), type = "commit" } })
+                : Results.NotFound());
+
+        _server.MapPost("/repos/{owner}/{repo}/pulls", async (string owner, string repo, HttpRequest request) =>
+        {
+            if (!ByTheInstallation(request))
+            {
+                return Results.Unauthorized();
+            }
+
+            var opening = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
+            var number = Interlocked.Increment(ref _lastOpenedPullRequestNumber);
+            var head = opening.GetProperty("head").GetString()!;
+            var pull = new PullRequestOnFake(opening.GetProperty("title").GetString()!, head, false, false, opening.GetProperty("base").GetString()!,
+                HeadSha: HeadOfBranch($"{owner}/{repo}", head), Number: number, Url: $"https://github.com/{owner}/{repo}/pull/{number}",
+                Body: opening.TryGetProperty("body", out var body) ? body.GetString() ?? "" : "");
+            PullRequests[($"{owner}/{repo}", number)] = pull;
+            PullRequestsOpenedBySofa.Enqueue(pull);
+            return Results.Json(new
+            {
+                number,
+                title = pull.Title,
+                html_url = pull.Url,
+                state = "open",
+                merged = false,
+                head = new { @ref = pull.HeadBranch, sha = pull.HeadSha },
+                @base = new { @ref = pull.BaseBranch, repo = new { default_branch = "main" } },
+                created_at = DateTimeOffset.UtcNow,
+            }, statusCode: StatusCodes.Status201Created);
+        });
+
+        _server.MapPut("/repos/{owner}/{repo}/pulls/{number:long}/merge-async", async (string owner, string repo, long number, HttpRequest request) =>
+        {
+            if (!ByTheInstallation(request))
+            {
+                return Results.Unauthorized();
+            }
+
+            var asking = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
+            if (!PullRequests.TryGetValue(($"{owner}/{repo}", number), out var pull))
+            {
+                return Results.NotFound();
+            }
+
+            MergesAsked.Enqueue(new MergeAskedOnFake($"{owner}/{repo}", number,
+                asking.TryGetProperty("sha", out var sha) ? sha.GetString() : null,
+                asking.TryGetProperty("merge_action", out var action) ? action.GetString() : null));
+            return pull.Merged
+                ? Results.Json(new { id = Guid.NewGuid(), status = "merged" })
+                : Results.Json(new { id = Guid.NewGuid(), status = "pending" }, statusCode: StatusCodes.Status202Accepted);
         });
     }
 
@@ -472,4 +579,7 @@ public sealed record IssueChangeOnFake(string Repository, long Number, string Ch
 public sealed record RefChangeOnFake(string Repository, string Ref, string Method, string Body);
 
 public sealed record PullRequestOnFake(
-    string Title, string HeadBranch, bool Merged, bool Closed, string BaseBranch = "main", bool Mergeable = true, int NotWorkedOutFor = 0);
+    string Title, string HeadBranch, bool Merged, bool Closed, string BaseBranch = "main", bool Mergeable = true, int NotWorkedOutFor = 0,
+    string? HeadSha = null, string? MergeCommitSha = null, long Number = 0, string Url = "", string Body = "");
+
+public sealed record MergeAskedOnFake(string Repository, long Number, string? Sha, string? MergeAction);

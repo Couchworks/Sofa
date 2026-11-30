@@ -313,4 +313,32 @@ public class BriefsTests
             - DEMO-3, Theme switch
             """, brief);
     }
+
+    [Fact]
+    public void A_child_resolving_a_conflict_is_told_its_pull_request_conflicts_with_its_Integration_branch()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Implement);
+        var part = new PartOfASplit("DEMO-1", "Add a settings page", 1, "The page.", [], [], "sofa/DEMO-1");
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            ResolvingConflictOf: "https://github.com/acme/demo/pull/7", Part: part));
+
+        Assert.Contains("https://github.com/acme/demo/pull/7 conflicts with its Integration branch sofa/DEMO-1 since another merge", brief);
+    }
+
+    [Fact]
+    public void A_childs_Implement_branches_from_its_Integration_branch_and_opens_its_pull_request_into_it_and_its_Review_reads_the_diff_against_it()
+    {
+        var part = new PartOfASplit("DEMO-1", "Add a settings page", 1, "The page.", [], [], "sofa/DEMO-1");
+        var implement = Default.Phases.Single(p => p.Name == PhaseName.Implement);
+        var review = Default.Phases.Single(p => p.Name == PhaseName.Review);
+
+        var building = Briefs.For(new BriefOfARun(Demo, DemoOne(), implement, Default.Agents.Single(a => a.Id == implement.CastAgentId), Part: part));
+        var reviewing = Briefs.For(new BriefOfARun(Demo, DemoOne(), review, Default.Agents.Single(a => a.Id == review.CastAgentId), Part: part));
+
+        Assert.Contains("## Its Integration branch", building);
+        Assert.Contains("Its pull request goes into DEMO-1's Integration branch, sofa/DEMO-1, not the main branch", building);
+        Assert.Contains("`gh pr create --base sofa/DEMO-1 --title … --body …`", building);
+        Assert.Contains("read its diff against the Integration branch with `git diff origin/sofa/DEMO-1...`", reviewing);
+    }
 }

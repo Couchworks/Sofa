@@ -67,6 +67,7 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
             run.Property(r => r.RefusedAs).HasConversion<string>().HasMaxLength(30);
             run.Property(r => r.Model).HasMaxLength(100);
             run.Property(r => r.WorkItemKey).HasMaxLength(21);
+            run.Property(r => r.StartsFrom).HasMaxLength(255);
             run.Property(r => r.Brief).HasMaxLength(Contracts.Execution.RunLimits.LongestBrief);
             run.Property(r => r.Why).HasMaxLength(4000);
             run.Property(r => r.Outcome).HasMaxLength(50);

@@ -31,7 +31,13 @@ public sealed record ReviewInBrief(
 public sealed record SiblingInBrief(string Key, string Title, bool BlocksIt);
 
 public sealed record PartOfASplit(
-    string RootKey, string RootTitle, int Place, string Covers, IReadOnlyList<string> Criteria, IReadOnlyList<SiblingInBrief> Siblings);
+    string RootKey,
+    string RootTitle,
+    int Place,
+    string Covers,
+    IReadOnlyList<string> Criteria,
+    IReadOnlyList<SiblingInBrief> Siblings,
+    string? IntegrationBranch = null);
 
 public sealed record BriefOfARun(
     Project Project,
@@ -61,7 +67,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{PartOf(part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf)}{SplittingTheWork(phase.Name, step)}
+            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{SplittingTheWork(phase.Name, step)}
             """;
     }
 
@@ -83,6 +89,26 @@ public static class Briefs
 
               {string.Join('\n', part.Siblings.Select(s => $"- {s.Key}, {s.Title}{(s.BlocksIt ? ", done before this one started" : "")}"))}
               """;
+
+    private static string IntegrationBranchOf(PhaseName phase, PartOfASplit? part) =>
+        part is not { IntegrationBranch: { } branch }
+            ? ""
+            : $"""
+
+
+              ## Its Integration branch
+
+              Its pull request goes into {part.RootKey}'s Integration branch, {branch}, not the main branch, and Sofa merges it there once its Review is done. {WorkingOnTheIntegrationBranch(phase, branch)}
+              """;
+
+    private static string WorkingOnTheIntegrationBranch(PhaseName phase, string branch) => phase switch
+    {
+        PhaseName.Implement =>
+            $"Your own branch starts from {branch}, and you open its pull request into it with `gh pr create --base {branch} --title … --body …` in the clone.",
+        PhaseName.Review =>
+            $"So read its diff against the Integration branch with `git diff origin/{branch}...` or `gh pr diff`, not against the main branch.",
+        _ => "",
+    };
 
     private static string CriteriaOf(PartOfASplit part) =>
         part.Criteria.Count == 0
@@ -232,7 +258,7 @@ public static class Briefs
         };
     }
 
-    private static string ResolvingTheConflictOf(string? pullRequest) =>
+    private static string ResolvingTheConflictOf(string? pullRequest, string? integrationBranch) =>
         pullRequest is null
             ? ""
             : $"""
@@ -240,7 +266,7 @@ public static class Briefs
 
               ## Resolving a conflict
 
-              This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with the main branch since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
+              This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with {(integrationBranch is null ? "the main branch" : $"its Integration branch {integrationBranch}")} since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
               """;
 
     private static string TrackOf(Track? track) => track switch

@@ -74,6 +74,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.PullRequestRepository).HasMaxLength(ProjectRules.LongestRepository);
             workItem.Property(w => w.PullRequestUrl).HasMaxLength(WorkItemRules.LongestUrl);
             workItem.Property(w => w.PullRequestState).HasConversion<string>().HasMaxLength(20);
+            workItem.Property(w => w.PullRequestBaseBranch).HasMaxLength(255);
+            workItem.Property(w => w.IntegrationBranch).HasMaxLength(255);
             workItem.Property(w => w.Step).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);

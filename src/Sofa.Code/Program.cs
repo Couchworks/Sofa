@@ -5,10 +5,12 @@ using Npgsql;
 using Sofa.Code.Bindings;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
+using Sofa.Code.MergeQueue;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Repositories;
 using Sofa.Contracts;
 using Sofa.Contracts.Code;
+using Wolverine.ErrorHandling;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -21,7 +23,13 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishEvent<PullRequestConflicting>(SofaEvents.PullRequestConflicting);
     options.PublishEvent<PullRequestMergeable>(SofaEvents.PullRequestMergeable);
     options.PublishEvent<PushOutsideItsSandboxCaught>(SofaEvents.PushOutsideItsSandboxCaught);
+    options.PublishEvent<PullRequestMergeRefused>(SofaEvents.PullRequestMergeRefused);
+    options.PublishEvent<IntegrationBranchMade>(SofaEvents.IntegrationBranchMade);
     options.PublishMessage<CheckWhetherItMerges>().ToLocalQueue(WhetherItMergesHandler.Queue).UseDurableInbox();
+    options.PublishMessage<CheckTheMerge>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
+    options.PublishMessage<JudgeThePushAgain>().ToLocalQueue(GitHubEventHandler.PushesAwaitingAMerge).UseDurableInbox();
+    options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     options.CodeGeneration.AlwaysUseServiceLocationFor<CodeDb>();
 }, eventsSubscribedTo:

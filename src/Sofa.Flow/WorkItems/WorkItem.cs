@@ -75,6 +75,10 @@ public sealed class WorkItem
 
     public bool PullRequestIntoDefaultBranch { get; private set; }
 
+    public string? PullRequestBaseBranch { get; private set; }
+
+    public string? IntegrationBranch { get; private set; }
+
     public DateTimeOffset? DoneAt { get; private set; }
 
     public uint Version { get; private set; }
@@ -95,12 +99,17 @@ public sealed class WorkItem
     public IReadOnlyList<WorkItemRun> RunsUnderWay => [.. OfTheStep.Where(r => r.IsUnderWay)];
 
     public WorkItemPullRequest? PullRequest =>
-        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value, PullRequestIntoDefaultBranch)
+        PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value, PullRequestIntoDefaultBranch,
+            PullRequestBaseBranch ?? "")
             : null;
 
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
     public bool IsAChild => ParentId is not null;
+
+    public bool MergesIntoAnIntegrationBranch => IsAChild && IntegrationBranch is not null;
+
+    private bool OpensFromItsIntegrationBranch => !IsAChild && IntegrationBranch is not null && State != WorkItemState.AwaitsChildren;
 
     public IReadOnlyList<PlannedChild> ChildrenOfThePlan =>
         PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Plan) is { } planned
@@ -109,7 +118,8 @@ public sealed class WorkItem
 
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
-        if (State != WorkItemState.AwaitsDelegation || Phase is not null || DelegatingUserId is null)
+        var waitingToBegin = MergesIntoAnIntegrationBranch ? WorkItemState.AwaitsIntegrationBranch : WorkItemState.AwaitsDelegation;
+        if (State != waitingToBegin || Phase is not null || DelegatingUserId is null)
         {
             return [];
         }
@@ -154,6 +164,8 @@ public sealed class WorkItem
             BlockedBy = [.. child.Blockers.Select(place => ids[place - 1])],
             Track = Track,
             TrackChosenByAUser = TrackChosenByAUser,
+            IntegrationBranch = IntegrationBranch,
+            State = IntegrationBranch is null ? WorkItemState.AwaitsDelegation : WorkItemState.AwaitsIntegrationBranch,
         })];
     }
 
@@ -165,6 +177,12 @@ public sealed class WorkItem
         if (State != WorkItemState.AwaitsChildren || done < children)
         {
             return [];
+        }
+
+        if (IntegrationBranch is not null)
+        {
+            State = WorkItemState.AwaitsPullRequest;
+            return [new OpenRootPullRequest()];
         }
 
         State = WorkItemState.Done;
@@ -315,17 +333,51 @@ public sealed class WorkItem
             : [];
     }
 
-    public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now)
+    public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now, FlowOfAProject? flow = null)
     {
         var conflictAwaited = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestConflicting;
-        if (!merges && State == WorkItemState.AwaitsPullRequest)
+        if (!merges && State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge)
         {
-            State = WorkItemState.AwaitsUser;
-            return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting,
-                $"Its pull request {pullRequest.Url} conflicts with the main branch.", pullRequest.Url, now)];
+            return AwaitAConflictResolved(pullRequest.Url, now);
         }
 
-        return merges && conflictAwaited ? [.. StopAwaiting(), .. AwaitThePullRequest()] : [];
+        if (!merges || !conflictAwaited)
+        {
+            return [];
+        }
+
+        return MergesIntoAnIntegrationBranch && flow is not null
+            ? [.. StopAwaiting(), .. Enter(PhaseName.Review, flow, now)]
+            : [.. StopAwaiting(), .. AwaitThePullRequest()];
+    }
+
+    public IReadOnlyList<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (State != WorkItemState.QueuedToMerge || PullRequestUrl is not { } url)
+        {
+            return [];
+        }
+
+        if (refusal == MergeRefusal.HeadMoved)
+        {
+            return Enter(PhaseName.Review, flow, now);
+        }
+
+        if (refusal == MergeRefusal.Conflicting)
+        {
+            return AwaitAConflictResolved(url, now);
+        }
+
+        State = WorkItemState.AwaitsUser;
+        return [Await(Guid.CreateVersion7(), WaitKind.MergeRefused,
+            $"Sofa couldn't merge its pull request {url} into {IntegrationBranch}: {why.Trim()} Merge it there on GitHub to go on.", url, now)];
+    }
+
+    private List<FlowStep> AwaitAConflictResolved(string url, DateTimeOffset now)
+    {
+        State = WorkItemState.AwaitsUser;
+        var against = MergesIntoAnIntegrationBranch ? $"its Integration branch {IntegrationBranch}" : "the main branch";
+        return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting, $"Its pull request {url} conflicts with {against}.", url, now)];
     }
 
     public UsersDecision Resolve(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
@@ -348,19 +400,27 @@ public sealed class WorkItem
             return [];
         }
 
+        var heardBefore = PullRequestUrl is not null;
         PullRequestRepository = pullRequest.Repository;
         PullRequestNumber = pullRequest.Number;
         PullRequestUrl = pullRequest.Url;
         PullRequestState = pullRequest.State;
         PullRequestIntoDefaultBranch = pullRequest.IntoDefaultBranch;
+        PullRequestBaseBranch = pullRequest.BaseBranch;
         var closedBefore = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestClosedUnmerged;
         return pullRequest.State switch
         {
-            Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitThePullRequest()],
-            Contracts.Code.PullRequestState.Merged when pullRequest.IntoDefaultBranch && Phase is PhaseName.Implement or PhaseName.Review
+            Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitOrQueue(pullRequest, now)],
+            Contracts.Code.PullRequestState.Open when State == WorkItemState.AwaitsPullRequest && MergesIntoAnIntegrationBranch =>
+                Queue(pullRequest, now),
+            Contracts.Code.PullRequestState.Open when State == WorkItemState.AwaitsPullRequest && OpensFromItsIntegrationBranch && !heardBefore =>
+                [new ReportRootPullRequest(pullRequest)],
+            Contracts.Code.PullRequestState.Merged when MergedWhereItGoes(pullRequest)
+                && (Phase is PhaseName.Implement or PhaseName.Review || OpensFromItsIntegrationBranch)
                 && State != WorkItemState.Running =>
                 Finish(pullRequest, now),
-            Contracts.Code.PullRequestState.ClosedUnmerged when State == WorkItemState.AwaitsPullRequest => ClosedUnmerged(pullRequest, now),
+            Contracts.Code.PullRequestState.ClosedUnmerged when State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge =>
+                ClosedUnmerged(pullRequest, now),
             _ => [],
         };
     }
@@ -568,7 +628,7 @@ public sealed class WorkItem
                 .Select(f => new FileAFollowUp(f.Number)),
         ];
         var openFixes = Findings.Count(f => f.IsAFixStillOpen);
-        if (openFixes == 0 || PullRequest is { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true })
+        if (openFixes == 0 || PullRequest is { } merged && MergedWhereItGoes(merged))
         {
             return [.. filing, .. Finished(triage.Phase, PhaseOutcomes.Reviewed.Name, triage.RunId, flow, now)];
         }
@@ -706,7 +766,7 @@ public sealed class WorkItem
 
     private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
-        if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } mergedBeforeItsReview)
+        if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { } mergedBeforeItsReview && MergedWhereItGoes(mergedBeforeItsReview))
         {
             return Finish(mergedBeforeItsReview, now);
         }
@@ -714,6 +774,7 @@ public sealed class WorkItem
         if (phase == PhaseName.Plan && PlannedChildren.Split(ChildrenOfThePlan))
         {
             State = WorkItemState.AwaitsChildren;
+            IntegrationBranch = IntegrationBranches.Of(Key);
             return [new SplitInto(ChildrenOfThePlan.Count)];
         }
 
@@ -724,10 +785,32 @@ public sealed class WorkItem
 
         return PullRequest switch
         {
-            { State: Contracts.Code.PullRequestState.Merged, IntoDefaultBranch: true } merged => Finish(merged, now),
+            { } merged when MergedWhereItGoes(merged) => Finish(merged, now),
             { State: Contracts.Code.PullRequestState.ClosedUnmerged } closed => ClosedUnmerged(closed, now),
+            { State: Contracts.Code.PullRequestState.Open } open => AwaitOrQueue(open, now),
             _ => AwaitThePullRequest(),
         };
+    }
+
+    private bool MergedWhereItGoes(WorkItemPullRequest pullRequest) =>
+        pullRequest.State == Contracts.Code.PullRequestState.Merged
+        && (MergesIntoAnIntegrationBranch ? pullRequest.BaseBranch == IntegrationBranch : pullRequest.IntoDefaultBranch);
+
+    private List<FlowStep> AwaitOrQueue(WorkItemPullRequest open, DateTimeOffset now) =>
+        MergesIntoAnIntegrationBranch ? Queue(open, now) : AwaitThePullRequest();
+
+    private List<FlowStep> Queue(WorkItemPullRequest open, DateTimeOffset now)
+    {
+        if (open.BaseBranch != IntegrationBranch)
+        {
+            State = WorkItemState.AwaitsUser;
+            return [Await(Guid.CreateVersion7(), WaitKind.MergeRefused,
+                $"Its pull request {open.Url} goes into {open.BaseBranch}, not its Integration branch {IntegrationBranch}, so Sofa won't merge it. "
+                + $"Merge it into {IntegrationBranch} on GitHub to go on.", open.Url, now)];
+        }
+
+        State = WorkItemState.QueuedToMerge;
+        return [new QueueToMerge(open)];
     }
 
     private List<FlowStep> AwaitThePullRequest()

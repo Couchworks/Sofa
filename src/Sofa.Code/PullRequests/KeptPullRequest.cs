@@ -38,6 +38,8 @@ public sealed class KeptPullRequest
 
     public bool? Merges { get; set; }
 
+    public string? HeadSha { get; set; }
+
     public PullRequestOfWorkItem AsRead => new(
         WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch,
         IntoDefaultBranch: DefaultBranch != "" && BaseBranch == DefaultBranch, State, OpenedAt, ClosedAt);

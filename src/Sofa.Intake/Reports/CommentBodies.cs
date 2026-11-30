@@ -43,6 +43,17 @@ public static class CommentBodies
         [See {workItemKey} in Sofa]({inSofa})
         """;
 
+    public static string IntegratedReport(string workItemKey, string integrationBranch, IReadOnlyList<string> children, string pullRequestUrl, Uri inSofa) =>
+        $"""
+        ### Integrated · {workItemKey}
+
+        Every child of {workItemKey} is merged into its Integration branch, {integrationBranch}: {Together(children)}. Its pull request to the main branch waits for a User to merge it on GitHub:
+
+        {pullRequestUrl}
+
+        [See {workItemKey} in Sofa]({inSofa})
+        """;
+
     private static string ChildLine(ChildInTheSplit child) =>
         child.BlockedBy.Count == 0
             ? $"- **{child.Key}** {Trimmed(child.Title)}"

@@ -5514,7 +5514,8 @@
           "RunGoneWrong",
           "PullRequestClosedUnmerged",
           "PullRequestConflicting",
-          "FixRoundsRunOut"
+          "FixRoundsRunOut",
+          "MergeRefused"
         ]
       },
       "WorkItemDetails": {
@@ -5680,6 +5681,12 @@
             "items": {
               "$ref": "#/components/schemas/ChildOfAWorkItem"
             }
+          },
+          "integrationBranch": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5785,6 +5792,10 @@
           },
           "intoDefaultBranch": {
             "type": "boolean"
+          },
+          "baseBranch": {
+            "type": "string",
+            "default": ""
           }
         }
       },
@@ -5891,7 +5902,9 @@
           "AwaitsUser",
           "Blocked",
           "AwaitsChildren",
-          "Done"
+          "Done",
+          "AwaitsIntegrationBranch",
+          "QueuedToMerge"
         ]
       },
       "WorkspaceMember": {

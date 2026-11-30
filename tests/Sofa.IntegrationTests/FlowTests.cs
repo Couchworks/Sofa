@@ -798,7 +798,8 @@ public partial class FlowTests(SofaApp sofa)
         List<Finding> Findings,
         Root? Root = null,
         Part? Part = null,
-        List<Child>? Children = null);
+        List<Child>? Children = null,
+        string? IntegrationBranch = null);
 
     private sealed record Root(string Key, string Title);
 
