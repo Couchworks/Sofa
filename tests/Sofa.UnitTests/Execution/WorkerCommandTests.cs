@@ -137,6 +137,32 @@ public class WorkerCommandTests
     }
 
     [Fact]
+    public void A_Review_Run_reads_the_Work_Items_branch_and_its_pull_request_but_changes_nothing()
+    {
+        var checkingOut = new RepositoryToken(RepositoryTokenValue, DateTimeOffset.UnixEpoch, ["acme/demo"], RepositoryAccess.Read, null, "sofa/DEMO-1");
+        var spec = SpecOf(RunIn(Sandbox.ReadOnlyOnItsBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, checkingOut));
+        var tools = AllowedTools(spec);
+
+        Assert.Equal("sofa/DEMO-1", spec.Environment["SOFA_OWN_BRANCH"]);
+        Assert.Contains("with the Work Item's branch, sofa/DEMO-1, checked out", spec.Environment["SOFA_BRIEF"]);
+        Assert.Contains("It may read them, never push.", spec.Environment["SOFA_BRIEF"]);
+        Assert.Contains("Bash(gh pr diff:*)", tools);
+        Assert.Contains("Bash(gh pr view:*)", tools);
+        Assert.DoesNotContain("Edit", tools);
+        Assert.DoesNotContain("Bash(git commit:*)", tools);
+        Assert.DoesNotContain("Bash(git push:*)", tools);
+    }
+
+    [Fact]
+    public void A_read_only_Run_with_no_branch_to_check_out_starts_on_the_main_branch()
+    {
+        var spec = SpecOf(RunIn(Sandbox.ReadOnly), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey));
+
+        Assert.Equal("", spec.Environment["SOFA_OWN_BRANCH"]);
+        Assert.Contains(", on the main branch.", spec.Environment["SOFA_BRIEF"]);
+    }
+
+    [Fact]
     public void A_Run_on_its_own_branch_may_also_edit_and_use_git()
     {
         var tools = AllowedTools(SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey)));

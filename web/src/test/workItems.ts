@@ -178,3 +178,92 @@ export function runDetails(runId: string, overrides: Record<string, unknown> = {
 }
 
 export const userNames = [{ userId: ada, name: 'Ada Lovelace' }]
+
+const reviewRun = (runId: string, step: string, agentName: string, endedAs: string | null, round: number, phase = 'Review') => ({
+  runId,
+  round,
+  phase,
+  startedAt: `2026-11-28T10:${String(round * 10 + (step === 'Triage' ? 5 : 0)).padStart(2, '0')}:00Z`,
+  retryOf: null,
+  endedAs,
+  endedAt: endedAs ? '2026-11-28T10:59:00Z' : null,
+  step,
+  agentId: `agent-${agentName}`,
+  agentName,
+  goneOnWithout: false,
+})
+
+const finding = (number: number, round: number, reviewerName: string, title: string, more: Record<string, unknown>) => ({
+  number,
+  round,
+  raisedByRunId: `run-review-${number}`,
+  reviewerId: `agent-${reviewerName}`,
+  reviewerName,
+  title,
+  detail: `Why ${title.toLowerCase()} matters.`,
+  blocking: false,
+  file: null,
+  fromLine: null,
+  toLine: null,
+  raisedAt: '2026-11-28T10:10:00Z',
+  settledAs: null,
+  reason: null,
+  settledByRunId: 'run-triage-1',
+  settledByUserId: null,
+  settledAt: '2026-11-28T10:15:00Z',
+  fixRound: null,
+  followUpUrl: null,
+  ...more,
+})
+
+export const reviewedFindings = [
+  finding(1, 1, 'Correctness Reviewer', 'The filter forgets a null tag', {
+    blocking: true,
+    file: 'src/list.ts',
+    fromLine: 12,
+    toLine: 18,
+    settledAs: 'Fix',
+    reason: 'It crashes the page.',
+    fixRound: 1,
+  }),
+  finding(2, 1, 'Correctness Reviewer', 'Rename the helper', {
+    settledAs: 'FollowUp',
+    reason: 'Worth doing, later.',
+    followUpUrl: 'https://github.com/acme/demo/issues/40',
+  }),
+  finding(3, 1, 'Standards Reviewer', 'Tests not in the Project’s style', { settledAs: 'Dismiss', reason: 'They are.' }),
+]
+
+export const reviewedProject = {
+  ...demoProject,
+  phases: [
+    ...demoProject.phases,
+    { name: 'Review', instructions: '', position: 4, pattern: 'ReviewAndTriage', castAgentId: 'a2', gate: 'Auto', sandbox: 'ReadOnlyOnItsBranch' },
+  ],
+}
+
+export const outOfFixRounds = {
+  ...awaitingTheSpec,
+  state: 'AwaitsUser',
+  phase: 'Review',
+  track: 'Small',
+  questions: [],
+  waiting: {
+    waitId: 'wait-fix-rounds',
+    kind: 'FixRoundsRunOut',
+    why: 'Its Review left 1 fix open after 2 fix rounds, its limit: give it one more round, or leave it as is as a follow-up.',
+    since: '2026-11-28T11:00:00Z',
+    mayGoOnWithoutIt: false,
+  },
+  runs: [
+    reviewRun('run-correctness-1', 'Panel', 'Correctness Reviewer', 'Finished: reviewed', 1),
+    reviewRun('run-standards-1', 'Panel', 'Standards Reviewer', 'Finished: reviewed', 1),
+    reviewRun('run-triage-1', 'Triage', 'Lead', 'Finished: settled', 1),
+    reviewRun('run-fix-1', 'Solo', 'Builder', 'Finished: implemented', 1, 'Implement'),
+  ],
+  phaseEnds: [],
+  findings: [
+    ...reviewedFindings,
+    finding(4, 2, 'Correctness Reviewer', 'Still broken', { blocking: true, settledAs: 'Fix', reason: 'It still crashes.', fixRound: null }),
+  ],
+}

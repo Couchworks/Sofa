@@ -57,6 +57,8 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Abe = new(5030, "abe-gh", "Abe", "abe@example.com");
     public static readonly GitHubAccountOnFake Bo = new(5031, "bo-gh", "Bo", "bo@example.com");
     public static readonly GitHubAccountOnFake Cy = new(5032, "cy-gh", "Cy", "cy@example.com");
+    public static readonly GitHubAccountOnFake Di = new(5033, "di-gh", "Di", "di@example.com");
+    public static readonly GitHubAccountOnFake Ed = new(5034, "ed-gh", "Ed", "ed@example.com");
 
     public static readonly RepositoryOnFake[] Repositories =
     [
@@ -66,7 +68,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -98,6 +100,13 @@ public sealed class FakeGitHub : IAsyncDisposable
     public ConcurrentDictionary<(string Repository, long Number), PullRequestOnFake> PullRequests { get; } = new();
 
     public ConcurrentDictionary<(string Repository, long Number), IssueOnFake> Issues { get; } = new();
+
+    public ConcurrentDictionary<(string Repository, long Number), FiledIssueOnFake> FiledIssues { get; } = new();
+
+    private long _lastFiledIssueNumber = 50_000;
+
+    public IReadOnlyList<FiledIssueOnFake> FiledIssuesMentioning(string text) =>
+        FiledIssues.Values.Where(i => i.Body.Contains(text, StringComparison.Ordinal)).OrderBy(i => i.Number).ToList();
 
     public void Write(string repository, long number, string title, string body) =>
         Issues[(repository, number)] = new IssueOnFake(title, body);
@@ -202,6 +211,24 @@ public sealed class FakeGitHub : IAsyncDisposable
             : Issues.TryGetValue(($"{owner}/{repo}", number), out var issue)
                 ? Results.Json(new { number, title = issue.Title, body = issue.Body, state = "open", html_url = $"https://github.com/{owner}/{repo}/issues/{number}" })
                 : Results.NotFound());
+
+        _server.MapPost("/repos/{owner}/{repo}/issues", async (string owner, string repo, HttpRequest request) =>
+        {
+            if (!ByTheInstallation(request))
+            {
+                return Results.Unauthorized();
+            }
+
+            var filing = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
+            var number = Interlocked.Increment(ref _lastFiledIssueNumber);
+            var url = $"https://github.com/{owner}/{repo}/issues/{number}";
+            var title = filing.GetProperty("title").GetString()!;
+            var body = filing.TryGetProperty("body", out var given) ? given.GetString() ?? "" : "";
+            var labels = filing.TryGetProperty("labels", out var labelled) ? labelled.EnumerateArray().Select(l => l.GetString()!).ToList() : [];
+            Issues[($"{owner}/{repo}", number)] = new IssueOnFake(title, body);
+            FiledIssues[($"{owner}/{repo}", number)] = new FiledIssueOnFake($"{owner}/{repo}", number, url, title, body, labels);
+            return Results.Json(new { number, html_url = url, title, body }, statusCode: StatusCodes.Status201Created);
+        });
 
         _server.MapPost("/repos/{owner}/{repo}/issues/{number:long}/comments", async (string owner, string repo, long number, HttpRequest request) =>
         {
@@ -431,6 +458,8 @@ public sealed record RepositoryOnFake(string FullName, bool Private);
 public sealed record CommentOnFake(long Id, string Repository, long Number, string Body, int Edits);
 
 public sealed record IssueOnFake(string Title, string Body);
+
+public sealed record FiledIssueOnFake(string Repository, long Number, string Url, string Title, string Body, IReadOnlyList<string> Labels);
 
 public sealed record IssueChangeOnFake(string Repository, long Number, string Change);
 

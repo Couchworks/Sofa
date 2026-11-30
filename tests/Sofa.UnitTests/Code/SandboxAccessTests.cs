@@ -28,6 +28,17 @@ public class SandboxAccessTests
     }
 
     [Fact]
+    public void A_Review_Run_gets_a_token_that_only_reads_and_checks_out_the_Work_Items_branch()
+    {
+        var access = SandboxAccess.For(Sandbox.ReadOnlyOnItsBranch)!;
+
+        Assert.Equal((RepositoryAccess.Read, true), (access.Access, access.ChecksOutItsBranch));
+        Assert.All(access.Permissions.Values, level => Assert.Equal("read", level));
+        Assert.False(SandboxAccess.For(Sandbox.ReadOnly)!.ChecksOutItsBranch);
+        Assert.False(SandboxAccess.For(Sandbox.OwnBranch)!.ChecksOutItsBranch);
+    }
+
+    [Fact]
     public void There_is_no_token_for_the_Integration_branch_before_there_are_Integration_branches()
     {
         Assert.Null(SandboxAccess.For(Sandbox.IntegrationBranch));

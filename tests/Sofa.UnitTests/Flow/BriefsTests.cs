@@ -52,6 +52,7 @@ public class BriefsTests
     [InlineData(PhaseName.Spec, "Lead")]
     [InlineData(PhaseName.Plan, "Lead")]
     [InlineData(PhaseName.Implement, "Builder")]
+    [InlineData(PhaseName.Review, "Lead")]
     public void A_Brief_is_Sofas_preamble_the_Agents_role_and_the_Phases_instructions_naming_the_Work_Items_key(PhaseName phase, string role)
     {
         var brief = BriefOf(phase);
@@ -74,6 +75,8 @@ public class BriefsTests
         Assert.Contains("`implemented`", DefaultFlow.ImplementInstructions);
         Assert.Contains("gh pr create", DefaultFlow.ImplementInstructions);
         Assert.Contains("playwright screenshot", DefaultFlow.ImplementInstructions);
+        Assert.Contains("`reviewed`", DefaultFlow.ReviewInstructions);
+        Assert.Contains("gh pr diff", DefaultFlow.ReviewInstructions);
         Assert.All(Default.Phases, phase => Assert.Equal(DefaultFlow.InstructionsFor(phase.Name), phase.Instructions));
     }
 
@@ -178,5 +181,80 @@ public class BriefsTests
         Assert.Contains("`agreed`", brief);
         Assert.Contains("`revised`", brief);
         Assert.Contains("This is the Discussion's last round", brief);
+    }
+
+    private static readonly FindingInBrief NullCheck = new(1, 1, "Correctness Reviewer", "The filter forgets a null tag",
+        "A list item without a tag throws.", Blocking: true, "src/list.ts, lines 12 to 18", null, null, null);
+
+    private static readonly FindingInBrief Rename = new(2, 1, "Standards Reviewer", "Rename the helper", "`doIt` says nothing.",
+        Blocking: false, null, null, null, null);
+
+    private static string ReviewBriefOf(Agent agent, PatternStep step, ReviewInBrief review, PhaseName phaseName = PhaseName.Review) =>
+        Briefs.For(new BriefOfARun(Demo, DemoOne(), Default.Phases.Single(p => p.Name == phaseName), agent, step, Review: review));
+
+    private static Agent AgentNamed(string name) => Default.Agents.Single(a => a.Name == name);
+
+    [Fact]
+    public void A_Reviewers_Brief_in_the_first_round_asks_for_Findings_on_its_own_beside_the_other_Reviewers()
+    {
+        var brief = ReviewBriefOf(AgentNamed("Correctness Reviewer"), PatternStep.Panel,
+            new ReviewInBrief(1, [], [], 0, 2, "https://github.com/acme/demo/pull/7", ["Correctness Reviewer", "Standards Reviewer"]));
+
+        Assert.Contains("## On the Review's Panel, round 1", brief);
+        Assert.Contains("the Correctness Reviewer and the Standards Reviewer each review", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/7", brief);
+        Assert.Contains("finish's `findings`", brief);
+        Assert.DoesNotContain("## Findings of earlier rounds", brief);
+    }
+
+    [Fact]
+    public void A_Reviewers_Brief_in_a_later_round_lists_the_earlier_Findings_and_how_each_was_settled_so_none_is_raised_again()
+    {
+        var brief = ReviewBriefOf(AgentNamed("Standards Reviewer"), PatternStep.Panel, new ReviewInBrief(2, [],
+        [
+            NullCheck with { SettledAs = Settlements.Fix, Reason = "It crashes the page.", FixRound = 1 },
+            Rename with { SettledAs = Settlements.Dismiss, Reason = "The Project names helpers so." },
+        ], 1, 2, "https://github.com/acme/demo/pull/7", ["Correctness Reviewer", "Standards Reviewer"]));
+
+        Assert.Contains("## Findings of earlier rounds", brief);
+        Assert.Contains("### Finding 1: The filter forgets a null tag", brief);
+        Assert.Contains("Raised in round 1 by the Correctness Reviewer, blocking, at src/list.ts, lines 12 to 18.", brief);
+        Assert.Contains("Settled as `fix`, made in fix round 1: It crashes the page.", brief);
+        Assert.Contains("Settled as `dismiss`: The Project names helpers so.", brief);
+        Assert.Contains("Raise no Finding again that was dismissed or made a follow-up", brief);
+    }
+
+    [Fact]
+    public void The_triage_Brief_lists_the_rounds_Findings_by_number_and_asks_the_Lead_to_settle_every_one()
+    {
+        var brief = ReviewBriefOf(AgentNamed("Lead"), PatternStep.Triage,
+            new ReviewInBrief(1, [NullCheck, Rename], [], 0, 2, "https://github.com/acme/demo/pull/7", ["Correctness Reviewer", "Standards Reviewer"]));
+
+        Assert.Contains("## Triaging the Review's Findings, round 1", brief);
+        Assert.Contains("### Finding 1: The filter forgets a null tag", brief);
+        Assert.Contains("Raised by the Correctness Reviewer, blocking, at src/list.ts, lines 12 to 18.", brief);
+        Assert.Contains("A list item without a tag throws.", brief);
+        Assert.Contains("### Finding 2: Rename the helper", brief);
+        Assert.Contains("Raised by the Standards Reviewer, not blocking.", brief);
+        Assert.Contains("Settle every one of Findings 1 and 2 in finish's `settlements`", brief);
+        Assert.Contains("`fix`", brief);
+        Assert.Contains("`follow-up`", brief);
+        Assert.Contains("`dismiss`", brief);
+        Assert.Contains("fix round 1 of 2", brief);
+    }
+
+    [Fact]
+    public void A_fix_rounds_Brief_lists_only_its_fixes_and_pushes_to_the_pull_requests_branch_without_a_new_pull_request()
+    {
+        var brief = ReviewBriefOf(AgentNamed("Builder"), PatternStep.Solo, new ReviewInBrief(1,
+            [NullCheck with { SettledAs = Settlements.Fix, Reason = "It crashes the page.", FixRound = 1 }], [], 1, 2,
+            "https://github.com/acme/demo/pull/7", []), PhaseName.Implement);
+
+        Assert.Contains("## Fixing the Review's Findings, fix round 1 of 2", brief);
+        Assert.Contains("### Finding 1: The filter forgets a null tag", brief);
+        Assert.Contains("Settled as `fix`: It crashes the page.", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/7", brief);
+        Assert.Contains("Open no new pull request", brief);
+        Assert.DoesNotContain("Rename the helper", brief);
     }
 }

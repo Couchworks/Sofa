@@ -149,4 +149,30 @@ public class WorkItemTextTests
         Assert.Contains("The Work Item is on the Full Track.", text);
         Assert.Contains("## What Users decided at the Gates\n\n### Spec sent back, 2026-11-27 14:10 UTC\n\n> Say what the toggle remembers.", text);
     }
+
+    [Fact]
+    public void It_lists_the_Findings_of_the_Review_with_their_Reviewer_place_and_settlement_and_names_the_triage()
+    {
+        var triage = Guid.NewGuid();
+        var nullCheck = new FindingDetails(1, 1, Guid.NewGuid(), Guid.NewGuid(), "Correctness Reviewer", "The filter forgets a null tag",
+            "It throws.", Blocking: true, "src/list.ts", 12, 18, Asked, Settlement.Fix, "It crashes the page.", triage, null, Asked, FixRound: 1, null);
+        var rename = new FindingDetails(2, 1, Guid.NewGuid(), Guid.NewGuid(), "Standards Reviewer", "Rename the helper", "`doIt` says nothing.",
+            Blocking: false, null, null, null, Asked, Settlement.FollowUp, "Later.", triage, null, Asked, null, "https://github.com/acme/demo/issues/40");
+        var open = new FindingDetails(3, 2, Guid.NewGuid(), Guid.NewGuid(), "Standards Reviewer", "Tests skip the empty list", "None covers it.",
+            Blocking: false, null, null, null, Asked, null, null, null, null, null, null, null);
+        var workItem = WorkItem() with
+        {
+            Runs = [new WorkItemRunDetails(triage, PhaseName.Review, Asked, null, "Finished: settled", Asked, PatternStep.Triage, Guid.NewGuid(), "Lead", Round: 1)],
+            Findings = [nullCheck, rename, open],
+        };
+        var contribution = new ContributionDetails(triage, Guid.NewGuid(), PhaseName.Review, Guid.NewGuid(), "settled", "Weighed them.", [], Asked);
+
+        var text = WorkItemText.Of(new WorkItemRead(RunIn(PhaseName.Review), workItem, IssueNow("T", "B"), [contribution]));
+
+        Assert.Contains("## Findings of its Reviews", text);
+        Assert.Contains("### Finding 1: The filter forgets a null tag\n\nRaised in round 1 by the Correctness Reviewer, blocking, at src/list.ts, lines 12 to 18.\n\nIt throws.\n\nSettled as `fix`, made in fix round 1: It crashes the page.", text);
+        Assert.Contains("Settled as `follow-up`, filed as https://github.com/acme/demo/issues/40: Later.", text);
+        Assert.Contains("Raised in round 2 by the Standards Reviewer, not blocking.\n\nNone covers it.\n\n*Not settled yet.*", text);
+        Assert.Contains($"### Review, the triage of round 1 by the Lead (Run {triage}), ended `settled`", text);
+    }
 }
