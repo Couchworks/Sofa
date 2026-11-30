@@ -14,9 +14,103 @@ public static class WorkItemText
     public static string NoWorkItem(RunDetails run) =>
         $"Sofa has no Work Item for this Run: it is a test Run of the {run.Phase} Phase. Do what its Brief asks, then end it.";
 
-    public static string Of(WorkItemRead read)
+    public const int LargestPart = 30_000;
+
+    private const int RoomForSayingWhichPart = 400;
+
+    public static string Of(WorkItemRead read) => string.Concat(SectionsOf(read)).TrimEnd() + "\n";
+
+    public static string Part(WorkItemRead read, int part, int largestPart = LargestPart)
+    {
+        var parts = PartsOf(read, largestPart);
+        return part >= 1 && part <= parts.Count
+            ? parts[part - 1]
+            : $"{read.WorkItem.Key} reads in {PartsSaid(parts.Count)}; there is no part {part}.";
+    }
+
+    public static IReadOnlyList<string> PartsOf(WorkItemRead read, int largestPart = LargestPart)
+    {
+        var whole = Of(read);
+        if (Encoding.UTF8.GetByteCount(whole) <= largestPart)
+        {
+            return [whole];
+        }
+
+        var room = largestPart - RoomForSayingWhichPart;
+        var contents = new List<StringBuilder> { new() };
+        foreach (var piece in SectionsOf(read).SelectMany(section => PiecesOf(section, room)))
+        {
+            var bytes = Encoding.UTF8.GetByteCount(piece);
+            if (contents[^1].Length > 0 && Encoding.UTF8.GetByteCount(contents[^1].ToString()) + bytes > room)
+            {
+                contents.Add(new StringBuilder());
+            }
+
+            contents[^1].Append(piece);
+        }
+
+        var key = read.WorkItem.Key;
+        var count = contents.Count;
+        return [.. contents.Select((content, at) =>
+        {
+            var part = at + 1;
+            var goingOn = part > 1 ? $"*Part {part} of {count} of {key}, going on from part {part - 1}.*\n\n" : "";
+            var next = part < count
+                ? $"\n\n*This is part {part} of {count} of {key}. Read part {part + 1} with read_work_item's `part` set to {part + 1}.*"
+                : "";
+            return goingOn + content.ToString().Trim() + next + "\n";
+        })];
+    }
+
+    private static string PartsSaid(int parts) => parts == 1 ? "1 part" : $"{parts} parts";
+
+    private static IEnumerable<string> PiecesOf(string section, int room)
+    {
+        if (Encoding.UTF8.GetByteCount(section) <= room)
+        {
+            yield return section;
+            yield break;
+        }
+
+        foreach (var line in section.Split('\n').Select(line => line + "\n"))
+        {
+            var rest = line;
+            while (Encoding.UTF8.GetByteCount(rest) > room)
+            {
+                var cut = LongestStartWithin(rest, room);
+                yield return rest[..cut];
+                rest = rest[cut..];
+            }
+
+            yield return rest;
+        }
+    }
+
+    private static int LongestStartWithin(string line, int room)
+    {
+        var fits = 0;
+        var bytes = 0;
+        while (fits < line.Length)
+        {
+            var width = char.IsHighSurrogate(line[fits]) && fits + 1 < line.Length ? 2 : 1;
+            var widthInBytes = Encoding.UTF8.GetByteCount(line.AsSpan(fits, width));
+            if (bytes + widthInBytes > room)
+            {
+                break;
+            }
+
+            bytes += widthInBytes;
+            fits += width;
+        }
+
+        var lastSpace = line.LastIndexOf(' ', Math.Max(fits - 1, 0));
+        return lastSpace > 0 ? lastSpace + 1 : Math.Max(fits, 1);
+    }
+
+    private static List<string> SectionsOf(WorkItemRead read)
     {
         var (run, workItem, request, contributions) = read;
+        var sections = new List<string>();
         var text = new StringBuilder();
         text.AppendLine($"# {workItem.Key}: {workItem.Title}");
         text.AppendLine();
@@ -95,6 +189,8 @@ public static class WorkItemText
 
         foreach (var contribution in readable)
         {
+            sections.Add(text.ToString());
+            text.Clear();
             text.AppendLine($"### {contribution.Phase}, {MadeBy(runs.GetValueOrDefault(contribution.RunId))}ended `{contribution.Outcome}`, {When(contribution.MadeAt)}");
             text.AppendLine();
             text.AppendLine(contribution.Markdown.Trim());
@@ -107,7 +203,8 @@ public static class WorkItemText
             text.AppendLine();
         }
 
-        return text.ToString().TrimEnd() + "\n";
+        sections.Add(text.ToString());
+        return sections;
     }
 
     private static bool IsOfTheSamePanel(WorkItemRunDetails? reading, WorkItemRunDetails? made) =>
