@@ -459,6 +459,38 @@ public class FlowTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_Synthesis_of_plans_too_large_to_read_at_once_reads_the_Work_Item_in_parts_and_reads_every_plan()
+    {
+        const long issue = 260;
+        var (ivo, _) = await UserWithARunnerAsync(FakeGitHub.Ivo, "Ivo's key", runsAtOnce: 3);
+        var project = await ProjectAsync("PARTS", "sofa-parts", new()
+        {
+            ["Triage"] = "STUB: outcome full",
+            ["Plan"] = "STUB: contribute 15 KB",
+        }, specGate: "Auto");
+        using (var ada = await sofa.AdaSignedInAsync(Cancellation))
+        {
+            await TestProjects.ChangePhaseAsync(ada, (await sofa.SetUp).FirstUser.WorkspaceId, project, "Plan", discussionRounds: 0);
+        }
+
+        sofa.GitHub.Write(Demo, issue, "Add a sortable list", "With a filter.");
+
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a sortable list", "sofa-parts", FakeGitHub.Ivo);
+        var planned = await WorkItemUntilAsync(ivo, project, "PARTS-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
+        var synthesis = planned.Runs.Single(r => r.Step == "Synthesis");
+        var said = (await _runs.WholeTranscriptAsync(ivo, synthesis.RunId))
+            .Single(e => e.Role == "System" && e.Text?.StartsWith("stub_read_work_item: ", StringComparison.Ordinal) == true).Text!;
+        var read = JsonSerializer.Deserialize<WorkItemReadByTheStub>(said["stub_read_work_item: ".Length..], new JsonSerializerOptions(JsonSerializerDefaults.Web))!;
+
+        Assert.True(read.Parts >= 2, $"The Synthesis read the Work Item in {read.Parts} part(s).");
+        Assert.InRange(read.LongestPart, 1, 30_000);
+        Assert.Equal(["Experience Planner", "Robust Planner", "Simplest Planner"], read.Panel.Order());
+        Assert.Equal(3, read.LongContributionsEnded);
+    }
+
+    private sealed record WorkItemReadByTheStub(int Parts, int LongestPart, List<string> Panel, int LongContributionsEnded);
+
+    [Fact]
     public async Task A_Review_settles_a_fix_a_follow_up_and_a_dismissal_and_the_fix_round_comes_back_clean()
     {
         const long issue = 220;
