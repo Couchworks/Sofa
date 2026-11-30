@@ -12,6 +12,7 @@ export const patternSteps: Record<PatternStep, string> = {
   Synthesis: 'Synthesis: the Lead weighs the Panel’s Contributions',
   Comment: 'Discussion: each Planner comments on the plan, agreeing or objecting',
   Revision: 'Revision: the Lead answers the objections, revising the plan or overruling them',
+  Triage: 'Triage: the Lead settles each Finding as a fix, a follow-up or dismissed',
 }
 
 export const workItemStates: Record<WorkItemState, string> = {

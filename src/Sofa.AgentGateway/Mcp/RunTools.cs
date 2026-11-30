@@ -2,6 +2,7 @@ using System.ComponentModel;
 using ModelContextProtocol.Server;
 using Sofa.AgentGateway.WorkItems;
 using Sofa.Contracts.Execution;
+using Sofa.Contracts.Flow;
 using Wolverine;
 
 namespace Sofa.AgentGateway.Mcp;
@@ -45,16 +46,19 @@ public sealed class RunTools(
     }
 
     [McpServerTool(Name = "finish", Destructive = false, Idempotent = false)]
-    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. Call it once, last, then stop.")]
+    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, and the Review's triage its settlements. Call it once, last, then stop.")]
     public async Task<string> Finish(
         [Description("One of this Phase's Outcomes, as the Brief names them.")] string outcome,
         [Description("Your Contribution, in Markdown: what you made, and the reasoning later Runs need.")] string contribution,
         [Description("Paths of files in your working directory to attach, such as screenshots; none if there are none.")] string[]? attachments,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        [Description("Only for a Reviewer in the Review Phase: each issue you found, or none.")] RaisedFinding[]? findings = null,
+        [Description("Only for the Review's triage: every Finding of the round settled by its number as `fix`, `follow-up` or `dismiss`, with its reason.")] SettlementOfAFinding[]? settlements = null)
     {
         var run = Run;
         var answer = await bus.InvokeAsync<RunAnswer>(
-            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? []), cancellation, ExecutionKeepsTheContributionWithin);
+            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? [], findings, settlements), cancellation,
+            ExecutionKeepsTheContributionWithin);
         return answer.Refusal is null
             ? "Your Contribution is kept and the Run has finished. Stop now."
             : $"The Run wasn't finished: {answer.Problem}";

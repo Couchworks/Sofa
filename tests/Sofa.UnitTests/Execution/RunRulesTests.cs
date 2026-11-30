@@ -68,4 +68,59 @@ public class RunRulesTests
         Assert.Contains("`agrees`, `objects`", RunRules.ProblemWith(Finishing("planned"), PhaseName.Plan, PatternStep.Comment));
         Assert.NotNull(RunRules.ProblemWith(Finishing("agreed"), PhaseName.Plan));
     }
+
+    private static readonly RaisedFinding NullCheck = new("The filter forgets a null tag", "It throws.", Blocking: true, "src/list.ts", 12, 18);
+
+    private static FinishRun Reviewing(params RaisedFinding[] findings) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "reviewed", "What I looked at.", [], findings);
+
+    private static FinishRun Settling(params (int Finding, string As, string Reason)[] settlements) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), "settled", "How I weighed them.", [],
+            Settlements: [.. settlements.Select(s => new SettlementOfAFinding(s.Finding, s.As, s.Reason))]);
+
+    [Fact]
+    public void A_Reviewer_finishes_with_its_Findings_or_none()
+    {
+        Assert.Null(RunRules.ProblemWith(Reviewing(NullCheck, NullCheck with { File = null, FromLine = null, ToLine = null }), PhaseName.Review, PatternStep.Panel));
+        Assert.Null(RunRules.ProblemWith(Reviewing(), PhaseName.Review, PatternStep.Panel));
+    }
+
+    [Fact]
+    public void A_Finding_has_a_title_a_detail_and_lines_only_in_a_file_in_order()
+    {
+        Assert.Contains("title", RunRules.ProblemWith(Reviewing(NullCheck with { Title = " " }), PhaseName.Review, PatternStep.Panel));
+        Assert.Contains("detail", RunRules.ProblemWith(Reviewing(NullCheck with { Detail = "" }), PhaseName.Review, PatternStep.Panel));
+        Assert.Contains("lines", RunRules.ProblemWith(Reviewing(NullCheck with { File = null }), PhaseName.Review, PatternStep.Panel));
+        Assert.Contains("lines", RunRules.ProblemWith(Reviewing(NullCheck with { FromLine = 18, ToLine = 12 }), PhaseName.Review, PatternStep.Panel));
+        Assert.Contains("lines", RunRules.ProblemWith(Reviewing(NullCheck with { FromLine = 0 }), PhaseName.Review, PatternStep.Panel));
+        Assert.Contains($"at most {FindingLimits.MostFindings}",
+            RunRules.ProblemWith(Reviewing([.. Enumerable.Repeat(NullCheck, FindingLimits.MostFindings + 1)]), PhaseName.Review, PatternStep.Panel));
+    }
+
+    [Fact]
+    public void Only_a_Reviewer_raises_Findings_and_only_the_triage_settles_them()
+    {
+        var raising = new FinishRun(Guid.NewGuid(), Guid.NewGuid(), "specified", "The spec.", [], [NullCheck]);
+        var settling = new FinishRun(Guid.NewGuid(), Guid.NewGuid(), "reviewed", "Looked.", [], Settlements: [new SettlementOfAFinding(1, "fix", "Why.")]);
+
+        Assert.Contains("Only a Reviewer", RunRules.ProblemWith(raising, PhaseName.Spec));
+        Assert.Contains("Only the Lead's triage", RunRules.ProblemWith(settling, PhaseName.Review, PatternStep.Panel));
+        Assert.Contains("Only a Reviewer", RunRules.ProblemWith(Settling((1, "fix", "Why.")) with { Findings = [NullCheck] }, PhaseName.Review, PatternStep.Triage, [1]));
+    }
+
+    [Fact]
+    public void A_triage_settles_every_Finding_of_its_round_once_as_fix_follow_up_or_dismiss_with_its_reason()
+    {
+        Assert.Null(RunRules.ProblemWith(Settling((1, "fix", "It crashes."), (2, "Follow-up", "Later."), (3, "dismiss", "Not so.")),
+            PhaseName.Review, PatternStep.Triage, [1, 2, 3]));
+        Assert.Equal("Finding 3 is left unsettled: settle every Finding of the round, 1, 2 and 3, as `fix`, `follow-up` or `dismiss`.",
+            RunRules.ProblemWith(Settling((1, "fix", "It crashes."), (2, "dismiss", "No.")), PhaseName.Review, PatternStep.Triage, [1, 2, 3]));
+        Assert.Equal("This round has no Finding 9; its Findings are 1, 2 and 3.",
+            RunRules.ProblemWith(Settling((1, "fix", "a"), (2, "fix", "b"), (3, "fix", "c"), (9, "fix", "d")), PhaseName.Review, PatternStep.Triage, [1, 2, 3]));
+        Assert.Equal("Finding 1 is settled more than once.",
+            RunRules.ProblemWith(Settling((1, "fix", "a"), (1, "dismiss", "b")), PhaseName.Review, PatternStep.Triage, [1]));
+        Assert.Equal("`ignore` settles no Finding: settle Finding 1 as `fix`, `follow-up` or `dismiss`.",
+            RunRules.ProblemWith(Settling((1, "ignore", "a")), PhaseName.Review, PatternStep.Triage, [1]));
+        Assert.Contains("reason", RunRules.ProblemWith(Settling((1, "fix", " ")), PhaseName.Review, PatternStep.Triage, [1]));
+    }
 }

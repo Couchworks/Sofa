@@ -58,6 +58,20 @@ public sealed class GitHubIssues(HttpClient gitHub, ConnectionsTokens tokens) : 
         return true;
     }
 
+    public async Task<IssueFiled> FileAsync(Guid connectionId, string repository, string title, string body, CancellationToken cancellation)
+    {
+        var token = await tokens.ToWriteIssuesOfAsync(connectionId, repository, cancellation);
+        using var request = new HttpRequestMessage(HttpMethod.Post, $"repos/{repository}/issues")
+        {
+            Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) },
+            Content = JsonContent.Create(new { title, body }, options: Json),
+        };
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+        var filed = await response.Content.ReadFromJsonAsync<FiledIssue>(Json, cancellation);
+        return new IssueFiled(filed!.Number, filed.HtmlUrl);
+    }
+
     public async Task SetAsync(IssueRef issue, WantedIssueState state, CancellationToken cancellation)
     {
         if (state.PreviousPhaseLabel is { } previous && previous != state.PhaseLabel)
@@ -111,6 +125,8 @@ public sealed class GitHubIssues(HttpClient gitHub, ConnectionsTokens tokens) : 
     }
 
     private sealed record PostedComment(long Id);
+
+    private sealed record FiledIssue(long Number, string HtmlUrl);
 
     private sealed record ReadIssue(string? Title, string? Body, string? State);
 }

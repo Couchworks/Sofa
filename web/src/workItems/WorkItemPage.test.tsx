@@ -9,6 +9,8 @@ import {
   awaitingTheSpec,
   planning,
   outOfRounds,
+  outOfFixRounds,
+  reviewedProject,
   demoProject,
   project,
   question,
@@ -268,4 +270,42 @@ test('a Question and its answer are shown as Markdown, as GitHub shows them', as
     expect(within(shown).getByText('device', { selector: 'code' })).toBeDefined()
     expect(within(shown).queryByText(/\*\*sync\*\*/)).toBeNull()
   }
+})
+
+test('every Finding of its Reviews shows with its Reviewer, its place and how it was settled, and a fix round as a step of Implement', async () => {
+  gateway(outOfFixRounds, { [`GET ${project}`]: { body: reviewedProject } })
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const findings = await screen.findByRole('list', { name: 'Findings' })
+  const each = within(findings).getAllByRole('listitem')
+
+  expect(each).toHaveLength(4)
+  expect(within(each[0]).getByText('Finding 1: The filter forgets a null tag')).toBeDefined()
+  expect(within(each[0]).getByText('Round 1 · by the Correctness Reviewer · at src/list.ts, lines 12 to 18')).toBeDefined()
+  expect(within(each[0]).getByText('blocking')).toBeDefined()
+  expect(within(each[0]).getByText('Fix, made in fix round 1')).toBeDefined()
+  expect(within(each[0]).getByText('It crashes the page.')).toBeDefined()
+  expect(within(each[1]).getByRole('link', { name: 'acme/demo#40' }).getAttribute('href')).toBe('https://github.com/acme/demo/issues/40')
+  expect(within(each[2]).getByText('Dismissed')).toBeDefined()
+  expect(within(each[3]).getByText('Fix, still open')).toBeDefined()
+  const implement = screen.getByRole('region', { name: 'Implement Phase' })
+  expect(within(implement).getByRole('list', { name: 'Fix round 1' })).toBeDefined()
+  const review = screen.getByRole('region', { name: 'Review Phase' })
+  expect(within(review).getAllByRole('list').map((step) => step.getAttribute('aria-label'))).toEqual(['Panel of round 1', 'Triage of round 1'])
+})
+
+test('a Review past its fix round limit gives it one more round or leaves its fixes as follow-ups', async () => {
+  const { requests } = gateway(outOfFixRounds, {
+    [`GET ${project}`]: { body: reviewedProject },
+    [`POST ${workItemApi}/review/one-more-round`]: { body: outOfFixRounds },
+    [`POST ${workItemApi}/review/leaving-as-is`]: { body: outOfFixRounds },
+  })
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+
+  const waiting = await screen.findByLabelText('What it waits for')
+  expect(within(waiting).getByText(outOfFixRounds.waiting.why)).toBeDefined()
+  fireEvent.click(within(waiting).getByRole('button', { name: 'One more round' }))
+  await waitFor(() => expect(requests.some((request) => request.url.endsWith('/review/one-more-round'))).toBe(true))
+  fireEvent.click(within(waiting).getByRole('button', { name: 'Leave as is' }))
+  await waitFor(() => expect(requests.some((request) => request.url.endsWith('/review/leaving-as-is'))).toBe(true))
 })

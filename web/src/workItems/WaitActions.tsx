@@ -30,6 +30,8 @@ export function WaitActions(props: Props) {
       return <RetryTheRun {...props} />
     case 'PullRequestConflicting':
       return <ResolveTheConflict {...props} />
+    case 'FixRoundsRunOut':
+      return <OneMoreRoundOrLeaveAsIs {...props} />
     case 'PullRequestClosedUnmerged':
       return (
         <p className="text-sm">
@@ -165,6 +167,42 @@ function ResolveTheConflict({ workspaceId, projectKey, workItem, wait }: Props) 
       {resolving.isError && (
         <p role="alert" className="text-destructive text-sm">
           {problemOf(resolving.error, 'The conflict couldn’t be sent to resolve.')}
+        </p>
+      )}
+    </div>
+  )
+}
+
+function OneMoreRoundOrLeaveAsIs({ workspaceId, projectKey, workItem, wait }: Props) {
+  const settled = useSettled()
+  const path = { workspaceId, key: projectKey, workItemKey: workItem.key }
+  const oneMoreRound = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/one-more-round', {
+    onSuccess: settled,
+  })
+  const leavingAsIs = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/leaving-as-is', {
+    onSuccess: settled,
+  })
+  const failure = oneMoreRound.error ?? leavingAsIs.error
+  const deciding = oneMoreRound.isPending || leavingAsIs.isPending
+
+  return (
+    <div className="flex flex-col gap-2">
+      <p className="text-sm">{wait.why}</p>
+      <p className="text-muted-foreground text-xs">
+        One more round sends the fixes still open back to Implement, and the whole Review runs again. Leave as is files each of them as a follow-up, a new
+        issue, and {workItem.key} waits for its pull request.
+      </p>
+      <div className="flex flex-wrap gap-2">
+        <Button disabled={deciding} onClick={() => oneMoreRound.mutate({ params: { path } })}>
+          One more round
+        </Button>
+        <Button variant="outline" disabled={deciding} onClick={() => leavingAsIs.mutate({ params: { path } })}>
+          Leave as is
+        </Button>
+      </div>
+      {failure && (
+        <p role="alert" className="text-destructive text-sm">
+          {problemOf(failure, 'Sofa couldn’t do that.')}
         </p>
       )}
     </div>

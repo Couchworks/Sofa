@@ -8,6 +8,8 @@ public sealed record WantedIssueState(string? PhaseLabel, string? PreviousPhaseL
 
 public sealed record IssueNow(string Title, string Body, string State);
 
+public sealed record IssueFiled(long Number, string Url);
+
 public interface IRequestSource
 {
     Task<IssueNow?> ReadAsync(IssueRef issue, CancellationToken cancellation);
@@ -18,6 +20,8 @@ public interface IRequestReporter
     Task<CommentRef> PostAsync(IssueRef issue, string body, CancellationToken cancellation);
 
     Task<bool> UpdateAsync(CommentRef existing, string body, CancellationToken cancellation);
+
+    Task<IssueFiled> FileAsync(Guid connectionId, string repository, string title, string body, CancellationToken cancellation);
 }
 
 public interface IRequestState

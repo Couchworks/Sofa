@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Contracts.Flow;
 using Sofa.Flow.Projects;
 using Sofa.Flow.Questions;
 using Sofa.Flow.WorkItems;
@@ -18,6 +19,12 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
     public DbSet<Question> Questions => Set<Question>();
     public DbSet<WorkItemRun> WorkItemRuns => Set<WorkItemRun>();
     public DbSet<PhaseEnd> PhaseEnds => Set<PhaseEnd>();
+    public DbSet<Finding> Findings => Set<Finding>();
+
+    public const string FindingsKey = "pk_findings";
+
+    public static bool IsANumberTakenByAnotherMoveOfTheSameWorkItem(DbUpdateException exception) =>
+        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: FindingsKey };
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -67,6 +74,9 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);
             workItem.HasMany(w => w.PhaseEnds).WithOne().HasForeignKey(e => e.WorkItemId);
+            workItem.HasMany(w => w.Findings).WithOne().HasForeignKey(f => f.WorkItemId);
+            workItem.Property(w => w.FixRounds).HasDefaultValue(0);
+            workItem.Property(w => w.FixRoundsGranted).HasDefaultValue(0);
             workItem.Ignore(w => w.Request);
             workItem.Ignore(w => w.Waiting);
             workItem.Ignore(w => w.PullRequest);
@@ -98,6 +108,19 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             end.Property(e => e.Comment).HasMaxLength(WorkItemRules.LongestComment);
             end.HasIndex(e => new { e.WorkItemId, e.EndedAt });
             end.Ignore(e => e.Details);
+        });
+
+        model.Entity<Finding>(finding =>
+        {
+            finding.HasKey(f => new { f.WorkItemId, f.Number }).HasName(FindingsKey);
+            finding.Property(f => f.Title).HasMaxLength(FindingLimits.LongestTitle);
+            finding.Property(f => f.Detail).HasMaxLength(FindingLimits.LongestDetail);
+            finding.Property(f => f.File).HasMaxLength(FindingLimits.LongestFile);
+            finding.Property(f => f.SettledAs).HasConversion<string>().HasMaxLength(20);
+            finding.Property(f => f.Reason).HasMaxLength(FindingLimits.LongestReason + 200);
+            finding.Property(f => f.FollowUpUrl).HasMaxLength(WorkItemRules.LongestUrl);
+            finding.Ignore(f => f.Place);
+            finding.Ignore(f => f.IsAFixStillOpen);
         });
 
         model.Entity<Question>(question =>

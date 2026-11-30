@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130101801_KeepTheRunsStepOfItsPattern";
+    public override string LastMigrationId => "20261130115102_KeepARunsFindingsAndSettlements";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -143,6 +143,17 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("ended_at");
 
+                b.Property<string>("Findings")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("findings");
+
+                b.Property<List<int>>("FindingsToSettle")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer[]")
+                    .HasColumnName("findings_to_settle")
+                    .HasDefaultValueSql("'{}'::integer[]");
+
                 b.Property<string>("Model")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -218,6 +229,10 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("sandbox");
+
+                b.Property<string>("Settlements")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("settlements");
 
                 b.Property<DateTimeOffset?>("StartedAt")
                     .HasColumnType("timestamp with time zone")

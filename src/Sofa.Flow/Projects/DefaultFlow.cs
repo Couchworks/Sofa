@@ -8,8 +8,8 @@ public static class DefaultFlow
         "You judge how much of the Flow a Request needs, quickly, and always give your reasons.";
 
     public const string LeadInstructions =
-        "You lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, " +
-        "the code and the Project's conventions can't settle.";
+        "You lead the design of the Work Item: you write its spec and its plan, triage what its Reviewers find, and ask a " +
+        "User only what the Request, the code and the Project's conventions can't settle.";
 
     public const string BuilderInstructions =
         "You build what the plan says, with tests, in small commits, keeping to the Project's conventions, and you " +
@@ -26,6 +26,18 @@ public static class DefaultFlow
     public const string ExperiencePlannerInstructions =
         "You plan from the experience of the people using the Project's software first: what they see and do, step by " +
         "step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.";
+
+    public const string CorrectnessReviewerInstructions =
+        "You review whether the change does what it should and nothing it shouldn't: its logic, edge cases, error handling, " +
+        "concurrency and data, and whether its tests would catch it breaking. Raise what is wrong, not what you would write otherwise.";
+
+    public const string StandardsReviewerInstructions =
+        "You review the change against its spec or plan and the Project's own standards: does it do all that was asked and no " +
+        "more, and does it follow the Project's conventions, structure, naming and ways of testing, as its code and docs show them.";
+
+    public const string SecurityReviewerInstructions =
+        "You review the change for security: input reaching queries, commands, files or pages unchecked, secrets, " +
+        "authentication and access, and dependencies. Raise only what an attacker could use, saying how.";
 
     public const string TriageInstructions =
         "Read the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards " +
@@ -62,12 +74,21 @@ public static class DefaultFlow
         "starting with the Work Item's key. Finish with `implemented`: a Contribution saying what you built and naming " +
         "the pull request's address, with your screenshots attached.";
 
+    public const string ReviewInstructions =
+        "Review the change the Work Item's pull request makes, in the clone Sofa checked out on its branch: read its diff " +
+        "against the main branch with `git diff origin/HEAD...` or `gh pr diff`, and the code around it, and run nothing " +
+        "that changes the clone. Raise each issue you find as a Finding in finish's `findings`, with its title, its detail, " +
+        "its place (a file and its lines) when it has one, and whether it is blocking: whether the change shouldn't reach " +
+        "the main branch without it fixed. Raise none when you find none. Your Contribution says what you looked at and " +
+        "what you found. Finish with `reviewed`.";
+
     public static string InstructionsFor(PhaseName phase) => phase switch
     {
         PhaseName.Triage => TriageInstructions,
         PhaseName.Spec => SpecInstructions,
         PhaseName.Plan => PlanInstructions,
         PhaseName.Implement => ImplementInstructions,
+        PhaseName.Review => ReviewInstructions,
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
@@ -94,13 +115,16 @@ public static class DefaultFlow
         var simplestPlanner = AgentFor(AgentRole.Planner, AgentModels.Sonnet, SimplestPlannerInstructions, "Simplest Planner");
         var robustPlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, RobustPlannerInstructions, "Robust Planner");
         var experiencePlanner = AgentFor(AgentRole.Planner, AgentModels.Opus, ExperiencePlannerInstructions, "Experience Planner");
+        var correctnessReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Opus, CorrectnessReviewerInstructions, "Correctness Reviewer");
+        var standardsReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Sonnet, StandardsReviewerInstructions, "Standards Reviewer");
+        var securityReviewer = AgentFor(AgentRole.Reviewer, AgentModels.Opus, SecurityReviewerInstructions, "Security Reviewer");
 
         Phase PhaseFor(PhaseName name, Agent cast, Gate gate, Sandbox sandbox, params Agent[] panel) => new()
         {
             ProjectId = projectId,
             Name = name,
             Position = (int)name,
-            Pattern = panel.Length > 0 ? Pattern.Panel : Pattern.Solo,
+            Pattern = panel.Length == 0 ? Pattern.Solo : name == PhaseName.Review ? Pattern.ReviewAndTriage : Pattern.Panel,
             CastAgentId = cast.Id,
             PanelAgentIds = [.. panel.Select(planner => planner.Id)],
             Gate = gate,
@@ -108,12 +132,13 @@ public static class DefaultFlow
             Instructions = InstructionsFor(name),
         };
 
-        return ([triager, lead, builder, simplestPlanner, robustPlanner, experiencePlanner],
+        return ([triager, lead, builder, simplestPlanner, robustPlanner, experiencePlanner, correctnessReviewer, standardsReviewer, securityReviewer],
         [
             PhaseFor(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
             PhaseFor(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
             PhaseFor(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly, simplestPlanner, robustPlanner, experiencePlanner),
             PhaseFor(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
+            PhaseFor(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, correctnessReviewer, standardsReviewer),
         ]);
     }
 }

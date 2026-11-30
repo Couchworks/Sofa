@@ -44,6 +44,18 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/review/one-more-round", GrantOneMoreFixRound)
+            .WithName("GrantOneMoreFixRound")
+            .WithSummary("Gives a Review past its fix round limit one more fix round: Implement makes the fixes still open, and the Review runs again.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/review/leaving-as-is", LeaveFixesAsIs)
+            .WithName("LeaveFixesAsIs")
+            .WithSummary("Leaves a Review past its fix round limit as is: its fixes still open become follow-ups, filed as new issues, and the Work Item waits for its pull request.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPut("/projects/{key}/work-items/{workItemKey}/track", ChangeTrack)
             .WithName("ChangeTrack")
             .WithSummary("Puts the Work Item on another Track; it applies to the Phases still ahead of it, and Triage no longer picks one.")
@@ -88,6 +100,14 @@ public static class WorkItemEndpoints
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutRun(
         string key, string workItemKey, Guid runId, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         DecideAsync(new GoOnWithoutRun(user.WorkspaceId, key, workItemKey, runId, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GrantOneMoreFixRound(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new GrantOneMoreFixRound(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> LeaveFixesAsIs(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new LeaveFixesAsIs(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ChangeTrack(
         string key,

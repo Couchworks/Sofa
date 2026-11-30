@@ -32,11 +32,12 @@ const sandboxes: Record<Sandbox, string> = {
   ReadOnly: 'Read-only',
   OwnBranch: 'Pushes to its own branch',
   IntegrationBranch: 'Pushes to the Integration branch',
+  ReadOnlyOnItsBranch: 'Read-only, on the Work Item’s branch',
 }
 
 const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
 
-const roles: AgentRole[] = ['Triager', 'Lead', 'Builder']
+const roles: AgentRole[] = ['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer']
 const models = ['opus', 'sonnet', 'haiku']
 
 export function ProjectPage({ projectKey }: { projectKey: string }) {

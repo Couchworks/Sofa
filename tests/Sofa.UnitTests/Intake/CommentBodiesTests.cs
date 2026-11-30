@@ -84,4 +84,20 @@ public class CommentBodiesTests
     {
         Assert.Equal(label, PhaseLabels.For(phase));
     }
+
+    [Fact]
+    public void A_follow_up_is_the_Findings_text_then_a_link_to_the_Request_it_came_from_and_to_its_Work_Item_in_Sofa()
+    {
+        var body = CommentBodies.FollowUp(" A list item without a tag throws. ", "https://github.com/acme/demo/issues/12", "DEMO-1", InSofa);
+
+        Assert.Equal("""
+            A list item without a tag throws.
+
+            ---
+
+            A follow-up of https://github.com/acme/demo/issues/12, from the Review of DEMO-1. Sofa doesn't work on it until someone marks it for Sofa.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            """, body);
+    }
 }

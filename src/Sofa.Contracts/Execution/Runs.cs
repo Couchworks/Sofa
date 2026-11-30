@@ -19,9 +19,17 @@ public sealed record StartRun(
     int RetryLimit,
     string? WorkItemKey = null,
     IReadOnlyList<string>? PackageHosts = null,
-    PatternStep Step = PatternStep.Solo);
+    PatternStep Step = PatternStep.Solo,
+    IReadOnlyList<int>? FindingsToSettle = null);
 
-public sealed record FinishRun(Guid RunId, Guid AgentId, string Outcome, string Contribution, IReadOnlyList<string> AttachmentPaths);
+public sealed record FinishRun(
+    Guid RunId,
+    Guid AgentId,
+    string Outcome,
+    string Contribution,
+    IReadOnlyList<string> AttachmentPaths,
+    IReadOnlyList<RaisedFinding>? Findings = null,
+    IReadOnlyList<SettlementOfAFinding>? Settlements = null);
 
 public sealed record EndRunWithQuestion(Guid RunId, Guid AgentId, Guid QuestionId, string Question);
 
@@ -106,7 +114,9 @@ public sealed record RunEnded(
     Guid? RetriedBy,
     string? Outcome,
     AskedQuestion? Question,
-    Guid? RetryOf = null);
+    Guid? RetryOf = null,
+    IReadOnlyList<RaisedFinding>? Findings = null,
+    IReadOnlyList<SettlementOfAFinding>? Settlements = null);
 
 public sealed record RunRetriedByAUser(
     Guid RunId, Guid RetryOf, Guid WorkspaceId, Guid WorkItemId, PhaseName Phase, Guid ByUserId, DateTimeOffset At);

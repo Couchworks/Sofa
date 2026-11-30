@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130101758_FollowADiscussionsRounds";
+    public override string LastMigrationId => "20261130115101_KeepReviewsFindingsAndFixRounds";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -292,6 +292,98 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.ToTable("questions", "flow");
             });
 
+        modelBuilder.Entity("Sofa.Flow.WorkItems.Finding", b =>
+            {
+                b.Property<Guid>("WorkItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("work_item_id");
+
+                b.Property<int>("Number")
+                    .HasColumnType("integer")
+                    .HasColumnName("number");
+
+                b.Property<bool>("Blocking")
+                    .HasColumnType("boolean")
+                    .HasColumnName("blocking");
+
+                b.Property<string>("Detail")
+                    .IsRequired()
+                    .HasMaxLength(10000)
+                    .HasColumnType("character varying(10000)")
+                    .HasColumnName("detail");
+
+                b.Property<string>("File")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("file");
+
+                b.Property<int?>("FixRound")
+                    .HasColumnType("integer")
+                    .HasColumnName("fix_round");
+
+                b.Property<string>("FollowUpUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("follow_up_url");
+
+                b.Property<int?>("FromLine")
+                    .HasColumnType("integer")
+                    .HasColumnName("from_line");
+
+                b.Property<DateTimeOffset>("RaisedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("raised_at");
+
+                b.Property<Guid>("RaisedByRunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("raised_by_run_id");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(2200)
+                    .HasColumnType("character varying(2200)")
+                    .HasColumnName("reason");
+
+                b.Property<Guid?>("ReviewerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("reviewer_id");
+
+                b.Property<int>("Round")
+                    .HasColumnType("integer")
+                    .HasColumnName("round");
+
+                b.Property<string>("SettledAs")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("settled_as");
+
+                b.Property<DateTimeOffset?>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.Property<Guid?>("SettledByRunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("settled_by_run_id");
+
+                b.Property<Guid?>("SettledByUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("settled_by_user_id");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(200)
+                    .HasColumnType("character varying(200)")
+                    .HasColumnName("title");
+
+                b.Property<int?>("ToLine")
+                    .HasColumnType("integer")
+                    .HasColumnName("to_line");
+
+                b.HasKey("WorkItemId", "Number")
+                    .HasName("pk_findings");
+
+                b.ToTable("findings", "flow");
+            });
+
         modelBuilder.Entity("Sofa.Flow.WorkItems.PhaseEnd", b =>
             {
                 b.Property<Guid>("RunId")
@@ -369,6 +461,18 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset?>("DoneAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("done_at");
+
+                b.Property<int>("FixRounds")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("fix_rounds");
+
+                b.Property<int>("FixRoundsGranted")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("integer")
+                    .HasDefaultValue(0)
+                    .HasColumnName("fix_rounds_granted");
 
                 b.Property<string>("Key")
                     .IsRequired()
@@ -632,6 +736,16 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasConstraintName("fk_questions_work_items_work_item_id");
             });
 
+        modelBuilder.Entity("Sofa.Flow.WorkItems.Finding", b =>
+            {
+                b.HasOne("Sofa.Flow.WorkItems.WorkItem", null)
+                    .WithMany("Findings")
+                    .HasForeignKey("WorkItemId")
+                    .OnDelete(DeleteBehavior.Cascade)
+                    .IsRequired()
+                    .HasConstraintName("fk_findings_work_items_work_item_id");
+            });
+
         modelBuilder.Entity("Sofa.Flow.WorkItems.PhaseEnd", b =>
             {
                 b.HasOne("Sofa.Flow.WorkItems.WorkItem", null)
@@ -664,6 +778,8 @@ partial class FlowDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Sofa.Flow.WorkItems.WorkItem", b =>
             {
+                b.Navigation("Findings");
+
                 b.Navigation("PhaseEnds");
 
                 b.Navigation("Runs");

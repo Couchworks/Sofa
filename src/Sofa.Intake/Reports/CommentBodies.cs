@@ -57,6 +57,17 @@ public static class CommentBodies
         [See {workItemKey} in Sofa]({inSofa})
         """;
 
+    public static string FollowUp(string finding, string requestUrl, string workItemKey, Uri inSofa) =>
+        $"""
+        {Trimmed(finding)}
+
+        ---
+
+        A follow-up of {requestUrl}, from the Review of {workItemKey}. Sofa doesn't work on it until someone marks it for Sofa.
+
+        [See {workItemKey} in Sofa]({inSofa})
+        """;
+
     private static string Quoted(string text) =>
         string.Join('\n', Trimmed(text).ReplaceLineEndings("\n").Split('\n').Select(line => line.Length == 0 ? ">" : $"> {line}"));
 

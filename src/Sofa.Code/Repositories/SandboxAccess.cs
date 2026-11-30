@@ -3,7 +3,7 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.Code.Repositories;
 
-public sealed record AccessForASandbox(RepositoryAccess Access, IReadOnlyDictionary<string, string> Permissions);
+public sealed record AccessForASandbox(RepositoryAccess Access, IReadOnlyDictionary<string, string> Permissions, bool ChecksOutItsBranch = false);
 
 public static class SandboxAccess
 {
@@ -15,6 +15,12 @@ public static class SandboxAccess
             ["contents"] = "read",
             ["pull_requests"] = "read",
         }),
+        Sandbox.ReadOnlyOnItsBranch => new(RepositoryAccess.Read, new Dictionary<string, string>
+        {
+            ["metadata"] = "read",
+            ["contents"] = "read",
+            ["pull_requests"] = "read",
+        }, ChecksOutItsBranch: true),
         Sandbox.OwnBranch => new(RepositoryAccess.PushItsOwnBranch, new Dictionary<string, string>
         {
             ["metadata"] = "read",

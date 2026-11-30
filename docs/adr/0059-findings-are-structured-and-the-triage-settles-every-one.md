@@ -12,3 +12,5 @@ A Reviewer's Run hands its Findings to `finish` as a list, each with a title, it
 - `finish` takes Findings for a Review Run and their settlements for a triage Run; other Phases' Runs pass neither.
 - A follow-up becomes something Sofa files: in milestone 3a, a new issue in the Request Provider, linked to the Request and the Work Item and without the Project's label, so a User decides whether to delegate it. Where it goes by Validation mode comes with milestone 4.
 - Every Finding, its Reviewer, its place and its settlement show on the Work Item's page; Review reports to the Request only when a Finding became a follow-up or waits for a User.
+
+Execution, not Flow, refuses a triage that leaves a Finding unsettled, at `finish`, and Intake files the follow-ups: ADR 0063.

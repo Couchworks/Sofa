@@ -13,6 +13,8 @@ public static class PhaseOutcomes
     public static readonly Outcome Objects = new("objects", "the plan should change, for the objections your comment names");
     public static readonly Outcome Agreed = new("agreed", "the plan stands, every objection answered or overruled with your reason");
     public static readonly Outcome Revised = new("revised", "you revised the plan, for the Planners to comment on again");
+    public static readonly Outcome Reviewed = new("reviewed", "you reviewed the change, raising each issue you found as a Finding, or none");
+    public static readonly Outcome Settled = new("settled", "every Finding of the round is settled as fix, follow-up or dismiss, with its reason");
 
     public static IReadOnlyList<Outcome> Of(PhaseName phase) => phase switch
     {
@@ -20,6 +22,7 @@ public static class PhaseOutcomes
         PhaseName.Spec => [Specified],
         PhaseName.Plan => [Planned],
         PhaseName.Implement => [Implemented],
+        PhaseName.Review => [Reviewed],
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
@@ -27,6 +30,7 @@ public static class PhaseOutcomes
     {
         PatternStep.Comment => [Agrees, Objects],
         PatternStep.Revision => [Agreed, Revised],
+        PatternStep.Triage => [Settled],
         _ => Of(phase),
     };
 

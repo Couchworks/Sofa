@@ -10,6 +10,7 @@ public enum InboxItemKind
     SubscriptionSignInEnding,
     SubscriptionSignedOut,
     PullRequestConflicting,
+    FixRoundsRunOut,
 }
 
 public enum InboxAudience

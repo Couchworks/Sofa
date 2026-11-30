@@ -431,6 +431,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/one-more-round": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Gives a Review past its fix round limit one more fix round: Implement makes the fixes still open, and the Review runs again. */
+        post: operations["GrantOneMoreFixRound"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/leaving-as-is": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Leaves a Review past its fix round limit as is: its fixes still open become follow-ups, filed as new issues, and the Work Item waits for its pull request. */
+        post: operations["LeaveFixesAsIs"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track": {
         parameters: {
             query?: never;
@@ -730,7 +764,7 @@ export interface components {
         /** @enum {unknown} */
         AgentRegistrationState: "Pending" | "Registered" | "Refused";
         /** @enum {unknown} */
-        AgentRole: "Triager" | "Lead" | "Builder" | "Planner";
+        AgentRole: "Triager" | "Lead" | "Builder" | "Planner" | "Reviewer";
         AnswerToQuestion: {
             answer: null | string;
         };
@@ -784,6 +818,38 @@ export interface components {
             /** Format: uuid */
             userId: string;
             name: string;
+        };
+        FindingDetails: {
+            /** Format: int32 */
+            number: number | string;
+            /** Format: int32 */
+            round: number | string;
+            /** Format: uuid */
+            raisedByRunId: string;
+            /** Format: uuid */
+            reviewerId: null | string;
+            reviewerName: null | string;
+            title: string;
+            detail: string;
+            blocking: boolean;
+            file: null | string;
+            /** Format: int32 */
+            fromLine: null | number | string;
+            /** Format: int32 */
+            toLine: null | number | string;
+            /** Format: date-time */
+            raisedAt: string;
+            settledAs: null | components["schemas"]["Settlement"];
+            reason: null | string;
+            /** Format: uuid */
+            settledByRunId: null | string;
+            /** Format: uuid */
+            settledByUserId: null | string;
+            /** Format: date-time */
+            settledAt: null | string;
+            /** Format: int32 */
+            fixRound: null | number | string;
+            followUpUrl: null | string;
         };
         /** @enum {unknown} */
         Gate: "Auto" | "Approve" | "ReviewAfterwards";
@@ -846,12 +912,12 @@ export interface components {
             hosts: null | string[];
         };
         /** @enum {unknown} */
-        Pattern: "Solo" | "Panel";
+        Pattern: "Solo" | "Panel" | "ReviewAndTriage";
         /**
          * @default Solo
          * @enum {unknown}
          */
-        PatternStep: "Solo" | "Panel" | "Synthesis" | "Comment" | "Revision";
+        PatternStep: "Solo" | "Panel" | "Synthesis" | "Comment" | "Revision" | "Triage";
         PhaseConfiguration: {
             /** Format: uuid */
             castAgentId: string;
@@ -891,7 +957,7 @@ export interface components {
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
         /** @enum {unknown} */
-        PhaseName: "Triage" | "Spec" | "Plan" | "Implement";
+        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review";
         /** @enum {unknown} */
         Priority: "Urgent" | "High" | "Medium" | "Low" | "None";
         ProblemDetails: {
@@ -1053,10 +1119,12 @@ export interface components {
         /** @enum {unknown} */
         RunState: "Waiting" | "Running" | "Finished" | "Failed" | "Lost" | "Stopped" | "Refused";
         /** @enum {unknown} */
-        Sandbox: "ReadOnly" | "OwnBranch" | "IntegrationBranch";
+        Sandbox: "ReadOnly" | "OwnBranch" | "IntegrationBranch" | "ReadOnlyOnItsBranch";
         SendingBack: {
             comment: null | string;
         };
+        /** @enum {unknown} */
+        Settlement: "Fix" | "FollowUp" | "Dismiss" | null;
         Status: {
             name: string;
             environment: string;
@@ -1164,7 +1232,7 @@ export interface components {
             mayGoOnWithoutIt: boolean;
         };
         /** @enum {unknown} */
-        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting";
+        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut";
         WorkItemDetails: {
             /** Format: uuid */
             id: string;
@@ -1190,6 +1258,7 @@ export interface components {
             pullRequest: null | components["schemas"]["WorkItemPullRequest"];
             /** Format: date-time */
             doneAt: null | string;
+            findings?: null | components["schemas"]["FindingDetails"][];
         };
         WorkItemOfProject: {
             key: string;
@@ -2636,6 +2705,128 @@ export interface operations {
                 key: string;
                 workItemKey: string;
                 runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GrantOneMoreFixRound: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    LeaveFixesAsIs: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
             };
             cookie?: never;
         };

@@ -183,4 +183,41 @@ public class RunTests
         Assert.Equal(PatternStep.Comment, comment.Step);
         Assert.Equal(PatternStep.Comment, comment.RetryOnItsOwn(Guid.NewGuid(), Now)!.Step);
     }
+
+    private static Run RunningIn(PatternStep step, IReadOnlyList<int>? findingsToSettle = null)
+    {
+        var run = Run.From(new StartRun(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Review, Guid.NewGuid(), Vendor.Anthropic, "opus",
+            Sandbox.ReadOnlyOnItsBranch, Guid.NewGuid(), Priority.None, "Review it.", 2, "DEMO-1", Step: step, FindingsToSettle: findingsToSettle), Now);
+        run.StartOn(Guid.NewGuid(), Now);
+        return run;
+    }
+
+    [Fact]
+    public void A_Reviewers_Run_says_its_Findings_when_it_ends_and_a_triages_its_settlements()
+    {
+        var reviewer = RunningIn(PatternStep.Panel);
+        var triage = RunningIn(PatternStep.Triage, [1, 2]);
+        RaisedFinding finding = new("The filter forgets a null tag", "It throws.", Blocking: true, "src/list.ts", 12, 18);
+        SettlementOfAFinding[] settlements = [new(1, "fix", "It crashes."), new(2, "dismiss", "Not so.")];
+
+        reviewer.Finish("reviewed", Now, [finding]);
+        triage.Finish("settled", Now, settlements: settlements);
+
+        Assert.Equal([finding], reviewer.Ended.Findings!);
+        Assert.Null(reviewer.Ended.Settlements);
+        Assert.Equal(settlements, triage.Ended.Settlements!);
+    }
+
+    [Fact]
+    public void A_triages_retry_settles_the_same_Findings_in_the_same_step()
+    {
+        var triage = RunningIn(PatternStep.Triage, [4, 5]);
+        triage.Fail("Its container ended.", Now);
+
+        var retry = triage.RetryOnItsOwn(Guid.NewGuid(), Now)!;
+
+        Assert.Equal(PatternStep.Triage, retry.Step);
+        Assert.Equal([4, 5], retry.FindingsToSettle);
+    }
 }

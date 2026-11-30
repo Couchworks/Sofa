@@ -50,7 +50,7 @@ public static class RunHandler
             return RunAnswer.Refused(RunRefusal.NotNow, RunRules.WhyItCannotEnd(run));
         }
 
-        if (RunRules.ProblemWith(command, run.Phase, run.Step) is { } problem)
+        if (RunRules.ProblemWith(command, run.Phase, run.Step, run.FindingsToSettle) is { } problem)
         {
             return RunAnswer.Refused(RunRefusal.Invalid, problem);
         }
@@ -70,7 +70,11 @@ public static class RunHandler
 
         var outcome = PhaseOutcomes.Named(run.Phase, run.Step, command.Outcome)!.Name;
         await records.KeepAsync(run, outcome, command.Contribution, attachments, cancellation);
-        var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now), cancellation);
+        var settlements = command.Settlements?
+            .Select(s => s with { As = Settlements.NameOf(Settlements.Named(s.As)!.Value), Reason = s.Reason.Trim() })
+            .OrderBy(s => s.Finding)
+            .ToList();
+        var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now, command.Findings, settlements), cancellation);
         if (!finished)
         {
             logger.LogWarning("Run {RunId}'s Contribution is kept, but the Run ended otherwise before it finished: it is {State}",

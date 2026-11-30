@@ -216,13 +216,28 @@ if (!initialized.error) {
     attachments.push("screenshot.png");
   }
 
+  const hasEarlierFindings = brief.includes("## Findings of earlier rounds");
+  const findings = [...brief.matchAll(/STUB: find( once)?( blocking)? ([^\n]+?)(?= STUB:|\n|$)/g)]
+    .filter((found) => !found[1] || !hasEarlierFindings)
+    .map((found) => ({ title: found[3].trim(), detail: `The stub found: ${found[3].trim()}.`, blocking: Boolean(found[2]), file: "README.md", fromLine: 1, toLine: 2 }));
+  const toSettle = [...brief.matchAll(/^### Finding (\d+): (.+)$/gm)];
+  const settlingRules = [...brief.matchAll(/STUB: settle (\S+) as (\S+)/g)];
+  const settlements = brief.includes("## Triaging the Review's Findings")
+    ? toSettle
+        .filter((finding) => brief.indexOf(finding[0]) < brief.indexOf("## Findings of earlier rounds") || !hasEarlierFindings)
+        .map((finding) => ({
+          finding: Number(finding[1]),
+          as: settlingRules.find((rule) => finding[2].includes(rule[1]))?.[2] ?? "dismiss",
+          reason: "The stub settled it so.",
+        }))
+    : [];
+  const finishing = { outcome, contribution: "## What the stub did\n\nIt played back a recorded Run.", attachments };
+  if (offeredOutcomes.includes("reviewed")) finishing.findings = findings;
+  if (offeredOutcomes.includes("settled")) finishing.settlements = settlements;
+
   ended = asking
     ? await callTool("ask", { question: asking[1].trim() })
-    : await callTool("finish", {
-        outcome,
-        contribution: "## What the stub did\n\nIt played back a recorded Run.",
-        attachments,
-      });
+    : await callTool("finish", finishing);
 
   if (!ended.error && !ended.result?.isError) {
     const afterTheEnd = await call("tools/call", { name: "read_work_item", arguments: {} });

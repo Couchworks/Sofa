@@ -131,7 +131,7 @@ How urgent a Request is: Urgent, High, Medium, Low or None. Its Work Items and t
 _Avoid_: Severity, importance, rank
 
 **Outcome**:
-How a Run that finishes says its Phase went, one of the few its Phase names, such as **small** or **full** for Triage's Track or **specified** for Spec, or, in a Discussion, its step of the Pattern names: **agrees** or **objects** for a Planner's comment, **agreed** or **revised** for the Lead's revision. Flow moves the Work Item on by it; a Run that can't go on asks a Question instead.
+How a Run that finishes says its Phase went, one of the few its Phase names, such as **small** or **full** for Triage's Track or **specified** for Spec, or, in a Discussion, its step of the Pattern names: **agrees** or **objects** for a Planner's comment, **agreed** or **revised** for the Lead's revision; a Reviewer ends **reviewed**, with its Findings, and a Review's triage **settled**. Flow moves the Work Item on by it; a Run that can't go on asks a Question instead.
 _Avoid_: Result, status, verdict
 
 **Contribution**:
