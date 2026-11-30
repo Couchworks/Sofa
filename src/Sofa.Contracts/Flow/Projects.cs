@@ -25,7 +25,16 @@ public sealed record RegisterAgentAgain(Guid WorkspaceId, string Key, Guid Agent
 public sealed record SetPackageHosts(Guid WorkspaceId, string Key, IReadOnlyList<string> Hosts);
 
 public sealed record ConfigurePhase(
-    Guid WorkspaceId, string Key, PhaseName Phase, Guid CastAgentId, Gate Gate, Sandbox Sandbox, string? Instructions = null);
+    Guid WorkspaceId,
+    string Key,
+    PhaseName Phase,
+    Guid CastAgentId,
+    Gate Gate,
+    Sandbox Sandbox,
+    string? Instructions = null,
+    IReadOnlyList<Guid>? Panel = null,
+    int? DiscussionRounds = null,
+    int? FixRounds = null);
 
 public sealed record ProjectBound(
     Guid ProjectId, Guid WorkspaceId, string Key, RequestProviderBinding? Requests, CodeProviderBinding? Code, long Version);
@@ -58,7 +67,16 @@ public sealed record ProjectDetails(
     IReadOnlyList<string> PackageHosts);
 
 public sealed record PhaseDetails(
-    PhaseName Name, int Position, Pattern Pattern, Guid CastAgentId, Gate Gate, Sandbox Sandbox, string Instructions, IReadOnlyList<Guid> Panel);
+    PhaseName Name,
+    int Position,
+    Pattern Pattern,
+    Guid CastAgentId,
+    Gate Gate,
+    Sandbox Sandbox,
+    string Instructions,
+    IReadOnlyList<Guid> Panel,
+    int? DiscussionRounds,
+    int? FixRounds);
 
 public sealed record AgentDetails(
     Guid Id,

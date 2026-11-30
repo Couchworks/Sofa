@@ -320,7 +320,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Changes a Phase's cast, Gate and Sandbox, and its instructions when given. */
+        /** Changes a Phase's cast, Gate and Sandbox, and its instructions, Panel and round limit when given; a Panel keeps at least two Agents. */
         put: operations["ConfigurePhase"];
         post?: never;
         delete?: never;
@@ -924,6 +924,11 @@ export interface components {
             gate: components["schemas"]["Gate"];
             sandbox: components["schemas"]["Sandbox"];
             instructions?: null | string;
+            panel?: null | string[];
+            /** Format: int32 */
+            discussionRounds?: null | number | string;
+            /** Format: int32 */
+            fixRounds?: null | number | string;
         };
         PhaseDetails: {
             name: components["schemas"]["PhaseName"];
@@ -936,6 +941,10 @@ export interface components {
             sandbox: components["schemas"]["Sandbox"];
             instructions: string;
             panel: string[];
+            /** Format: int32 */
+            discussionRounds: null | number | string;
+            /** Format: int32 */
+            fixRounds: null | number | string;
         };
         PhaseEndDetails: {
             /** Format: uuid */

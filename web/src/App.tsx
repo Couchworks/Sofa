@@ -3,6 +3,7 @@ import { HomePage } from '@/pages/HomePage'
 import { SetupPage } from '@/pages/SetupPage'
 import { SignedInPage } from '@/pages/SignedInPage'
 import { SignInPage } from '@/pages/SignInPage'
+import { PhasePage } from '@/projects/PhasePage'
 import { ProjectPage } from '@/projects/ProjectPage'
 import { ProjectsPage } from '@/projects/ProjectsPage'
 import { RunnersPage } from '@/runners/RunnersPage'
@@ -13,6 +14,7 @@ import { setupPath, signedInPath } from '@/auth/session'
 export const signInPath = '/sign-in'
 const projectPathPrefix = '/projects/'
 const workItemsSegment = '/work-items/'
+const phasesSegment = '/phases/'
 
 export default function App({ location = window.location }: { location?: Pick<Location, 'pathname' | 'search'> }) {
   switch (location.pathname) {
@@ -42,9 +44,8 @@ export default function App({ location = window.location }: { location?: Pick<Lo
 
 function ProjectRoute({ path }: { path: string }) {
   const [projectKey, workItemKey] = path.slice(projectPathPrefix.length).split(workItemsSegment)
-  return workItemKey ? (
-    <WorkItemPage projectKey={decodeURIComponent(projectKey)} workItemKey={decodeURIComponent(workItemKey)} />
-  ) : (
-    <ProjectPage projectKey={decodeURIComponent(projectKey)} />
-  )
+  const [keyOfThePhasesProject, phase] = projectKey.split(phasesSegment)
+  if (workItemKey) return <WorkItemPage projectKey={decodeURIComponent(projectKey)} workItemKey={decodeURIComponent(workItemKey)} />
+  if (phase) return <PhasePage projectKey={decodeURIComponent(keyOfThePhasesProject)} phase={decodeURIComponent(phase)} />
+  return <ProjectPage projectKey={decodeURIComponent(projectKey)} />
 }

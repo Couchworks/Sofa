@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Sofa.Contracts.Flow;
+using Sofa.Flow.WorkItems;
 
 namespace Sofa.Flow.Projects;
 
@@ -12,6 +13,9 @@ public static partial class ProjectRules
     public const int LongestInstructions = 20_000;
     public const int MostPackageHosts = 20;
     public const int LongestHostName = 253;
+    public const int LargestPanel = 5;
+    public const int MostDiscussionRounds = 3;
+    public const int MostFixRounds = 3;
 
     public static string NormalizeKey(string? key) => (key ?? "").Trim().ToUpperInvariant();
 
@@ -106,6 +110,51 @@ public static partial class ProjectRules
 
     public static string? InstructionsProblem(string instructions) =>
         instructions.Length > LongestInstructions ? $"A Phase's instructions have at most {LongestInstructions} characters." : null;
+
+    public static string? PhaseProblem(
+        string projectKey, Pattern pattern, ConfigurePhase command, IReadOnlyCollection<Guid> projectsAgents)
+    {
+        var panel = command.Panel ?? [];
+        if (!panel.Append(command.CastAgentId).All(projectsAgents.Contains))
+        {
+            return $"Only Project {projectKey}'s own Agents are cast in its Phases.";
+        }
+
+        if (command.Instructions is { } instructions && InstructionsProblem(instructions) is { } instructionsProblem)
+        {
+            return instructionsProblem;
+        }
+
+        if (pattern == Pattern.Solo && panel.Count > 0)
+        {
+            return $"{command.Phase} runs Solo: it has no Panel.";
+        }
+
+        if (pattern != Pattern.Solo && command.Panel is not null && PanelProblem(panel) is { } panelProblem)
+        {
+            return panelProblem;
+        }
+
+        return DiscussionRoundsProblem(command.Phase, command.DiscussionRounds) ?? FixRoundsProblem(command.Phase, command.FixRounds);
+    }
+
+    private static string? PanelProblem(IReadOnlyList<Guid> panel) =>
+        panel.Count < FlowOfAProject.SmallestPanel ? "A Panel keeps at least two Agents."
+        : panel.Count > LargestPanel ? "A Panel has at most five Agents."
+        : panel.Distinct().Count() != panel.Count ? "An Agent sits in a Panel once."
+        : null;
+
+    private static string? DiscussionRoundsProblem(PhaseName phase, int? rounds) =>
+        rounds is not { } given ? null
+        : phase != PhaseName.Plan ? "Only Plan has Discussion rounds."
+        : given is < 0 or > MostDiscussionRounds ? $"Plan's Discussion runs 0 to {MostDiscussionRounds} rounds."
+        : null;
+
+    private static string? FixRoundsProblem(PhaseName phase, int? rounds) =>
+        rounds is not { } given ? null
+        : phase != PhaseName.Review ? "Only Review has fix rounds."
+        : given is < 0 or > MostFixRounds ? $"Review gives 0 to {MostFixRounds} fix rounds."
+        : null;
 
     private static bool IsRepository(string? repository) =>
         repository is not null && repository.Trim().Length <= LongestRepository && Repository().IsMatch(repository.Trim());

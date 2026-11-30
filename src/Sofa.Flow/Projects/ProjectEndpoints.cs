@@ -38,13 +38,16 @@ public static class ProjectEndpoints
         }
 
         var phases = await db.Phases.AsNoTracking().Where(p => p.ProjectId == project.Id).OrderBy(p => p.Position)
-            .Select(p => new PhaseDetails(p.Name, p.Position, p.Pattern, p.CastAgentId, p.Gate, p.Sandbox, p.Instructions, p.PanelAgentIds))
             .ToListAsync(cancellation);
+        var phaseDetails = phases.Select(p => new PhaseDetails(p.Name, p.Position, p.Pattern, p.CastAgentId, p.Gate, p.Sandbox, p.Instructions,
+            p.PanelAgentIds,
+            p.Name == PhaseName.Plan && p.Pattern == Pattern.Panel ? p.DiscussionRounds : null,
+            p.Name == PhaseName.Review ? p.FixRounds : null)).ToList();
         var agents = (await db.Agents.AsNoTracking().Where(a => a.ProjectId == project.Id).ToListAsync(cancellation))
             .OrderBy(a => a.Role).ThenBy(a => a.Name)
             .Select(a => new AgentDetails(a.Id, a.Name, a.Role, a.Instructions, a.Vendor, a.Model, a.Registration, a.RegistrationRefusedBecause))
             .ToList();
 
-        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phases, agents, project.PackageHosts);
+        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phaseDetails, agents, project.PackageHosts);
     }
 }

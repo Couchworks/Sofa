@@ -1357,7 +1357,7 @@
         "tags": [
           "ProjectEndpoints"
         ],
-        "summary": "Changes a Phase's cast, Gate and Sandbox, and its instructions when given.",
+        "summary": "Changes a Phase's cast, Gate and Sandbox, and its instructions, Panel and round limit when given; a Panel keeps at least two Agents.",
         "operationId": "ConfigurePhase",
         "parameters": [
           {
@@ -4136,6 +4136,34 @@
               "null",
               "string"
             ]
+          },
+          "panel": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          "discussionRounds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fixRounds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -4148,7 +4176,9 @@
           "gate",
           "sandbox",
           "instructions",
-          "panel"
+          "panel",
+          "discussionRounds",
+          "fixRounds"
         ],
         "type": "object",
         "properties": {
@@ -4185,6 +4215,24 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "discussionRounds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "fixRounds": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },

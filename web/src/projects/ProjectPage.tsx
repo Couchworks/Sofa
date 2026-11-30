@@ -14,27 +14,12 @@ import { Label } from '@/components/ui/label'
 import { isWaitingOnAUser, workItemPath, workItemStates } from '@/workItems/words'
 import type { Binding } from './binding'
 import { BindingFields } from './BindingFields'
+import { gates, patterns, phasePath, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
 type Phase = components['schemas']['PhaseDetails']
 type Agent = components['schemas']['AgentDetails']
-type Gate = components['schemas']['Gate']
-type Sandbox = components['schemas']['Sandbox']
 type AgentRole = components['schemas']['AgentRole']
-
-const gates: Record<Gate, string> = {
-  Auto: 'Auto',
-  Approve: 'Approve',
-  ReviewAfterwards: 'Review afterwards',
-}
-
-const sandboxes: Record<Sandbox, string> = {
-  ReadOnly: 'Read-only',
-  OwnBranch: 'Pushes to its own branch',
-  IntegrationBranch: 'Pushes to the Integration branch',
-  ReadOnlyOnItsBranch: 'Read-only, on the Work Item’s branch',
-}
-
 const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
 
 const roles: AgentRole[] = ['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer']
@@ -63,7 +48,7 @@ function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: st
       <WorkItemsCard workspaceId={workspaceId} projectKey={project.data.key} />
       <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
       <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
-      <FlowCard workspaceId={workspaceId} project={project.data} onChanged={() => void project.refetch()} />
+      <FlowCard project={project.data} />
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-base font-medium">Agents</h2>
         {project.data.agents.map((agent) => (
@@ -294,102 +279,48 @@ function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; proje
   )
 }
 
-function FlowCard({ workspaceId, project, onChanged }: { workspaceId: string; project: Project; onChanged: () => void }) {
+function FlowCard({ project }: { project: Project }) {
+  const nameOf = (agentId: string) => project.agents.find((agent) => agent.id === agentId)?.name ?? 'an Agent no longer in the Project'
   return (
     <Card>
       <CardHeader>
         <CardTitle>Flow</CardTitle>
-        <CardDescription>The Phases its Work Items go through, in order, each with what its Agent is told to do.</CardDescription>
+        <CardDescription>The Phases its Work Items go through, in order. Open one to change its cast, round limit, Gate, Sandbox and instructions.</CardDescription>
       </CardHeader>
-      <CardContent className="flex flex-col gap-4">
-        {project.phases.map((phase) => (
-          <PhaseRow key={phase.name} workspaceId={workspaceId} project={project} phase={phase} onChanged={onChanged} />
-        ))}
+      <CardContent>
+        <ol aria-label="Flow" className="flex flex-col divide-y">
+          {project.phases.map((phase) => (
+            <li key={phase.name} className="grid gap-1 py-2 text-sm sm:grid-cols-[6rem_1fr] sm:gap-4">
+              <a className="font-medium underline-offset-4 hover:underline" href={phasePath(project.key, phase.name)}>
+                {phase.name}
+              </a>
+              <span className="flex flex-col gap-1">
+                <span>{castOf(phase, nameOf)}</span>
+                <span className="text-muted-foreground">
+                  {[patterns[phase.pattern], `${gates[phase.gate]} Gate`, sandboxes[phase.sandbox], ...limitsOf(phase)].join(' · ')}
+                </span>
+              </span>
+            </li>
+          ))}
+        </ol>
       </CardContent>
     </Card>
   )
 }
 
-function PhaseRow({
-  workspaceId,
-  project,
-  phase,
-  onChanged,
-}: {
-  workspaceId: string
-  project: Project
-  phase: Phase
-  onChanged: () => void
-}) {
-  const [cast, setCast] = useState(phase.castAgentId)
-  const [gate, setGate] = useState<Gate>(phase.gate)
-  const [sandbox, setSandbox] = useState<Sandbox>(phase.sandbox)
-  const [instructions, setInstructions] = useState(phase.instructions)
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/phases/{phase}', { onSuccess: onChanged })
-  const changed =
-    cast !== phase.castAgentId || gate !== phase.gate || sandbox !== phase.sandbox || instructions !== phase.instructions
-  const id = `phase-${phase.name}`
+function castOf(phase: Phase, nameOf: (agentId: string) => string) {
+  const panel = phase.panel.map(nameOf)
+  return phase.pattern === 'Solo' || panel.length === 0
+    ? nameOf(phase.castAgentId)
+    : `${nameOf(phase.castAgentId)}, with ${panel.slice(0, -1).join(', ')} and ${panel[panel.length - 1]}`
+}
 
-  return (
-    <form
-      aria-label={`${phase.name} Phase`}
-      className="grid gap-2 sm:grid-cols-[6rem_1fr_1fr_1fr_auto] sm:items-end"
-      onSubmit={(event) => {
-        event.preventDefault()
-        changing.mutate({
-          params: { path: { workspaceId, key: project.key, phase: phase.name } },
-          body: { castAgentId: cast, gate, sandbox, instructions },
-        })
-      }}
-    >
-      <div className="flex flex-col">
-        <span className="font-medium">{phase.name}</span>
-        <span className="text-muted-foreground text-xs">{phase.pattern}</span>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-cast`}>Cast</Label>
-        <NativeSelect id={`${id}-cast`} value={cast} onChange={(event) => setCast(event.target.value)}>
-          {project.agents.map((agent) => (
-            <option key={agent.id} value={agent.id}>
-              {agent.name}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-gate`}>Gate</Label>
-        <NativeSelect id={`${id}-gate`} value={gate} onChange={(event) => setGate(event.target.value as Gate)}>
-          {Object.entries(gates).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <div className="flex flex-col gap-1">
-        <Label htmlFor={`${id}-sandbox`}>Sandbox</Label>
-        <NativeSelect id={`${id}-sandbox`} value={sandbox} onChange={(event) => setSandbox(event.target.value as Sandbox)}>
-          {Object.entries(sandboxes).map(([value, label]) => (
-            <option key={value} value={value}>
-              {label}
-            </option>
-          ))}
-        </NativeSelect>
-      </div>
-      <Button type="submit" variant="outline" disabled={!changed || changing.isPending}>
-        Save
-      </Button>
-      <div className="flex flex-col gap-1 sm:col-span-5">
-        <Label htmlFor={`${id}-instructions`}>Instructions</Label>
-        <Textarea id={`${id}-instructions`} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-      </div>
-      {changing.isError && (
-        <p role="alert" className="text-destructive text-sm sm:col-span-5">
-          {problemOf(changing.error, 'The Phase couldn’t be changed.')}
-        </p>
-      )}
-    </form>
-  )
+function limitsOf(phase: Phase) {
+  const rounds = (count: number, of: string) => (count === 0 ? `no ${of} rounds` : count === 1 ? `1 ${of} round` : `${count} ${of} rounds`)
+  return [
+    ...(phase.discussionRounds != null ? [rounds(Number(phase.discussionRounds), 'Discussion')] : []),
+    ...(phase.fixRounds != null ? [rounds(Number(phase.fixRounds), 'fix')] : []),
+  ]
 }
 
 function AgentCard({
