@@ -49,7 +49,8 @@ public static class TestProjects
         string? gate = null,
         string? instructions = null,
         IReadOnlyList<Guid>? panel = null,
-        int? discussionRounds = null)
+        int? discussionRounds = null,
+        int? fixRounds = null)
     {
         var current = project.GetProperty("phases").EnumerateArray().Single(p => p.GetProperty("name").GetString() == phase);
         using var changed = await user.SendAsync(HttpMethod.Put,
@@ -61,6 +62,7 @@ public static class TestProjects
                 instructions,
                 panel,
                 discussionRounds,
+                fixRounds,
             }, CancellationToken.None);
         if (changed.StatusCode != HttpStatusCode.OK)
         {

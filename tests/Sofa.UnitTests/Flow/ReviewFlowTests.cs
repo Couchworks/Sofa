@@ -297,6 +297,30 @@ public class ReviewFlowTests
     }
 
     [Fact]
+    public void A_Review_allowed_one_fix_round_says_so_when_it_runs_out()
+    {
+        var oneFixRound = new FlowOfAProject(
+        [
+            .. WithAReview.Phases.Where(p => p.Name != PhaseName.Review),
+            WithAReview.PhaseOf(PhaseName.Review) with { FixRounds = 1 },
+        ]);
+        var workItem = InReview(flow: oneFixRound);
+        for (var round = 1; round <= 2; round++)
+        {
+            Reviewing(workItem, CorrectnessReviewer, NullCheck);
+            Reviewing(workItem, StandardsReviewer);
+            Triaging(workItem, oneFixRound, (round, Settlements.Fix));
+            if (round < 2)
+            {
+                Implementing(workItem, oneFixRound);
+            }
+        }
+
+        Assert.Equal("Its Review left 1 fix open after 1 fix round, its limit: give it one more round, or leave it as is as a follow-up.",
+            workItem.WaitingBecause);
+    }
+
+    [Fact]
     public void One_more_round_sends_the_open_fixes_back_to_Implement()
     {
         var workItem = OutOfFixRounds();
