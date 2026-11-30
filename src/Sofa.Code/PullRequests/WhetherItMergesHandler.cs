@@ -50,6 +50,13 @@ public static class WhetherItMergesHandler
             return [];
         }
 
+        if (change is PullRequestConflicting
+            && await db.MergeQueue.SingleOrDefaultAsync(q => q.ProjectId == kept.ProjectId && q.Repository == kept.Repository
+                && q.Number == kept.Number && q.MergingSince == null, cancellation) is { } waitingToMerge)
+        {
+            db.MergeQueue.Remove(waitingToMerge);
+        }
+
         await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Code sent {Event} for {WorkItemKey}: pull request {Repository}#{Number}",
             change.GetType().Name, kept.WorkItemKey, kept.Repository, kept.Number);

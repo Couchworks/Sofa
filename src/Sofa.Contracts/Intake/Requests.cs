@@ -8,6 +8,9 @@ public sealed record PostSplitReport(Guid RequestId, string WorkItemKey, IReadOn
 
 public sealed record ChildInTheSplit(string Key, string Title, IReadOnlyList<string> BlockedBy);
 
+public sealed record PostIntegratedReport(
+    Guid RequestId, string WorkItemKey, string IntegrationBranch, IReadOnlyList<string> Children, string PullRequestUrl);
+
 public sealed record PostMergeReport(Guid RequestId, string WorkItemKey, string PullRequestUrl);
 
 public sealed record AskOnRequest(Guid QuestionId, Guid RequestId, string WorkItemKey, PhaseName Phase, string Question);

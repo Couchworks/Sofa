@@ -39,6 +39,8 @@ public sealed class Request
 
     public long? SplitReportCommentId { get; set; }
 
+    public long? IntegratedReportCommentId { get; set; }
+
     public IssueRef Issue => new(ConnectionId, Repository, Number);
 
     public RequestRef Ref => new(Repository, Number, Url);

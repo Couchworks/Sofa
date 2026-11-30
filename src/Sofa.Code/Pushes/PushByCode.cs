@@ -1,6 +1,13 @@
 namespace Sofa.Code.Pushes;
 
-public sealed class UndonePush
+public enum CodesPush
+{
+    Undoing,
+    IntegrationBranch,
+    Merge,
+}
+
+public sealed class PushByCode
 {
     public required Guid Id { get; init; }
 
@@ -8,7 +15,19 @@ public sealed class UndonePush
 
     public required string Ref { get; init; }
 
-    public required string PutBackTo { get; init; }
+    public required string LeavesItAt { get; init; }
 
-    public required DateTimeOffset UndoneAt { get; init; }
+    public required CodesPush Why { get; init; }
+
+    public required DateTimeOffset MadeAt { get; init; }
+
+    public static PushByCode Leaving(string repository, string gitRef, string leavesItAt, CodesPush why, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        Repository = repository,
+        Ref = gitRef,
+        LeavesItAt = leavesItAt,
+        Why = why,
+        MadeAt = now,
+    };
 }

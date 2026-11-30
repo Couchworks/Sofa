@@ -99,7 +99,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
         </Card>
       )}
       {item.root && item.part && <PartCard root={item.root.key} part={item.part} />}
-      {item.children && item.children.length > 0 && <ChildrenCard projectKey={projectKey} items={item.children} />}
+      {item.children && item.children.length > 0 && <ChildrenCard projectKey={projectKey} items={item.children} integrationBranch={item.integrationBranch} />}
       <TrackCard key={item.track ?? 'not picked'} workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
       <Card>
         <CardHeader>
@@ -380,12 +380,21 @@ function waitOf(child: ChildOfAWorkItem) {
   return workItemStates[child.state]
 }
 
-function ChildrenCard({ projectKey, items }: { projectKey: string; items: ChildOfAWorkItem[] }) {
+function ChildrenCard({ projectKey, items, integrationBranch }: { projectKey: string; items: ChildOfAWorkItem[]; integrationBranch?: string | null }) {
   return (
     <Card>
       <CardHeader>
         <CardTitle>Children</CardTitle>
-        <CardDescription>The child Work Items its approved plan split it into, each built and reviewed on its own.</CardDescription>
+        <CardDescription>
+          The child Work Items its approved plan split it into, each built and reviewed on its own
+          {integrationBranch ? (
+            <>
+              {' '}
+              and merged by Sofa into its Integration branch, <code className="font-mono">{integrationBranch}</code>
+            </>
+          ) : null}
+          .
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <table aria-label="Children" className="w-full text-left text-sm">

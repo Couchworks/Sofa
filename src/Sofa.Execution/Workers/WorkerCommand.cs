@@ -77,6 +77,8 @@ public static class WorkerCommand
             if [ -n "${SOFA_OWN_BRANCH:-}" ]; then
               if git -C "$clone" rev-parse --quiet --verify "refs/remotes/origin/$SOFA_OWN_BRANCH" >/dev/null; then
                 git -C "$clone" checkout --quiet -B "$SOFA_OWN_BRANCH" "origin/$SOFA_OWN_BRANCH" >&2
+              elif [ -n "${SOFA_STARTS_FROM:-}" ] && git -C "$clone" rev-parse --quiet --verify "refs/remotes/origin/$SOFA_STARTS_FROM" >/dev/null; then
+                git -C "$clone" checkout --quiet -b "$SOFA_OWN_BRANCH" "origin/$SOFA_STARTS_FROM" >&2
               else
                 git -C "$clone" checkout --quiet -b "$SOFA_OWN_BRANCH" >&2
               fi
@@ -102,11 +104,12 @@ public static class WorkerCommand
             ["SOFA_MCP_URL"] = new Uri(placement.AgentGateway, SofaTools.McpPath).ToString(),
             ["SOFA_RUN_TOKEN"] = secrets.RunToken,
             ["SOFA_RUN_ID"] = run.Id.ToString(),
-            ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.AllowedIn(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories),
+            ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.AllowedIn(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories, run.StartsFrom),
             ["SOFA_MODEL"] = run.Model,
             ["GH_TOKEN"] = secrets.Repositories.Token,
             ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
             ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? secrets.Repositories.ChecksOut ?? "",
+            ["SOFA_STARTS_FROM"] = run.StartsFrom ?? "",
             ["GH_CONFIG_DIR"] = GitHubCliConfiguration,
             ["GH_PROMPT_DISABLED"] = "1",
             ["GH_NO_UPDATE_NOTIFIER"] = "1",
@@ -132,7 +135,8 @@ public static class WorkerCommand
             placement.Network);
     }
 
-    public static string BriefFor(string brief, IReadOnlyList<SofaTool> tools, IReadOnlyList<Outcome> outcomes, RepositoryToken repositories) =>
+    public static string BriefFor(
+        string brief, IReadOnlyList<SofaTool> tools, IReadOnlyList<Outcome> outcomes, RepositoryToken repositories, string? startsFrom = null) =>
         $"""
         {brief.TrimEnd()}
 
@@ -144,22 +148,23 @@ public static class WorkerCommand
 
         Attach files by their paths in your working directory, {WorkingDirectory}.
 
-        {WhatTheRunMayDoWith(repositories)}
+        {WhatTheRunMayDoWith(repositories, startsFrom)}
         """;
 
-    public static string WhatTheRunMayDoWith(RepositoryToken repositories) =>
+    public static string WhatTheRunMayDoWith(RepositoryToken repositories, string? startsFrom = null) =>
         $"This Run's Repositories, which git reaches over HTTPS with the token Sofa gave it: "
         + string.Join(", ", repositories.Repositories.Select(repository => $"https://github.com/{repository}.git"))
         + (repositories is { Access: RepositoryAccess.PushItsOwnBranch, PushesTo: { } branch }
             ? $". It may push only its own branch, {branch}: Sofa undoes a push to any other branch and ends the Run."
             : ". It may read them, never push.")
-        + $"\n\n{WhereTheClonesAre(repositories)}";
+        + $"\n\n{WhereTheClonesAre(repositories, startsFrom)}";
 
-    public static string WhereTheClonesAre(RepositoryToken repositories) =>
+    public static string WhereTheClonesAre(RepositoryToken repositories, string? startsFrom = null) =>
         $"Sofa cloned them before the Run started, each into {WorkingDirectory}/<its name>: "
         + string.Join(", ", repositories.Repositories.Select(ClonedAt))
         + (repositories.PushesTo is { } ownBranch
-            ? $", with your own branch, {ownBranch}, checked out: as pushed before, or else new from the main branch."
+            ? $", with your own branch, {ownBranch}, checked out: as pushed before, or else new from "
+              + (startsFrom is null ? "the main branch." : $"the Integration branch {startsFrom}.")
             : repositories.ChecksOut is { } workItemsBranch
             ? $", with the Work Item's branch, {workItemsBranch}, checked out as last pushed, which you read and never change."
             : ", on the main branch.")

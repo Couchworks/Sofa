@@ -44,6 +44,8 @@ public sealed class Run
 
     public List<string> PackageHosts { get; init; } = [];
 
+    public string? StartsFrom { get; init; }
+
     public required int RetryLimit { get; init; }
 
     public required int RetriesLeft { get; init; }
@@ -104,6 +106,7 @@ public sealed class Run
         Priority = start.Priority,
         Brief = start.Brief,
         PackageHosts = [.. start.PackageHosts ?? []],
+        StartsFrom = start.StartsFrom,
         RetryLimit = start.RetryLimit,
         RetriesLeft = start.RetryLimit,
         QueuedAt = now,
@@ -249,6 +252,7 @@ public sealed class Run
             Priority = Priority,
             Brief = Brief,
             PackageHosts = [.. PackageHosts],
+            StartsFrom = StartsFrom,
             RetryLimit = RetryLimit,
             RetriesLeft = retriesLeft,
             Attempt = Attempt + 1,

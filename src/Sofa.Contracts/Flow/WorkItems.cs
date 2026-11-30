@@ -61,7 +61,8 @@ public sealed record WorkItemDetails(
     IReadOnlyList<FindingDetails>? Findings = null,
     WorkItemRef? Root = null,
     PartOfItsRoot? Part = null,
-    IReadOnlyList<ChildOfAWorkItem>? Children = null);
+    IReadOnlyList<ChildOfAWorkItem>? Children = null,
+    string? IntegrationBranch = null);
 
 public sealed record QuestionDetails(
     Guid Id,
@@ -101,7 +102,8 @@ public sealed record PhaseEndDetails(
     bool RanOutOfRounds = false,
     IReadOnlyList<PlannedChild>? Children = null);
 
-public sealed record WorkItemPullRequest(string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch);
+public sealed record WorkItemPullRequest(
+    string Repository, long Number, string Url, PullRequestState State, bool IntoDefaultBranch, string BaseBranch = "");
 
 public sealed record ResolveConflict(Guid WorkspaceId, string ProjectKey, string WorkItemKey, Guid ByUserId);
 
@@ -151,6 +153,8 @@ public enum WorkItemState
     Blocked,
     AwaitsChildren,
     Done,
+    AwaitsIntegrationBranch,
+    QueuedToMerge,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Track>))]
@@ -169,6 +173,7 @@ public enum WaitKind
     PullRequestClosedUnmerged,
     PullRequestConflicting,
     FixRoundsRunOut,
+    MergeRefused,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<PhaseEndStanding>))]

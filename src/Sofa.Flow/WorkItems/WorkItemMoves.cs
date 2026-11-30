@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
@@ -78,6 +79,19 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                 case ChildDone:
                     messages.Add(new ChildWorkItemDone(workItem.WorkspaceId, workItem.ParentId!.Value, workItem.Id));
                     break;
+                case FlowStep.QueueToMerge queueing:
+                    messages.Add(new QueueForMerge(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, queueing.PullRequest.Repository,
+                        queueing.PullRequest.Number, workItem.IntegrationBranch!));
+                    break;
+                case OpenRootPullRequest:
+                    messages.Add(new OpenIntegrationPullRequest(workItem.WorkspaceId, workItem.ProjectId, workItem.Key,
+                        WorkItemRules.TitleOf($"{workItem.Key}: {workItem.Title}"), workItem.IntegrationBranch!,
+                        IntegrationPullRequests.BodyOf(workItem, await ChildrenOfAsync(workItem, cancellation))));
+                    break;
+                case ReportRootPullRequest reporting:
+                    messages.Add(new PostIntegratedReport(workItem.RequestId, workItem.Key, workItem.IntegrationBranch!,
+                        [.. (await ChildrenOfAsync(workItem, cancellation)).Select(c => c.Key)], reporting.PullRequest.Url));
+                    break;
             }
         }
 
@@ -102,16 +116,16 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             """).ToListAsync(cancellation)).Single();
         var children = root.Children(last - count + 1, Now);
         db.WorkItems.AddRange(children);
-        var flow = await FlowOfAsync(project.Id, cancellation);
         var keys = children.ToDictionary(c => c.Id, c => c.Key);
         var messages = new OutgoingMessages
         {
             new PostSplitReport(root.RequestId, root.Key,
                 [.. children.Select(c => new ChildInTheSplit(c.Key, c.Title, [.. c.BlockedBy.Select(id => keys[id])]))]),
+            new MakeIntegrationBranch(root.WorkspaceId, root.ProjectId, root.Key, root.IntegrationBranch!),
         };
         foreach (var child in children)
         {
-            messages.AddRange(await MessagesForAsync(child, child.Begin(flow, Now), cancellation));
+            messages.AddRange(await MessagesForAsync(child, [], cancellation));
         }
 
         logger.LogInformation("{Key} is split into {Children}", root.Key, string.Join(", ", children.Select(c => c.Key)));
@@ -134,7 +148,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             .Where(w => w.Id != child.Id)
             .OrderBy(w => w.PlaceInPlan);
         return new PartOfASplit(root.Key, root.Title, child.PlaceInPlan ?? 0, child.Covers ?? "", child.AcceptanceCriteria,
-            [.. siblings.Select(s => new SiblingInBrief(s.Key, s.Title, child.BlockedBy.Contains(s.Id)))]);
+            [.. siblings.Select(s => new SiblingInBrief(s.Key, s.Title, child.BlockedBy.Contains(s.Id)))], child.IntegrationBranch);
+    }
+
+    public async Task<IReadOnlyList<WorkItem>> ChildrenOfAsync(WorkItem root, CancellationToken cancellation)
+    {
+        var saved = await db.WorkItems.AsNoTracking().Where(w => w.ParentId == root.Id).ToListAsync(cancellation);
+        return [.. db.WorkItems.Local.Where(w => w.ParentId == root.Id).Concat(saved).DistinctBy(w => w.Id).OrderBy(w => w.PlaceInPlan)];
     }
 
     private async Task<string?> RootKeyOfAsync(WorkItem workItem, CancellationToken cancellation) =>
@@ -184,7 +204,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             workItem.Key,
             project.PackageHosts,
             start.Step,
-            start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null);
+            start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null,
+            workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch : null);
     }
 
     private static IEnumerable<Finding> FindingsTriagedBy(WorkItem workItem, StartRunOf start) =>

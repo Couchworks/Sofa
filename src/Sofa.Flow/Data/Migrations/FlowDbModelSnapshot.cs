@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130152705_SplitAPlansChildren";
+    public override string LastMigrationId => "20261130174430_KeepTheIntegrationBranchOfASplit";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -501,6 +501,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0)
                     .HasColumnName("fix_rounds_granted");
 
+                b.Property<string>("IntegrationBranch")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("integration_branch");
+
                 b.Property<string>("Key")
                     .IsRequired()
                     .HasMaxLength(21)
@@ -531,6 +536,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("project_id");
+
+                b.Property<string>("PullRequestBaseBranch")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("pull_request_base_branch");
 
                 b.Property<bool>("PullRequestIntoDefaultBranch")
                     .HasColumnType("boolean")

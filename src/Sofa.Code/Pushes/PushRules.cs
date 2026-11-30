@@ -1,4 +1,5 @@
 using Sofa.Code.GitHub;
+using Sofa.Code.MergeQueue;
 using Sofa.Code.Repositories;
 using Sofa.Contracts.Code;
 
@@ -49,8 +50,17 @@ public static class PushRules
     public static string PutBackTo(Pushed push) =>
         UndoingOf(push) == Undoing.DeleteTheRef ? GitHubRepositories.NoCommit : push.Before;
 
-    public static bool IsTheUndoingOf(UndonePush undone, Pushed push) =>
-        string.Equals(undone.Repository, push.Repository, StringComparison.OrdinalIgnoreCase)
-        && undone.Ref == push.Ref
-        && undone.PutBackTo == push.After;
+    public static bool IsMadeByCode(PushByCode made, Pushed push) =>
+        string.Equals(made.Repository, push.Repository, StringComparison.OrdinalIgnoreCase)
+        && made.Ref == push.Ref
+        && made.LeavesItAt == push.After;
+
+    public static bool AwaitsAMergeInto(Pushed push, IEnumerable<QueuedMerge> queued) =>
+        queued.Any(merge => merge.MergingSince is not null
+            && string.Equals(merge.Repository, push.Repository, StringComparison.OrdinalIgnoreCase)
+            && push.Ref == Branches + merge.IntoBranch);
+
+    public const int MostTimesAPushAwaitsAMerge = 20;
+
+    public static readonly TimeSpan APushAwaitsAMergeFor = TimeSpan.FromSeconds(3);
 }

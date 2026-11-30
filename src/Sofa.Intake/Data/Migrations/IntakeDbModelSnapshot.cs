@@ -16,7 +16,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130152832_KeepChildrensReportsAndTheSplitReport";
+    public override string LastMigrationId => "20261130174435_KeepTheIntegratedReport";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -239,6 +239,10 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                 b.Property<Guid?>("DelegatingUserId")
                     .HasColumnType("uuid")
                     .HasColumnName("delegating_user_id");
+
+                b.Property<long?>("IntegratedReportCommentId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("integrated_report_comment_id");
 
                 b.Property<DateTimeOffset>("MarkedAt")
                     .HasColumnType("timestamp with time zone")

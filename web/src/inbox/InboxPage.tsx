@@ -17,6 +17,7 @@ const kinds: Record<string, string> = {
   PullRequestClosedUnmerged: 'Pull request closed unmerged',
   PullRequestConflicting: 'Pull request conflicts',
   FixRoundsRunOut: 'Fix rounds run out',
+  MergeRefused: 'Not merged by Sofa',
   RequestAwaitingDelegation: 'Waiting for a delegating User',
   SubscriptionSignInEnding: 'Sign-in ending',
   SubscriptionSignedOut: 'Signed out',

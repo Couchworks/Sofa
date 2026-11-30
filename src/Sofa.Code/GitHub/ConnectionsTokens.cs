@@ -11,6 +11,9 @@ public sealed class ConnectionsTokens(HttpClient connections)
     private static readonly IReadOnlyDictionary<string, string> ReadsPullRequests =
         new Dictionary<string, string> { ["metadata"] = "read", ["pull_requests"] = "read" };
 
+    private static readonly IReadOnlyDictionary<string, string> OpensPullRequests =
+        new Dictionary<string, string> { ["metadata"] = "read", ["contents"] = "read", ["pull_requests"] = "write" };
+
     private static readonly IReadOnlyDictionary<string, string> ChangesRefs =
         new Dictionary<string, string> { ["metadata"] = "read", ["contents"] = "write" };
 
@@ -30,6 +33,9 @@ public sealed class ConnectionsTokens(HttpClient connections)
 
     public async Task<string> ToReadPullRequestsOfAsync(Guid connectionId, string repository, CancellationToken cancellation) =>
         await TokenOrThrowAsync(connectionId, repository, ReadsPullRequests, cancellation);
+
+    public async Task<string> ToOpenPullRequestsOfAsync(Guid connectionId, string repository, CancellationToken cancellation) =>
+        await TokenOrThrowAsync(connectionId, repository, OpensPullRequests, cancellation);
 
     public async Task<string> ToChangeRefsOfAsync(Guid connectionId, string repository, CancellationToken cancellation) =>
         await TokenOrThrowAsync(connectionId, repository, ChangesRefs, cancellation);

@@ -4,12 +4,14 @@ namespace Sofa.Code.GitHub;
 
 public sealed record PullRequestChanged(
     string Action, string Repository, long Number, string Title, string Url, string HeadBranch, string BaseBranch, string DefaultBranch,
-    bool Open, bool Merged, DateTimeOffset At);
+    bool Open, bool Merged, DateTimeOffset At, string? HeadSha = null, string? MergeCommitSha = null);
 
 public sealed record Pushed(
     string Repository, string Ref, string Before, string After, bool Created, bool Deleted, string? By, string? DefaultBranch = null)
 {
     public bool ToItsDefaultBranch => DefaultBranch is { Length: > 0 } branch && Ref == $"refs/heads/{branch}" && !Deleted;
+
+    public string? Branch => Ref.StartsWith(Pushes.PushRules.Branches, StringComparison.Ordinal) && !Deleted ? Ref[Pushes.PushRules.Branches.Length..] : null;
 }
 
 public static class GitHubPayloads
@@ -35,7 +37,9 @@ public static class GitHubPayloads
                 repositoryInPayload.DefaultBranch ?? "",
                 Open: pull.State == "open",
                 Merged: pull.Merged,
-                At: pull.MergedAt ?? pull.ClosedAt ?? pull.UpdatedAt ?? pull.CreatedAt ?? receivedAt)
+                At: pull.MergedAt ?? pull.ClosedAt ?? pull.UpdatedAt ?? pull.CreatedAt ?? receivedAt,
+                HeadSha: pull.Head?.Sha,
+                MergeCommitSha: pull.MergeCommitSha)
             : null;
 
     public static Pushed? ReadPush(string payload) =>
@@ -59,9 +63,9 @@ public static class GitHubPayloads
 
     private sealed record PullInPayload(
         long Number, string? Title, string? HtmlUrl, string? State, bool Merged, RefInPayload? Head, RefInPayload? Base,
-        DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? ClosedAt, DateTimeOffset? MergedAt);
+        DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? ClosedAt, DateTimeOffset? MergedAt, string? MergeCommitSha = null);
 
-    private sealed record RefInPayload(string? Ref);
+    private sealed record RefInPayload(string? Ref, string? Sha = null);
 
     private sealed record PushPayload(
         string? Ref, string? Before, string? After, bool Created, bool Deleted, RepositoryInPayload? Repository, SenderInPayload? Sender);

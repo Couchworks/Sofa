@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Bindings;
 using Sofa.Code.Data;
+using Sofa.Code.MergeQueue;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Contracts.Code;
@@ -9,8 +10,23 @@ using Wolverine;
 
 namespace Sofa.Code.GitHub;
 
+public sealed record JudgeThePushAgain(Guid WorkspaceId, Guid ConnectionId, Pushed Pushed, int Asked);
+
 public static class GitHubEventHandler
 {
+    public const string PushesAwaitingAMerge = "pushes-awaiting-a-merge";
+
+    public static Task<OutgoingMessages> Handle(
+        JudgeThePushAgain again,
+        CodeDb db,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        SofasGitHubApp app,
+        TimeProvider time,
+        ILogger<JudgeThePushAgain> logger,
+        CancellationToken cancellation) =>
+        JudgeAsync(again.Pushed, again.WorkspaceId, again.ConnectionId, db, connections, gitHub, app, time, logger, cancellation, again.Asked);
+
     public static async Task<OutgoingMessages> Handle(
         GitHubEventReceived received,
         CodeDb db,
@@ -29,7 +45,7 @@ public static class GitHubEventHandler
         return received.Event switch
         {
             GitHubPayloads.PullRequest when GitHubPayloads.ReadPullRequest(received.Payload, time.GetUtcNow()) is { } changed =>
-                await PullRequestChangedAsync(changed, workspaceId, connectionId, db, logger, cancellation),
+                await PullRequestChangedAsync(changed, workspaceId, connectionId, db, connections, gitHub, time, logger, cancellation),
             GitHubPayloads.Push when GitHubPayloads.ReadPush(received.Payload) is { } pushed =>
                 await PushedAsync(pushed, workspaceId, connectionId, db, connections, gitHub, app, time, logger, cancellation),
             _ => [],
@@ -37,12 +53,20 @@ public static class GitHubEventHandler
     }
 
     private static async Task<OutgoingMessages> PullRequestChangedAsync(
-        PullRequestChanged changed, Guid workspaceId, Guid connectionId, CodeDb db, ILogger logger, CancellationToken cancellation)
+        PullRequestChanged changed,
+        Guid workspaceId,
+        Guid connectionId,
+        CodeDb db,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        TimeProvider time,
+        ILogger logger,
+        CancellationToken cancellation)
     {
         var outgoing = new OutgoingMessages();
         var mayNowMergeOrNot = changed.Open && changed.Action is "opened" or "reopened" or "synchronize";
         var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch, changed.DefaultBranch,
-            PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At);
+            PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At, changed.HeadSha);
         foreach (var binding in await BindingsHoldingAsync(db, workspaceId, connectionId, changed.Repository, cancellation))
         {
             if (await PullRequestTracking.SeeAsync(db, binding, changed.Repository, changed.Number, seen, cancellation) is { } codesEvent)
@@ -62,6 +86,40 @@ public static class GitHubEventHandler
             }
         }
 
+        outgoing.AddRange(await TheQueueHearsAsync(changed, db, connections, gitHub, time, logger, cancellation));
+        return outgoing;
+    }
+
+    private static async Task<OutgoingMessages> TheQueueHearsAsync(
+        PullRequestChanged changed,
+        CodeDb db,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        TimeProvider time,
+        ILogger logger,
+        CancellationToken cancellation)
+    {
+        var outgoing = new OutgoingMessages();
+        foreach (var queued in await db.MergeQueue.Where(q => q.Repository == changed.Repository && q.Number == changed.Number).ToListAsync(cancellation))
+        {
+            if (changed.Merged)
+            {
+                outgoing.AddRange(await MergeQueueHandler.ConcludeAsync(queued, MergeOutcome.Merged, null, "", changed.MergeCommitSha,
+                    db, connections, gitHub, time, logger, cancellation));
+            }
+            else if (!changed.Open)
+            {
+                outgoing.AddRange(await MergeQueueHandler.ConcludeAsync(queued, MergeOutcome.NotMerged, null, "It was closed.", null,
+                    db, connections, gitHub, time, logger, cancellation));
+            }
+            else if (changed.HeadSha is { } head && queued.ExpectedHead is { } expected && head != expected)
+            {
+                outgoing.AddRange(await MergeQueueHandler.ConcludeAsync(queued, MergeOutcome.HeadMoved, null,
+                    $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} after its Review.", null,
+                    db, connections, gitHub, time, logger, cancellation));
+            }
+        }
+
         return outgoing;
     }
 
@@ -77,7 +135,7 @@ public static class GitHubEventHandler
         ILogger logger,
         CancellationToken cancellation)
     {
-        var checks = pushed.ToItsDefaultBranch
+        var checks = pushed.Branch is not null
             ? await PullRequestsIntoAsync(db, workspaceId, connectionId, pushed, cancellation)
             : [];
         var judged = await JudgeAsync(pushed, workspaceId, connectionId, db, connections, gitHub, app, time, logger, cancellation);
@@ -89,7 +147,7 @@ public static class GitHubEventHandler
     {
         var projects = (await BindingsHoldingAsync(db, workspaceId, connectionId, pushed.Repository, cancellation)).Select(b => b.ProjectId).ToList();
         var open = await db.PullRequests
-            .Where(p => projects.Contains(p.ProjectId) && p.Repository == pushed.Repository && p.State == PullRequestState.Open && p.BaseBranch == pushed.DefaultBranch)
+            .Where(p => projects.Contains(p.ProjectId) && p.Repository == pushed.Repository && p.State == PullRequestState.Open && p.BaseBranch == pushed.Branch)
             .ToListAsync(cancellation);
         return open.Select(WhetherItMergesHandler.First).ToList();
     }
@@ -104,20 +162,29 @@ public static class GitHubEventHandler
         SofasGitHubApp app,
         TimeProvider time,
         ILogger logger,
-        CancellationToken cancellation)
+        CancellationToken cancellation,
+        int asked = 0)
     {
         if (!PushRules.IsByTheApp(pushed, await app.BotAsync(cancellation)))
         {
             return [];
         }
 
-        var undoneBefore = (await db.UndonePushes.Where(u => u.Ref == pushed.Ref).ToListAsync(cancellation))
-            .FirstOrDefault(undone => PushRules.IsTheUndoingOf(undone, pushed));
-        if (undoneBefore is not null)
+        var madeByCode = (await db.PushesByCode.Where(u => u.Ref == pushed.Ref).ToListAsync(cancellation))
+            .FirstOrDefault(made => PushRules.IsMadeByCode(made, pushed));
+        if (madeByCode is not null)
         {
-            db.UndonePushes.Remove(undoneBefore);
+            db.PushesByCode.Remove(madeByCode);
             await db.SaveChangesAsync(cancellation);
+            logger.LogInformation("The push to {Ref} in {Repository} is Code's own: {Why}", pushed.Ref, pushed.Repository, madeByCode.Why);
             return [];
+        }
+
+        var merging = await db.MergeQueue.Where(q => q.Repository == pushed.Repository && q.MergingSince != null).ToListAsync(cancellation);
+        if (PushRules.AwaitsAMergeInto(pushed, merging) && asked < PushRules.MostTimesAPushAwaitsAMerge)
+        {
+            logger.LogInformation("The push to {Ref} in {Repository} waits for Code's merge into it to conclude", pushed.Ref, pushed.Repository);
+            return [new JudgeThePushAgain(workspaceId, connectionId, pushed, asked + 1).DelayedFor(PushRules.APushAwaitsAMergeFor)];
         }
 
         var bindings = await BindingsHoldingAsync(db, workspaceId, connectionId, pushed.Repository, cancellation);
@@ -155,15 +222,8 @@ public static class GitHubEventHandler
         ILogger logger,
         CancellationToken cancellation)
     {
-        var undone = new UndonePush
-        {
-            Id = Guid.CreateVersion7(),
-            Repository = pushed.Repository,
-            Ref = pushed.Ref,
-            PutBackTo = PushRules.PutBackTo(pushed),
-            UndoneAt = now,
-        };
-        db.UndonePushes.Add(undone);
+        var undone = PushByCode.Leaving(pushed.Repository, pushed.Ref, PushRules.PutBackTo(pushed), CodesPush.Undoing, now);
+        db.PushesByCode.Add(undone);
         await db.SaveChangesAsync(cancellation);
         try
         {
@@ -180,7 +240,7 @@ public static class GitHubEventHandler
         catch (Exception failed) when (failed is HttpRequestException or InvalidOperationException)
         {
             logger.LogError(failed, "Code couldn't undo the push to {Ref} in {Repository}", pushed.Ref, pushed.Repository);
-            db.UndonePushes.Remove(undone);
+            db.PushesByCode.Remove(undone);
             await db.SaveChangesAsync(cancellation);
             return false;
         }

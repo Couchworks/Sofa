@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128203252_KeepWhetherAPullRequestMerges";
+    public override string LastMigrationId => "20261130174433_QueueMergesAndKnowCodesOwnPushes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -75,6 +75,80 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                 b.ToTable("bindings", "code");
             });
 
+        modelBuilder.Entity("Sofa.Code.MergeQueue.QueuedMerge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<Guid>("ConnectionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("connection_id");
+
+                b.Property<string>("ExpectedHead")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("expected_head");
+
+                b.Property<string>("IntoBranch")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("into_branch");
+
+                b.Property<DateTimeOffset?>("MergingSince")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("merging_since");
+
+                b.Property<long>("Number")
+                    .HasColumnType("bigint")
+                    .HasColumnName("number");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
+
+                b.Property<DateTimeOffset>("QueuedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("queued_at");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("repository");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("WorkItemKey")
+                    .IsRequired()
+                    .HasMaxLength(21)
+                    .HasColumnType("character varying(21)")
+                    .HasColumnName("work_item_key");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_merge_queue");
+
+                b.HasIndex("Repository", "IntoBranch")
+                    .IsUnique()
+                    .HasDatabaseName("ix_merge_queue_repository_into_branch")
+                    .HasFilter("merging_since is not null");
+
+                b.HasIndex("ProjectId", "Repository", "Number")
+                    .IsUnique()
+                    .HasDatabaseName("ix_merge_queue_project_id_repository_number");
+
+                b.ToTable("merge_queue", "code");
+            });
+
         modelBuilder.Entity("Sofa.Code.PullRequests.KeptPullRequest", b =>
             {
                 b.Property<Guid>("Id")
@@ -106,6 +180,11 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)")
                     .HasColumnName("head_branch");
+
+                b.Property<string>("HeadSha")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("head_sha");
 
                 b.Property<bool?>("Merges")
                     .HasColumnType("boolean")
@@ -176,17 +255,21 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                 b.ToTable("pull_requests", "code");
             });
 
-        modelBuilder.Entity("Sofa.Code.Pushes.UndonePush", b =>
+        modelBuilder.Entity("Sofa.Code.Pushes.PushByCode", b =>
             {
                 b.Property<Guid>("Id")
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
-                b.Property<string>("PutBackTo")
+                b.Property<string>("LeavesItAt")
                     .IsRequired()
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
-                    .HasColumnName("put_back_to");
+                    .HasColumnName("leaves_it_at");
+
+                b.Property<DateTimeOffset>("MadeAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("made_at");
 
                 b.Property<string>("Ref")
                     .IsRequired()
@@ -200,17 +283,19 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(140)")
                     .HasColumnName("repository");
 
-                b.Property<DateTimeOffset>("UndoneAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("undone_at");
+                b.Property<string>("Why")
+                    .IsRequired()
+                    .HasMaxLength(30)
+                    .HasColumnType("character varying(30)")
+                    .HasColumnName("why");
 
                 b.HasKey("Id")
-                    .HasName("pk_undone_pushes");
+                    .HasName("pk_pushes_by_code");
 
                 b.HasIndex("Ref")
-                    .HasDatabaseName("ix_undone_pushes_ref");
+                    .HasDatabaseName("ix_pushes_by_code_ref");
 
-                b.ToTable("undone_pushes", "code");
+                b.ToTable("pushes_by_code", "code");
             });
 
         modelBuilder.Entity("Sofa.Code.Repositories.RepositoryGrant", b =>

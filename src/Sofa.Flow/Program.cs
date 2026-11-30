@@ -34,6 +34,10 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<ReportPhaseOnRequest>().ToLocalQueue(ReportsQueue).UseDurableInbox();
     options.PublishMessage<ChildWorkItemDone>().ToLocalQueue(SplitsQueue).UseDurableInbox();
     options.PublishMessage<PostSplitReport>().ToRabbitQueue(SofaServices.Intake);
+    options.PublishMessage<PostIntegratedReport>().ToRabbitQueue(SofaServices.Intake);
+    options.PublishMessage<MakeIntegrationBranch>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<QueueForMerge>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<OpenIntegrationPullRequest>().ToRabbitQueue(SofaServices.Code);
     options.PublishEvent<ProjectBound>(SofaEvents.ProjectBound);
     options.PublishEvent<WorkItemEnteredPhase>(SofaEvents.WorkItemEnteredPhase);
     options.PublishEvent<WorkItemReachedMainBranch>(SofaEvents.WorkItemReachedMainBranch);
@@ -57,6 +61,8 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     SofaEvents.PullRequestClosedUnmerged,
     SofaEvents.PullRequestConflicting,
     SofaEvents.PullRequestMergeable,
+    SofaEvents.PullRequestMergeRefused,
+    SofaEvents.IntegrationBranchMade,
 ]);
 
 builder.Services.AddProblemDetails();
