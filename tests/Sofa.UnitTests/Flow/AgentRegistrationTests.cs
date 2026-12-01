@@ -19,11 +19,11 @@ public class AgentRegistrationTests
     {
         var agent = NewAgent();
 
-        agent.HeardFromIdentity(AgentRegistration.Refused(agent.Id, "Another Agent already has that id."));
+        agent.HeardFromIdentity(AgentRegistrationAnswer.Refused(agent.Id, "Another Agent already has that id."));
         var refused = (agent.Registration, agent.RegistrationRefusedBecause);
         agent.AskIdentityAgain();
         var askedAgain = (agent.Registration, agent.RegistrationRefusedBecause);
-        agent.HeardFromIdentity(AgentRegistration.Accepted(agent.Id));
+        agent.HeardFromIdentity(AgentRegistrationAnswer.Accepted(agent.Id));
 
         Assert.Equal((AgentRegistrationState.Refused, "Another Agent already has that id."), refused);
         Assert.Equal((AgentRegistrationState.Pending, (string?)null), askedAgain);

@@ -60,8 +60,6 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     SofaEvents.PullRequestClosedUnmerged,
     SofaEvents.PullRequestConflicting,
     SofaEvents.PullRequestMergeable,
-    SofaEvents.PullRequestMergeRefused,
-    SofaEvents.IntegrationBranchMade,
 ]);
 
 builder.Services.AddProblemDetails();

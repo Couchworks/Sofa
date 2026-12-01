@@ -8,7 +8,7 @@ namespace Sofa.Flow.WorkItems;
 public static class IntegrationBranchHandler
 {
     public static async Task<OutgoingMessages> Handle(
-        IntegrationBranchMade made, FlowDb db, WorkItemMoves moves, ILogger<IntegrationBranchMade> logger, CancellationToken cancellation)
+        IntegrationBranchAnswer made, FlowDb db, WorkItemMoves moves, ILogger<IntegrationBranchAnswer> logger, CancellationToken cancellation)
     {
         var outgoing = new OutgoingMessages();
         var root = await db.WorkItems.AsNoTracking()

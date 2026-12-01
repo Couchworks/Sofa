@@ -5,7 +5,7 @@ namespace Sofa.Connections.GitHub;
 
 public static class GitHubAppCreationHandler
 {
-    public static async Task<GitHubAppCreationStarted> Handle(
+    public static async Task<GitHubAppManifestAnswer> Handle(
         StartGitHubAppCreation command,
         GitHubAppAccess access,
         GitHubAppManifests manifests,
@@ -13,22 +13,22 @@ public static class GitHubAppCreationHandler
     {
         if (await access.FindApp(cancellation) is not null)
         {
-            return new GitHubAppCreationStarted(null, null, "Sofa's GitHub App has already been created.");
+            return new GitHubAppManifestAnswer(null, null, "Sofa's GitHub App has already been created.");
         }
 
         var organisation = string.IsNullOrWhiteSpace(command.Organisation) ? null : command.Organisation.Trim();
         if (organisation is not null && !GitHubAppManifests.IsAccountLogin(organisation))
         {
-            return new GitHubAppCreationStarted(null, null, $"'{organisation}' is not a GitHub organisation's name.");
+            return new GitHubAppManifestAnswer(null, null, $"'{organisation}' is not a GitHub organisation's name.");
         }
 
-        return new GitHubAppCreationStarted(
+        return new GitHubAppManifestAnswer(
             manifests.FormAction(command.State, organisation).ToString(),
             manifests.Manifest(organisation, command.Name),
             Problem: null);
     }
 
-    public static async Task<GitHubAppCreationFinished> Handle(
+    public static async Task<GitHubAppCreationAnswer> Handle(
         FinishGitHubAppCreation command,
         ConnectionsDb db,
         GitHubAppAccess access,
@@ -39,12 +39,12 @@ public static class GitHubAppCreationHandler
     {
         if (!await GitHubReturns.UseOnce(command.StartedBy, db, time, cancellation))
         {
-            return new GitHubAppCreationFinished(GitHubReturns.AlreadyUsed);
+            return new GitHubAppCreationAnswer(GitHubReturns.AlreadyUsed);
         }
 
         if (await access.FindApp(cancellation) is not null)
         {
-            return new GitHubAppCreationFinished("Sofa's GitHub App has already been created.");
+            return new GitHubAppCreationAnswer("Sofa's GitHub App has already been created.");
         }
 
         ConvertedManifest converted;
@@ -55,12 +55,12 @@ public static class GitHubAppCreationHandler
         catch (GitHubRefused refused)
         {
             logger.LogWarning(refused, "GitHub refused to turn the manifest into an App");
-            return new GitHubAppCreationFinished("GitHub refused to hand over the new App's credentials.");
+            return new GitHubAppCreationAnswer("GitHub refused to hand over the new App's credentials.");
         }
 
         var app = await access.Keep(converted, cancellation);
         logger.LogInformation("Created GitHub App {Slug} ({AppId}) owned by {Owner}, for Admin {AdminUserId} of Workspace {WorkspaceId}",
             app.Slug, app.Id, app.OwnerLogin, command.StartedBy.AdminUserId, command.StartedBy.WorkspaceId);
-        return new GitHubAppCreationFinished(Problem: null);
+        return new GitHubAppCreationAnswer(Problem: null);
     }
 }

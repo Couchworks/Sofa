@@ -12,7 +12,7 @@ public static class AgentDiagnosticsEndpoints
         endpoints.MapPost("/diagnostics/agents", async (AgentToRegister agent, IMessageBus bus, CancellationToken cancellation) =>
         {
             var command = new RegisterAgent(Guid.CreateVersion7(), agent.WorkspaceId, agent.Name, agent.Owner);
-            var registration = await bus.InvokeAsync<AgentRegistration>(command, cancellation, IdentityAnswersWithin);
+            var registration = await bus.InvokeAsync<AgentRegistrationAnswer>(command, cancellation, IdentityAnswersWithin);
             return registration.Registered
                 ? Results.Created($"/diagnostics/agents/{registration.AgentId}", registration)
                 : Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: registration.RefusedBecause);

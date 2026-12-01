@@ -18,11 +18,11 @@ public enum AgentOwnerKind
     Team,
 }
 
-public sealed record AgentRegistration(Guid AgentId, string? RefusedBecause)
+public sealed record AgentRegistrationAnswer(Guid AgentId, string? RefusedBecause)
 {
     public bool Registered => RefusedBecause is null;
 
-    public static AgentRegistration Accepted(Guid agentId) => new(agentId, RefusedBecause: null);
+    public static AgentRegistrationAnswer Accepted(Guid agentId) => new(agentId, RefusedBecause: null);
 
-    public static AgentRegistration Refused(Guid agentId, string reason) => new(agentId, reason);
+    public static AgentRegistrationAnswer Refused(Guid agentId, string reason) => new(agentId, reason);
 }

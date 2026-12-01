@@ -6,25 +6,25 @@ namespace Sofa.Identity.Agents;
 
 public static class RegisterAgentHandler
 {
-    public static async Task<AgentRegistration> Handle(
+    public static async Task<AgentRegistrationAnswer> Handle(
         RegisterAgent command, IdentityDb db, TimeProvider time, CancellationToken cancellation)
     {
         if (string.IsNullOrWhiteSpace(command.Name))
         {
-            return AgentRegistration.Refused(command.AgentId, "An Agent needs a name.");
+            return AgentRegistrationAnswer.Refused(command.AgentId, "An Agent needs a name.");
         }
 
         var existing = await db.Agents.FindAsync([command.AgentId], cancellation);
         if (existing is not null)
         {
             return IsTheSameAgent(existing, command)
-                ? AgentRegistration.Accepted(command.AgentId)
-                : AgentRegistration.Refused(command.AgentId, "Another Agent already has that id.");
+                ? AgentRegistrationAnswer.Accepted(command.AgentId)
+                : AgentRegistrationAnswer.Refused(command.AgentId, "Another Agent already has that id.");
         }
 
         if (!await OwnerBelongsToWorkspaceAsync(command, db, cancellation))
         {
-            return AgentRegistration.Refused(command.AgentId,
+            return AgentRegistrationAnswer.Refused(command.AgentId,
                 $"The Workspace has no {command.Owner.Kind} {command.Owner.Id} to own the Agent.");
         }
 
@@ -38,7 +38,7 @@ public static class RegisterAgentHandler
             RegisteredAt = time.GetUtcNow(),
         });
         await db.SaveChangesAsync(cancellation);
-        return AgentRegistration.Accepted(command.AgentId);
+        return AgentRegistrationAnswer.Accepted(command.AgentId);
     }
 
     public static bool IsTheSameAgent(Agent existing, RegisterAgent command) =>

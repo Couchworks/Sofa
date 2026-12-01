@@ -6,7 +6,7 @@ namespace Sofa.Connections.GitHub;
 
 public static class GitHubInstallationHandler
 {
-    public static async Task<GitHubInstallationAdded> Handle(
+    public static async Task<GitHubInstallationAnswer> Handle(
         AddGitHubInstallation command,
         ConnectionsDb db,
         GitHubAppAccess access,
@@ -17,14 +17,14 @@ public static class GitHubInstallationHandler
     {
         if (!await GitHubReturns.UseOnce(command.StartedBy, db, time, cancellation))
         {
-            return new GitHubInstallationAdded(null, GitHubReturns.AlreadyUsed);
+            return new GitHubInstallationAnswer(null, GitHubReturns.AlreadyUsed);
         }
 
         var workspaceId = command.StartedBy.WorkspaceId;
         var app = await access.FindApp(cancellation);
         if (app is null)
         {
-            return new GitHubInstallationAdded(null, "Sofa's GitHub App hasn't been created yet.");
+            return new GitHubInstallationAnswer(null, "Sofa's GitHub App hasn't been created yet.");
         }
 
         GitHubInstallation installation;
@@ -35,14 +35,14 @@ public static class GitHubInstallationHandler
         catch (GitHubRefused refused)
         {
             logger.LogWarning(refused, "GitHub doesn't know installation {InstallationId} of the App", command.InstallationId);
-            return new GitHubInstallationAdded(null, "GitHub doesn't know that installation of Sofa's App.");
+            return new GitHubInstallationAnswer(null, "GitHub doesn't know that installation of Sofa's App.");
         }
 
         var connection = await db.Connections.SingleOrDefaultAsync(
             c => c.GitHubInstallationId == installation.Id, cancellation);
         if (connection is not null && connection.WorkspaceId != workspaceId)
         {
-            return new GitHubInstallationAdded(null, "That installation is already a Connection of another Workspace.");
+            return new GitHubInstallationAnswer(null, "That installation is already a Connection of another Workspace.");
         }
 
         if (connection is null)
@@ -67,6 +67,6 @@ public static class GitHubInstallationHandler
         connection.SuspendedAt = installation.SuspendedAt;
         await db.SaveChangesAsync(cancellation);
 
-        return new GitHubInstallationAdded(connection.Id, Problem: null);
+        return new GitHubInstallationAnswer(connection.Id, Problem: null);
     }
 }

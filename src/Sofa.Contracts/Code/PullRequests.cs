@@ -41,7 +41,7 @@ public sealed record PullRequestConflicting(PullRequestOfWorkItem PullRequest) :
 
 public sealed record PullRequestMergeable(PullRequestOfWorkItem PullRequest) : IPullRequestEvent;
 
-public sealed record PullRequestMergeRefused(PullRequestOfWorkItem PullRequest, MergeRefusal Refusal, string Why) : IPullRequestEvent;
+public sealed record MergeAnswer(PullRequestOfWorkItem PullRequest, MergeRefusal Refusal, string Why);
 
 [JsonConverter(typeof(JsonStringEnumConverter<MergeRefusal>))]
 public enum MergeRefusal
