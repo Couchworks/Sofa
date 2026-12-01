@@ -1,31 +1,32 @@
+using System.Xml.Linq;
 using Mono.Cecil;
 
 namespace Sofa.ArchitectureTests;
 
-public sealed class Codebase(IReadOnlyList<ModuleDefinition> modules)
+public sealed class Codebase(IReadOnlyDictionary<ModuleDefinition, string> projects, IReadOnlyList<SourceFile> sources)
 {
     private const string ContractsNamespace = "Sofa.Contracts";
 
     private static readonly Lazy<Codebase> Sofas = new(() => new(
-    [
-        .. Directory.GetFiles(AppContext.BaseDirectory, "Sofa.*.dll")
-            .Where(file => !Path.GetFileName(file).StartsWith("Sofa.ArchitectureTests", StringComparison.Ordinal))
-            .Order(StringComparer.Ordinal)
-            .Select(Read),
-    ]));
+        Directory.GetFiles(Repository.Services, "*.csproj", SearchOption.AllDirectories)
+            .ToDictionary(ModuleOf, project => Path.GetFileNameWithoutExtension(project)[("Sofa.".Length)..]),
+        SourceFile.Under(Repository.Services)));
 
-    private static readonly Lazy<Codebase> Planteds = new(() =>
-        new([Read(Path.Combine(AppContext.BaseDirectory, "Sofa.ArchitectureTests.Planted.dll"))]));
+    private static readonly Lazy<Codebase> Planteds = new(() => new(
+        new Dictionary<ModuleDefinition, string> { [Read("Sofa.ArchitectureTests.Planted")] = "ArchitectureTests" },
+        SourceFile.Under(Repository.Planted)));
 
     public static Codebase Sofa => Sofas.Value;
 
     public static Codebase Planted => Planteds.Value;
 
+    public IReadOnlyList<SourceFile> Sources => sources;
+
     public IEnumerable<TypeDefinition> Types =>
-        modules.SelectMany(module => module.Types).Where(type => type.Name != "<Module>").SelectMany(WithNested);
+        projects.Keys.SelectMany(module => module.Types).Where(type => type.Name != "<Module>").SelectMany(WithNested);
 
     public IEnumerable<TypeDefinition> Contracts =>
-        modules.SelectMany(module => module.Types).Where(type => type.IsPublic && IsContract(type));
+        projects.Keys.SelectMany(module => module.Types).Where(type => type.IsPublic && IsContract(type));
 
     public IEnumerable<TypeDefinition> OutsideContracts => Types.Where(type => !IsContract(Outermost(type)));
 
@@ -37,12 +38,12 @@ public sealed class Codebase(IReadOnlyList<ModuleDefinition> modules)
             ? type.Namespace[(ContractsNamespace.Length + 1)..].Split('.')[0]
             : null;
 
-    public static string ServiceOf(TypeDefinition type)
+    public string ServiceOf(TypeDefinition type)
     {
         var outermost = Outermost(type);
         return outermost.Namespace.StartsWith("Sofa.", StringComparison.Ordinal)
             ? outermost.Namespace.Split('.')[1]
-            : outermost.Module.Assembly.Name.Name.Split('.')[1];
+            : projects[outermost.Module];
     }
 
     public IReadOnlyDictionary<string, string> ConstantsOf(string typeFullName) =>
@@ -54,8 +55,13 @@ public sealed class Codebase(IReadOnlyList<ModuleDefinition> modules)
     public static TypeDefinition Outermost(TypeDefinition type) =>
         type.DeclaringType is { } declaring ? Outermost(declaring) : type;
 
-    private static IEnumerable<TypeDefinition> WithNested(TypeDefinition type) =>
+    public static IEnumerable<TypeDefinition> WithNested(TypeDefinition type) =>
         type.NestedTypes.SelectMany(WithNested).Prepend(type);
 
-    private static ModuleDefinition Read(string file) => ModuleDefinition.ReadModule(file);
+    private static ModuleDefinition ModuleOf(string project) =>
+        Read(XDocument.Load(project).Descendants("AssemblyName").SingleOrDefault()?.Value
+            ?? Path.GetFileNameWithoutExtension(project));
+
+    private static ModuleDefinition Read(string assembly) =>
+        ModuleDefinition.ReadModule(Path.Combine(AppContext.BaseDirectory, assembly + ".dll"));
 }
