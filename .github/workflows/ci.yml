@@ -16,7 +16,73 @@ jobs:
   backend:
     name: Backend
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+
+      - name: Build
+        run: dotnet build Sofa.slnx --configuration Release
+
+      - name: Check the App Gateway's OpenAPI description is committed
+        run: git diff --exit-code -- web/openapi
+
+      - name: Unit tests
+        run: dotnet test --project tests/Sofa.UnitTests --configuration Release --no-build
+
+      - name: Architecture tests
+        run: dotnet test --project tests/Sofa.ArchitectureTests --configuration Release --no-build
+
+      - name: Check every integration test class is in exactly one shard
+        run: |
+          diff \
+            <(tests/Sofa.IntegrationTests/bin/Release/net11.0/Sofa.IntegrationTests -list classes -noColor | grep '^Sofa\.' | sort) \
+            <(yq '.jobs.integration.strategy.matrix.shard[].classes' .github/workflows/ci.yml | tr -s ' \n' '\n' | grep . | sort)
+
+  integration:
+    name: Integration (${{ matrix.shard.name }})
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        shard:
+          - name: Plan and Review
+            classes: >-
+              Sofa.IntegrationTests.Flow.PanelTests
+              Sofa.IntegrationTests.Flow.SynthesisTests
+              Sofa.IntegrationTests.Flow.DiscussionTests
+              Sofa.IntegrationTests.Flow.ReviewTests
+              Sofa.IntegrationTests.Flow.TrackTests
+          - name: Flow and conflicts
+            classes: >-
+              Sofa.IntegrationTests.Flow.FlowTests
+              Sofa.IntegrationTests.Flow.SplitTests
+              Sofa.IntegrationTests.Flow.ConflictTests
+              Sofa.IntegrationTests.Flow.RootConflictTests
+          - name: Runs, Intake and the rest
+            classes: >-
+              Sofa.IntegrationTests.RunTests
+              Sofa.IntegrationTests.SandboxTests
+              Sofa.IntegrationTests.RunToolTests
+              Sofa.IntegrationTests.IntakeTests
+              Sofa.IntegrationTests.AdminTests
+              Sofa.IntegrationTests.AgentRegistrationTests
+              Sofa.IntegrationTests.BehindATunnelTests
+              Sofa.IntegrationTests.GitHubAppTests
+              Sofa.IntegrationTests.GitHubSignInTests
+              Sofa.IntegrationTests.PostgresVolumeTests
+              Sofa.IntegrationTests.ProjectTests
+              Sofa.IntegrationTests.RoundTripTests
+              Sofa.IntegrationTests.RunnerTests
+              Sofa.IntegrationTests.RunTokenTests
+              Sofa.IntegrationTests.SetupTests
+              Sofa.IntegrationTests.SignInTests
+              Sofa.IntegrationTests.StartupTests
+              Sofa.IntegrationTests.TeamTests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -35,14 +101,15 @@ jobs:
           echo "SSL_CERT_DIR=$HOME/.aspnet/dev-certs/trust:/usr/lib/ssl/certs" >> "$GITHUB_ENV"
 
       - name: Build
-        run: dotnet build Sofa.slnx --configuration Release
-
-      - name: Check the App Gateway's OpenAPI description is committed
-        run: git diff --exit-code -- web/openapi
+        run: dotnet build tests/Sofa.IntegrationTests --configuration Release
 
       - name: Test
-        run: dotnet test --solution Sofa.slnx --configuration Release --no-build
+        run: |
+          filters=()
+          for class in $CLASSES; do filters+=(--filter-class "$class"); done
+          dotnet test --project tests/Sofa.IntegrationTests --configuration Release --no-build -- "${filters[@]}"
         env:
+          CLASSES: ${{ matrix.shard.classes }}
           SOFA_TEST_RESOURCE_LOGS: "1"
 
   web:
