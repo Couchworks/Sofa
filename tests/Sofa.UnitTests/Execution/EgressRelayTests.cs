@@ -82,13 +82,13 @@ public class EgressRelayTests
     }
 
     [Fact]
-    public void Implement_reaches_the_package_registries_and_its_Projects_own_hosts_and_a_read_only_Run_none()
+    public void Implement_and_Integrate_reach_the_package_registries_and_its_Projects_own_hosts_and_a_read_only_Run_none()
     {
         var implement = WhatWorkersReach.RegistriesFor(Sandbox.OwnBranch, ["pkgs.example.com", "registry.npmjs.org"]);
 
         Assert.Equal(["registry.npmjs.org", "api.nuget.org", "pypi.org", "files.pythonhosted.org", "pkgs.example.com"], implement);
         Assert.Empty(WhatWorkersReach.RegistriesFor(Sandbox.ReadOnly, ["pkgs.example.com"]));
-        Assert.Empty(WhatWorkersReach.RegistriesFor(Sandbox.IntegrationBranch, ["pkgs.example.com"]));
+        Assert.Equal(implement, WhatWorkersReach.RegistriesFor(Sandbox.IntegrationBranch, ["pkgs.example.com", "registry.npmjs.org"]));
     }
 
     [Fact]

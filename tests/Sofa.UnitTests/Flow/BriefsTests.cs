@@ -53,6 +53,7 @@ public class BriefsTests
     [InlineData(PhaseName.Plan, "Lead")]
     [InlineData(PhaseName.Implement, "Builder")]
     [InlineData(PhaseName.Review, "Lead")]
+    [InlineData(PhaseName.Integrate, "Integrator")]
     public void A_Brief_is_Sofas_preamble_the_Agents_role_and_the_Phases_instructions_naming_the_Work_Items_key(PhaseName phase, string role)
     {
         var brief = BriefOf(phase);
@@ -77,6 +78,7 @@ public class BriefsTests
         Assert.Contains("playwright screenshot", DefaultFlow.ImplementInstructions);
         Assert.Contains("`reviewed`", DefaultFlow.ReviewInstructions);
         Assert.Contains("gh pr diff", DefaultFlow.ReviewInstructions);
+        Assert.Contains("`integrated`", DefaultFlow.IntegrateInstructions);
         Assert.All(Default.Phases, phase => Assert.Equal(DefaultFlow.InstructionsFor(phase.Name), phase.Instructions));
     }
 
@@ -93,6 +95,37 @@ public class BriefsTests
         Assert.Contains("git merge origin/", brief);
         Assert.Contains("Open no new pull request", brief);
         Assert.DoesNotContain("## Resolving a conflict", BriefOf(PhaseName.Implement));
+    }
+
+    [Fact]
+    public void An_Integrators_Brief_on_a_child_says_to_merge_the_Integration_branch_into_the_childs_branch_run_the_tests_and_push_it()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Integrate);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            Integration: new IntegrationInBrief("https://github.com/acme/demo/pull/7", "sofa/DEMO-1", "sofa/DEMO-0", OnTheRoot: false)));
+
+        Assert.Contains("## The conflict to resolve", brief);
+        Assert.Contains("https://github.com/acme/demo/pull/7 no longer merges into its Integration branch, sofa/DEMO-0", brief);
+        Assert.Contains("`git merge origin/sofa/DEMO-0`", brief);
+        Assert.Contains("push sofa/DEMO-1", brief);
+        Assert.Contains("run the Project's tests", brief);
+        Assert.Contains("Never rebase or force-push", brief);
+        Assert.Contains("`integrated`", brief);
+        Assert.Contains("Sofa merges the pull request into sofa/DEMO-0 without a new Review", brief);
+    }
+
+    [Fact]
+    public void An_Integrators_Brief_on_the_root_says_to_merge_the_main_branch_into_the_Integration_branch_and_push_it()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Integrate);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            Integration: new IntegrationInBrief("https://github.com/acme/demo/pull/9", "sofa/DEMO-1", "HEAD", OnTheRoot: true)));
+
+        Assert.Contains("https://github.com/acme/demo/pull/9 no longer merges into the main branch", brief);
+        Assert.Contains("Your own branch is the Integration branch, sofa/DEMO-1", brief);
+        Assert.Contains("`git merge origin/HEAD`", brief);
+        Assert.Contains("push sofa/DEMO-1", brief);
+        Assert.DoesNotContain("## The conflict to resolve", BriefOf(PhaseName.Implement));
     }
 
     [Fact]

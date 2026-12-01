@@ -16,8 +16,9 @@ public class PushRulesTests
             created, deleted, "sofa-acme[bot]");
 
     private static RepositoryGrant Grant(RepositoryAccess access, string branch = "sofa/DEMO-1", DateTimeOffset? endedAt = null,
-        string repository = "acme/demo", int expiresInMinutes = 60) => new()
+        string repository = "acme/demo", int expiresInMinutes = 60, List<string>? alsoPushes = null) => new()
     {
+        AlsoPushes = alsoPushes ?? [],
         RunId = Guid.NewGuid(),
         WorkspaceId = Guid.NewGuid(),
         ProjectId = Guid.NewGuid(),
@@ -48,6 +49,52 @@ public class PushRulesTests
         Assert.False(verdict.Allowed);
         Assert.Equal([pusher.RunId], verdict.RunsThatCouldHavePushed);
         Assert.Contains("pushed to refs/heads/main in acme/demo", verdict.Why);
+    }
+
+    [Theory]
+    [InlineData("refs/heads/sofa/WEB-13")]
+    [InlineData("refs/heads/sofa/WEB-14")]
+    [InlineData("refs/heads/sofa/WEB-15")]
+    public void An_Integrators_push_to_its_Integration_branch_or_any_child_of_its_Request_is_allowed(string gitRef)
+    {
+        var integrator = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-14", alsoPushes: ["sofa/WEB-13", "sofa/WEB-15"]);
+
+        Assert.True(PushRules.Judge(PushTo(gitRef), [integrator], Now).Allowed);
+    }
+
+    [Theory]
+    [InlineData("refs/heads/main")]
+    [InlineData("refs/heads/sofa/WEB-16")]
+    [InlineData("refs/heads/sofa/WEB-1")]
+    [InlineData("refs/tags/sofa/WEB-13")]
+    public void An_Integrators_push_anywhere_else_is_caught_naming_it(string gitRef)
+    {
+        var integrator = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-14", alsoPushes: ["sofa/WEB-13", "sofa/WEB-15"]);
+
+        var verdict = PushRules.Judge(PushTo(gitRef), [integrator], Now);
+
+        Assert.False(verdict.Allowed);
+        Assert.Equal([integrator.RunId], verdict.RunsThatCouldHavePushed);
+    }
+
+    [Fact]
+    public void A_Builders_push_to_its_Integration_branch_is_still_caught_while_an_Integrator_runs_elsewhere()
+    {
+        var builder = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-16");
+        var otherRequestsIntegrator = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-21", alsoPushes: ["sofa/WEB-20"]);
+
+        var verdict = PushRules.Judge(PushTo("refs/heads/sofa/WEB-13"), [builder, otherRequestsIntegrator], Now);
+
+        Assert.False(verdict.Allowed);
+        Assert.Equal([builder.RunId, otherRequestsIntegrator.RunId], verdict.RunsThatCouldHavePushed);
+    }
+
+    [Fact]
+    public void An_ended_Integrators_branches_are_no_longer_allowed()
+    {
+        var ended = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-14", endedAt: Now, alsoPushes: ["sofa/WEB-13"]);
+
+        Assert.False(PushRules.Judge(PushTo("refs/heads/sofa/WEB-13"), [ended], Now).Allowed);
     }
 
     [Fact]

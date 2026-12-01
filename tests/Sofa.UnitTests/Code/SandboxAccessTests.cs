@@ -39,9 +39,24 @@ public class SandboxAccessTests
     }
 
     [Fact]
-    public void There_is_no_token_for_the_Integration_branch_before_there_are_Integration_branches()
+    public void An_Integrator_gets_a_token_that_writes_contents_and_only_reads_pull_requests()
     {
-        Assert.Null(SandboxAccess.For(Sandbox.IntegrationBranch));
+        var access = SandboxAccess.For(Sandbox.IntegrationBranch)!;
+
+        Assert.Equal(RepositoryAccess.PushItsOwnBranch, access.Access);
+        Assert.Equal(("write", "read", "read"),
+            (access.Permissions["contents"], access.Permissions["pull_requests"], access.Permissions["metadata"]));
+        Assert.Equal(3, access.Permissions.Count);
+    }
+
+    [Fact]
+    public void Only_an_Integrator_pushes_branches_beyond_its_own_each_a_branch_under_sofa()
+    {
+        Assert.Null(SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(Sandbox.IntegrationBranch, ["sofa/WEB-13", "sofa/WEB-15"]));
+        Assert.Null(SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(Sandbox.OwnBranch, []));
+        Assert.Contains("Only an Integrator",
+            SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(Sandbox.OwnBranch, ["sofa/WEB-13"]));
+        Assert.Contains("'main'", SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(Sandbox.IntegrationBranch, ["sofa/WEB-13", "main"]));
     }
 
     [Fact]

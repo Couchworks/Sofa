@@ -12,16 +12,20 @@ public class ProjectTests(SofaApp sofa)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_with_Plans_Panel_Reviews_Reviewers_and_its_Agents()
+    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_with_Plans_Panel_Reviews_Reviewers_the_Integrator_and_its_Agents()
     {
         var demo = await TheDemoProjectAsync();
 
         Assert.Equal("DEMO", demo.Key);
         Assert.Equal(new Binding(await ConnectionAsync(), "acme/demo", "sofa"), demo.Requests);
         Assert.Equal(["acme/demo"], demo.Code.Repositories);
-        Assert.Equal(["Triage", "Spec", "Plan", "Implement", "Review"], demo.Phases.Select(p => p.Name));
-        Assert.Equal(["Solo", "Solo", "Panel", "Solo", "ReviewAndTriage"], demo.Phases.Select(p => p.Pattern));
-        Assert.Equal(["Triager", "Lead", "Builder", "Planner", "Planner", "Planner", "Reviewer", "Reviewer", "Reviewer"], demo.Agents.Select(a => a.Role));
+        Assert.Equal(["Triage", "Spec", "Plan", "Implement", "Review", "Integrate"], demo.Phases.Select(p => p.Name));
+        Assert.Equal(["Solo", "Solo", "Panel", "Solo", "ReviewAndTriage", "Solo"], demo.Phases.Select(p => p.Pattern));
+        Assert.Equal(["Triager", "Lead", "Builder", "Planner", "Planner", "Planner", "Reviewer", "Reviewer", "Reviewer", "Integrator"],
+            demo.Agents.Select(a => a.Role));
+        Assert.Equal(("IntegrationBranch", "Auto", demo.Agents.Single(a => a.Role == "Integrator").Id),
+            (demo.Phases.Single(p => p.Name == "Integrate").Sandbox, demo.Phases.Single(p => p.Name == "Integrate").Gate,
+                demo.Phases.Single(p => p.Name == "Integrate").CastAgentId));
         Assert.Equal(["Correctness Reviewer", "Standards Reviewer"],
             demo.Phases.Single(p => p.Name == "Review").Panel.Select(id => demo.Agents.Single(a => a.Id == id).Name));
         Assert.Equal(("ReadOnlyOnItsBranch", "Auto"), (demo.Phases.Single(p => p.Name == "Review").Sandbox, demo.Phases.Single(p => p.Name == "Review").Gate));
