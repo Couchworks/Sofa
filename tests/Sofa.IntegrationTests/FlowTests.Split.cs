@@ -71,9 +71,10 @@ public partial class FlowTests
 
         Assert.Equal("Done", done.State);
         Assert.All(done.Children!, c => Assert.Equal("Done", c.State));
+        Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref == "refs/heads/sofa/SPLIT-1" && c.Method is "PATCH" or "DELETE");
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Implement · ", StringComparison.Ordinal));
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Merged · SPLIT-2", StringComparison.Ordinal));
-        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "closed as completed"],
+        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: integrate", "-sofa: integrate", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
     }
 
