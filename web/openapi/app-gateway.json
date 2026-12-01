@@ -528,7 +528,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/WorkspaceMember"
+                    "$ref": "#/components/schemas/WorkspaceUserSummary"
                   }
                 }
               }
@@ -645,7 +645,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/TeamMemberToAdd"
+                "$ref": "#/components/schemas/TeamUserToAdd"
               }
             }
           },
@@ -3337,7 +3337,7 @@
     "/api/workspaces/{workspaceId}/user-names": {
       "get": {
         "tags": [
-          "WorkspaceMemberEndpoints"
+          "UserNameEndpoints"
         ],
         "summary": "The Users of the Workspace by name, to say who delegated, answered or decided something.",
         "operationId": "GetUserNames",
@@ -5199,7 +5199,7 @@
           }
         }
       },
-      "TeamMember": {
+      "TeamUserSummary": {
         "required": [
           "userId",
           "name",
@@ -5222,7 +5222,7 @@
           }
         }
       },
-      "TeamMemberToAdd": {
+      "TeamUserToAdd": {
         "required": [
           "userId"
         ],
@@ -5909,7 +5909,30 @@
           "QueuedToMerge"
         ]
       },
-      "WorkspaceMember": {
+      "WorkspaceTeam": {
+        "required": [
+          "id",
+          "name",
+          "users"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "users": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/TeamUserSummary"
+            }
+          }
+        }
+      },
+      "WorkspaceUserSummary": {
         "required": [
           "userId",
           "name",
@@ -5940,29 +5963,6 @@
           },
           "isAdmin": {
             "type": "boolean"
-          }
-        }
-      },
-      "WorkspaceTeam": {
-        "required": [
-          "id",
-          "name",
-          "members"
-        ],
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "members": {
-            "type": "array",
-            "items": {
-              "$ref": "#/components/schemas/TeamMember"
-            }
           }
         }
       }
@@ -5997,10 +5997,10 @@
       "name": "TeamEndpoints"
     },
     {
-      "name": "WorkItemEndpoints"
+      "name": "UserNameEndpoints"
     },
     {
-      "name": "WorkspaceMemberEndpoints"
+      "name": "WorkItemEndpoints"
     },
     {
       "name": "WorkspaceUserEndpoints"

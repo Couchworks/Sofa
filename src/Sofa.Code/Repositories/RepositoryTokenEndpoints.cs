@@ -16,12 +16,12 @@ public static class RepositoryTokenEndpoints
 
     private static async Task<IResult> IssueForARun(
         Guid runId,
-        RepositoryTokenRequest request,
+        RepositoryTokenAsked request,
         CodeDb db,
         ConnectionsTokens connections,
         FlowBindings flow,
         TimeProvider time,
-        ILogger<RepositoryTokenRequest> logger,
+        ILogger<RepositoryTokenAsked> logger,
         CancellationToken cancellation)
     {
         if (SandboxAccess.For(request.Sandbox) is not { } access)

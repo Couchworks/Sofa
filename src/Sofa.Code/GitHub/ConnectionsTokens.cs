@@ -21,7 +21,7 @@ public sealed class ConnectionsTokens(HttpClient connections)
         Guid connectionId, IReadOnlyList<string> repositoryNames, IReadOnlyDictionary<string, string> permissions, CancellationToken cancellation)
     {
         using var response = await connections.PostAsJsonAsync(
-            $"/connections/{connectionId}/installation-tokens", new InstallationTokenRequest(repositoryNames, permissions), cancellation);
+            $"/connections/{connectionId}/installation-tokens", new InstallationTokenAsked(repositoryNames, permissions), cancellation);
         if (!response.IsSuccessStatusCode)
         {
             var problem = await response.Content.ReadFromJsonAsync<Problem>(cancellation);

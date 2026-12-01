@@ -83,7 +83,7 @@ public sealed class GitHubApi(HttpClient http)
     }
 
     public async Task<CreatedInstallationToken> CreateInstallationToken(
-        string appJwt, long installationId, InstallationTokenRequest scope, CancellationToken cancellation)
+        string appJwt, long installationId, InstallationTokenAsked scope, CancellationToken cancellation)
     {
         using var request = AsApp(HttpMethod.Post, $"app/installations/{installationId}/access_tokens", appJwt);
         request.Content = JsonContent.Create(scope, options: Json);

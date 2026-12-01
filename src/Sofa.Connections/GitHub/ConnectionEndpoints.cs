@@ -31,7 +31,7 @@ public static class ConnectionEndpoints
             return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Connection.");
         }
 
-        var (token, problem) = await InstallationTokenFor(connection, new InstallationTokenRequest(), access, gitHub, cancellation);
+        var (token, problem) = await InstallationTokenFor(connection, new InstallationTokenAsked(), access, gitHub, cancellation);
         if (token is null)
         {
             return problem!;
@@ -75,7 +75,7 @@ public static class ConnectionEndpoints
 
     private static async Task<IResult> IssueInstallationToken(
         Guid connectionId,
-        InstallationTokenRequest? scope,
+        InstallationTokenAsked? scope,
         ConnectionsDb db,
         GitHubAppAccess access,
         GitHubApi gitHub,
@@ -93,7 +93,7 @@ public static class ConnectionEndpoints
 
     private static async Task<(InstallationToken? Token, IResult? Problem)> InstallationTokenFor(
         Connection connection,
-        InstallationTokenRequest scope,
+        InstallationTokenAsked scope,
         GitHubAppAccess access,
         GitHubApi gitHub,
         CancellationToken cancellation)

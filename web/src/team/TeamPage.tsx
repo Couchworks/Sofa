@@ -46,7 +46,7 @@ function TeamCard({ workspaceId, team, onChanged }: { workspaceId: string; team:
     },
   })
   const remove = api.useMutation('delete', '/api/workspaces/{workspaceId}/teams/{teamId}/users/{userId}', { onSuccess: onChanged })
-  const outside = users.data?.filter((user) => !team.members.some((member) => member.userId === user.userId)) ?? []
+  const outside = users.data?.filter((user) => !team.users.some((inTeam) => inTeam.userId === user.userId)) ?? []
   const failed = add.error ?? remove.error
 
   return (
@@ -57,19 +57,19 @@ function TeamCard({ workspaceId, team, onChanged }: { workspaceId: string; team:
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         <ul className="flex flex-col gap-2">
-          {team.members.map((member) => (
-            <li key={member.userId} className="flex items-center justify-between gap-2 text-sm">
+          {team.users.map((inTeam) => (
+            <li key={inTeam.userId} className="flex items-center justify-between gap-2 text-sm">
               <span>
-                {member.name}
-                {member.gitHubLogin && <span className="text-muted-foreground"> · {member.gitHubLogin}</span>}
+                {inTeam.name}
+                {inTeam.gitHubLogin && <span className="text-muted-foreground"> · {inTeam.gitHubLogin}</span>}
               </span>
               <Button
                 variant="outline"
                 size="sm"
                 disabled={remove.isPending}
-                onClick={() => remove.mutate({ params: { path: { workspaceId, teamId: team.id, userId: member.userId } } })}
+                onClick={() => remove.mutate({ params: { path: { workspaceId, teamId: team.id, userId: inTeam.userId } } })}
               >
-                Remove {member.name}
+                Remove {inTeam.name}
               </Button>
             </li>
           ))}

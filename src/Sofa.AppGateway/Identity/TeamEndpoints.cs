@@ -34,7 +34,7 @@ public static class TeamEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> AddToTeam(
-        Guid teamId, TeamMemberToAdd added, SignedInAdmin admin, IdentityUsers users, CancellationToken cancellation)
+        Guid teamId, TeamUserToAdd added, SignedInAdmin admin, IdentityUsers users, CancellationToken cancellation)
     {
         var answer = await users.AddToTeamAsync(admin.WorkspaceId, teamId, added.UserId, cancellation);
         return answer.Succeeded ? TypedResults.NoContent() : TypedResults.Problem(statusCode: answer.Status, title: answer.Problem);
