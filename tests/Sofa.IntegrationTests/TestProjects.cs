@@ -14,7 +14,8 @@ public static class TestProjects
         string label = "sofa",
         bool keepsIssueState = false,
         string requestRepository = DemoRepository,
-        bool holdsAfterTriage = true)
+        bool holdsAfterTriage = true,
+        string codeRepository = DemoRepository)
     {
         var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
         var connectionId = (await sofa.TheConnection).ConnectionId;
@@ -28,7 +29,7 @@ public static class TestProjects
                 connectionId,
                 requestRepository,
                 label,
-                codeRepositories = new[] { DemoRepository },
+                codeRepositories = new[] { codeRepository },
                 keepsIssueState,
             },
         }, CancellationToken.None);
