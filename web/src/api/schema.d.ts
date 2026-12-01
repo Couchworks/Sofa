@@ -741,9 +741,6 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
-        AddUserByGitHubLogin: {
-            gitHubLogin: string;
-        };
         AgentConfiguration: {
             role: components["schemas"]["AgentRole"];
             instructions: null | string;
@@ -918,6 +915,9 @@ export interface components {
             name: null | string;
             /** Format: int32 */
             runsAtOnce: null | number | string;
+        };
+        NewUser: {
+            gitHubLogin: string;
         };
         PackageHosts: {
             hosts: null | string[];
@@ -1778,7 +1778,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AddUserByGitHubLogin"];
+                "application/json": components["schemas"]["NewUser"];
             };
         };
         responses: {
@@ -1820,6 +1820,15 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Service Unavailable */
+            503: {
                 headers: {
                     [name: string]: unknown;
                 };

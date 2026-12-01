@@ -24,8 +24,6 @@ public static class GitHubSignInEndpoints
             new GitHubSignInAvailable(await connections.SignInAppAsync(cancellation) is not null));
         endpoints.MapGet(StartPath, StartSignIn);
         endpoints.MapGet(CallbackPath, Callback);
-        endpoints.MapPost("/users/{userId:guid}/github-links", StartLink);
-        endpoints.MapPost("/workspaces/{workspaceId:guid}/users", AddByGitHubLogin);
         return endpoints;
     }
 
@@ -41,27 +39,6 @@ public static class GitHubSignInEndpoints
 
         RememberState(http, started.State);
         return Results.Redirect(started.AuthorizeUrl);
-    }
-
-    private static async Task<IResult> StartLink(
-        Guid userId, IdentityDb db, GitHubAuthorizations authorizations, CancellationToken cancellation)
-    {
-        var user = await db.Users.FindAsync([userId], cancellation);
-        if (user is null)
-        {
-            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "No such User.");
-        }
-
-        if (user.GitHubLogin is { } login && user.GitHubAccountId is not null)
-        {
-            return Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: $"Your GitHub account {login} is already linked.");
-        }
-
-        var started = await authorizations.StartAsync(userId, returnUrl: null, cancellation);
-        return started is null
-            ? Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Sofa's GitHub App hasn't been created yet.")
-            : Results.Ok(new GitHubLinkStarted(started.AuthorizeUrl, started.State));
     }
 
     private static async Task<IResult> Callback(
@@ -117,26 +94,6 @@ public static class GitHubSignInEndpoints
 
         await http.SignInAsync(SignInCookie.Scheme, SignInCookie.For(user));
         return Results.Redirect(SafeReturnUrl(started.ReturnUrl) ?? "/");
-    }
-
-    private static async Task<IResult> AddByGitHubLogin(
-        Guid workspaceId, AddUserByGitHubLogin added, GitHubAccountLinks links, CancellationToken cancellation)
-    {
-        var (user, refusal) = await links.AddByLoginAsync(workspaceId, added.GitHubLogin ?? "", cancellation);
-        return refusal switch
-        {
-            null => Results.Created((string?)null, user),
-            AddByLoginRefusal.NotAGitHubLogin => Results.Problem(statusCode: StatusCodes.Status400BadRequest,
-                title: $"'{added.GitHubLogin}' is not a GitHub login."),
-            AddByLoginRefusal.NoSuchWorkspace => Results.Problem(statusCode: StatusCodes.Status404NotFound,
-                title: "No such Workspace."),
-            AddByLoginRefusal.NoSuchPersonOnGitHub => Results.Problem(statusCode: StatusCodes.Status400BadRequest,
-                title: $"GitHub has no person with the login {added.GitHubLogin}."),
-            AddByLoginRefusal.GitHubDidNotAnswer => Results.Problem(statusCode: StatusCodes.Status503ServiceUnavailable,
-                title: "GitHub didn't say whose that login is. Try again in a while."),
-            _ => Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: $"{added.GitHubLogin} already belongs to this Workspace."),
-        };
     }
 
     private static void RememberState(HttpContext http, string state) =>

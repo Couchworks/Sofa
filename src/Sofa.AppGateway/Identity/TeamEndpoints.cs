@@ -1,6 +1,7 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sofa.AppGateway.Access;
 using Sofa.Contracts.Identity;
+using Wolverine;
 
 namespace Sofa.AppGateway.Identity;
 
@@ -34,16 +35,15 @@ public static class TeamEndpoints
     }
 
     private static async Task<Results<NoContent, ProblemHttpResult>> AddToTeam(
-        Guid teamId, TeamUserToAdd added, SignedInAdmin admin, IdentityUsers users, CancellationToken cancellation)
-    {
-        var answer = await users.AddToTeamAsync(admin.WorkspaceId, teamId, added.UserId, cancellation);
-        return answer.Succeeded ? TypedResults.NoContent() : TypedResults.Problem(statusCode: answer.Status, title: answer.Problem);
-    }
+        Guid teamId, TeamUserToAdd added, SignedInAdmin admin, IMessageBus bus, CancellationToken cancellation) =>
+        Answered(await bus.InvokeAsync<TeamAnswer>(
+            new AddUserToTeam(admin.WorkspaceId, teamId, added.UserId), cancellation, IdentityAnswers.Within));
 
     private static async Task<Results<NoContent, ProblemHttpResult>> RemoveFromTeam(
-        Guid teamId, Guid userId, SignedInAdmin admin, IdentityUsers users, CancellationToken cancellation)
-    {
-        var answer = await users.RemoveFromTeamAsync(admin.WorkspaceId, teamId, userId, cancellation);
-        return answer.Succeeded ? TypedResults.NoContent() : TypedResults.Problem(statusCode: answer.Status, title: answer.Problem);
-    }
+        Guid teamId, Guid userId, SignedInAdmin admin, IMessageBus bus, CancellationToken cancellation) =>
+        Answered(await bus.InvokeAsync<TeamAnswer>(
+            new RemoveUserFromTeam(admin.WorkspaceId, teamId, userId), cancellation, IdentityAnswers.Within));
+
+    private static Results<NoContent, ProblemHttpResult> Answered(TeamAnswer answer) =>
+        answer.Refusal is null ? TypedResults.NoContent() : IdentityAnswers.ProblemOf(answer.Refusal, answer.Problem);
 }
