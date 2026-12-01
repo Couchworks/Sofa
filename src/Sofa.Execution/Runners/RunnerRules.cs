@@ -13,8 +13,6 @@ public static class RunnerRules
         ?? RunsAtOnceProblem(command.RunsAtOnce)
         ?? command.Kind switch
         {
-            RunnerKind.Subscription when command.Owner.Kind != RunnerOwnerKind.User =>
-                "A subscription is only ever its own User's, so a subscription Runner is personal.",
             RunnerKind.Subscription when command.ApiKeyId is not null =>
                 "A subscription Runner signs in on its Worker and holds no API key.",
             RunnerKind.ApiKey when command.ApiKeyId is null =>

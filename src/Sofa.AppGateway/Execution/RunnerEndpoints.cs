@@ -1,7 +1,6 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sofa.AppGateway.Access;
 using Sofa.AppGateway.Connections;
-using Sofa.AppGateway.Identity;
 using Sofa.Contracts.Connections;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
@@ -40,51 +39,35 @@ public static class RunnerEndpoints
     }
 
     private static async Task<Results<Created<RunnerDetails>, ProblemHttpResult>> AddSubscriptionRunner(
-        NewSubscriptionRunner runner, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation) =>
-        await CreateAsync(
-            new CreateRunner(Guid.CreateVersion7(), user.WorkspaceId, runner.Name ?? "", RunnerKind.Subscription, Vendor.Anthropic,
-                RunnerOwner.User(user.UserId), runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce, ApiKeyId: null),
-            user, execution, bus, cancellation);
+        NewSubscriptionRunner runner, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
+    {
+        var runnerId = Guid.CreateVersion7();
+        var command = new CreateRunner(runnerId, user.WorkspaceId, runner.Name ?? "", RunnerKind.Subscription, Vendor.Anthropic,
+            user.UserId, runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce, ApiKeyId: null);
+        return await CreateAsync(command, runnerId, user, execution, bus, cancellation);
+    }
 
     private static async Task<Results<Created<RunnerDetails>, ProblemHttpResult>> AddApiKeyRunner(
         NewApiKeyRunner runner,
         SignedInWorkspaceUser user,
-        IdentityUsers identity,
         ConnectionsClient connections,
         ExecutionClient execution,
         IMessageBus bus,
         CancellationToken cancellation)
     {
-        RunnerOwner owner;
-        if (runner.ForTheTeam)
-        {
-            if (!user.IsAdmin)
-            {
-                return TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: "Only an Admin adds a team Runner.");
-            }
-
-            if (await identity.TheWorkspacesTeamAsync(user.WorkspaceId, cancellation) is not { } team)
-            {
-                return TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, title: "The Workspace has no Team.");
-            }
-
-            owner = RunnerOwner.Team(team.Id);
-        }
-        else
-        {
-            owner = RunnerOwner.User(user.UserId);
-        }
-
         var saved = await connections.SaveApiKey(user.WorkspaceId, new ApiKeyToSave(Vendor.Anthropic, runner.ApiKey ?? ""), cancellation);
         if (saved.Value is not { } apiKey)
         {
             return TypedResults.Problem(statusCode: saved.Status, title: saved.Problem);
         }
 
-        return await CreateAsync(
-            new CreateRunner(Guid.CreateVersion7(), user.WorkspaceId, runner.Name ?? "", RunnerKind.ApiKey, Vendor.Anthropic,
-                owner, runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce, apiKey.ApiKeyId),
-            user, execution, bus, cancellation);
+        var runnerId = Guid.CreateVersion7();
+        var name = runner.Name ?? "";
+        var runsAtOnce = runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce;
+        object command = runner.ForTheTeam
+            ? new CreateTeamRunner(runnerId, user.WorkspaceId, name, Vendor.Anthropic, user.UserId, runsAtOnce, apiKey.ApiKeyId)
+            : new CreateRunner(runnerId, user.WorkspaceId, name, RunnerKind.ApiKey, Vendor.Anthropic, user.UserId, runsAtOnce, apiKey.ApiKeyId);
+        return await CreateAsync(command, runnerId, user, execution, bus, cancellation);
     }
 
     private static async Task<Results<Ok<RunnerDetails>, ProblemHttpResult>> LimitRunsAtOnce(
@@ -92,7 +75,7 @@ public static class RunnerEndpoints
         CancellationToken cancellation)
     {
         var answer = await bus.InvokeAsync<RunnerAnswer>(
-            new LimitRunsAtOnce(user.WorkspaceId, runnerId, change.RunsAtOnce, user.UserId, user.IsAdmin), cancellation, ExecutionAnswersWithin);
+            new LimitRunsAtOnce(user.WorkspaceId, runnerId, change.RunsAtOnce, user.UserId), cancellation, ExecutionAnswersWithin);
         if (Refused(answer) is { } refused)
         {
             return refused;
@@ -102,7 +85,7 @@ public static class RunnerEndpoints
     }
 
     private static async Task<Results<Created<RunnerDetails>, ProblemHttpResult>> CreateAsync(
-        CreateRunner command, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
+        object command, Guid runnerId, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
     {
         var answer = await bus.InvokeAsync<RunnerAnswer>(command, cancellation, ExecutionAnswersWithin);
         if (Refused(answer) is { } refused)
@@ -110,7 +93,7 @@ public static class RunnerEndpoints
             return refused;
         }
 
-        var created = (await execution.RunnersSeenBy(user, cancellation)).Single(runner => runner.Id == command.RunnerId);
+        var created = (await execution.RunnersSeenBy(user, cancellation)).Single(runner => runner.Id == runnerId);
         return TypedResults.Created((string?)null, created);
     }
 

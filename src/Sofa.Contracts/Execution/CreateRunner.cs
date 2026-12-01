@@ -8,6 +8,6 @@ public sealed record CreateRunner(
     string Name,
     RunnerKind Kind,
     Vendor Vendor,
-    RunnerOwner Owner,
+    Guid UserId,
     int RunsAtOnce,
     Guid? ApiKeyId);

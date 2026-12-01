@@ -11,6 +11,7 @@ public static class TeamEndpoints
         endpoints.MapGet("/workspaces/{workspaceId:guid}/users", UsersOf);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/users/by-github-account/{accountId:long}", HolderOfGitHubAccount);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/teams", TeamsOf);
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/team", TheWorkspacesTeamOf);
         return endpoints;
     }
 
@@ -36,6 +37,11 @@ public static class TeamEndpoints
             ? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "No User of the Workspace holds that GitHub account.")
             : Results.Ok(holder);
     }
+
+    private static async Task<IResult> TheWorkspacesTeamOf(Guid workspaceId, IdentityDb db, CancellationToken cancellation) =>
+        TheWorkspacesTeam.Of(await db.Teams.AsNoTracking().Where(team => team.WorkspaceId == workspaceId).ToListAsync(cancellation)) is { } team
+            ? Results.Ok(new TeamSummary(team.Id, team.Name))
+            : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no Team.");
 
     private static async Task<List<WorkspaceTeam>> TeamsOf(Guid workspaceId, IdentityDb db, CancellationToken cancellation)
     {

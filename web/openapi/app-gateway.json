@@ -3315,7 +3315,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/InboxItem"
+                    "$ref": "#/components/schemas/InboxItemSummary"
                   }
                 }
               }
@@ -3976,7 +3976,7 @@
           }
         }
       },
-      "InboxItem": {
+      "InboxItemSummary": {
         "required": [
           "id",
           "kind",
@@ -4175,7 +4175,8 @@
           "place",
           "covers",
           "acceptanceCriteria",
-          "blockedBy"
+          "blockedBy",
+          "runsOfItsRootItReads"
         ],
         "type": "object",
         "properties": {
@@ -4200,6 +4201,13 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "runsOfItsRootItReads": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "uuid"
             }
           }
         }

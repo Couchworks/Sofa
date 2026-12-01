@@ -27,10 +27,11 @@ public static class MappedRoutes
             .Where(method => method.HasBody)
             .SelectMany(method => In(method.Body.Instructions)
                 .Select(mapped => new MappedRoute(
-                    Codebase.Outermost(method.DeclaringType), codebase.ServiceOf(method.DeclaringType), mapped.Method, mapped.Pattern))),
+                    Codebase.Outermost(method.DeclaringType), codebase.ServiceOf(method.DeclaringType), mapped.Method, mapped.Pattern,
+                    method, mapped.CallAt, mapped.ReceiverAt))),
     ];
 
-    private static IEnumerable<(string Method, string Pattern)> In(IList<Instruction> instructions)
+    private static IEnumerable<(string Method, string Pattern, int CallAt, int ReceiverAt)> In(IList<Instruction> instructions)
     {
         var groupsInLocals = new Dictionary<int, string>();
         var groupsMadeAt = new Dictionary<Instruction, string>();
@@ -55,12 +56,12 @@ public static class MappedRoutes
             {
                 foreach (var method in MethodsBetween(instructions, patternAt, index))
                 {
-                    yield return (method, pattern);
+                    yield return (method, pattern, index, patternAt - 1);
                 }
             }
             else if (MethodOf.TryGetValue(called.Name, out var method))
             {
-                yield return (method, pattern);
+                yield return (method, pattern, index, patternAt - 1);
             }
         }
     }

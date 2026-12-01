@@ -5,6 +5,5 @@ public sealed record CreateProject(
     Guid WorkspaceId,
     string Key,
     string Name,
-    Guid AgentsOwnedByTeamId,
     RequestProviderBinding Requests,
     CodeProviderBinding Code);

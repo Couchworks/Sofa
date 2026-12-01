@@ -69,6 +69,7 @@ builder.Services.AddHostedService<PendingRegistrationsOnStart>();
 builder.Services.AddHttpClient<ConnectionsRepositories>(connections => connections.BaseAddress = ConnectionsRepositories.Address);
 builder.Services.AddHostedService<RepublishBindingsOnStart>();
 builder.Services.AddScoped<WorkItemMoves>();
+builder.Services.AddHttpClient<IdentityTeams>(identity => identity.BaseAddress = IdentityTeams.Address);
 builder.Services.AddHttpClient<RecordsContributions>(records => records.BaseAddress = RecordsContributions.Address);
 
 var app = builder.Build();

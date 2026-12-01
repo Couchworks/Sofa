@@ -18,7 +18,6 @@ public static class HttpWritesBetweenServices
         ["Records PUT /workspaces/{workspaceId:guid}/runs/{runId:guid}/contribution"] = "ADR 0040: a Contribution, before its Run ends",
     };
 
-    private static readonly HashSet<string> Gateways = ["AppGateway", "AgentGateway"];
     private static readonly HashSet<string> Writing = ["POST", "PUT", "PATCH", "DELETE"];
 
     public static IReadOnlyList<string> UnlistedIn(Codebase codebase) =>
@@ -35,5 +34,5 @@ public static class HttpWritesBetweenServices
 
     private static IEnumerable<MappedRoute> Writes(Codebase codebase) =>
         MappedRoutes.In(codebase).Where(route =>
-            Writing.Contains(route.Method) && !Gateways.Contains(route.Service) && !DiagnosticsFolder.Holds(route.MappedBy));
+            Writing.Contains(route.Method) && !Gateways.Both.Contains(route.Service) && !DiagnosticsFolder.Holds(route.MappedBy));
 }

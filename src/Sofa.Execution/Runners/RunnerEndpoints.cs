@@ -1,7 +1,7 @@
-using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Execution;
 using Sofa.Execution.Data;
+using Sofa.Execution.Runs;
 using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Execution.Runners;
@@ -10,27 +10,22 @@ public static class RunnerEndpoints
 {
     public static IEndpointRouteBuilder MapRunners(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/workspaces/{workspaceId:guid}/runners", RunnersSeenBy);
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/users/{userId:guid}/runners", RunnersSeenBy);
         endpoints.MapGet("/runners/{runnerId:guid}/sign-in", RunnerToSignIn);
         endpoints.MapPut("/runners/{runnerId:guid}/sign-in", RecordSignIn);
         return endpoints;
     }
 
     private static async Task<List<RunnerDetails>> RunnersSeenBy(
-        Guid workspaceId,
-        [FromQuery] Guid userId,
-        [FromQuery(Name = "teamId")] Guid[]? teamIds,
-        [FromQuery] bool? admin,
-        ExecutionDb db,
-        CancellationToken cancellation)
+        Guid workspaceId, Guid userId, ExecutionDb db, IdentityTeams identity, CancellationToken cancellation)
     {
-        var teams = teamIds ?? [];
+        var (admin, teams) = await identity.StandingOfAsync(userId, workspaceId, cancellation);
         var runners = await db.Runners.AsNoTracking()
             .Where(r => r.WorkspaceId == workspaceId
-                        && (r.OwnerUserId == userId || (r.OwnerTeamId != null && (admin == true || teams.Contains(r.OwnerTeamId.Value)))))
+                        && (r.OwnerUserId == userId || (r.OwnerTeamId != null && (admin || teams.Contains(r.OwnerTeamId.Value)))))
             .ToListAsync(cancellation);
         return runners
-            .Where(runner => RunnerRules.IsSeenBy(runner, userId, teams, admin == true))
+            .Where(runner => RunnerRules.IsSeenBy(runner, userId, teams, admin))
             .OrderBy(runner => runner.Owner.Kind).ThenBy(runner => runner.Name).ThenBy(runner => runner.CreatedAt)
             .Select(runner => runner.Details)
             .ToList();
