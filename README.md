@@ -346,6 +346,14 @@ The architecture tests (`tests/Sofa.ArchitectureTests`, ADR 0067) check the rule
 
 The integration tests start their own copy of Sofa, so they run fine beside a running app host, with a fake GitHub of their own in place of GitHub's API, and build and run the stub Worker image (`tests/stub-worker`) in place of Claude Code. They hide the resources' own output (Postgres, npm, Vite and the services); set `SOFA_TEST_RESOURCE_LOGS=1` to see it, as CI does. To keep it instead, set `SOFA_TEST_RESOURCE_LOGS_DIR` to a directory: each resource's log is written to `<resource>.log` there, which keeps what a test that failed once was doing.
 
+Every integration test shares the one running Sofa, and xunit runs test classes at once and the tests of a class one after another, so the suite takes as long as its longest class. The Flow's tests are split by area into `tests/Sofa.IntegrationTests/Flow/`, sharing `TestFlows`, `TestIntegrationBranches` and `TestPanels`; each test keeps its own GitHub account, Project, issue numbers and Runner, and the tests whose Integrator pushes outside its branch use a repository of their own, `acme/api`, as Code would refuse every pushing Run in the repository it was pushed to. Run one class, or a few, with `--filter-class`, and time each test with `--output Detailed`:
+
+```sh
+dotnet test --project tests/Sofa.IntegrationTests --output Detailed -- --filter-class Sofa.IntegrationTests.Flow.PanelTests
+```
+
+CI runs the unit and architecture tests in the Backend job, and the integration suite in shards, each an Integration job starting its own Sofa with the classes its matrix entry in `.github/workflows/ci.yml` lists. The Backend job fails when a test class is in no shard, or in two, so a new class goes into the shard its time balances best.
+
 ## The API client
 
 Building `Sofa.AppGateway` writes its OpenAPI description to `web/openapi/app-gateway.json`. After changing the App Gateway's API, rebuild it and run `npm run generate:api` in `web/`, and commit both (ADR 0022).
