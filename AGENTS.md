@@ -14,3 +14,5 @@ A software factory where AI agents take a Request through a Flow of Phases on th
   - A commit carries exactly one type and only changes of that type: an ADR goes in its own `docs:` commit, new tests in a `test:` commit.
   - Commit messages end with their description; the commit hook refuses Co-Authored-By and other AI attribution lines.
 - **Code carries no comments**: the why goes into names.
+- **Don't repeat yourself**: each piece of knowledge has one home; what only looks alike across services stays apart (ADR 0078).
+- **Keep it simple**: the simplest code that does the job, no abstraction until something needs it, one type per file, small files (ADR 0078, 0079).
