@@ -2,7 +2,7 @@ using Mono.Cecil;
 
 namespace Sofa.ArchitectureTests;
 
-public sealed record MappedRoute(TypeDefinition MappedBy, string Service, string Method, string Pattern)
+public sealed record MappedRoute(TypeDefinition MappedBy, string Service, string Method, string Pattern, MethodDefinition MappedIn, int CallAt, int ReceiverAt)
 {
     public string Key => $"{Service} {Method} {Pattern}";
 
