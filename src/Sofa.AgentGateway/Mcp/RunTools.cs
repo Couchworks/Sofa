@@ -1,6 +1,7 @@
 using System.ComponentModel;
 using ModelContextProtocol.Server;
 using Sofa.AgentGateway.WorkItems;
+using Sofa.Contracts.AgentGateway;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Wolverine;
@@ -16,7 +17,7 @@ public sealed class RunTools(
 
     private RunDetails Run => OnlyWhileTheRunRuns.RunServedTo(http.HttpContext!);
 
-    [McpServerTool(Name = "read_work_item", ReadOnly = true, Idempotent = true)]
+    [McpServerTool(Name = SofaTools.ReadWorkItemName, ReadOnly = true, Idempotent = true)]
     [Description("Reads this Run's Work Item: its Request as it is now on its issue, its Questions with their answers, and the Contributions of earlier Runs. Call it first. A large Work Item reads in parts, each saying how to read the next: read every part.")]
     public async Task<string> ReadWorkItem(
         CancellationToken cancellation,
@@ -49,7 +50,7 @@ public sealed class RunTools(
         return new RootRead(root.Key, [.. contributions.Where(c => specAndPlan.Contains(c.RunId))]);
     }
 
-    [McpServerTool(Name = "ask", Destructive = false, Idempotent = false)]
+    [McpServerTool(Name = SofaTools.AskName, Destructive = false, Idempotent = false)]
     [Description("Ends this Run with a Question for a User, when you can't go on without their answer. It is posted on the Request's issue; a new Run reads the answer. Stop once it is asked.")]
     public async Task<string> Ask(
         [Description("The Question, in Markdown: one thing to decide, with what you'd choose and why.")] string question,
@@ -63,7 +64,7 @@ public sealed class RunTools(
             : $"The Question wasn't asked: {answer.Problem}";
     }
 
-    [McpServerTool(Name = "finish", Destructive = false, Idempotent = false)]
+    [McpServerTool(Name = SofaTools.FinishName, Destructive = false, Idempotent = false)]
     [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, the Review's triage its settlements, and a Run writing the plan the child Work Items it splits the work into. Call it once, last, then stop.")]
     public async Task<string> Finish(
         [Description("One of this Phase's Outcomes, as the Brief names them.")] string outcome,
