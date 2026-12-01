@@ -199,13 +199,34 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             Priority.None,
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
                 DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents),
-                await PartOfASplitAsync(workItem, cancellation))),
+                await PartOfASplitAsync(workItem, cancellation), IntegrationOf(workItem, start))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,
             start.Step,
             start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null,
-            workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch : null);
+            workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch : null,
+            start.Phase == PhaseName.Integrate ? await BranchesAnIntegratorAlsoPushesAsync(workItem, cancellation) : null);
+    }
+
+    private static IntegrationInBrief? IntegrationOf(WorkItem workItem, StartRunOf start) =>
+        start.Phase == PhaseName.Integrate && workItem.PullRequest is { } pullRequest && workItem.IntegrationBranch is { } integrationBranch
+            ? new IntegrationInBrief(pullRequest.Url, OwnBranches.Of(workItem.Key, start.RunId),
+                workItem.IsAChild ? integrationBranch : "HEAD", OnTheRoot: !workItem.IsAChild)
+            : null;
+
+    private async Task<IReadOnlyList<string>> BranchesAnIntegratorAlsoPushesAsync(WorkItem workItem, CancellationToken cancellation)
+    {
+        var rootId = workItem.ParentId ?? workItem.Id;
+        var root = db.WorkItems.Local.SingleOrDefault(w => w.Id == rootId)
+            ?? await db.WorkItems.AsNoTracking().SingleAsync(w => w.Id == rootId, cancellation);
+        var children = await ChildrenOfAsync(root, cancellation);
+        return
+        [
+            .. children.Select(c => c.Key).Prepend(root.Key)
+                .Select(key => OwnBranches.Of(key, Guid.Empty))
+                .Where(branch => branch != OwnBranches.Of(workItem.Key, Guid.Empty)),
+        ];
     }
 
     private static IEnumerable<Finding> FindingsTriagedBy(WorkItem workItem, StartRunOf start) =>

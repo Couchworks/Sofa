@@ -39,6 +39,10 @@ public static class DefaultFlow
         "You review the change for security: input reaching queries, commands, files or pages unchecked, secrets, " +
         "authentication and access, and dependencies. Raise only what an attacker could use, saying how.";
 
+    public const string IntegratorInstructions =
+        "You resolve conflicts between changes that were each built and reviewed on their own: you keep what each of them " +
+        "meant to do working together, change nothing else, and prove it with the Project's tests.";
+
     public const string TriageInstructions =
         "Read the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards " +
         "instead of approving first) for a small change whose intent is clear, or Full (a spec and a plan, each approved " +
@@ -83,6 +87,12 @@ public static class DefaultFlow
         "the main branch without it fixed. Raise none when you find none. Your Contribution says what you looked at and " +
         "what you found. Finish with `reviewed`.";
 
+    public const string IntegrateInstructions =
+        "Resolve the conflict Sofa names below, in the clone Sofa checked out on your own branch: merge the branch it names " +
+        "into yours with `git merge`, resolve every conflict so both sides keep working as each meant to, run the Project's " +
+        "tests, commit the merge and push your own branch. Never rebase or force-push, and open no pull request. Finish with " +
+        "`integrated`: a Contribution saying what conflicted, how you resolved each part and what the tests showed.";
+
     public static string InstructionsFor(PhaseName phase) => phase switch
     {
         PhaseName.Triage => TriageInstructions,
@@ -90,6 +100,7 @@ public static class DefaultFlow
         PhaseName.Plan => PlanInstructions,
         PhaseName.Implement => ImplementInstructions,
         PhaseName.Review => ReviewInstructions,
+        PhaseName.Integrate => IntegrateInstructions,
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
@@ -102,15 +113,17 @@ public static class DefaultFlow
         var builder = agents.Builder();
         var planners = agents.Planners();
         var (reviewers, securityReviewer) = agents.Reviewers();
+        var integrator = agents.Integrator();
         var phases = new DefaultPhases(projectId);
 
-        return ([triager, lead, builder, .. planners, .. reviewers, securityReviewer],
+        return ([triager, lead, builder, .. planners, .. reviewers, securityReviewer, integrator],
         [
             phases.For(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
             phases.For(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
             phases.For(PhaseName.Plan, lead, Gate.Approve, Sandbox.ReadOnly, planners),
             phases.For(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
             phases.For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers),
+            phases.For(PhaseName.Integrate, integrator, Gate.Auto, Sandbox.IntegrationBranch),
         ]);
     }
 
@@ -120,14 +133,17 @@ public static class DefaultFlow
         var plan = phases.SingleOrDefault(p => p.Name == PhaseName.Plan);
         var lacksPlanners = plan is { Pattern: Pattern.Solo };
         var lacksReview = plan is not null && phases.All(p => p.Name != PhaseName.Review);
-        if (!lacksPlanners && !lacksReview)
+        var lacksIntegrate = plan is not null && phases.All(p => p.Name != PhaseName.Integrate);
+        if (!lacksPlanners && !lacksReview && !lacksIntegrate)
         {
             return ([], []);
         }
 
         var lead = agents.FirstOrDefault(a => a.Role == AgentRole.Lead) ?? agents.Single(a => a.Id == plan!.CastAgentId);
         var defaults = new DefaultAgents(plan!.ProjectId, lead.WorkspaceId, lead.OwnerTeamId, now);
+        var defaultPhases = new DefaultPhases(plan.ProjectId);
         var added = new List<Agent>();
+        var addedPhases = new List<Phase>();
         if (lacksPlanners)
         {
             var planners = defaults.Planners();
@@ -136,15 +152,21 @@ public static class DefaultFlow
             added.AddRange(planners);
         }
 
-        if (!lacksReview)
+        if (lacksReview)
         {
-            return (added, []);
+            var (reviewers, securityReviewer) = defaults.Reviewers();
+            added.AddRange([.. reviewers, securityReviewer]);
+            addedPhases.Add(defaultPhases.For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers));
         }
 
-        var (reviewers, securityReviewer) = defaults.Reviewers();
-        added.AddRange([.. reviewers, securityReviewer]);
-        return (added,
-            [new DefaultPhases(plan.ProjectId).For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers)]);
+        if (lacksIntegrate)
+        {
+            var integrator = defaults.Integrator();
+            added.Add(integrator);
+            addedPhases.Add(defaultPhases.For(PhaseName.Integrate, integrator, Gate.Auto, Sandbox.IntegrationBranch));
+        }
+
+        return (added, addedPhases);
     }
 
     private sealed class DefaultAgents(Guid projectId, Guid workspaceId, Guid ownedByTeamId, DateTimeOffset now)
@@ -154,6 +176,8 @@ public static class DefaultFlow
         public Agent Lead() => For(AgentRole.Lead, AgentModels.Opus, LeadInstructions);
 
         public Agent Builder() => For(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
+
+        public Agent Integrator() => For(AgentRole.Integrator, AgentModels.Sonnet, IntegratorInstructions);
 
         public IReadOnlyList<Agent> Planners() =>
         [

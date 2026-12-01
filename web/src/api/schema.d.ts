@@ -764,7 +764,7 @@ export interface components {
         /** @enum {unknown} */
         AgentRegistrationState: "Pending" | "Registered" | "Refused";
         /** @enum {unknown} */
-        AgentRole: "Triager" | "Lead" | "Builder" | "Planner" | "Reviewer";
+        AgentRole: "Triager" | "Lead" | "Builder" | "Planner" | "Reviewer" | "Integrator";
         AnswerToQuestion: {
             answer: null | string;
         };
@@ -985,7 +985,7 @@ export interface components {
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
         /** @enum {unknown} */
-        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review";
+        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review" | "Integrate";
         PlannedChild: {
             /** @description A short title for the child Work Item, as its pull request would name it. */
             title: string;

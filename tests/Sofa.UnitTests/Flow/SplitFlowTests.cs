@@ -184,14 +184,14 @@ public class SplitFlowTests
         children.ForEach(c => c.Begin(Flow, Now));
 
         Merging(children[0]);
-        var withOneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Now);
+        var withOneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
         Merging(children[1]);
-        var withNoneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Now);
+        var withNoneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
 
         Assert.Empty(withOneLeft);
         Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
         Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
-        Assert.Empty(root.HearChildrenDone(2, 2, Now));
+        Assert.Empty(root.HearChildrenDone(2, 2, Flow, Now));
     }
 
     [Theory]

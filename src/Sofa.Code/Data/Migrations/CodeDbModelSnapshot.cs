@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130174433_QueueMergesAndKnowCodesOwnPushes";
+    public override string LastMigrationId => "20261201102225_KeepTheBranchesAnIntegratorAlsoPushes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -310,6 +310,13 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(30)
                     .HasColumnType("character varying(30)")
                     .HasColumnName("access");
+
+                b.Property<List<string>>("AlsoPushes")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text[]")
+                    .HasColumnName("also_pushes")
+                    .HasDefaultValueSql("'{}'::text[]");
 
                 b.Property<DateTimeOffset>("ExpiresAt")
                     .HasColumnType("timestamp with time zone")

@@ -46,6 +46,8 @@ public sealed class Run
 
     public string? StartsFrom { get; init; }
 
+    public List<string> AlsoPushes { get; init; } = [];
+
     public required int RetryLimit { get; init; }
 
     public required int RetriesLeft { get; init; }
@@ -107,6 +109,7 @@ public sealed class Run
         Brief = start.Brief,
         PackageHosts = [.. start.PackageHosts ?? []],
         StartsFrom = start.StartsFrom,
+        AlsoPushes = [.. start.AlsoPushes ?? []],
         RetryLimit = start.RetryLimit,
         RetriesLeft = start.RetryLimit,
         QueuedAt = now,

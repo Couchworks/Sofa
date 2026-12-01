@@ -22,7 +22,7 @@ type Agent = components['schemas']['AgentDetails']
 type AgentRole = components['schemas']['AgentRole']
 const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
 
-const roles: AgentRole[] = ['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer']
+const roles: AgentRole[] = ['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer', 'Integrator']
 const models = ['opus', 'sonnet', 'haiku']
 
 export function ProjectPage({ projectKey }: { projectKey: string }) {
@@ -167,7 +167,7 @@ function PackageHostsCard({
         <CardHeader>
           <CardTitle>Package hosts</CardTitle>
           <CardDescription>
-            Implement downloads packages from {registriesImplementAlwaysReaches.join(', ')}, and from the hosts listed here. No other Phase reaches any of them.
+            Implement and Integrate download packages from {registriesImplementAlwaysReaches.join(', ')}, and from the hosts listed here. No other Phase reaches any of them.
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">

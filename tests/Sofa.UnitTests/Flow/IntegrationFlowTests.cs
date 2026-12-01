@@ -229,20 +229,20 @@ public class IntegrationFlowTests
     {
         var (root, _) = Split();
 
-        var withOneLeft = root.HearChildrenDone(1, 2, Now);
-        var withNoneLeft = root.HearChildrenDone(2, 2, Now);
+        var withOneLeft = root.HearChildrenDone(1, 2, Flow, Now);
+        var withNoneLeft = root.HearChildrenDone(2, 2, Flow, Now);
 
         Assert.Empty(withOneLeft);
         Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
         Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
-        Assert.Empty(root.HearChildrenDone(2, 2, Now));
+        Assert.Empty(root.HearChildrenDone(2, 2, Flow, Now));
     }
 
     [Fact]
     public void The_roots_pull_request_is_reported_once_when_it_opens_and_its_merge_into_the_main_branch_finishes_the_root()
     {
         var (root, _) = Split();
-        root.HearChildrenDone(2, 2, Now);
+        root.HearChildrenDone(2, 2, Flow, Now);
         var pullRequest = new WorkItemPullRequest("acme/web", 200, "https://github.com/acme/web/pull/200", PullRequestState.Open, true, "main");
 
         var opening = root.HearPullRequest(pullRequest, Now);

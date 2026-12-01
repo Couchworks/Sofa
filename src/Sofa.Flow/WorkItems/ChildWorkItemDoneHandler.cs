@@ -31,7 +31,7 @@ public static class ChildWorkItemDoneHandler
             }
         }
 
-        var finishing = root.HearChildrenDone(doneIds.Count, children.Count, moves.Now);
+        var finishing = root.HearChildrenDone(doneIds.Count, children.Count, flow, moves.Now);
         if (finishing.Count > 0)
         {
             logger.LogInformation("{Key} is done: every one of its {Children} children is done", root.Key, children.Count);

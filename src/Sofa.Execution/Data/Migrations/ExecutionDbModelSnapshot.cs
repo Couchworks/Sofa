@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130174432_KeepTheBranchARunStartsFrom";
+    public override string LastMigrationId => "20261201102226_KeepTheBranchesAnIntegratorAlsoPushes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -124,6 +124,13 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("AgentId")
                     .HasColumnType("uuid")
                     .HasColumnName("agent_id");
+
+                b.Property<List<string>>("AlsoPushes")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("text[]")
+                    .HasColumnName("also_pushes")
+                    .HasDefaultValueSql("'{}'::text[]");
 
                 b.Property<int>("Attempt")
                     .HasColumnType("integer")

@@ -357,3 +357,22 @@ test('a child shows its root, its part of the plan and the Phases after Plan onl
   expect(within(part).getByText('It starts once DEMO-2 and DEMO-3 are done.')).toBeDefined()
   expect(screen.getAllByRole('region', { name: /Phase$/ }).map((phase) => phase.getAttribute('aria-label'))).toEqual(['Implement Phase'])
 })
+
+test('an Integrate Phase without a Run says the Integrator runs only when a pull request no longer merges', async () => {
+  gateway(awaitingTheSpec, {
+    [`GET ${project}`]: {
+      body: {
+        ...reviewedProject,
+        phases: [
+          ...reviewedProject.phases,
+          { name: 'Integrate', instructions: '', position: 5, pattern: 'Solo', castAgentId: 'a3', gate: 'Auto', sandbox: 'IntegrationBranch' },
+        ],
+      },
+    },
+  })
+
+  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  const integrate = await screen.findByRole('region', { name: 'Integrate Phase' })
+
+  expect(within(integrate).getByText('No Run: the Integrator runs only when a pull request no longer merges.')).toBeDefined()
+})

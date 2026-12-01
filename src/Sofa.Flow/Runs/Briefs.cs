@@ -39,6 +39,8 @@ public sealed record PartOfASplit(
     IReadOnlyList<SiblingInBrief> Siblings,
     string? IntegrationBranch = null);
 
+public sealed record IntegrationInBrief(string PullRequestUrl, string OwnBranch, string MergesIn, bool OnTheRoot);
+
 public sealed record BriefOfARun(
     Project Project,
     WorkItems.WorkItem WorkItem,
@@ -49,13 +51,14 @@ public sealed record BriefOfARun(
     string? ResolvingConflictOf = null,
     DiscussionRound? Discussion = null,
     ReviewInBrief? Review = null,
-    PartOfASplit? Part = null);
+    PartOfASplit? Part = null,
+    IntegrationInBrief? Integration = null);
 
 public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part, integration) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -67,7 +70,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{SplittingTheWork(phase.Name, step)}
+            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration)}{SplittingTheWork(phase.Name, step)}
             """;
     }
 
@@ -268,6 +271,25 @@ public static class Briefs
 
               This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with {(integrationBranch is null ? "the main branch" : $"its Integration branch {integrationBranch}")} since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
               """;
+
+    private static string TheConflictToResolve(IntegrationInBrief? integration) => integration switch
+    {
+        null => "",
+        { OnTheRoot: false } => $"""
+
+
+            ## The conflict to resolve
+
+            Its pull request {integration.PullRequestUrl} no longer merges into its Integration branch, {integration.MergesIn}, since another child merged there. Your own branch, {integration.OwnBranch}, is the pull request's, checked out as last pushed. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, Sofa merges the pull request into {integration.MergesIn} without a new Review.
+            """,
+        _ => $"""
+
+
+            ## The conflict to resolve
+
+            Its pull request {integration.PullRequestUrl} no longer merges into the main branch, which moved since its children merged into the Integration branch. Your own branch is the Integration branch, {integration.OwnBranch}, checked out as last pushed: it carries every child's work. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, which is the main branch, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, the pull request waits for a User's merge again.
+            """,
+    };
 
     private static string TrackOf(Track? track) => track switch
     {

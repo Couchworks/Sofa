@@ -302,6 +302,30 @@ public class WorkerCommandTests
     }
 
     [Fact]
+    public void An_Integrator_may_merge_commit_and_push_install_build_and_run_the_tests_but_not_screenshot()
+    {
+        var integrating = SandboxTools.AllowedIn(Sandbox.IntegrationBranch);
+
+        Assert.All(
+            ["Edit", "Bash(git merge:*)", "Bash(git commit:*)", "Bash(git push:*)", "Bash(npm ci:*)", "Bash(npm test:*)", "Bash(npm run:*)",
+                "Bash(dotnet restore:*)", "Bash(dotnet test:*)"],
+            tool => Assert.Contains(tool, integrating));
+        Assert.DoesNotContain("Bash(playwright screenshot:*)", integrating);
+    }
+
+    [Fact]
+    public void An_Integrators_Brief_names_every_branch_it_may_push()
+    {
+        var integrating = new RepositoryToken(RepositoryTokenValue, DateTimeOffset.UnixEpoch, ["acme/web"], RepositoryAccess.PushItsOwnBranch,
+            "sofa/WEB-14", AlsoPushesTo: ["sofa/WEB-13", "sofa/WEB-15"]);
+
+        var spec = SpecOf(RunIn(Sandbox.IntegrationBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, integrating));
+
+        Assert.Contains("It may push only its own branch, sofa/WEB-14, and sofa/WEB-13 and sofa/WEB-15:", spec.Environment["SOFA_BRIEF"]);
+        Assert.Equal("sofa/WEB-14", spec.Environment["SOFA_OWN_BRANCH"]);
+    }
+
+    [Fact]
     public void Implement_may_wait_for_and_ask_the_software_it_started_and_run_its_packages_tools_and_no_Sandbox_has_to_ask_to_look_around()
     {
         var implementing = SandboxTools.AllowedIn(Sandbox.OwnBranch);

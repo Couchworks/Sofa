@@ -32,7 +32,7 @@ public static class PushRules
             .Where(grant => IsLive(grant, now) && grant.Repositories.Contains(push.Repository, StringComparer.OrdinalIgnoreCase))
             .ToList();
         var pushers = inTheRepository.Where(grant => grant.Access == RepositoryAccess.PushItsOwnBranch).ToList();
-        if (pushers.Any(grant => push.Ref == Branches + grant.OwnBranch))
+        if (pushers.Any(grant => MayPush(grant, push.Ref)))
         {
             return PushVerdict.Allow;
         }
@@ -41,6 +41,9 @@ public static class PushRules
         return new PushVerdict(false, pushers.Select(grant => grant.RunId).ToList(),
             $"Sofa's GitHub App {what} {push.Ref} in {push.Repository}, which is no running Run's own branch.");
     }
+
+    private static bool MayPush(RepositoryGrant grant, string gitRef) =>
+        gitRef == Branches + grant.OwnBranch || grant.AlsoPushes.Any(branch => gitRef == Branches + branch);
 
     public static Undoing UndoingOf(Pushed push) =>
         push.Created || push.Before == GitHubRepositories.NoCommit ? Undoing.DeleteTheRef

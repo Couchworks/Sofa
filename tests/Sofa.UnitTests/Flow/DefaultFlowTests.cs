@@ -14,14 +14,14 @@ public class DefaultFlowTests
         DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
 
     [Fact]
-    public void A_new_Project_goes_Triage_Spec_Plan_Implement_Review_with_Plan_a_Panel_of_three_Planners_and_Review_two_Reviewers_and_the_Leads_triage()
+    public void A_new_Project_goes_Triage_Spec_Plan_Implement_Review_and_Integrate_with_Plan_a_Panel_of_three_Planners_and_Review_two_Reviewers_and_the_Leads_triage()
     {
-        Assert.Equal([PhaseName.Triage, PhaseName.Spec, PhaseName.Plan, PhaseName.Implement, PhaseName.Review],
+        Assert.Equal([PhaseName.Triage, PhaseName.Spec, PhaseName.Plan, PhaseName.Implement, PhaseName.Review, PhaseName.Integrate],
             Default.Phases.OrderBy(p => p.Position).Select(p => p.Name));
         Assert.Equal(
             [
                 (PhaseName.Triage, Pattern.Solo), (PhaseName.Spec, Pattern.Solo), (PhaseName.Plan, Pattern.Panel), (PhaseName.Implement, Pattern.Solo),
-                (PhaseName.Review, Pattern.ReviewAndTriage),
+                (PhaseName.Review, Pattern.ReviewAndTriage), (PhaseName.Integrate, Pattern.Solo),
             ],
             Default.Phases.OrderBy(p => p.Position).Select(p => (p.Name, p.Pattern)));
         var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
@@ -41,7 +41,7 @@ public class DefaultFlowTests
     }
 
     [Fact]
-    public void Its_default_Agents_are_the_Triager_on_Haiku_the_Lead_and_Builder_on_Opus_and_the_Planners_and_Reviewers_by_their_briefs()
+    public void Its_default_Agents_are_the_Triager_on_Haiku_the_Lead_and_Builder_on_Opus_the_Planners_and_Reviewers_by_their_briefs_and_the_Integrator_on_Sonnet()
     {
         Assert.Equal(
             [
@@ -49,7 +49,7 @@ public class DefaultFlowTests
                 ("Simplest Planner", AgentRole.Planner, "sonnet"), ("Robust Planner", AgentRole.Planner, "opus"),
                 ("Experience Planner", AgentRole.Planner, "opus"),
                 ("Correctness Reviewer", AgentRole.Reviewer, "opus"), ("Standards Reviewer", AgentRole.Reviewer, "sonnet"),
-                ("Security Reviewer", AgentRole.Reviewer, "opus"),
+                ("Security Reviewer", AgentRole.Reviewer, "opus"), ("Integrator", AgentRole.Integrator, "sonnet"),
             ],
             Default.Agents.Select(a => (a.Name, a.Role, a.Model)));
         Assert.All(Default.Agents, agent =>
@@ -68,6 +68,7 @@ public class DefaultFlowTests
     [InlineData(PhaseName.Plan, AgentRole.Lead, Gate.Approve, Sandbox.ReadOnly)]
     [InlineData(PhaseName.Implement, AgentRole.Builder, Gate.Auto, Sandbox.OwnBranch)]
     [InlineData(PhaseName.Review, AgentRole.Lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch)]
+    [InlineData(PhaseName.Integrate, AgentRole.Integrator, Gate.Auto, Sandbox.IntegrationBranch)]
     public void Each_Phase_casts_its_Agent_with_the_default_Flows_Gate_and_Sandbox(
         PhaseName name, AgentRole cast, Gate gate, Sandbox sandbox)
     {
@@ -100,7 +101,8 @@ public class DefaultFlowTests
 
         var everyAgent = agents.Concat(added).ToList();
         string NameOf(Guid id) => everyAgent.Single(a => a.Id == id).Name;
-        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner", "Correctness Reviewer", "Standards Reviewer", "Security Reviewer"],
+        Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner", "Correctness Reviewer", "Standards Reviewer", "Security Reviewer",
+                "Integrator"],
             added.Select(a => a.Name));
         Assert.All(added, agent => Assert.Equal((ProjectId, WorkspaceId, TeamId, AgentRegistrationState.Pending),
             (agent.ProjectId, agent.WorkspaceId, agent.OwnerTeamId, agent.Registration)));
@@ -108,7 +110,8 @@ public class DefaultFlowTests
         Assert.Equal(Pattern.Panel, plan.Pattern);
         Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"], plan.PanelAgentIds.Select(NameOf));
         Assert.Equal("Lead", NameOf(plan.CastAgentId));
-        var review = Assert.Single(addedPhases);
+        Assert.Equal([PhaseName.Review, PhaseName.Integrate], addedPhases.Select(p => p.Name));
+        var review = addedPhases[0];
         Assert.Equal((PhaseName.Review, (int)PhaseName.Review, Pattern.ReviewAndTriage, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, "Lead"),
             (review.Name, review.Position, review.Pattern, review.Gate, review.Sandbox, NameOf(review.CastAgentId)));
         Assert.Equal(["Correctness Reviewer", "Standards Reviewer"], review.PanelAgentIds.Select(NameOf));
@@ -126,8 +129,41 @@ public class DefaultFlowTests
 
         var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks([.. agents, .. planners], withoutReview, DateTimeOffset.UnixEpoch);
 
-        Assert.All(added, agent => Assert.Equal(AgentRole.Reviewer, agent.Role));
-        Assert.Equal([PhaseName.Review], addedPhases.Select(p => p.Name));
+        Assert.All(added, agent => Assert.Contains(agent.Role, new[] { AgentRole.Reviewer, AgentRole.Integrator }));
+        Assert.Equal([PhaseName.Review, PhaseName.Integrate], addedPhases.Select(p => p.Name));
+    }
+
+    [Fact]
+    public void A_Project_from_milestone_3a_gets_the_Integrator_on_Sonnet_cast_in_Integrate_and_nothing_else()
+    {
+        var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
+        var before = agents.Where(a => a.Role != AgentRole.Integrator).ToList();
+        var phasesBefore = phases.Where(p => p.Name != PhaseName.Integrate).ToList();
+
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(before, phasesBefore, DateTimeOffset.UnixEpoch);
+
+        var integrator = Assert.Single(added);
+        Assert.Equal(("Integrator", AgentRole.Integrator, "sonnet", DefaultFlow.IntegratorInstructions, AgentRegistrationState.Pending),
+            (integrator.Name, integrator.Role, integrator.Model, integrator.Instructions, integrator.Registration));
+        Assert.Equal((ProjectId, WorkspaceId, TeamId), (integrator.ProjectId, integrator.WorkspaceId, integrator.OwnerTeamId));
+        var integrate = Assert.Single(addedPhases);
+        Assert.Equal((PhaseName.Integrate, (int)PhaseName.Integrate, Pattern.Solo, Gate.Auto, Sandbox.IntegrationBranch, integrator.Id),
+            (integrate.Name, integrate.Position, integrate.Pattern, integrate.Gate, integrate.Sandbox, integrate.CastAgentId));
+        Assert.Equal(DefaultFlow.IntegrateInstructions, integrate.Instructions);
+        Assert.Empty(integrate.PanelAgentIds);
+    }
+
+    [Fact]
+    public void A_Project_whose_Integrate_Phase_a_User_recast_gets_no_second_Integrator()
+    {
+        var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
+        var withoutTheIntegrator = agents.Where(a => a.Role != AgentRole.Integrator).ToList();
+        phases.Single(p => p.Name == PhaseName.Integrate).CastAgentId = withoutTheIntegrator.Single(a => a.Role == AgentRole.Builder).Id;
+
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(withoutTheIntegrator, phases, DateTimeOffset.UnixEpoch);
+
+        Assert.Empty(added);
+        Assert.Empty(addedPhases);
     }
 
     [Fact]
@@ -148,7 +184,7 @@ public class DefaultFlowTests
             agent.HeardFromIdentity(AgentRegistration.Accepted(agent.Id));
         }
 
-        var olderPhases = phases.Where(p => p.Name != PhaseName.Review).ToList();
+        var olderPhases = phases.Where(p => p.Name is not (PhaseName.Review or PhaseName.Integrate)).ToList();
         var plan = olderPhases.Single(p => p.Name == PhaseName.Plan);
         plan.Pattern = Pattern.Solo;
         plan.PanelAgentIds = [];

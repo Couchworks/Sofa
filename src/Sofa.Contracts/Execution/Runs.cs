@@ -21,7 +21,8 @@ public sealed record StartRun(
     IReadOnlyList<string>? PackageHosts = null,
     PatternStep Step = PatternStep.Solo,
     IReadOnlyList<int>? FindingsToSettle = null,
-    string? StartsFrom = null);
+    string? StartsFrom = null,
+    IReadOnlyList<string>? AlsoPushes = null);
 
 public sealed record FinishRun(
     Guid RunId,

@@ -30,6 +30,8 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishMessage<JudgeThePushAgain>().ToLocalQueue(GitHubEventHandler.PushesAwaitingAMerge).UseDurableInbox();
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
         TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
+    options.Policies.OnException<PostgresException>(refused => refused.SqlState == PostgresErrorCodes.TooManyConnections).RetryWithCooldown(
+        TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(3), TimeSpan.FromSeconds(10));
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     options.CodeGeneration.AlwaysUseServiceLocationFor<CodeDb>();
 }, eventsSubscribedTo:

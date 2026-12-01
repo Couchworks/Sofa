@@ -35,6 +35,12 @@ public static class RepositoryTokenEndpoints
             return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: branchProblem);
         }
 
+        var alsoPushes = (request.AlsoPushes ?? []).Where(branch => branch != request.OwnBranch).Distinct().ToList();
+        if (SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(request.Sandbox, alsoPushes) is { } beyondItsOwnProblem)
+        {
+            return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: beyondItsOwnProblem);
+        }
+
         var granted = await db.Grants.FindAsync([runId], cancellation);
         if (granted is { RunEndedAt: not null })
         {
@@ -79,15 +85,18 @@ public static class RepositoryTokenEndpoints
                 Repositories = [.. binding.Repositories],
                 Access = access.Access,
                 OwnBranch = request.OwnBranch,
+                AlsoPushes = alsoPushes,
                 IssuedAt = time.GetUtcNow(),
                 ExpiresAt = token.ExpiresAt,
             });
             await db.SaveChangesAsync(cancellation);
         }
 
+        var alsoPushesTo = pushesTo is null ? [] : granted?.AlsoPushes ?? alsoPushes;
         logger.LogInformation("Run {RunId} may {Access} in {Repositories}{Branch}, until {ExpiresAt}",
-            runId, access.Access, string.Join(", ", binding.Repositories), pushesTo is null ? "" : $", pushing {pushesTo}", token.ExpiresAt);
+            runId, access.Access, string.Join(", ", binding.Repositories),
+            pushesTo is null ? "" : $", pushing {string.Join(", ", alsoPushesTo.Prepend(pushesTo))}", token.ExpiresAt);
         return Results.Ok(new RepositoryToken(token.Token, token.ExpiresAt, binding.Repositories, access.Access, pushesTo,
-            access.ChecksOutItsBranch ? request.OwnBranch : null));
+            access.ChecksOutItsBranch ? request.OwnBranch : null, alsoPushesTo.Count > 0 ? alsoPushesTo : null));
     }
 }

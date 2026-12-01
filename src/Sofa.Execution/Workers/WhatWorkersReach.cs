@@ -23,7 +23,7 @@ public static class WhatWorkersReach
     ];
 
     public static IReadOnlyList<string> RegistriesFor(Sandbox sandbox, IReadOnlyList<string> projectsOwnHosts) =>
-        sandbox == Sandbox.OwnBranch ? [.. PackageRegistries.Concat(projectsOwnHosts).Distinct()] : [];
+        sandbox is Sandbox.OwnBranch or Sandbox.IntegrationBranch ? [.. PackageRegistries.Concat(projectsOwnHosts).Distinct()] : [];
 
     public static IReadOnlyList<string> ApiOf(Vendor vendor) => vendor switch
     {

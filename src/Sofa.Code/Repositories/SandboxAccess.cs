@@ -27,11 +27,22 @@ public static class SandboxAccess
             ["contents"] = "write",
             ["pull_requests"] = "write",
         }),
+        Sandbox.IntegrationBranch => new(RepositoryAccess.PushItsOwnBranch, new Dictionary<string, string>
+        {
+            ["metadata"] = "read",
+            ["contents"] = "write",
+            ["pull_requests"] = "read",
+        }),
         _ => null,
     };
 
     public static IReadOnlyList<string> NamesInTheirAccount(IEnumerable<string> repositories) =>
         repositories.Select(repository => repository[(repository.IndexOf('/') + 1)..]).ToList();
+
+    public static string? ProblemWithTheBranchesBeyondItsOwn(Sandbox sandbox, IReadOnlyList<string> alsoPushes) =>
+        alsoPushes.Count == 0 ? null
+        : sandbox != Sandbox.IntegrationBranch ? "Only an Integrator pushes branches beyond its own."
+        : alsoPushes.Select(ProblemWithTheBranch).FirstOrDefault(problem => problem is not null);
 
     public static string? ProblemWithTheBranch(string ownBranch) =>
         ownBranch.StartsWith(OwnBranches.Prefix, StringComparison.Ordinal) && ownBranch.Length > OwnBranches.Prefix.Length
