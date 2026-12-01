@@ -44,6 +44,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<AddUserToTeam>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<RemoveUserFromTeam>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<CreateRunner>().ToRabbitQueue(SofaServices.Execution);
+    options.PublishMessage<CreateTeamRunner>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<LimitRunsAtOnce>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<StopRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<RetryRun>().ToRabbitQueue(SofaServices.Execution);

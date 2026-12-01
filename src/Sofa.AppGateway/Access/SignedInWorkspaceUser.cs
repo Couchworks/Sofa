@@ -2,7 +2,7 @@ using Sofa.AppGateway.Identity;
 
 namespace Sofa.AppGateway.Access;
 
-public sealed record SignedInWorkspaceUser(Guid UserId, Guid WorkspaceId, bool IsAdmin, IReadOnlyList<Guid> TeamIds)
+public sealed record SignedInWorkspaceUser(Guid UserId, Guid WorkspaceId, bool IsAdmin)
 {
     public static ValueTask<SignedInWorkspaceUser?> BindAsync(HttpContext context) =>
         ValueTask.FromResult(context.Features.Get<SignedInWorkspaceUser>());
@@ -31,7 +31,7 @@ public sealed class WorkspaceUserInTheRoute(IdentityUsers users) : IFindSignedIn
 
         var profile = await users.ProfileOfAsync(userId, context.RequestAborted);
         return profile?.Workspaces.SingleOrDefault(workspace => workspace.Id == workspaceId) is { } workspace
-            ? new SignedInWorkspaceUser(userId, workspaceId, workspace.IsAdmin, workspace.Teams.Select(team => team.Id).ToList())
+            ? new SignedInWorkspaceUser(userId, workspaceId, workspace.IsAdmin)
             : null;
     }
 }

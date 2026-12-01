@@ -10,27 +10,21 @@ public class RunnerRulesTests
     private static readonly Guid Bea = Guid.NewGuid();
     private static readonly Guid Engines = Guid.NewGuid();
 
-    private static CreateRunner Runner(RunnerKind kind, RunnerOwner owner, Guid? apiKeyId = null, int runsAtOnce = 2, string name = "Mine") =>
-        new(Guid.NewGuid(), Guid.NewGuid(), name, kind, Vendor.Anthropic, owner, runsAtOnce, apiKeyId);
+    private static CreateRunner Runner(RunnerKind kind, Guid? apiKeyId = null, int runsAtOnce = 2, string name = "Mine") =>
+        new(Guid.NewGuid(), Guid.NewGuid(), name, kind, Vendor.Anthropic, Ada, runsAtOnce, apiKeyId);
 
     [Fact]
     public void A_personal_subscription_Runner_is_fine()
     {
-        Assert.Null(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, RunnerOwner.User(Ada))));
-    }
-
-    [Fact]
-    public void A_subscription_Runner_for_a_Team_is_refused()
-    {
-        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, RunnerOwner.Team(Engines))));
+        Assert.Null(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription)));
     }
 
     [Fact]
     public void An_API_key_Runner_needs_its_key_and_a_subscription_Runner_holds_none()
     {
-        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.ApiKey, RunnerOwner.Team(Engines))));
-        Assert.Null(RunnerRules.ProblemWith(Runner(RunnerKind.ApiKey, RunnerOwner.Team(Engines), Guid.NewGuid())));
-        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, RunnerOwner.User(Ada), Guid.NewGuid())));
+        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.ApiKey)));
+        Assert.Null(RunnerRules.ProblemWith(Runner(RunnerKind.ApiKey, Guid.NewGuid())));
+        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, Guid.NewGuid())));
     }
 
     [Theory]
@@ -39,13 +33,13 @@ public class RunnerRulesTests
     [InlineData(RunnerLimits.MostRunsAtOnce + 1)]
     public void A_limit_outside_its_range_is_refused(int runsAtOnce)
     {
-        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, RunnerOwner.User(Ada), runsAtOnce: runsAtOnce)));
+        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, runsAtOnce: runsAtOnce)));
     }
 
     [Fact]
     public void A_Runner_needs_a_name()
     {
-        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, RunnerOwner.User(Ada), name: " ")));
+        Assert.NotNull(RunnerRules.ProblemWith(Runner(RunnerKind.Subscription, name: " ")));
     }
 
     [Fact]
