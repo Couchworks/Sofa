@@ -68,6 +68,7 @@ var identity = AddService(SofaServices.Identity, "Sofa.Identity")
 
 var records = AddService(SofaServices.Records, "Sofa.Records");
 var flow = AddService(SofaServices.Flow, "Sofa.Flow")
+    .WithReference(identity)
     .WithReference(connections)
     .WithReference(records);
 var code = AddService(SofaServices.Code, "Sofa.Code")
