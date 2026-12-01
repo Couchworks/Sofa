@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
-using Sofa.Contracts.Diagnostics;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
