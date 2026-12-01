@@ -9,6 +9,7 @@ using Sofa.AppGateway.GitHubReturns;
 using Sofa.AppGateway.Identity;
 using Sofa.AppGateway.Live;
 using Sofa.AppGateway.Notices;
+using Sofa.AppGateway.Proxy;
 using Sofa.AppGateway.Records;
 using Sofa.Contracts;
 using Sofa.Contracts.Connections;
@@ -44,6 +45,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<AddUserToTeam>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<RemoveUserFromTeam>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<CreateRunner>().ToRabbitQueue(SofaServices.Execution);
+    options.PublishMessage<CreateTeamRunner>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<LimitRunsAtOnce>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<StopRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<RetryRun>().ToRabbitQueue(SofaServices.Execution);
@@ -78,7 +80,7 @@ builder.Services.AddOptions<GitHubReturnOptions>().BindConfiguration(GitHubRetur
 builder.Services.AddSingleton<GitHubReturnStates>();
 
 builder.Services.AddReverseProxy()
-    .LoadFromMemory(IdentityRoutes.Routes, IdentityRoutes.Clusters)
+    .LoadFromMemory(ProxiedRoutes.Routes, ProxiedRoutes.Clusters)
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 var proxiesWebClient = builder.Configuration.GetSection("ReverseProxy:Routes:web").Exists();
@@ -92,6 +94,7 @@ app.UseTheTokenALiveConnectionSendsInItsQuery();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseWorkspaceAccess();
+app.UseReturnsFromGitHubAnAdminStarted();
 
 app.MapOpenApi();
 app.MapDefaultEndpoints();
@@ -113,7 +116,8 @@ app.MapUsersOfTheWorkspaceOnly()
     .MapInbox()
     .MapUsersOfTheWorkspace()
     .MapLiveUpdates();
-app.MapGitHubAppReturns();
+app.MapReturnsFromGitHubAnAdminStarted()
+    .MapGitHubAppReturns();
 
 app.MapReverseProxy();
 

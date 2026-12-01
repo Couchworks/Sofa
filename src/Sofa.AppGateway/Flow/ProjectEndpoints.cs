@@ -1,6 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sofa.AppGateway.Access;
-using Sofa.AppGateway.Identity;
 using Sofa.Contracts.Flow;
 using Wolverine;
 
@@ -74,18 +73,11 @@ public static class ProjectEndpoints
     private static async Task<Results<Created<ProjectDetails>, ProblemHttpResult>> CreateProject(
         NewProject project,
         SignedInAdmin admin,
-        IdentityUsers identity,
         FlowClient flow,
         IMessageBus bus,
         CancellationToken cancellation)
     {
-        if (await identity.TheWorkspacesTeamAsync(admin.WorkspaceId, cancellation) is not { } team)
-        {
-            return TypedResults.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "The Workspace has no Team to own the Project's Agents.");
-        }
-
-        var command = new CreateProject(Guid.CreateVersion7(), admin.WorkspaceId, project.Key ?? "", project.Name ?? "", team.Id,
+        var command = new CreateProject(Guid.CreateVersion7(), admin.WorkspaceId, project.Key ?? "", project.Name ?? "",
             ProjectBinding.RequestsOf(project.Binding), ProjectBinding.CodeOf(project.Binding));
         var answer = await bus.InvokeAsync<FlowAnswer>(command, cancellation, FlowAnswersWithin);
         if (Refused(answer) is { } refused)

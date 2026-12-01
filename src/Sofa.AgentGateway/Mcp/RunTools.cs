@@ -37,17 +37,13 @@ public sealed class RunTools(
 
     private async Task<RootRead?> RootOfAsync(RunDetails run, WorkItemDetails workItem, CancellationToken cancellation)
     {
-        if (workItem.Root is not { } root || await flow.WorkItemAsync(run.WorkspaceId, root.Id, cancellation) is not { } rootNow)
+        if (workItem is not { Root: { } root, Part: { } part })
         {
             return null;
         }
 
-        var specAndPlan = new[] { PhaseName.Spec, PhaseName.Plan }
-            .Select(phase => rootNow.PhaseEnds.LastOrDefault(e => e.Phase == phase)?.RunId)
-            .OfType<Guid>()
-            .ToHashSet();
         var contributions = await records.OnAsync(run.WorkspaceId, root.Id, cancellation);
-        return new RootRead(root.Key, [.. contributions.Where(c => specAndPlan.Contains(c.RunId))]);
+        return new RootRead(root.Key, [.. contributions.Where(c => part.RunsOfItsRootItReads.Contains(c.RunId))]);
     }
 
     [McpServerTool(Name = SofaTools.AskName, Destructive = false, Idempotent = false)]

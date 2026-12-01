@@ -1,20 +1,9 @@
 using Microsoft.EntityFrameworkCore;
+using Sofa.Contracts.Notices;
 using Sofa.Notices.Data;
 using Sofa.Notices.SignIns;
 
 namespace Sofa.Notices.Inbox;
-
-public sealed record InboxItemSummary(
-    Guid Id,
-    string Kind,
-    string For,
-    Guid SubjectId,
-    string ProjectKey,
-    string? WorkItemKey,
-    string Title,
-    string Detail,
-    string Url,
-    DateTimeOffset RaisedAt);
 
 public static class InboxEndpoints
 {

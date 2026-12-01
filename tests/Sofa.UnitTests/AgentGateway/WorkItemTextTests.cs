@@ -259,7 +259,7 @@ public class WorkItemTextTests
             Title = "Font size",
             Phase = PhaseName.Implement,
             Root = new WorkItemRef("DEMO-1", "Add a settings page", rootId),
-            Part = new PartOfItsRoot(2, "The choice of font size.", ["The font size applies everywhere."], ["DEMO-2"]),
+            Part = new PartOfItsRoot(2, "The choice of font size.", ["The font size applies everywhere."], ["DEMO-2"], []),
         };
         var spec = new ContributionDetails(Guid.NewGuid(), rootId, PhaseName.Spec, Guid.NewGuid(), "specified", "The spec of the settings page.", [], Asked);
         var plan = new ContributionDetails(Guid.NewGuid(), rootId, PhaseName.Plan, Guid.NewGuid(), "planned", "The approved plan, in three children.", [], Asked);

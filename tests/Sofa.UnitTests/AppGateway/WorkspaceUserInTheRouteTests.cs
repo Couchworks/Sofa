@@ -30,12 +30,12 @@ public class WorkspaceUserInTheRouteTests
     }
 
     [Fact]
-    public async Task Finds_a_User_who_only_belongs_to_the_Workspace_with_their_Teams_and_no_Admin()
+    public async Task Finds_a_User_who_only_belongs_to_the_Workspace_as_no_Admin()
     {
         var user = await FindAsync(Ada.Id, BeasWorkspace);
 
-        Assert.False(user!.IsAdmin);
-        Assert.Equal([BeasTeam], user.TeamIds);
+        Assert.Equal(BeasWorkspace, user!.WorkspaceId);
+        Assert.False(user.IsAdmin);
     }
 
     [Fact]

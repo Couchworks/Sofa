@@ -12,6 +12,7 @@ public static class ProjectHandler
         CreateProject command,
         FlowDb db,
         ConnectionsRepositories connections,
+        IdentityTeams identity,
         TimeProvider time,
         ILogger<CreateProject> logger,
         CancellationToken cancellation)
@@ -49,6 +50,11 @@ public static class ProjectHandler
             return (refusal, registrations);
         }
 
+        if (await identity.TheWorkspacesTeamAsync(command.WorkspaceId, cancellation) is not { } team)
+        {
+            return (FlowAnswer.Refused(FlowRefusal.Invalid, "The Workspace has no Team to own the Project's Agents."), registrations);
+        }
+
         var now = time.GetUtcNow();
         var project = new Project
         {
@@ -64,7 +70,7 @@ public static class ProjectHandler
             CodeRepositories = [.. code.Repositories],
             CreatedAt = now,
         };
-        var (agents, phases) = DefaultFlow.For(project.Id, project.WorkspaceId, command.AgentsOwnedByTeamId, now);
+        var (agents, phases) = DefaultFlow.For(project.Id, project.WorkspaceId, team.Id, now);
         db.Projects.Add(project);
         db.Agents.AddRange(agents);
         db.Phases.AddRange(phases);

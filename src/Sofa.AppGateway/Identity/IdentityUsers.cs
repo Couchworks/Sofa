@@ -31,9 +31,6 @@ public sealed class IdentityUsers(HttpClient identity)
     public async Task<List<WorkspaceTeam>> TeamsOfAsync(Guid workspaceId, CancellationToken cancellation) =>
         (await identity.GetFromJsonAsync<List<WorkspaceTeam>>($"/workspaces/{workspaceId}/teams", cancellation))!;
 
-    public async Task<WorkspaceTeam?> TheWorkspacesTeamAsync(Guid workspaceId, CancellationToken cancellation) =>
-        (await TeamsOfAsync(workspaceId, cancellation)).FirstOrDefault();
-
     public async Task<List<WorkspaceUserSummary>> UsersOfAsync(Guid workspaceId, CancellationToken cancellation) =>
         (await identity.GetFromJsonAsync<List<WorkspaceUserSummary>>($"/workspaces/{workspaceId}/users", cancellation))!;
 }

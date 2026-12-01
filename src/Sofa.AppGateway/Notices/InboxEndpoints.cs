@@ -1,4 +1,5 @@
 using Sofa.AppGateway.Access;
+using Sofa.Contracts.Notices;
 
 namespace Sofa.AppGateway.Notices;
 
@@ -12,7 +13,7 @@ public static class InboxEndpoints
         return workspace;
     }
 
-    private static async Task<List<InboxItem>> InboxOf(SignedInWorkspaceUser user, NoticesClient notices, CancellationToken cancellation)
+    private static async Task<List<InboxItemSummary>> InboxOf(SignedInWorkspaceUser user, NoticesClient notices, CancellationToken cancellation)
     {
         var items = await notices.InboxOfAsync(user.WorkspaceId, user.UserId, cancellation);
         if (user.IsAdmin)
