@@ -3,6 +3,7 @@ using Sofa.Code.Bindings;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
 using Sofa.Contracts.Code;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Code.Repositories;
 
@@ -17,13 +18,14 @@ public static class RepositoryTokenEndpoints
     private static async Task<IResult> IssueForARun(
         Guid runId,
         RepositoryTokenAsked request,
-        CodeDb db,
+        IDbContextOutbox<CodeDb> outbox,
         ConnectionsTokens connections,
         FlowBindings flow,
         TimeProvider time,
         ILogger<RepositoryTokenAsked> logger,
         CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         if (SandboxAccess.For(request.Sandbox) is not { } access)
         {
             return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
@@ -73,7 +75,6 @@ public static class RepositoryTokenEndpoints
         if (granted is not null)
         {
             granted.ExpiresAt = token.ExpiresAt;
-            await db.SaveChangesAsync(cancellation);
         }
         else
         {
@@ -89,8 +90,9 @@ public static class RepositoryTokenEndpoints
                 IssuedAt = time.GetUtcNow(),
                 ExpiresAt = token.ExpiresAt,
             });
-            await db.SaveChangesAsync(cancellation);
         }
+
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
 
         var alsoPushesTo = pushesTo is null ? [] : granted?.AlsoPushes ?? alsoPushes;
         logger.LogInformation("Run {RunId} may {Access} in {Repositories}{Branch}, until {ExpiresAt}",

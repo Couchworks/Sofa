@@ -28,7 +28,11 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishMessage<IntegrationBranchAnswer>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<CheckWhetherItMerges>().ToLocalQueue(WhetherItMergesHandler.Queue).UseDurableInbox();
     options.PublishMessage<CheckTheMerge>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
+    options.PublishMessage<MergeNextInto>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
+    options.PublishMessage<AskGitHubToMerge>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
+    options.PublishMessage<CreateIntegrationBranchOnGitHub>().ToLocalQueue(IntegrationBranchHandler.Queue).UseDurableInbox();
     options.PublishMessage<JudgeThePushAgain>().ToLocalQueue(GitHubEventHandler.PushesAwaitingAMerge).UseDurableInbox();
+    options.PublishMessage<PutThePushBack>().ToLocalQueue(GitHubEventHandler.PushesPutBack).UseDurableInbox();
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
         TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
     options.Policies.OnException<PostgresException>(refused => refused.SqlState == PostgresErrorCodes.TooManyConnections).RetryWithCooldown(

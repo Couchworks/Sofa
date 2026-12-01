@@ -2,7 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
 using Sofa.Contracts.Code;
-using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Code.PullRequests;
 
@@ -18,14 +18,14 @@ public static class PullRequestEndpoints
         Guid workspaceId,
         string key,
         string workItemKey,
-        CodeDb db,
+        IDbContextOutbox<CodeDb> outbox,
         ConnectionsTokens connections,
         GitHubRepositories gitHub,
-        IMessageBus bus,
         TimeProvider time,
         ILogger<PullRequestOfWorkItem> logger,
         CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         var projectKey = key.Trim().ToUpperInvariant();
         var binding = await db.Bindings.SingleOrDefaultAsync(b => b.WorkspaceId == workspaceId && b.ProjectKey == projectKey, cancellation);
         if (binding is null)
@@ -57,11 +57,12 @@ public static class PullRequestEndpoints
             }
         }
 
-        await db.SaveChangesAsync(cancellation);
         foreach (var change in changes)
         {
-            await bus.PublishAsync((object)change);
+            await outbox.PublishAsync((object)change);
         }
+
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
 
         return Results.Ok(kept.Select(p => p.AsRead).ToList());
     }

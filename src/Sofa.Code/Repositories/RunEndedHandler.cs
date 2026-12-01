@@ -10,7 +10,6 @@ public static class RunEndedHandler
         if (await db.Grants.FindAsync([ended.RunId], cancellation) is { RunEndedAt: null } grant)
         {
             grant.RunEndedAt = time.GetUtcNow();
-            await db.SaveChangesAsync(cancellation);
         }
     }
 }

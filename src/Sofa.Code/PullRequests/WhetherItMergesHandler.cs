@@ -46,7 +46,6 @@ public static class WhetherItMergesHandler
 
         if (read is null || PullRequestRules.EventForMerging(kept, read.Mergeable) is not { } change)
         {
-            await db.SaveChangesAsync(cancellation);
             return [];
         }
 
@@ -57,7 +56,6 @@ public static class WhetherItMergesHandler
             db.MergeQueue.Remove(waitingToMerge);
         }
 
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Code sent {Event} for {WorkItemKey}: pull request {Repository}#{Number}",
             change.GetType().Name, kept.WorkItemKey, kept.Repository, kept.Number);
         return [change];
