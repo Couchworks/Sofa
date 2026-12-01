@@ -39,7 +39,6 @@ public static class QuestionHandler
             CommentId = posted.CommentId,
             AskedAt = time.GetUtcNow(),
         });
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Asked Question {QuestionId} of {Key} on {Repository}#{Number}",
             asked.QuestionId, asked.WorkItemKey, request.Repository, request.Number);
     }
@@ -66,7 +65,6 @@ public static class QuestionHandler
         question.AnsweredByUserId = closing.AnsweredByUserId;
         question.Answer = closing.Answer;
         question.AnsweredAt = closing.AnsweredAt;
-        await db.SaveChangesAsync(cancellation);
 
         var body = CommentBodies.QuestionAnsweredInSofa(closing.Phase, closing.WorkItemKey, closing.Question, closing.Answer,
             sofa.OfWorkItem(request.ProjectKey, closing.WorkItemKey));

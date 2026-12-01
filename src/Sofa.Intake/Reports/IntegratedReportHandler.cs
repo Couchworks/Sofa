@@ -29,7 +29,6 @@ public static class IntegratedReportHandler
         }
 
         request.IntegratedReportCommentId = (await reporter.PostAsync(request.Issue, body, cancellation)).CommentId;
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Posted {Key}'s Integrated Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);
     }
 }

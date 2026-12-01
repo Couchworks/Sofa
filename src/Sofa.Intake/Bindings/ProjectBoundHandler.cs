@@ -19,7 +19,6 @@ public static class ProjectBoundHandler
             db.RequestBindings.Add(binding);
         }
 
-        await db.SaveChangesAsync(cancellation);
         if (binding.Removed)
         {
             logger.LogInformation("Project {Key} takes no more Requests (binding version {Version})", binding.ProjectKey, binding.Version);

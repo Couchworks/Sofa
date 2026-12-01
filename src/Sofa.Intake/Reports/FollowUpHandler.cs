@@ -39,7 +39,6 @@ public static class FollowUpHandler
             Url = filed.Url,
             FiledAt = time.GetUtcNow(),
         });
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Filed {Key}'s Finding {Finding} as a follow-up, {Repository}#{Number}",
             followUp.WorkItemKey, followUp.Finding, request.Repository, filed.Number);
         return new FollowUpAnswer(followUp.WorkspaceId, followUp.WorkItemId, followUp.Finding, filed.Url);

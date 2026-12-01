@@ -23,7 +23,6 @@ public static class IssueStateHandler
 
         await state.SetAsync(request.Issue, new WantedIssueState(label, request.PhaseLabel, Closed: false), cancellation);
         request.PhaseLabel = label;
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Labelled {Repository}#{Number} {Label} for {Key}", request.Repository, request.Number, label, entered.Key);
     }
 
@@ -43,7 +42,6 @@ public static class IssueStateHandler
         await state.SetAsync(request.Issue, new WantedIssueState(null, request.PhaseLabel, Closed: true), cancellation);
         request.PhaseLabel = null;
         request.ClosedAt = time.GetUtcNow();
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Closed {Repository}#{Number}: {Key}'s work reached the main branch", request.Repository, request.Number, reached.Key);
     }
 

@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Sofa.Contracts.Connections;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
@@ -77,16 +76,7 @@ public static class RequestIntake
             MarkedAt = time.GetUtcNow(),
         };
         db.Requests.Add(request);
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-            return request;
-        }
-        catch (DbUpdateException taken) when (taken.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            db.ChangeTracker.Clear();
-            return (await FindAsync(db, binding.ProjectId, labeled, cancellation))!;
-        }
+        return request;
     }
 
     private static Task<Request?> FindAsync(IntakeDb db, Guid projectId, IssueLabeled labeled, CancellationToken cancellation) =>
