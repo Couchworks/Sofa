@@ -21,7 +21,6 @@ public static class TrackHandler
         }
 
         var outgoing = await moves.MessagesForAsync(workItem, decision.Steps, cancellation);
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("User {UserId} put {Key} on the {Track} Track", command.ByUserId, workItem.Key, command.Track);
         return (FlowAnswer.Done, outgoing);
     }

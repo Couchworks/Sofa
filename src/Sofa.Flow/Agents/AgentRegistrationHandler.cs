@@ -15,7 +15,6 @@ public static class AgentRegistrationHandler
         }
 
         agent.HeardFromIdentity(registration);
-        await db.SaveChangesAsync(cancellation);
         if (!registration.Registered)
         {
             logger.LogWarning("Identity refused to register Agent {AgentId} ({Name}) of Project {ProjectId}: {Reason}",

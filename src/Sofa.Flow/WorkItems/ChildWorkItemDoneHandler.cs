@@ -38,7 +38,6 @@ public static class ChildWorkItemDoneHandler
             outgoing.AddRange(await moves.MessagesForAsync(root, finishing, cancellation));
         }
 
-        await db.SaveChangesAsync(cancellation);
         return outgoing;
     }
 }

@@ -21,7 +21,6 @@ public static class RetryHandler
         }
 
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("{Key} follows Run {RunId}, User {UserId}'s Retry of Run {RetryOf}",
             workItem.Key, retried.RunId, retried.ByUserId, retried.RetryOf);
         return outgoing;

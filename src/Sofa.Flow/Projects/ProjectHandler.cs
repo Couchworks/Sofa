@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
 using Sofa.Flow.Data;
@@ -70,15 +69,6 @@ public static class ProjectHandler
         db.Agents.AddRange(agents);
         db.Phases.AddRange(phases);
 
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-        }
-        catch (DbUpdateException taken) when (taken.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return (KeyTaken(key), registrations);
-        }
-
         logger.LogInformation("Created Project {Key} ({ProjectId}) in Workspace {WorkspaceId} with the default Flow",
             key, project.Id, project.WorkspaceId);
         registrations.AddRange(RegistrationsOf(agents));
@@ -108,7 +98,6 @@ public static class ProjectHandler
         }
 
         project.BindTo(requests!, code!);
-        await db.SaveChangesAsync(cancellation);
         return (FlowAnswer.Done, [project.Bound]);
     }
 
@@ -134,7 +123,6 @@ public static class ProjectHandler
         agent.Instructions = command.Instructions.Trim();
         agent.Vendor = command.Vendor;
         agent.Model = command.Model;
-        await db.SaveChangesAsync(cancellation);
         return FlowAnswer.Done;
     }
 
@@ -152,7 +140,6 @@ public static class ProjectHandler
         }
 
         project.PackageHosts = [.. hosts];
-        await db.SaveChangesAsync(cancellation);
         return FlowAnswer.Done;
     }
 
@@ -182,7 +169,6 @@ public static class ProjectHandler
         phase.PanelAgentIds = phase.Pattern == Pattern.Solo ? phase.PanelAgentIds : [.. command.Panel ?? phase.PanelAgentIds];
         phase.DiscussionRounds = command.DiscussionRounds ?? phase.DiscussionRounds;
         phase.FixRounds = command.FixRounds ?? phase.FixRounds;
-        await db.SaveChangesAsync(cancellation);
         return FlowAnswer.Done;
     }
 
@@ -202,7 +188,6 @@ public static class ProjectHandler
         }
 
         agent.AskIdentityAgain();
-        await db.SaveChangesAsync(cancellation);
         registration.AddRange(RegistrationsOf([agent]));
         return (FlowAnswer.Done, registration);
     }

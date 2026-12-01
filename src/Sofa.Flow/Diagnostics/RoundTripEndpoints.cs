@@ -1,5 +1,6 @@
 using Sofa.Contracts.Execution;
-using Wolverine;
+using Sofa.Flow.Data;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Flow.Diagnostics;
 
@@ -9,10 +10,11 @@ public static class RoundTripEndpoints
     {
         var group = endpoints.MapGroup("/diagnostics/round-trips");
 
-        group.MapPost("/", async (RoundTrips roundTrips, IMessageBus bus) =>
+        group.MapPost("/", async (RoundTrips roundTrips, IDbContextOutbox<FlowDb> outbox, CancellationToken cancellation) =>
         {
             var trip = roundTrips.Start();
-            await bus.SendAsync(new Ping(trip.Id));
+            await outbox.SendAsync(new Ping(trip.Id));
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
             return Results.Accepted($"/diagnostics/round-trips/{trip.Id}", trip);
         });
 

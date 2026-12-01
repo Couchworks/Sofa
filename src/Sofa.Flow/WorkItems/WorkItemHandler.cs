@@ -1,13 +1,14 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.Data;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Flow.WorkItems;
 
 public static class WorkItemHandler
 {
+    [RequiresEagerTransaction]
     public static async Task<OutgoingMessages> Handle(
         OpenWorkItem command, FlowDb db, WorkItemMoves moves, ILogger<OpenWorkItem> logger, CancellationToken cancellation)
     {
@@ -25,7 +26,6 @@ public static class WorkItemHandler
             return [];
         }
 
-        await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
         var number = await WorkItemNumbers.TakeAsync(db, project.Id, 1, cancellation);
         var workItem = new WorkItem
         {
@@ -45,17 +45,6 @@ public static class WorkItemHandler
         var steps = workItem.Begin(await moves.FlowOfAsync(project.Id, cancellation), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         db.WorkItems.Add(workItem);
-
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-            await transaction.CommitAsync(cancellation);
-        }
-        catch (DbUpdateException opened) when (opened.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return [];
-        }
-
         logger.LogInformation("Opened Work Item {Key} for Request {Repository}#{Number}, delegated by {DelegatingUserId}",
             workItem.Key, workItem.RequestRepository, workItem.RequestNumber, workItem.DelegatingUserId?.ToString() ?? "no one yet");
         return outgoing;
