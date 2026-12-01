@@ -2,11 +2,6 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.Contracts.AgentGateway;
 
-public sealed record SofaTool(string Name, string Purpose)
-{
-    public string AsClaudeCodeNamesIt => $"mcp__{SofaTools.Server}__{Name}";
-}
-
 public static class SofaTools
 {
     public const string Server = "sofa";
