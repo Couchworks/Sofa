@@ -45,14 +45,14 @@ public static class QuestionHandler
     }
 
     public static async Task Handle(
-        QuestionAnsweredInSofa answered,
+        CloseQuestionOnRequest closing,
         IntakeDb db,
         IRequestReporter reporter,
         SofaAddress sofa,
-        ILogger<QuestionAnsweredInSofa> logger,
+        ILogger<CloseQuestionOnRequest> logger,
         CancellationToken cancellation)
     {
-        if (await db.QuestionComments.FindAsync([answered.QuestionId], cancellation) is not { } question || !question.IsOpen)
+        if (await db.QuestionComments.FindAsync([closing.QuestionId], cancellation) is not { } question || !question.IsOpen)
         {
             return;
         }
@@ -63,15 +63,15 @@ public static class QuestionHandler
         }
 
         question.AnsweredInSofa = true;
-        question.AnsweredByUserId = answered.AnsweredByUserId;
-        question.Answer = answered.Answer;
-        question.AnsweredAt = answered.AnsweredAt;
+        question.AnsweredByUserId = closing.AnsweredByUserId;
+        question.Answer = closing.Answer;
+        question.AnsweredAt = closing.AnsweredAt;
         await db.SaveChangesAsync(cancellation);
 
-        var body = CommentBodies.QuestionAnsweredInSofa(answered.Phase, answered.WorkItemKey, answered.Question, answered.Answer,
-            sofa.OfWorkItem(request.ProjectKey, answered.WorkItemKey));
+        var body = CommentBodies.QuestionAnsweredInSofa(closing.Phase, closing.WorkItemKey, closing.Question, closing.Answer,
+            sofa.OfWorkItem(request.ProjectKey, closing.WorkItemKey));
         var edited = await reporter.UpdateAsync(new CommentRef(request.Issue, question.CommentId), body, cancellation);
         logger.LogInformation("Question {QuestionId} of {Key} was answered in Sofa, so a reply on {Repository}#{Number} no longer answers it{Edited}",
-            question.QuestionId, answered.WorkItemKey, request.Repository, request.Number, edited ? "; its comment says so" : "");
+            question.QuestionId, closing.WorkItemKey, request.Repository, request.Number, edited ? "; its comment says so" : "");
     }
 }

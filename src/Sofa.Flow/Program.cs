@@ -43,7 +43,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishEvent<WorkItemAwaitsUser>(SofaEvents.WorkItemAwaitsUser);
     options.PublishEvent<WorkItemNoLongerAwaitsUser>(SofaEvents.WorkItemNoLongerAwaitsUser);
     options.PublishEvent<WorkItemChanged>(SofaEvents.WorkItemChanged);
-    options.PublishMessage<QuestionAnsweredInSofa>().ToRabbitQueue(SofaServices.Intake);
+    options.PublishMessage<CloseQuestionOnRequest>().ToRabbitQueue(SofaServices.Intake);
     options.Policies.OnException<DbUpdateConcurrencyException>().RetryTimes(5);
     options.Policies.OnException<DbUpdateException>(FlowDb.IsANumberTakenByAnotherMoveOfTheSameWorkItem).RetryTimes(5);
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(

@@ -30,7 +30,7 @@ public sealed record QuestionAnsweredOnRequest(
 
 public sealed record RequestNow(Guid RequestId, string Repository, long Number, string Url, string Title, string Body, string State);
 
-public sealed record QuestionAnsweredInSofa(
+public sealed record CloseQuestionOnRequest(
     Guid QuestionId,
     Guid RequestId,
     string WorkItemKey,
