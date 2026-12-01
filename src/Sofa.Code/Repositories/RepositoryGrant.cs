@@ -16,6 +16,8 @@ public sealed class RepositoryGrant
 
     public required string OwnBranch { get; init; }
 
+    public List<string> AlsoPushes { get; init; } = [];
+
     public required DateTimeOffset IssuedAt { get; init; }
 
     public required DateTimeOffset ExpiresAt { get; set; }

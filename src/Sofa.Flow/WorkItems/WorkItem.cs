@@ -103,6 +103,8 @@ public sealed class WorkItem
             PullRequestBaseBranch ?? "")
             : null;
 
+    public const int MostIntegrationsInARow = 3;
+
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
     public bool IsAChild => ParentId is not null;
@@ -172,11 +174,19 @@ public sealed class WorkItem
     public IReadOnlyList<FlowStep> HearSiblingsDone(IReadOnlyCollection<Guid> done, FlowOfAProject flow, DateTimeOffset now) =>
         State == WorkItemState.Blocked && BlockedBy.All(done.Contains) ? BeginItsPart(flow, now) : [];
 
-    public IReadOnlyList<FlowStep> HearChildrenDone(int done, int children, DateTimeOffset now)
+    public IReadOnlyList<FlowStep> HearChildrenDone(int done, int children, FlowOfAProject flow, DateTimeOffset now)
     {
         if (State != WorkItemState.AwaitsChildren || done < children)
         {
             return [];
+        }
+
+        if (IntegrationBranch is not null && flow.Has(PhaseName.Integrate))
+        {
+            State = WorkItemState.AwaitsPullRequest;
+            Phase = PhaseName.Integrate;
+            Step = null;
+            return [new EnterPhase(PhaseName.Integrate), new OpenRootPullRequest()];
         }
 
         if (IntegrationBranch is not null)
@@ -338,7 +348,7 @@ public sealed class WorkItem
         var conflictAwaited = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestConflicting;
         if (!merges && State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge)
         {
-            return AwaitAConflictResolved(pullRequest.Url, now);
+            return ResolveTheConflict(pullRequest.Url, flow, now);
         }
 
         if (!merges || !conflictAwaited)
@@ -365,7 +375,7 @@ public sealed class WorkItem
 
         if (refusal == MergeRefusal.Conflicting)
         {
-            return AwaitAConflictResolved(url, now);
+            return ResolveTheConflict(url, flow, now);
         }
 
         State = WorkItemState.AwaitsUser;
@@ -373,11 +383,26 @@ public sealed class WorkItem
             $"Sofa couldn't merge its pull request {url} into {IntegrationBranch}: {why.Trim()} Merge it there on GitHub to go on.", url, now)];
     }
 
-    private List<FlowStep> AwaitAConflictResolved(string url, DateTimeOffset now)
+    private List<FlowStep> ResolveTheConflict(string url, FlowOfAProject? flow, DateTimeOffset now)
+    {
+        if (flow is null || !flow.Has(PhaseName.Integrate) || !(MergesIntoAnIntegrationBranch || OpensFromItsIntegrationBranch))
+        {
+            return AwaitAConflictResolved(url, now);
+        }
+
+        return IntegrationsInARow < MostIntegrationsInARow
+            ? Enter(PhaseName.Integrate, flow, now)
+            : AwaitAConflictResolved(url, now, $" It still did after its Integrator resolved it {MostIntegrationsInARow} times in a row.");
+    }
+
+    private int IntegrationsInARow =>
+        PhaseEnds.OrderBy(e => e.EndedAt).AsEnumerable().Reverse().TakeWhile(e => e.Phase == PhaseName.Integrate).Count();
+
+    private List<FlowStep> AwaitAConflictResolved(string url, DateTimeOffset now, string afterIntegrating = "")
     {
         State = WorkItemState.AwaitsUser;
         var against = MergesIntoAnIntegrationBranch ? $"its Integration branch {IntegrationBranch}" : "the main branch";
-        return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting, $"Its pull request {url} conflicts with {against}.", url, now)];
+        return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting, $"Its pull request {url} conflicts with {against}.{afterIntegrating}", url, now)];
     }
 
     public UsersDecision Resolve(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
@@ -416,7 +441,7 @@ public sealed class WorkItem
             Contracts.Code.PullRequestState.Open when State == WorkItemState.AwaitsPullRequest && OpensFromItsIntegrationBranch && !heardBefore =>
                 [new ReportRootPullRequest(pullRequest)],
             Contracts.Code.PullRequestState.Merged when MergedWhereItGoes(pullRequest)
-                && (Phase is PhaseName.Implement or PhaseName.Review || OpensFromItsIntegrationBranch)
+                && (Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate || OpensFromItsIntegrationBranch)
                 && State != WorkItemState.Running =>
                 Finish(pullRequest, now),
             Contracts.Code.PullRequestState.ClosedUnmerged when State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge =>

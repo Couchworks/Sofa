@@ -3489,7 +3489,8 @@
           "Lead",
           "Builder",
           "Planner",
-          "Reviewer"
+          "Reviewer",
+          "Integrator"
         ]
       },
       "AnswerToQuestion": {
@@ -4419,7 +4420,8 @@
           "Spec",
           "Plan",
           "Implement",
-          "Review"
+          "Review",
+          "Integrate"
         ]
       },
       "PlannedChild": {

@@ -12,7 +12,7 @@ public sealed class CodeRepositoryTokens(HttpClient code)
     public async Task<RepositoryTokenAnswer> ForAsync(Run run, CancellationToken cancellation)
     {
         using var response = await code.PostAsJsonAsync($"/runs/{run.Id}/repository-token",
-            new RepositoryTokenRequest(run.WorkspaceId, run.ProjectId, run.Sandbox, run.OwnBranch), cancellation);
+            new RepositoryTokenRequest(run.WorkspaceId, run.ProjectId, run.Sandbox, run.OwnBranch, run.AlsoPushes), cancellation);
         if (!response.IsSuccessStatusCode)
         {
             var problem = await response.Content.ReadFromJsonAsync<Problem>(cancellation);

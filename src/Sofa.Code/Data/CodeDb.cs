@@ -51,6 +51,7 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             grant.HasKey(g => g.RunId);
             grant.Property(g => g.Access).HasConversion<string>().HasMaxLength(30);
             grant.Property(g => g.OwnBranch).HasMaxLength(255);
+            grant.Property(g => g.AlsoPushes).HasDefaultValueSql("'{}'::text[]");
             grant.HasIndex(g => new { g.WorkspaceId, g.ExpiresAt });
         });
 

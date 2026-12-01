@@ -104,6 +104,7 @@ public enum PhaseName
     Plan,
     Implement,
     Review,
+    Integrate,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Pattern>))]
@@ -150,6 +151,7 @@ public enum AgentRole
     Builder,
     Planner,
     Reviewer,
+    Integrator,
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter<Vendor>))]

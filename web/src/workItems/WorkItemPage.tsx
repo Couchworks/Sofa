@@ -213,7 +213,11 @@ function PhaseSection({
       {ends.map((end) => (
         <PhaseEndLine key={end.runId} workspaceId={workspaceId} projectKey={projectKey} workItem={workItem} end={end} nameOf={nameOf} />
       ))}
-      {runs.length === 0 && !skipped && <p className="text-muted-foreground text-sm">No Run yet.</p>}
+      {runs.length === 0 && !skipped && (
+        <p className="text-muted-foreground text-sm">
+          {phase.name === 'Integrate' ? 'No Run: the Integrator runs only when a pull request no longer merges.' : 'No Run yet.'}
+        </p>
+      )}
       {runs.every((run) => run.step === 'Solo' && !Number(run.round))
         ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
         : stepsOf(runs).map(({ step, round, runsOfTheStep }, position) => (

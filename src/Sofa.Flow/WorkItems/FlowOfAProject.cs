@@ -32,7 +32,9 @@ public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases)
     public PhaseInFlow PhaseOf(PhaseName phase) => Phases.Single(p => p.Name == phase);
 
     public PhaseName? After(PhaseName phase, Track? track) =>
-        InOrder.SkipWhile(p => p.Name != phase).Skip(1).FirstOrDefault(p => !SkippedOn(track, p.Name))?.Name;
+        InOrder.SkipWhile(p => p.Name != phase).Skip(1).FirstOrDefault(p => !SkippedOn(track, p.Name) && !EnteredOnlyWhenItsWorkComes(p.Name))?.Name;
+
+    public static bool EnteredOnlyWhenItsWorkComes(PhaseName phase) => phase == PhaseName.Integrate;
 
     public Gate GateOf(PhaseName phase, Track? track)
     {

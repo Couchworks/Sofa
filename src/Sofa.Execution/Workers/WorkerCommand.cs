@@ -155,9 +155,14 @@ public static class WorkerCommand
         $"This Run's Repositories, which git reaches over HTTPS with the token Sofa gave it: "
         + string.Join(", ", repositories.Repositories.Select(repository => $"https://github.com/{repository}.git"))
         + (repositories is { Access: RepositoryAccess.PushItsOwnBranch, PushesTo: { } branch }
-            ? $". It may push only its own branch, {branch}: Sofa undoes a push to any other branch and ends the Run."
+            ? $". It may push only its own branch, {branch}{AndTheBranchesBeyond(repositories)}: Sofa undoes a push to any other branch and ends the Run."
             : ". It may read them, never push.")
         + $"\n\n{WhereTheClonesAre(repositories, startsFrom)}";
+
+    private static string AndTheBranchesBeyond(RepositoryToken repositories) =>
+        repositories.AlsoPushesTo is { Count: > 0 } beyond
+            ? beyond.Count == 1 ? $", and {beyond[0]}" : $", and {string.Join(", ", beyond.SkipLast(1))} and {beyond[^1]}"
+            : "";
 
     public static string WhereTheClonesAre(RepositoryToken repositories, string? startsFrom = null) =>
         $"Sofa cloned them before the Run started, each into {WorkingDirectory}/<its name>: "

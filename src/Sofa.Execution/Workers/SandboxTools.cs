@@ -21,10 +21,11 @@ public static class SandboxTools
         "Bash(gh pr create:*)", "Bash(gh pr view:*)", "Bash(gh pr list:*)", "Bash(gh pr edit:*)",
     ];
 
-    private static readonly string[] InstallingBuildingStartingAndScreenshotting =
+    private static readonly string[] Screenshotting = ["Bash(playwright screenshot:*)"];
+
+    private static readonly string[] InstallingBuildingAndStarting =
     [
         "Bash(npm run:*)", "Bash(npm start:*)", "Bash(npm test:*)", "Bash(node:*)",
-        "Bash(playwright screenshot:*)",
         "Bash(npm ci:*)", "Bash(npm install:*)",
         "Bash(dotnet restore:*)", "Bash(dotnet build:*)", "Bash(dotnet test:*)", "Bash(dotnet run:*)",
         "Bash(npx:*)",
@@ -42,8 +43,8 @@ public static class SandboxTools
         {
             Sandbox.ReadOnly => [],
             Sandbox.ReadOnlyOnItsBranch => ReadingItsPullRequest,
-            Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingStartingAndScreenshotting],
-            Sandbox.IntegrationBranch => ChangingItsOwnBranch,
+            Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingAndStarting, .. Screenshotting],
+            Sandbox.IntegrationBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingAndStarting],
             _ => throw new ArgumentOutOfRangeException(nameof(sandbox), sandbox, "Sofa knows no such Sandbox."),
         },
     ];
