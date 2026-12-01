@@ -31,6 +31,7 @@ public static class WorkItemEndpoints
             .OrderBy(q => q.AskedAt)
             .ToListAsync(cancellation);
         var family = await db.WorkItems.AsNoTracking()
+            .Include(w => w.PhaseEnds)
             .Where(w => w.Id == workItem.ParentId || w.ParentId == workItem.Id || (workItem.ParentId != null && w.ParentId == workItem.ParentId))
             .ToListAsync(cancellation);
         var keys = family.ToDictionary(w => w.Id, w => w.Key);
@@ -56,7 +57,8 @@ public static class WorkItemEndpoints
                 .ToList(),
             root is null ? null : new WorkItemRef(root.Key, root.Title, root.Id),
             workItem.IsAChild
-                ? new PartOfItsRoot(workItem.PlaceInPlan ?? 0, workItem.Covers ?? "", workItem.AcceptanceCriteria, KeysOf(workItem.BlockedBy, keys))
+                ? new PartOfItsRoot(workItem.PlaceInPlan ?? 0, workItem.Covers ?? "", workItem.AcceptanceCriteria, KeysOf(workItem.BlockedBy, keys),
+                    root?.RunsItsChildrenRead ?? [])
                 : null,
             [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))],
             workItem.IntegrationBranch));

@@ -113,6 +113,9 @@ public sealed class WorkItem
 
     private bool OpensFromItsIntegrationBranch => !IsAChild && IntegrationBranch is not null && State != WorkItemState.AwaitsChildren;
 
+    public IReadOnlyList<Guid> RunsItsChildrenRead =>
+        [.. new[] { PhaseName.Spec, PhaseName.Plan }.Select(phase => PhaseEnds.LastOrDefault(e => e.Phase == phase)?.RunId).OfType<Guid>()];
+
     public IReadOnlyList<PlannedChild> ChildrenOfThePlan =>
         PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Plan) is { } planned
             ? Runs.SingleOrDefault(r => r.RunId == planned.RunId)?.Children ?? []

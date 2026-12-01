@@ -928,6 +928,7 @@ export interface components {
             covers: string;
             acceptanceCriteria: string[];
             blockedBy: string[];
+            runsOfItsRootItReads: string[];
         };
         /** @enum {unknown} */
         Pattern: "Solo" | "Panel" | "ReviewAndTriage";
