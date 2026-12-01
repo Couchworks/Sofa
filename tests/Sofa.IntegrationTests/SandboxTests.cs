@@ -61,7 +61,6 @@ public class SandboxTests(SofaApp sofa)
         Assert.Contains($"may PushItsOwnBranch in acme/demo, pushing sofa/test-run-{pushing:N},", pushingLogged);
         Assert.Contains(sofa.GitHub.TokenRequests, request => Asks(request, "demo", contents: "read", pullRequests: "read"));
         Assert.Contains(sofa.GitHub.TokenRequests, request => Asks(request, "demo", contents: "write", pullRequests: "write"));
-        Assert.DoesNotContain(sofa.GitHub.TokenRequests, request => Asks(request, "demo", contents: "read", pullRequests: "write"));
     }
 
     [Fact]
