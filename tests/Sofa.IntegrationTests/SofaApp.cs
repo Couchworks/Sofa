@@ -23,6 +23,7 @@ public sealed class SofaApp : IAsyncLifetime
     private static readonly TimeSpan QuickQueueLooks = TimeSpan.FromSeconds(1);
     private static readonly TimeSpan RefreshedTwelveSecondsAfterTheFakesHourLongTokensAreIssued = TimeSpan.FromMinutes(60) - TimeSpan.FromSeconds(12);
     private const string EachTestRunStartsFresh = "--Sofa:FreshDatabaseEachStart=true";
+    private const int ConnectionsForEveryServiceWithTestClassesRunningAtOnce = 500;
 
     public DistributedApplication App { get; private set; } = null!;
 
@@ -53,6 +54,9 @@ public sealed class SofaApp : IAsyncLifetime
             builder.CreateResourceBuilder<DotnetProjectResource>(service)
                 .WithEnvironment("ASPNETCORE_ENVIRONMENT", Environments.Development);
         }
+
+        builder.CreateResourceBuilder<PostgresServerResource>("postgres")
+            .WithArgs("-c", $"max_connections={ConnectionsForEveryServiceWithTestClassesRunningAtOnce}");
 
         builder.CreateResourceBuilder<ExecutableResource>("web")
             .WithEnvironment("SOFA_VITE_CACHE_DIR", "node_modules/.vite-integration-tests");
