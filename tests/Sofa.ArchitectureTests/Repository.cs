@@ -1,0 +1,15 @@
+namespace Sofa.ArchitectureTests;
+
+public static class Repository
+{
+    public static string Root { get; } = FindRoot(new DirectoryInfo(AppContext.BaseDirectory));
+
+    public static string Services => Path.Combine(Root, "src");
+
+    public static string PlantedProjects => Path.Combine(Root, "tests", "Sofa.ArchitectureTests.Planted", "Projects");
+
+    private static string FindRoot(DirectoryInfo? directory) =>
+        directory is null ? throw new InvalidOperationException("No Sofa.slnx above the tests' output.")
+        : File.Exists(Path.Combine(directory.FullName, "Sofa.slnx")) ? directory.FullName
+        : FindRoot(directory.Parent);
+}

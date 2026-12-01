@@ -1,0 +1,8 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <ItemGroup>
+    <ProjectReference Include="../Sofa.ServiceDefaults/Sofa.ServiceDefaults.csproj" />
+    <ProjectReference Include="../Sofa.GitHub/Sofa.GitHub.csproj" />
+  </ItemGroup>
+
+</Project>
