@@ -1,5 +1,4 @@
 using Microsoft.EntityFrameworkCore;
-using Npgsql;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
 using Sofa.Contracts.Notices;
@@ -34,15 +33,6 @@ public static class InboxHandler
             RaisedAt = time.GetUtcNow(),
         });
 
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-        }
-        catch (DbUpdateException raised) when (raised.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return [];
-        }
-
         logger.LogInformation("Put {Repository}#{Number} in the Inbox of Workspace {WorkspaceId}'s Admins: it waits for a delegating User",
             awaiting.Request.Repository, awaiting.Request.Number, awaiting.WorkspaceId);
         return [new InboxChanged(awaiting.WorkspaceId, UserId: null)];
@@ -74,15 +64,6 @@ public static class InboxHandler
             RaisedAt = awaits.Since,
         });
 
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-        }
-        catch (DbUpdateException raised) when (raised.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation })
-        {
-            return [];
-        }
-
         logger.LogInformation("Put {Key} in the Inbox of User {UserId}: {Kind}", awaits.WorkItemKey, awaits.UserId, kind);
         return [new InboxChanged(awaits.WorkspaceId, awaits.UserId)];
     }
@@ -97,7 +78,6 @@ public static class InboxHandler
             item.SettledAt = settled.At;
         }
 
-        await db.SaveChangesAsync(cancellation);
         var changed = new OutgoingMessages();
         changed.AddRange(items.Select(i => new InboxChanged(i.WorkspaceId, i.For == InboxAudience.TheUser ? i.UserId : null)).Distinct());
         return changed;

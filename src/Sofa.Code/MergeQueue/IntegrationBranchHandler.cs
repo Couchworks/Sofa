@@ -10,6 +10,8 @@ namespace Sofa.Code.MergeQueue;
 
 public static class IntegrationBranchHandler
 {
+    public const string Queue = "integration-branches";
+
     public static async Task<OutgoingMessages> Handle(
         MakeIntegrationBranch making,
         CodeDb db,
@@ -27,6 +29,7 @@ public static class IntegrationBranchHandler
             return [];
         }
 
+        var starts = new List<IntegrationBranchStart>();
         foreach (var repository in binding.Repositories)
         {
             var token = await connections.ToChangeRefsOfAsync(binding.ConnectionId, repository, cancellation);
@@ -38,16 +41,41 @@ public static class IntegrationBranchHandler
             var mainBranch = await gitHub.DefaultBranchAsync(token, repository, cancellation);
             var head = await gitHub.HeadOfBranchAsync(token, repository, mainBranch, cancellation)
                 ?? throw new InvalidOperationException($"{repository} has no {mainBranch} to make {making.Branch} from.");
-            var gitRef = PushRules.Branches + making.Branch;
-            db.PushesByCode.Add(PushByCode.Leaving(repository, gitRef, head, CodesPush.IntegrationBranch, time.GetUtcNow()));
-            await db.SaveChangesAsync(cancellation);
-            await gitHub.CreateRefAsync(token, repository, gitRef, head, cancellation);
-            logger.LogInformation("Code made {Key}'s Integration branch {Branch} in {Repository} from {Main} at {Head}",
-                making.RootKey, making.Branch, repository, mainBranch, head);
+            db.PushesByCode.Add(PushByCode.Leaving(repository, PushRules.Branches + making.Branch, head, CodesPush.IntegrationBranch, time.GetUtcNow()));
+            starts.Add(new IntegrationBranchStart(repository, mainBranch, head));
         }
 
-        return [new IntegrationBranchAnswer(making.WorkspaceId, making.ProjectId, making.RootKey, making.Branch)];
+        return starts.Count == 0
+            ? [Made(making)]
+            : [new CreateIntegrationBranchOnGitHub(making, binding.ConnectionId, starts)];
     }
+
+    public static async Task<OutgoingMessages> Handle(
+        CreateIntegrationBranchOnGitHub creating,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        ILogger<CreateIntegrationBranchOnGitHub> logger,
+        CancellationToken cancellation)
+    {
+        var making = creating.Making;
+        foreach (var start in creating.Starts)
+        {
+            var token = await connections.ToChangeRefsOfAsync(creating.ConnectionId, start.Repository, cancellation);
+            if (await gitHub.HeadOfBranchAsync(token, start.Repository, making.Branch, cancellation) is not null)
+            {
+                continue;
+            }
+
+            await gitHub.CreateRefAsync(token, start.Repository, PushRules.Branches + making.Branch, start.Head, cancellation);
+            logger.LogInformation("Code made {Key}'s Integration branch {Branch} in {Repository} from {Main} at {Head}",
+                making.RootKey, making.Branch, start.Repository, start.MainBranch, start.Head);
+        }
+
+        return [Made(making)];
+    }
+
+    private static IntegrationBranchAnswer Made(MakeIntegrationBranch making) =>
+        new(making.WorkspaceId, making.ProjectId, making.RootKey, making.Branch);
 
     public static async Task<OutgoingMessages> Handle(
         OpenIntegrationPullRequest opening,
@@ -89,9 +117,8 @@ public static class IntegrationBranchHandler
                 outgoing.Add((object)seen);
             }
 
-            await db.SaveChangesAsync(cancellation);
-            if (await db.PullRequests.SingleOrDefaultAsync(
-                    p => p.ProjectId == opening.ProjectId && p.Repository == repository && p.Number == opened.Number, cancellation) is { } kept)
+            if (db.PullRequests.Local.SingleOrDefault(
+                    p => p.ProjectId == opening.ProjectId && p.Repository == repository && p.Number == opened.Number) is { } kept)
             {
                 outgoing.Add(WhetherItMergesHandler.First(kept));
             }

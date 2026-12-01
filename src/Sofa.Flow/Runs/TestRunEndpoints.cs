@@ -3,7 +3,7 @@ using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.Data;
 using Sofa.Flow.Projects;
-using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Flow.Runs;
 
@@ -17,8 +17,9 @@ public static class TestRunEndpoints
         return endpoints;
     }
 
-    private static async Task<IResult> StartTestRun(TestRunToStart toStart, FlowDb db, IMessageBus bus, CancellationToken cancellation)
+    private static async Task<IResult> StartTestRun(TestRunToStart toStart, IDbContextOutbox<FlowDb> outbox, CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         var key = ProjectRules.NormalizeKey(toStart.ProjectKey);
         var project = await db.Projects.AsNoTracking()
             .SingleOrDefaultAsync(p => p.WorkspaceId == toStart.WorkspaceId && p.Key == key, cancellation);
@@ -59,7 +60,8 @@ public static class TestRunEndpoints
             TestBrief(agent, project.Key, phase.Name, workItem?.Key, toStart.Task ?? DefaultTask),
             toStart.RetryLimit ?? RunLimits.DefaultRetryLimit,
             PackageHosts: project.PackageHosts);
-        await bus.SendAsync(run);
+        await outbox.SendAsync(run);
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         return Results.Accepted($"/runs/{run.RunId}",
             new TestRunStarted(run.RunId, agent.Id, agent.Model, phase.Sandbox, workItem?.Id, workItem?.Key));
     }

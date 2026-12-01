@@ -37,7 +37,6 @@ public static class RegisterAgentHandler
             OwnerTeamId = command.Owner.Kind == AgentOwnerKind.Team ? command.Owner.Id : null,
             RegisteredAt = time.GetUtcNow(),
         });
-        await db.SaveChangesAsync(cancellation);
         return AgentRegistrationAnswer.Accepted(command.AgentId);
     }
 

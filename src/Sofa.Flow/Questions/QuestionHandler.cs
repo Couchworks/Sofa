@@ -68,7 +68,6 @@ public static class QuestionHandler
         var workItem = (await moves.FindAsync(question.WorkspaceId, question.WorkItemId, cancellation))!;
         var steps = workItem.HearQuestionAnswered(question.Id, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
-        await db.SaveChangesAsync(cancellation);
         return (FlowAnswer.Done, outgoing);
     }
 }

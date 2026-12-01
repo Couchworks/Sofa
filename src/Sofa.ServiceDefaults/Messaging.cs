@@ -1,8 +1,12 @@
 using System.Reflection;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Npgsql;
 using Sofa.Contracts;
 using Wolverine;
+using Wolverine.EntityFrameworkCore;
+using Wolverine.ErrorHandling;
+using Wolverine.Persistence;
 using Wolverine.Postgresql;
 using Wolverine.RabbitMQ;
 
@@ -13,6 +17,8 @@ public static class Messaging
     public const string DatabaseName = "sofa";
 
     public const string BrokerName = "rabbitmq";
+
+    private const int TriesAgainstAnotherWrite = 5;
 
     public static TBuilder AddSofaMessaging<TBuilder>(
         this TBuilder builder,
@@ -51,6 +57,11 @@ public static class Messaging
 
             options.Policies.UseDurableInboxOnAllListeners();
             options.Policies.UseDurableOutboxOnAllSendingEndpoints();
+
+            options.UseEntityFrameworkCoreTransactions(TransactionMiddlewareMode.Lightweight);
+            options.Policies.AutoApplyTransactions();
+            options.Policies.OnException<DbUpdateConcurrencyException>().RetryTimes(TriesAgainstAnotherWrite);
+            options.Policies.OnException<DbUpdateException>(WriteRaces.LostToAnotherInsertOfTheSameRow).RetryTimes(TriesAgainstAnotherWrite);
 
             configure?.Invoke(options);
         });

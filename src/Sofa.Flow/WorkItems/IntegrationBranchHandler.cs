@@ -29,7 +29,6 @@ public static class IntegrationBranchHandler
             outgoing.AddRange(await moves.MessagesForAsync(child, child.Begin(flow, moves.Now), cancellation));
         }
 
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("{Key}'s Integration branch {Branch} is made, so its children begin", made.RootKey, made.Branch);
         return outgoing;
     }

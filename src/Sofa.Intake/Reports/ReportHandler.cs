@@ -28,7 +28,6 @@ public static class ReportHandler
         if (kept is not null && await reporter.UpdateAsync(new CommentRef(request.Issue, kept.CommentId), body, cancellation))
         {
             kept.UpdatedAt = time.GetUtcNow();
-            await db.SaveChangesAsync(cancellation);
             logger.LogInformation("Updated {Key}'s {Phase} Report on {Repository}#{Number}", report.WorkItemKey, report.Phase, request.Repository, request.Number);
             return;
         }
@@ -47,7 +46,6 @@ public static class ReportHandler
             kept.UpdatedAt = time.GetUtcNow();
         }
 
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Posted {Key}'s {Phase} Report on {Repository}#{Number}", report.WorkItemKey, report.Phase, request.Repository, request.Number);
     }
 }

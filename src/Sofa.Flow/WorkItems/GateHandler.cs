@@ -98,7 +98,6 @@ public static class GateHandler
         }
 
         var outgoing = await moves.MessagesForAsync(workItem, decision.Steps, cancellation);
-        await db.SaveChangesAsync(cancellation);
         return (FlowAnswer.Done, outgoing);
     }
 

@@ -22,7 +22,6 @@ public static class ProjectBoundHandler
             db.Bindings.Add(binding);
         }
 
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Project {Key}'s code is in {Repositories} (binding version {Version})",
             binding.ProjectKey, binding.Removed ? "no Repositories" : string.Join(", ", binding.Repositories), binding.Version);
         return binding;

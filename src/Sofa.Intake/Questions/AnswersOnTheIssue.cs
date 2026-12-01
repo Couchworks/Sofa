@@ -62,7 +62,6 @@ public static class AnswersOnTheIssue
                 question.AnsweredByUserId = answerer.UserId;
                 question.Answer = answer;
                 question.AnsweredAt = time.GetUtcNow();
-                await db.SaveChangesAsync(cancellation);
                 logger.LogInformation("{Login} answered Question {QuestionId} on {Key} in reply on the issue",
                     commented.By.Login, question.QuestionId, question.WorkItemKey);
             }

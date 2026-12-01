@@ -4,7 +4,7 @@ using Sofa.Contracts.Execution;
 using Sofa.Execution.Data;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Workers;
-using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Execution.Runs;
 
@@ -295,15 +295,16 @@ public sealed class RunsInContainers(
         var seen = ClaudeAuthStatus.Read(statusLine);
         await using (var scope = scopes.CreateAsyncScope())
         {
-            var db = scope.ServiceProvider.GetRequiredService<ExecutionDb>();
-            if (seen is not null && await db.Runners.FindAsync([runner.Id], cancellation) is { } recorded)
+            var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ExecutionDb>>();
+            if (seen is not null && await outbox.DbContext.Runners.FindAsync([runner.Id], cancellation) is { } recorded)
             {
                 recorded.Saw(seen, time.GetUtcNow());
-                await db.SaveChangesAsync(cancellation);
                 if (recorded.SignInSeen is { } signInSeen)
                 {
-                    await scope.ServiceProvider.GetRequiredService<IMessageBus>().PublishAsync(signInSeen);
+                    await outbox.PublishAsync(signInSeen);
                 }
+
+                await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
             }
         }
 
@@ -314,17 +315,11 @@ public sealed class RunsInContainers(
         }
 
         await container.TellAsync(WorkerCommand.DontStart, cancellation);
-        var (_, refused) = await changes.ChangeAsync(run.Id, (r, now) => r.Refuse(RefusedAs.SignInAgain,
+        await changes.ChangeAsync(run.Id, (r, now) => r.Refuse(RefusedAs.SignInAgain,
             $"Sign in again: {runner.Name}'s volume is not signed in to a subscription"
             + (seen is null ? " (Claude Code didn't say)" : "")
-            + $". Run `sofa runner login {runner.Id}` on the box.", now), cancellation);
-        if (refused)
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            await scope.ServiceProvider.GetRequiredService<IMessageBus>()
-                .PublishAsync(new SubscriptionSignedOut(run.WorkspaceId, runner.OwnerUserId!.Value, runner.Id, runner.Name, run.Id));
-        }
-
+            + $". Run `sofa runner login {runner.Id}` on the box.", now), cancellation,
+            alsoPublishedIfChanged: new SubscriptionSignedOut(run.WorkspaceId, runner.OwnerUserId!.Value, runner.Id, runner.Name, run.Id));
         return false;
     }
 

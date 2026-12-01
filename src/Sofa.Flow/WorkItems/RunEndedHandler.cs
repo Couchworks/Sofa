@@ -42,7 +42,6 @@ public static class RunEndedHandler
 
         var steps = workItem.HearRunEnded(ended, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
         outgoing.AddRange(await moves.MessagesForAsync(workItem, steps, cancellation));
-        await db.SaveChangesAsync(cancellation);
         return outgoing;
     }
 }

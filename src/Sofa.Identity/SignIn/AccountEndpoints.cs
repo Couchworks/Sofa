@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Identity.Data;
 using Sofa.Identity.Setup;
 using Sofa.Identity.Users;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Identity.SignIn;
 
@@ -43,10 +44,11 @@ public static class AccountEndpoints
         });
 
         account.MapPost("/sign-in", async (
-            SignInRequest request, IdentityDb db, Passwords passwords, TimeProvider time, HttpContext http, CancellationToken cancellation) =>
+            SignInRequest request, IDbContextOutbox<IdentityDb> outbox, Passwords passwords, TimeProvider time, HttpContext http,
+            CancellationToken cancellation) =>
         {
             var normalizedEmail = User.Normalize(request.Email ?? "");
-            var user = await db.Users.SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellation);
+            var user = await outbox.DbContext.Users.SingleOrDefaultAsync(u => u.NormalizedEmail == normalizedEmail, cancellation);
             if (!passwords.Verify(user, request.Password ?? ""))
             {
                 return Results.Problem(
@@ -55,7 +57,7 @@ public static class AccountEndpoints
             }
 
             user!.SignedIn(time.GetUtcNow());
-            await db.SaveChangesAsync(cancellation);
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
             await http.SignInAsync(SignInCookie.Scheme, SignInCookie.For(user));
             return Results.NoContent();
         });

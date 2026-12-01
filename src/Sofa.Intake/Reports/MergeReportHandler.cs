@@ -28,7 +28,6 @@ public static class MergeReportHandler
         }
 
         request.MergeReportCommentId = (await reporter.PostAsync(request.Issue, body, cancellation)).CommentId;
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Posted {Key}'s merge Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);
     }
 }

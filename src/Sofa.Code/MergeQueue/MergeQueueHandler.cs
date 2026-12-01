@@ -64,10 +64,9 @@ public static class MergeQueueHandler
             ExpectedHead = read.Head?.Sha ?? kept.HeadSha,
             QueuedAt = time.GetUtcNow(),
         });
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Code queued {Key}'s pull request {Repository}#{Number} to merge into {Branch}",
             kept.WorkItemKey, kept.Repository, kept.Number, queueing.IntoBranch);
-        return await MergeNextAsync(db, connections, gitHub, kept.Repository, queueing.IntoBranch, time, logger, cancellation);
+        return [new MergeNextInto(kept.Repository, queueing.IntoBranch)];
     }
 
     public static async Task<OutgoingMessages> Handle(
@@ -93,40 +92,41 @@ public static class MergeQueueHandler
         }
 
         return await ConcludeAsync(merging, outcome, read, MergeQueueRules.WhyNotMerged(merging, read, null), read?.MergeCommitSha,
-            db, connections, gitHub, time, logger, cancellation);
+            db, time, logger, cancellation);
     }
 
-    public static async Task<OutgoingMessages> MergeNextAsync(
-        CodeDb db,
-        ConnectionsTokens connections,
-        GitHubRepositories gitHub,
-        string repository,
-        string into,
-        TimeProvider time,
-        ILogger logger,
-        CancellationToken cancellation)
+    public static async Task<OutgoingMessages> Handle(MergeNextInto merging, CodeDb db, TimeProvider time, CancellationToken cancellation)
     {
-        var ofTheBranch = await db.MergeQueue.Where(q => q.Repository == repository && q.IntoBranch == into).ToListAsync(cancellation);
+        var ofTheBranch = await db.MergeQueue
+            .Where(q => q.Repository == merging.Repository && q.IntoBranch == merging.IntoBranch)
+            .ToListAsync(cancellation);
         if (MergeQueueRules.NextToMerge(ofTheBranch) is not { } next)
         {
             return [];
         }
 
         next.MergingSince = time.GetUtcNow();
-        try
+        return [new AskGitHubToMerge(next.Id)];
+    }
+
+    public static async Task<OutgoingMessages> Handle(
+        AskGitHubToMerge asking,
+        CodeDb db,
+        ConnectionsTokens connections,
+        GitHubRepositories gitHub,
+        TimeProvider time,
+        ILogger<AskGitHubToMerge> logger,
+        CancellationToken cancellation)
+    {
+        if (await db.MergeQueue.FindAsync([asking.QueuedId], cancellation) is not { MergingSince: not null } next)
         {
-            await db.SaveChangesAsync(cancellation);
-        }
-        catch (DbUpdateException)
-        {
-            logger.LogInformation("Another merge into {Branch} of {Repository} started first", into, repository);
             return [];
         }
 
         var token = await connections.ToChangeRefsOfAsync(next.ConnectionId, next.Repository, cancellation);
         var asked = await gitHub.MergeAsync(token, next.Repository, next.Number, next.ExpectedHead, cancellation);
         logger.LogInformation("Code asked GitHub to merge {Key}'s pull request {Repository}#{Number} into {Branch} at {Head}: {Answer}",
-            next.WorkItemKey, next.Repository, next.Number, into, next.ExpectedHead, asked.Refusal ?? (asked.AlreadyMerged ? "already merged" : "accepted"));
+            next.WorkItemKey, next.Repository, next.Number, next.IntoBranch, next.ExpectedHead, asked.Refusal ?? (asked.AlreadyMerged ? "already merged" : "accepted"));
         if (asked.Accepted)
         {
             return [new CheckTheMerge(next.Id, 1).DelayedFor(MergeQueueRules.ChecksEvery)];
@@ -136,7 +136,7 @@ public static class MergeQueueHandler
             await connections.ToReadPullRequestsOfAsync(next.ConnectionId, next.Repository, cancellation), next.Repository, next.Number, cancellation);
         var outcome = MergeQueueRules.OutcomeOf(next, read, MergeQueueRules.MostChecks);
         return await ConcludeAsync(next, outcome, read, MergeQueueRules.WhyNotMerged(next, read, asked.Refusal), read?.MergeCommitSha,
-            db, connections, gitHub, time, logger, cancellation);
+            db, time, logger, cancellation);
     }
 
     public static async Task<OutgoingMessages> ConcludeAsync(
@@ -146,8 +146,6 @@ public static class MergeQueueHandler
         string why,
         string? mergeCommit,
         CodeDb db,
-        ConnectionsTokens connections,
-        GitHubRepositories gitHub,
         TimeProvider time,
         ILogger logger,
         CancellationToken cancellation)
@@ -175,21 +173,11 @@ public static class MergeQueueHandler
             outgoing.Add(new MergeAnswer(kept.AsRead, RefusalOf(outcome), why));
         }
 
-        try
-        {
-            await db.SaveChangesAsync(cancellation);
-        }
-        catch (DbUpdateConcurrencyException)
-        {
-            logger.LogInformation("{Key}'s merge was concluded already", queued.WorkItemKey);
-            return [];
-        }
-
         logger.LogInformation("Code's merge of {Key}'s pull request {Repository}#{Number} into {Branch}: {Outcome}{Why}",
             queued.WorkItemKey, queued.Repository, queued.Number, queued.IntoBranch, outcome, outcome == MergeOutcome.Merged ? "" : $", {why}");
         if (wasMerging)
         {
-            outgoing.AddRange(await MergeNextAsync(db, connections, gitHub, queued.Repository, queued.IntoBranch, time, logger, cancellation));
+            outgoing.Add(new MergeNextInto(queued.Repository, queued.IntoBranch));
         }
 
         return outgoing;

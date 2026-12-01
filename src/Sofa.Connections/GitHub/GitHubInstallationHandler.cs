@@ -65,7 +65,6 @@ public static class GitHubInstallationHandler
         connection.Account = installation.Account.Login;
         connection.AccountType = installation.Account.Type;
         connection.SuspendedAt = installation.SuspendedAt;
-        await db.SaveChangesAsync(cancellation);
 
         return new GitHubInstallationAnswer(connection.Id, Problem: null);
     }
