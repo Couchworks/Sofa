@@ -113,6 +113,24 @@ public class SandboxTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_Work_Items_pull_requests_are_read_as_Code_keeps_them_and_refreshed_from_GitHub_after_the_read()
+    {
+        await sofa.TheDemoProject;
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        var pullRequests = $"/api/workspaces/{(await sofa.SetUp).FirstUser.WorkspaceId}/projects/DEMO/work-items/DEMO-77/pull-requests";
+        await UntilCodeKnowsTheProjectAsync(ada, pullRequests);
+        await GitHubWebhooks.PullRequestAsync(sofa, TestProjects.DemoRepository, 77, "opened", "DEMO-77: Add a footer", "sofa/DEMO-77");
+        await _runs.LoggedByAsync(SofaServices.Flow, line => line.Contains($"pull request {TestProjects.DemoRepository}#77", StringComparison.Ordinal));
+        sofa.GitHub.PullRequests[(TestProjects.DemoRepository, 77)] = new("DEMO-77: Add a footer and a header", "sofa/DEMO-77", Merged: false, Closed: false);
+
+        var asKept = Assert.Single(await PullRequestsAsync(ada, pullRequests));
+        var refreshed = await UntilAsync(ada, pullRequests, pull => pull.Title == "DEMO-77: Add a footer and a header");
+
+        Assert.Equal("DEMO-77: Add a footer", asKept.Title);
+        Assert.Equal((77L, "Open"), (refreshed.Number, refreshed.State));
+    }
+
+    [Fact]
     public async Task A_Worker_container_reaches_the_Agent_Gateway_and_GitHub_but_no_other_port_of_the_box()
     {
         var (quinn, quinnId) = await _runs.UserOfTheirOwnAsync(FakeGitHub.Quinn);
@@ -212,6 +230,21 @@ public class SandboxTests(SofaApp sofa)
             if (read.StatusCode == HttpStatusCode.OK)
             {
                 return;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
+        }
+    }
+
+    private static async Task<PullRequest> UntilAsync(WebClientSignIn user, string pullRequests, Func<PullRequest, bool> refreshed)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        timeout.CancelAfter(TestRuns.RunsSettleWithin);
+        while (true)
+        {
+            if ((await PullRequestsAsync(user, pullRequests)).SingleOrDefault(refreshed) is { } pull)
+            {
+                return pull;
             }
 
             await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
