@@ -6,6 +6,7 @@ public static class StatusEndpoints
     {
         api.MapGet("/status", (TimeProvider time, IHostEnvironment environment) =>
                 new Status("Sofa", environment.EnvironmentName, time.GetUtcNow()))
+            .AllowAnonymous()
             .WithName("GetStatus")
             .WithSummary("Whether the App Gateway is up.");
 

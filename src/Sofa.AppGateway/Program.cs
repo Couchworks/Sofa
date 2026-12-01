@@ -92,6 +92,7 @@ app.UseTheTokenALiveConnectionSendsInItsQuery();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseWorkspaceAccess();
+app.UseReturnsFromGitHubAnAdminStarted();
 
 app.MapOpenApi();
 app.MapDefaultEndpoints();
@@ -113,7 +114,8 @@ app.MapUsersOfTheWorkspaceOnly()
     .MapInbox()
     .MapUsersOfTheWorkspace()
     .MapLiveUpdates();
-app.MapGitHubAppReturns();
+app.MapReturnsFromGitHubAnAdminStarted()
+    .MapGitHubAppReturns();
 
 app.MapReverseProxy();
 

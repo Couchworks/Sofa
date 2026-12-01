@@ -13,16 +13,6 @@ public static class GitHubAppEndpoints
 
     public const string GitHubAppQuery = "github-app";
     public const string ConnectionQuery = "connection";
-    public const string ProblemQuery = "problem";
-    public const string UpdatedOnGitHub = "updated";
-    public const string GitHubChangedAnInstallationOnItsOwn = "update";
-
-    public const string ReturnSofaDidNotStart =
-        "GitHub came back to Sofa with a return Sofa didn't start in this browser, one already used, or one that has expired. " +
-        "Start again from Sofa.";
-
-    public const string NoLongerAnAdmin = "Only an Admin of the Workspace may finish this, and whoever started it no longer is one.";
-
     public static RouteGroupBuilder MapGitHubAppApi(this RouteGroupBuilder workspace)
     {
         workspace.MapGet("/github-app", (ConnectionsClient connections, CancellationToken cancellation) =>
@@ -63,11 +53,13 @@ public static class GitHubAppEndpoints
             : TypedResults.Problem(statusCode: answer.Status, title: answer.Problem);
     }
 
-    public static IEndpointRouteBuilder MapGitHubAppReturns(this IEndpointRouteBuilder endpoints)
+    public static RouteGroupBuilder MapGitHubAppReturns(this RouteGroupBuilder returns)
     {
-        endpoints.MapGet(GitHubAppPaths.Created, FinishCreation).ExcludeFromDescription();
-        endpoints.MapGet(GitHubAppPaths.Installed, AddInstallation).ExcludeFromDescription();
-        return endpoints;
+        returns.MapGet(GitHubAppPaths.Created, FinishCreation)
+            .WithMetadata(new GitHubReturnPlace(GitHubReturnTo.Created, GitHubAppQuery));
+        returns.MapGet(GitHubAppPaths.Installed, AddInstallation)
+            .WithMetadata(new GitHubReturnPlace(GitHubReturnTo.Installed, ConnectionQuery));
+        return returns;
     }
 
     private static async Task<Results<Ok<GitHubAppCreationForm>, ProblemHttpResult>> StartCreation(
@@ -109,86 +101,34 @@ public static class GitHubAppEndpoints
     }
 
     private static async Task<IResult> FinishCreation(
-        string? code,
-        string? state,
-        HttpContext http,
-        GitHubReturnStates states,
-        WorkspaceAdmins admins,
-        IMessageBus bus,
-        CancellationToken cancellation)
+        string? code, StartedGitHubReturn started, IMessageBus bus, CancellationToken cancellation)
     {
-        var checkedReturn = await RefuseUnlessStartedHere(http, states, admins, state, GitHubReturnTo.Created, cancellation);
-        if (checkedReturn.Problem is { } problem)
-        {
-            return BackToTheWebClient(GitHubAppQuery, problem);
-        }
-
         if (code is null)
         {
-            return BackToTheWebClient(GitHubAppQuery, "GitHub came back without the new App's code.");
+            return GitHubReturnAccess.BackToTheWebClient(GitHubAppQuery, "GitHub came back without the new App's code.");
         }
 
         var finished = await bus.InvokeAsync<GitHubAppCreationAnswer>(
-            new FinishGitHubAppCreation(code, checkedReturn.Started!), cancellation, ConnectionsAnswersWithin);
-        return BackToTheWebClient(GitHubAppQuery, finished.Problem);
+            new FinishGitHubAppCreation(code, started.Return), cancellation, ConnectionsAnswersWithin);
+        return GitHubReturnAccess.BackToTheWebClient(GitHubAppQuery, finished.Problem);
     }
 
     private static async Task<IResult> AddInstallation(
         [FromQuery(Name = "installation_id")] long? installationId,
-        [FromQuery(Name = "setup_action")] string? setupAction,
-        string? state,
-        HttpContext http,
-        GitHubReturnStates states,
-        WorkspaceAdmins admins,
+        StartedGitHubReturn started,
         IMessageBus bus,
         CancellationToken cancellation)
     {
-        if (state is null && setupAction == GitHubChangedAnInstallationOnItsOwn)
-        {
-            return Results.Redirect($"/?{ConnectionQuery}={UpdatedOnGitHub}");
-        }
-
-        var checkedReturn = await RefuseUnlessStartedHere(http, states, admins, state, GitHubReturnTo.Installed, cancellation);
-        if (checkedReturn.Problem is { } problem)
-        {
-            return BackToTheWebClient(ConnectionQuery, problem);
-        }
-
         if (installationId is null)
         {
-            return BackToTheWebClient(ConnectionQuery,
+            return GitHubReturnAccess.BackToTheWebClient(ConnectionQuery,
                 "GitHub came back without an installation; an organisation's owner may still need to approve it.");
         }
 
         var added = await bus.InvokeAsync<GitHubInstallationAnswer>(
-            new AddGitHubInstallation(installationId.Value, checkedReturn.Started!), cancellation, ConnectionsAnswersWithin);
-        return BackToTheWebClient(ConnectionQuery, added.Problem);
+            new AddGitHubInstallation(installationId.Value, started.Return), cancellation, ConnectionsAnswersWithin);
+        return GitHubReturnAccess.BackToTheWebClient(ConnectionQuery, added.Problem);
     }
-
-    private static async Task<(GitHubReturn? Started, string? Problem)> RefuseUnlessStartedHere(
-        HttpContext http,
-        GitHubReturnStates states,
-        WorkspaceAdmins admins,
-        string? state,
-        GitHubReturnTo to,
-        CancellationToken cancellation)
-    {
-        var started = states.Read(state, to);
-        if (started is null || !GitHubReturnCookie.CameFromTheSameBrowser(http, started))
-        {
-            return (null, ReturnSofaDidNotStart);
-        }
-
-        GitHubReturnCookie.Forget(http);
-        return await admins.IsAdminAsync(started.AdminUserId, started.WorkspaceId, cancellation)
-            ? (started, null)
-            : (null, NoLongerAnAdmin);
-    }
-
-    private static IResult BackToTheWebClient(string what, string? problem) =>
-        Results.Redirect(problem is null
-            ? $"/?{what}=done"
-            : $"/?{what}=failed&{ProblemQuery}={Uri.EscapeDataString(problem)}");
 }
 
 public sealed record NewGitHubApp(string? Organisation, string? Name);
