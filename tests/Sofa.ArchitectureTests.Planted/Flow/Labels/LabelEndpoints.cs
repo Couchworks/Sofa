@@ -1,3 +1,5 @@
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Routing;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 
@@ -5,6 +7,13 @@ namespace Sofa.Flow.Labels;
 
 public static class LabelEndpoints
 {
+    public static IEndpointRouteBuilder MapLabels(this IEndpointRouteBuilder endpoints)
+    {
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/labels", Add);
+        endpoints.MapPost("/workspaces/{workspaceId:guid}/labels", Add);
+        return endpoints;
+    }
+
     public static async Task Add(string name, LabelsDb db, IMessageBus bus, CancellationToken cancellation)
     {
         db.Names.Add(name);

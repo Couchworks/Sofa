@@ -163,7 +163,7 @@ public static class MergeQueueHandler
         if (outcome == MergeOutcome.Merged && read is not null && kept is not null
             && await db.Bindings.FindAsync([queued.ProjectId], cancellation) is { } binding
             && await PullRequestTracking.SeeAsync(db, binding, queued.Repository, queued.Number,
-                PullRequestEndpoints.Seen(read, time.GetUtcNow()), cancellation) is { } merged)
+                PullRequestRules.Seen(read, time.GetUtcNow()), cancellation) is { } merged)
         {
             outgoing.Add((object)merged);
         }

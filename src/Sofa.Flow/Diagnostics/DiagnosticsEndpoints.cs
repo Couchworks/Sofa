@@ -1,20 +1,46 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Identity;
 using Sofa.Flow.Data;
 using Sofa.Flow.Projects;
+using Wolverine;
 using Wolverine.EntityFrameworkCore;
 
-namespace Sofa.Flow.Runs;
+namespace Sofa.Flow.Diagnostics;
 
-public static class TestRunEndpoints
+public static class DiagnosticsEndpoints
 {
-    public const string DefaultTask = "Write a haiku about sofas.";
+    private const string DefaultTask = "Write a haiku about sofas.";
 
-    public static IEndpointRouteBuilder MapTestRuns(this IEndpointRouteBuilder endpoints)
+    private static readonly TimeSpan IdentityAnswersWithin = TimeSpan.FromSeconds(30);
+
+    public static IEndpointRouteBuilder MapDiagnostics(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapPost("/diagnostics/test-runs", StartTestRun);
+        var diagnostics = endpoints.MapGroup("/diagnostics");
+        diagnostics.MapPost("/round-trips", StartRoundTrip);
+        diagnostics.MapGet("/round-trips/{id:guid}", (Guid id, RoundTrips roundTrips) =>
+            roundTrips.Find(id) is { } trip ? Results.Ok(trip) : Results.NotFound());
+        diagnostics.MapPost("/agents", RegisterAgent);
+        diagnostics.MapPost("/test-runs", StartTestRun);
         return endpoints;
+    }
+
+    private static async Task<IResult> StartRoundTrip(RoundTrips roundTrips, IDbContextOutbox<FlowDb> outbox, CancellationToken cancellation)
+    {
+        var trip = roundTrips.Start();
+        await outbox.SendAsync(new Ping(trip.Id));
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
+        return Results.Accepted($"/diagnostics/round-trips/{trip.Id}", trip);
+    }
+
+    private static async Task<IResult> RegisterAgent(AgentToRegister agent, IMessageBus bus, CancellationToken cancellation)
+    {
+        var command = new RegisterAgent(Guid.CreateVersion7(), agent.WorkspaceId, agent.Name, agent.Owner);
+        var registration = await bus.InvokeAsync<AgentRegistrationAnswer>(command, cancellation, IdentityAnswersWithin);
+        return registration.Registered
+            ? Results.Created($"/diagnostics/agents/{registration.AgentId}", registration)
+            : Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: registration.RefusedBecause);
     }
 
     private static async Task<IResult> StartTestRun(TestRunToStart toStart, IDbContextOutbox<FlowDb> outbox, CancellationToken cancellation)
@@ -57,7 +83,7 @@ public static class TestRunEndpoints
             phase.Sandbox,
             toStart.DelegatingUserId,
             toStart.Priority ?? Priority.None,
-            TestBrief(agent, project.Key, phase.Name, workItem?.Key, toStart.Task ?? DefaultTask),
+            TestBriefs.Of(agent, project.Key, phase.Name, workItem?.Key, toStart.Task ?? DefaultTask),
             toStart.RetryLimit ?? RunLimits.DefaultRetryLimit,
             PackageHosts: project.PackageHosts);
         await outbox.SendAsync(run);
@@ -65,25 +91,4 @@ public static class TestRunEndpoints
         return Results.Accepted($"/runs/{run.RunId}",
             new TestRunStarted(run.RunId, agent.Id, agent.Model, phase.Sandbox, workItem?.Id, workItem?.Key));
     }
-
-    public static string TestBrief(Agent agent, string projectKey, PhaseName phase, string? workItemKey, string task) =>
-        $"""
-        You are the {agent.Role} of Project {projectKey}, on a test Run of its {phase} Phase{(workItemKey is null ? ", on no Work Item" : $" on Work Item {workItemKey}")}.
-
-        {task.Trim()}
-
-        Read your Work Item with Sofa's read_work_item tool first. When you are done, end the Run with Sofa's finish tool, naming one of the Phase's Outcomes and giving what you did as your Contribution. If you can't go on without a User's answer, end it with Sofa's ask tool instead. Then stop.
-        """;
 }
-
-public sealed record TestRunToStart(
-    Guid WorkspaceId,
-    string ProjectKey,
-    PhaseName Phase,
-    Guid DelegatingUserId,
-    Priority? Priority,
-    string? Task,
-    int? RetryLimit,
-    string? WorkItemKey);
-
-public sealed record TestRunStarted(Guid RunId, Guid AgentId, string Model, Sandbox Sandbox, Guid? WorkItemId, string? WorkItemKey);

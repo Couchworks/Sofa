@@ -1,6 +1,7 @@
 using System.Security.Claims;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Sofa.Contracts.Identity;
+using Wolverine;
 
 namespace Sofa.AppGateway.Identity;
 
@@ -31,17 +32,17 @@ public static class SignedInUserEndpoints
     }
 
     private static async Task<Results<Ok<GitHubLink>, ProblemHttpResult, NotFound>> StartGitHubLink(
-        ClaimsPrincipal principal, IdentityUsers users, HttpContext http, CancellationToken cancellation)
+        ClaimsPrincipal principal, IMessageBus bus, HttpContext http, CancellationToken cancellation)
     {
         if (SignedInUser.IdOf(principal) is not { } userId)
         {
             return TypedResults.NotFound();
         }
 
-        var started = await users.StartGitHubLinkAsync(userId, cancellation);
-        if (started.Value is not { } link)
+        var answer = await bus.InvokeAsync<GitHubLinkAnswer>(new StartGitHubLink(userId), cancellation, IdentityAnswers.Within);
+        if (answer.Started is not { } link)
         {
-            return TypedResults.Problem(statusCode: started.Status, title: started.Problem);
+            return IdentityAnswers.ProblemOf(answer.Refusal, answer.Problem);
         }
 
         http.Response.Cookies.Append(GitHubSignInState.Cookie, link.State, new CookieOptions

@@ -26,6 +26,7 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishEvent<PushOutsideItsSandboxCaught>(SofaEvents.PushOutsideItsSandboxCaught);
     options.PublishMessage<MergeAnswer>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<IntegrationBranchAnswer>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<RefreshPullRequestsOfWorkItem>().ToLocalQueue(PullRequestRefreshHandler.Queue).UseDurableInbox();
     options.PublishMessage<CheckWhetherItMerges>().ToLocalQueue(WhetherItMergesHandler.Queue).UseDurableInbox();
     options.PublishMessage<CheckTheMerge>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
     options.PublishMessage<MergeNextInto>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();

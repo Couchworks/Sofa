@@ -111,7 +111,7 @@ public static class IntegrationBranchHandler
             var token = await connections.ToOpenPullRequestsOfAsync(binding.ConnectionId, repository, cancellation);
             var mainBranch = await gitHub.DefaultBranchAsync(token, repository, cancellation);
             var opened = await gitHub.OpenPullRequestAsync(token, repository, opening.Title, opening.Branch, mainBranch, opening.Body, cancellation);
-            if (await PullRequestTracking.SeeAsync(db, binding, repository, opened.Number, PullRequestEndpoints.Seen(opened, time.GetUtcNow()), cancellation)
+            if (await PullRequestTracking.SeeAsync(db, binding, repository, opened.Number, PullRequestRules.Seen(opened, time.GetUtcNow()), cancellation)
                 is { } seen)
             {
                 outgoing.Add((object)seen);

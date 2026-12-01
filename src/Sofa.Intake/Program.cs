@@ -64,7 +64,11 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 
 app.MapDefaultEndpoints();
-app.MapDiagnostics();
 app.MapRequests();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapDiagnostics();
+}
 
 app.Run();

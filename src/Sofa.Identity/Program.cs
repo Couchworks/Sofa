@@ -1,3 +1,4 @@
+using JasperFx.CodeGeneration.Model;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
@@ -23,6 +24,7 @@ builder.AddServiceDefaults();
 builder.AddSofaMessaging(SofaServices.Identity, messaging =>
 {
     messaging.PublishMessage<AgentRegistrationAnswer>().ToRabbitQueue(SofaServices.Flow);
+    messaging.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     messaging.CodeGeneration.AlwaysUseServiceLocationFor<IdentityDb>();
 });
 

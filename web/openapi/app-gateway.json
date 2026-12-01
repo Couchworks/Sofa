@@ -443,7 +443,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AddUserByGitHubLogin"
+                "$ref": "#/components/schemas/NewUser"
               }
             }
           },
@@ -492,6 +492,16 @@
           },
           "409": {
             "description": "Conflict",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Service Unavailable",
             "content": {
               "application/problem+json": {
                 "schema": {
@@ -3393,17 +3403,6 @@
   },
   "components": {
     "schemas": {
-      "AddUserByGitHubLogin": {
-        "required": [
-          "gitHubLogin"
-        ],
-        "type": "object",
-        "properties": {
-          "gitHubLogin": {
-            "type": "string"
-          }
-        }
-      },
       "AgentConfiguration": {
         "required": [
           "role",
@@ -4140,6 +4139,17 @@
               "string"
             ],
             "format": "int32"
+          }
+        }
+      },
+      "NewUser": {
+        "required": [
+          "gitHubLogin"
+        ],
+        "type": "object",
+        "properties": {
+          "gitHubLogin": {
+            "type": "string"
           }
         }
       },

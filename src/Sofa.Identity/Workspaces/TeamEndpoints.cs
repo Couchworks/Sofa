@@ -1,7 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Identity;
 using Sofa.Identity.Data;
-using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Identity.Workspaces;
 
@@ -12,8 +11,6 @@ public static class TeamEndpoints
         endpoints.MapGet("/workspaces/{workspaceId:guid}/users", UsersOf);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/users/by-github-account/{accountId:long}", HolderOfGitHubAccount);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/teams", TeamsOf);
-        endpoints.MapPost("/workspaces/{workspaceId:guid}/teams/{teamId:guid}/users", AddToTeam);
-        endpoints.MapDelete("/workspaces/{workspaceId:guid}/teams/{teamId:guid}/users/{userId:guid}", RemoveFromTeam);
         return endpoints;
     }
 
@@ -58,41 +55,5 @@ public static class TeamEndpoints
             .Select(team => new WorkspaceTeam(team.Id, team.Name,
                 usersOfTheTeams.Where(inTeam => inTeam.TeamId == team.Id).Select(inTeam => inTeam.User).ToList()))
             .ToList();
-    }
-
-    private static async Task<IResult> AddToTeam(
-        Guid workspaceId, Guid teamId, TeamUserToAdd added, IDbContextOutbox<IdentityDb> outbox, TimeProvider time, CancellationToken cancellation)
-    {
-        var db = outbox.DbContext;
-        if (!await db.Teams.AnyAsync(team => team.WorkspaceId == workspaceId && team.Id == teamId, cancellation))
-        {
-            return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Team.");
-        }
-
-        if (!await db.WorkspaceUsers.AnyAsync(w => w.WorkspaceId == workspaceId && w.UserId == added.UserId, cancellation))
-        {
-            return Results.Problem(statusCode: StatusCodes.Status400BadRequest,
-                title: "Only a User of the Workspace can join its Team.");
-        }
-
-        if (await db.TeamUsers.AnyAsync(t => t.TeamId == teamId && t.UserId == added.UserId, cancellation))
-        {
-            return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "They are in the Team already.");
-        }
-
-        db.TeamUsers.Add(new TeamUser { WorkspaceId = workspaceId, TeamId = teamId, UserId = added.UserId, JoinedAt = time.GetUtcNow() });
-        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
-        return Results.NoContent();
-    }
-
-    private static async Task<IResult> RemoveFromTeam(
-        Guid workspaceId, Guid teamId, Guid userId, IdentityDb db, CancellationToken cancellation)
-    {
-        var removed = await db.TeamUsers
-            .Where(t => t.WorkspaceId == workspaceId && t.TeamId == teamId && t.UserId == userId)
-            .ExecuteDeleteAsync(cancellation);
-        return removed == 0
-            ? Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "They are not in that Team.")
-            : Results.NoContent();
     }
 }

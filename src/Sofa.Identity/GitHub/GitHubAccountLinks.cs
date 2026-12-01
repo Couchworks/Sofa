@@ -7,16 +7,7 @@ using Sofa.Identity.Workspaces;
 
 namespace Sofa.Identity.GitHub;
 
-public enum AddByLoginRefusal
-{
-    NotAGitHubLogin,
-    NoSuchWorkspace,
-    NoSuchPersonOnGitHub,
-    GitHubDidNotAnswer,
-    AlreadyInTheWorkspace,
-}
-
-public sealed class GitHubAccountLinks(IdentityDb db, ConnectionsGitHub connections, TimeProvider time)
+public sealed class GitHubAccountLinks(IdentityDb db, TimeProvider time)
 {
     public async Task<User?> SignInAsAsync(GitHubUserAccount account, CancellationToken cancellation)
     {
@@ -58,48 +49,6 @@ public sealed class GitHubAccountLinks(IdentityDb db, ConnectionsGitHub connecti
         await db.SaveChangesAsync(cancellation);
         await transaction.CommitAsync(cancellation);
         return null;
-    }
-
-    public async Task<(UserAdded? Added, AddByLoginRefusal? Refusal)> AddByLoginAsync(
-        Guid workspaceId, string login, CancellationToken cancellation)
-    {
-        login = login.Trim().TrimStart('@');
-        if (!GitHubLogins.IsLogin(login))
-        {
-            return (null, AddByLoginRefusal.NotAGitHubLogin);
-        }
-
-        if (!await db.Workspaces.AnyAsync(workspace => workspace.Id == workspaceId, cancellation))
-        {
-            return (null, AddByLoginRefusal.NoSuchWorkspace);
-        }
-
-        var (account, gitHubAnswered) = await connections.AccountOfLoginAsync(login, cancellation);
-        if (account is null)
-        {
-            return (null, gitHubAnswered ? AddByLoginRefusal.NoSuchPersonOnGitHub : AddByLoginRefusal.GitHubDidNotAnswer);
-        }
-
-        var now = time.GetUtcNow();
-        var user = await db.Users.SingleOrDefaultAsync(u => u.GitHubAccountId == account.Id, cancellation);
-        if (user is null)
-        {
-            user = new User { Name = account.Login, GitHubAccountId = account.Id, GitHubLogin = account.Login, CreatedAt = now };
-            db.Users.Add(user);
-        }
-        else if (await db.WorkspaceUsers.AnyAsync(w => w.WorkspaceId == workspaceId && w.UserId == user.Id, cancellation))
-        {
-            return (null, AddByLoginRefusal.AlreadyInTheWorkspace);
-        }
-
-        db.WorkspaceUsers.Add(new WorkspaceUser { WorkspaceId = workspaceId, UserId = user.Id, IsAdmin = false, JoinedAt = now });
-        if (TheWorkspacesTeam.Of(await db.Teams.Where(team => team.WorkspaceId == workspaceId).ToListAsync(cancellation)) is { } team)
-        {
-            db.TeamUsers.Add(new TeamUser { WorkspaceId = workspaceId, TeamId = team.Id, UserId = user.Id, JoinedAt = now });
-        }
-
-        await db.SaveChangesAsync(cancellation);
-        return (new UserAdded(user.Id, user.GitHubLogin!), null);
     }
 
     private async Task<List<User>> CandidatesForAsync(GitHubUserAccount account, CancellationToken cancellation)

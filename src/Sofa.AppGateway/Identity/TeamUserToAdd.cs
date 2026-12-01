@@ -1,3 +1,3 @@
-namespace Sofa.Contracts.Identity;
+namespace Sofa.AppGateway.Identity;
 
 public sealed record TeamUserToAdd(Guid UserId);

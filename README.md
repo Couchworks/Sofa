@@ -60,7 +60,7 @@ The next start logs a new setup code. A GitHub App created before stays on GitHu
 
 ### Run tokens
 
-Execution asks Identity for a token valid for one Run of one Agent, and the Agent Gateway accepts only such tokens (ADR 0025), and only while Execution says the Run is running (ADR 0039). Diagnostic endpoints show it, on each service's own address from the dashboard:
+Execution asks Identity for a token valid for one Run of one Agent, and the Agent Gateway accepts only such tokens (ADR 0025), and only while Execution says the Run is running (ADR 0039). Diagnostic endpoints show it, on each service's own address from the dashboard. Diagnostics are mapped only when a service runs in Development, as `dotnet run --project src/Sofa.AppHost` starts them; started in Production, a service answers 404 on them (ADR 0073):
 
 ```sh
 curl -X POST $FLOW/diagnostics/agents -H 'content-type: application/json' \
@@ -128,7 +128,7 @@ Intake brings Requests in from GitHub and writes back to their issues; it learns
 - **Answers**: the first comment on the issue after an open Question, from a GitHub account linked to a User of the Workspace, answers it, without the quoted lines and @-mentions it starts with, and Flow keeps it with its Question. Anyone else's comment is ignored. A Run asks its Questions with Sofa's `ask` tool (see *Sofa's tools for Runs*); `/diagnostics/questions` asks one of Intake directly, which Flow doesn't know.
 - **The issue's state**, when the binding turns on *Keep the issue's state*: the issue carries `sofa: <phase>` for its Work Item's Phase, and is closed once the work reaches the main branch. Flow sends those events as its Work Items move; `/diagnostics/work-items/entered-phase` and `/diagnostics/work-items/reached-main-branch` send them by hand.
 
-Port 5299 is Intake's; the diagnostics routes are reached only on the box, never through the App Gateway.
+Port 5299 is Intake's; the diagnostics routes are reached only on the box, never through the App Gateway, and only while Intake runs in Development.
 
 #### Showing it on GitHub
 
@@ -342,7 +342,7 @@ dotnet test --solution Sofa.slnx   # unit, architecture and integration tests; t
 cd web && npm test                  # the web client's tests
 ```
 
-The architecture tests (`tests/Sofa.ArchitectureTests`, ADR 0067) check the rules of ADRs 0068 to 0079 over every project under `src/`: which projects a service references, raw SQL naming its schema only through its DbContext, what `Sofa.Contracts` holds and where, and no handler or endpoint saving or sending outside the outbox. Each rule also runs over `tests/Sofa.ArchitectureTests.Planted`, a small assembly with one violation per rule, and must report exactly that one, so a rule that stops matching anything fails. A rule over method bodies reads the IL with Mono.Cecil, as ArchUnitNET doesn't see inside lambdas; a class of constants is also counted as used where a service's source names it, as the compiler inlines constants.
+The architecture tests (`tests/Sofa.ArchitectureTests`, ADR 0067) check the rules of ADRs 0068 to 0079 over every project under `src/`: which projects a service references, raw SQL naming its schema only through its DbContext, what `Sofa.Contracts` holds and where, no handler or endpoint saving or sending outside the outbox, every write over HTTP between services listed with its ADR in `HttpWritesBetweenServices.cs`, and diagnostics kept in `Diagnostics/` and mapped by one `MapDiagnostics` in Development only. Each rule also runs over `tests/Sofa.ArchitectureTests.Planted`, a small assembly with one violation per rule, and must report exactly that one, so a rule that stops matching anything fails. A rule over method bodies reads the IL with Mono.Cecil, as ArchUnitNET doesn't see inside lambdas; a class of constants is also counted as used where a service's source names it, as the compiler inlines constants.
 
 The integration tests start their own copy of Sofa, so they run fine beside a running app host, with a fake GitHub of their own in place of GitHub's API, and build and run the stub Worker image (`tests/stub-worker`) in place of Claude Code. They hide the resources' own output (Postgres, npm, Vite and the services); set `SOFA_TEST_RESOURCE_LOGS=1` to see it, as CI does. To keep it instead, set `SOFA_TEST_RESOURCE_LOGS_DIR` to a directory: each resource's log is written to `<resource>.log` there, which keeps what a test that failed once was doing.
 

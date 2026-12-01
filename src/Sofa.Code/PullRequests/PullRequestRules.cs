@@ -1,4 +1,5 @@
 using System.Text.RegularExpressions;
+using Sofa.Code.GitHub;
 using Sofa.Contracts.Code;
 
 namespace Sofa.Code.PullRequests;
@@ -9,6 +10,16 @@ public sealed record SeenPullRequest(
 
 public static class PullRequestRules
 {
+    public static SeenPullRequest Seen(PullRequestOnGitHub read, DateTimeOffset now) => new(
+        read.Title ?? "",
+        read.HtmlUrl ?? "",
+        read.Head?.Ref ?? "",
+        read.Base?.Ref ?? "",
+        read.Base?.Repo?.DefaultBranch ?? "",
+        StateOf(read.State == "open", read.Merged),
+        read.ClosedAt ?? read.CreatedAt ?? now,
+        read.Head?.Sha);
+
     public static string? WorkItemKeyIn(string projectKey, string title, string headBranch)
     {
         var key = new Regex($@"(?<![A-Za-z0-9]){Regex.Escape(projectKey)}-(?<number>[1-9][0-9]*)(?![A-Za-z0-9])", RegexOptions.IgnoreCase);

@@ -1,4 +1,5 @@
 using ModelContextProtocol.AspNetCore;
+using Sofa.AgentGateway.Diagnostics;
 using Sofa.AgentGateway.Mcp;
 using Sofa.AgentGateway.Runs;
 using Sofa.AgentGateway.WorkItems;
@@ -34,7 +35,11 @@ app.UseAuthorization();
 app.ServeRunsOnlyWhileTheyRun();
 
 app.MapDefaultEndpoints();
-app.MapRunTokenCheck();
 app.MapMcp(SofaTools.McpPath).RequireAuthorization(RunTokenPolicy.Name);
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapDiagnostics();
+}
 
 app.Run();

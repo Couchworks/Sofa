@@ -14,6 +14,7 @@ using Sofa.Contracts;
 using Sofa.Contracts.Connections;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Identity;
 using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -38,6 +39,10 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<SendPhaseBack>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AnswerQuestion>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ChangeTrack>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<AddUserByGitHubLogin>().ToRabbitQueue(SofaServices.Identity);
+    options.PublishMessage<StartGitHubLink>().ToRabbitQueue(SofaServices.Identity);
+    options.PublishMessage<AddUserToTeam>().ToRabbitQueue(SofaServices.Identity);
+    options.PublishMessage<RemoveUserFromTeam>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<CreateRunner>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<LimitRunsAtOnce>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<StopRun>().ToRabbitQueue(SofaServices.Execution);

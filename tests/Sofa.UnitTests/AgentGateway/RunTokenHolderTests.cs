@@ -5,7 +5,7 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sofa.UnitTests.AgentGateway;
 
-public class RunTokenEndpointsTests
+public class RunTokenHolderTests
 {
     [Fact]
     public void The_holder_of_a_Run_token_is_its_Agent_in_its_Run()
@@ -19,6 +19,6 @@ public class RunTokenEndpointsTests
             new Claim(SofaClaims.Workspace, workspaceId.ToString()),
         ], "test"));
 
-        Assert.Equal(new RunTokenHolder(runId, agentId, "Builder", workspaceId), RunTokenEndpoints.HolderOf(run));
+        Assert.Equal(new RunTokenHolder(runId, agentId, "Builder", workspaceId), RunTokenHolder.Of(run));
     }
 }

@@ -1,6 +1,7 @@
 using Aspire.Hosting.ApplicationModel;
 using Aspire.Hosting.Dotnet;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using System.Net.Http.Json;
 using Microsoft.Extensions.Logging;
 using Sofa.Contracts;
@@ -46,6 +47,12 @@ public sealed class SofaApp : IAsyncLifetime
                 logging.AddFilter(ResourceOutputWithStderrAsErrors, LogLevel.None);
             }
         });
+
+        foreach (var service in SofaServices.All)
+        {
+            builder.CreateResourceBuilder<DotnetProjectResource>(service)
+                .WithEnvironment("ASPNETCORE_ENVIRONMENT", Environments.Development);
+        }
 
         builder.CreateResourceBuilder<ExecutableResource>("web")
             .WithEnvironment("SOFA_VITE_CACHE_DIR", "node_modules/.vite-integration-tests");

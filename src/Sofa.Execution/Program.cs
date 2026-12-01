@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
 using Sofa.Execution.Data;
+using Sofa.Execution.Diagnostics;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 using Sofa.Execution.Workers;
@@ -58,8 +59,12 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 
 app.MapDefaultEndpoints();
-app.MapRunTokenDiagnostics();
 app.MapRunners();
 app.MapRuns();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapDiagnostics();
+}
 
 app.Run();

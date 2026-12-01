@@ -1,3 +1,3 @@
 namespace Sofa.Contracts.Identity;
 
-public sealed record AddUserByGitHubLogin(string GitHubLogin);
+public sealed record AddUserByGitHubLogin(Guid WorkspaceId, string GitHubLogin);

@@ -52,6 +52,12 @@ public sealed class Codebase(IReadOnlyDictionary<ModuleDefinition, string> proje
             .Where(field => field.HasConstant && field.Constant is string)
             .ToDictionary(field => field.Name, field => (string)field.Constant);
 
+    public string NameOf(TypeDefinition type) =>
+        Outermost(type) is { Namespace.Length: 0 } outermost ? $"{ServiceOf(outermost)}'s {outermost.Name}" : Outermost(type).FullName;
+
+    public static string OutermostNamespaceOf(TypeReference type) =>
+        type.DeclaringType is { } declaring ? OutermostNamespaceOf(declaring) : type.Namespace;
+
     public static TypeDefinition Outermost(TypeDefinition type) =>
         type.DeclaringType is { } declaring ? Outermost(declaring) : type;
 
