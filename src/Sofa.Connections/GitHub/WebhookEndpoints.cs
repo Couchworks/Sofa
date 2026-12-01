@@ -3,7 +3,7 @@ using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Sofa.Connections.Persistence;
 using Sofa.Contracts.Connections;
-using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Connections.GitHub;
 
@@ -20,13 +20,13 @@ public static class WebhookEndpoints
 
     private static async Task<IResult> Receive(
         HttpRequest request,
-        ConnectionsDb db,
+        IDbContextOutbox<ConnectionsDb> outbox,
         GitHubAppAccess access,
-        IMessageBus bus,
         TimeProvider time,
         ILogger<GitHubEventReceived> logger,
         CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         var body = await ReadBody(request, cancellation);
 
         var app = await access.FindApp(cancellation);
@@ -61,9 +61,9 @@ public static class WebhookEndpoints
             Encoding.UTF8.GetString(body));
 
         InstallationLifecycle.Follow(received, connection, db, time, logger);
-        await bus.PublishAsync(received);
+        await outbox.PublishAsync(received);
         db.ReceivedDeliveries.Add(new ReceivedDelivery { DeliveryId = deliveryId, ReceivedAt = time.GetUtcNow() });
-        await db.SaveChangesAsync(cancellation);
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
 
         logger.LogInformation(
             "Received GitHub {GitHubEvent} delivery {DeliveryId} for installation {InstallationId}",

@@ -51,7 +51,5 @@ public static class TranscriptHandler
                 db.TranscriptEntries.Add(entries[^1]);
             }
         }
-
-        await db.SaveChangesAsync(cancellation);
     }
 }

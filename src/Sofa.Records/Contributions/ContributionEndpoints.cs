@@ -4,6 +4,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Records;
 using Sofa.Records.Data;
 using Sofa.Records.Files;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Records.Contributions;
 
@@ -22,12 +23,13 @@ public static class ContributionEndpoints
         Guid workspaceId,
         Guid runId,
         HttpRequest request,
-        RecordsDb db,
+        IDbContextOutbox<RecordsDb> outbox,
         IFileStore files,
         TimeProvider time,
         ILogger<StoredContribution> logger,
         CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         if (request.HttpContext.Features.Get<IHttpMaxRequestBodySizeFeature>() is { IsReadOnly: false } bodyLimit)
         {
             bodyLimit.MaxRequestBodySize = ContributionRules.LargestUpload;
@@ -54,7 +56,7 @@ public static class ContributionEndpoints
             return Invalid(problem);
         }
 
-        var replaced = await db.Contributions.Include(c => c.Attachments).SingleOrDefaultAsync(c => c.RunId == runId, cancellation);
+        var replaced = await db.Contributions.AsNoTracking().Include(c => c.Attachments).SingleOrDefaultAsync(c => c.RunId == runId, cancellation);
         if (replaced is not null && replaced.WorkspaceId != workspaceId)
         {
             return Results.Problem(statusCode: StatusCodes.Status409Conflict, title: "Another Workspace's Run has that id.");
@@ -94,17 +96,15 @@ public static class ContributionEndpoints
             });
         }
 
-        await using (var transaction = await db.Database.BeginTransactionAsync(cancellation))
+        await using (await db.Database.BeginTransactionAsync(cancellation))
         {
             if (replaced is not null)
             {
-                db.Contributions.Remove(replaced);
-                await db.SaveChangesAsync(cancellation);
+                await db.Contributions.Where(c => c.RunId == runId).ExecuteDeleteAsync(cancellation);
             }
 
             db.Contributions.Add(contribution);
-            await db.SaveChangesAsync(cancellation);
-            await transaction.CommitAsync(cancellation);
+            await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         }
 
         foreach (var gone in replaced?.Attachments ?? [])

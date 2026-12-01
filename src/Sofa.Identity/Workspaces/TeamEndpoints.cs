@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Identity;
 using Sofa.Identity.Data;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Identity.Workspaces;
 
@@ -60,8 +61,9 @@ public static class TeamEndpoints
     }
 
     private static async Task<IResult> AddToTeam(
-        Guid workspaceId, Guid teamId, TeamUserToAdd added, IdentityDb db, TimeProvider time, CancellationToken cancellation)
+        Guid workspaceId, Guid teamId, TeamUserToAdd added, IDbContextOutbox<IdentityDb> outbox, TimeProvider time, CancellationToken cancellation)
     {
+        var db = outbox.DbContext;
         if (!await db.Teams.AnyAsync(team => team.WorkspaceId == workspaceId && team.Id == teamId, cancellation))
         {
             return Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Team.");
@@ -79,7 +81,7 @@ public static class TeamEndpoints
         }
 
         db.TeamUsers.Add(new TeamUser { WorkspaceId = workspaceId, TeamId = teamId, UserId = added.UserId, JoinedAt = time.GetUtcNow() });
-        await db.SaveChangesAsync(cancellation);
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         return Results.NoContent();
     }
 

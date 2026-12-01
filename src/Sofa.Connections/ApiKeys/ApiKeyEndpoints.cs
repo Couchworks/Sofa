@@ -3,6 +3,7 @@ using Microsoft.Extensions.Options;
 using Sofa.Connections.Credentials;
 using Sofa.Connections.Persistence;
 using Sofa.Contracts.Connections;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Connections.ApiKeys;
 
@@ -18,7 +19,7 @@ public static class ApiKeyEndpoints
     private static async Task<IResult> Save(
         Guid workspaceId,
         ApiKeyToSave toSave,
-        ConnectionsDb db,
+        IDbContextOutbox<ConnectionsDb> outbox,
         ICredentialVault vault,
         TimeProvider time,
         ILogger<ApiKeyToSave> logger,
@@ -30,7 +31,7 @@ public static class ApiKeyEndpoints
         }
 
         var id = Guid.CreateVersion7();
-        db.ApiKeys.Add(new ApiKey
+        outbox.DbContext.ApiKeys.Add(new ApiKey
         {
             Id = id,
             WorkspaceId = workspaceId,
@@ -38,7 +39,7 @@ public static class ApiKeyEndpoints
             SealedKey = await vault.Seal(toSave.ApiKey.Trim(), ApiKeyRules.PurposeOf(id), cancellation),
             SavedAt = time.GetUtcNow(),
         });
-        await db.SaveChangesAsync(cancellation);
+        await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         logger.LogInformation("Saved {Vendor} API key {ApiKeyId} of Workspace {WorkspaceId}", toSave.Vendor, id, workspaceId);
         return Results.Created((string?)null, new ApiKeySaved(id));
     }

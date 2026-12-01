@@ -20,7 +20,6 @@ public static class SignInHandler
             return [];
         }
 
-        await db.SaveChangesAsync(cancellation);
         return [new InboxChanged(seen.WorkspaceId, seen.UserId)];
     }
 
@@ -38,7 +37,6 @@ public static class SignInHandler
         }
 
         signIn.HearSignedOut(signedOut, now);
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation(
             "Put subscription Runner {RunnerId} ({RunnerName}) in the Inbox of User {UserId}, who must sign it in again: it refused Run {RunId}",
             signedOut.RunnerId, signedOut.RunnerName, signedOut.UserId, signedOut.RunId);
