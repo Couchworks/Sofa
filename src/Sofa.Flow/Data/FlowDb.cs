@@ -21,10 +21,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
     public DbSet<PhaseEnd> PhaseEnds => Set<PhaseEnd>();
     public DbSet<Finding> Findings => Set<Finding>();
 
-    public const string FindingsKey = "pk_findings";
-
-    public static bool IsANumberTakenByAnotherMoveOfTheSameWorkItem(DbUpdateException exception) =>
-        exception.InnerException is PostgresException { SqlState: PostgresErrorCodes.UniqueViolation, ConstraintName: FindingsKey };
+    private const string FindingsKey = "pk_findings";
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
