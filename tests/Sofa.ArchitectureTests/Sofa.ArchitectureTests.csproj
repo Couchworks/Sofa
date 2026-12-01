@@ -28,7 +28,7 @@
     <ProjectReference Include="../../src/Sofa.Notices/Sofa.Notices.csproj" />
     <ProjectReference Include="../../src/Sofa.Records/Sofa.Records.csproj" />
     <ProjectReference Include="../../src/Sofa.ServiceDefaults/Sofa.ServiceDefaults.csproj" />
-    <ProjectReference Include="../Sofa.ArchitectureTests.Planted/Sofa.ArchitectureTests.Planted.csproj" />
+    <ProjectReference Include="../Sofa.ArchitectureTests.Planted/Sofa.ArchitectureTests.Planted.csproj" Aliases="planted" />
   </ItemGroup>
 
   <ItemGroup>
