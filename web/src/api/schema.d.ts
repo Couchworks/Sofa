@@ -879,7 +879,7 @@ export interface components {
         GitHubLink: {
             authorizeUrl: string;
         };
-        InboxItem: {
+        InboxItemSummary: {
             /** Format: uuid */
             id: string;
             kind: string;
@@ -3721,7 +3721,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["InboxItem"][];
+                    "application/json": components["schemas"]["InboxItemSummary"][];
                 };
             };
             /** @description Unauthorized */

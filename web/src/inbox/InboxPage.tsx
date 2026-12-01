@@ -8,7 +8,7 @@ import { WaitActions } from '@/workItems/WaitActions'
 import { useInbox } from './useInbox'
 import { momentOf, workItemPath } from '@/workItems/words'
 
-type InboxItem = components['schemas']['InboxItem']
+type InboxItem = components['schemas']['InboxItemSummary']
 
 const kinds: Record<string, string> = {
   Question: 'Question',
