@@ -1,7 +1,7 @@
-using System.Threading.Channels;
 using Microsoft.EntityFrameworkCore;
+using Sofa.Contracts.Execution;
 using Sofa.Execution.Data;
-using Wolverine;
+using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Execution.Runs;
 
@@ -9,20 +9,15 @@ public sealed class RunChanges(IServiceScopeFactory scopes, TimeProvider time, R
 {
     private const int TriesAgainstOtherChanges = 5;
 
-    public async Task<(Run? Run, bool Changed)> ChangeAsync(
-        Guid runId, Func<Run, DateTimeOffset, bool> change, CancellationToken cancellation)
-    {
-        for (var attempt = 1; ; attempt++)
+    public Task<(Run? Run, bool Changed)> ChangeAsync(
+        Guid runId, Func<Run, DateTimeOffset, bool> change, CancellationToken cancellation, object? alsoPublishedIfChanged = null) =>
+        CommitAsync(async (outbox, now) =>
         {
-            await using var scope = scopes.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<ExecutionDb>();
-            var run = await db.Runs.FindAsync([runId], cancellation);
-            if (run is null)
+            if (await outbox.DbContext.Runs.FindAsync([runId], cancellation) is not { } run)
             {
                 return (null, false);
             }
 
-            var now = time.GetUtcNow();
             var hadEnded = run.HasEnded;
             if (!change(run, now))
             {
@@ -31,51 +26,81 @@ public sealed class RunChanges(IServiceScopeFactory scopes, TimeProvider time, R
 
             var endedNow = !hadEnded && run.HasEnded;
             var retry = endedNow ? run.RetryOnItsOwn(Guid.CreateVersion7(), now) : null;
+            await outbox.PublishAsync(run.Changed);
             if (retry is not null)
             {
-                db.Runs.Add(retry);
+                outbox.DbContext.Runs.Add(retry);
+                await outbox.PublishAsync(retry.Changed);
+            }
+
+            if (endedNow)
+            {
+                await outbox.PublishAsync(run.Ended);
+                logger.LogInformation("Run {RunId} (attempt {Attempt}) ended {State}: {Why}{Retry}",
+                    run.Id, run.Attempt, run.State, run.Why ?? (run.Outcome is { } outcome ? $"with Outcome {outcome}" : $"asking Question {run.QuestionId}"),
+                    retry is null ? "" : $"; retried as Run {retry.Id}");
+            }
+
+            if (alsoPublishedIfChanged is not null)
+            {
+                await outbox.PublishAsync(alsoPublishedIfChanged);
+            }
+
+            return (run, true);
+        }, cancellation);
+
+    public Task QueueAsync(Run run, CancellationToken cancellation) =>
+        CommitAsync(async (outbox, _) =>
+        {
+            outbox.DbContext.Runs.Add(run);
+            await outbox.PublishAsync(run.Changed);
+            return (run, true);
+        }, cancellation);
+
+    public Task<(Run? Run, bool Changed)> RetryForAUserAsync(Guid runId, Guid byUserId, CancellationToken cancellation) =>
+        CommitAsync(async (outbox, now) =>
+        {
+            if (await outbox.DbContext.Runs.FindAsync([runId], cancellation) is not { } run)
+            {
+                return (null, false);
+            }
+
+            if (run.RetryForAUser(Guid.CreateVersion7(), now) is not { } retry)
+            {
+                return (run, false);
+            }
+
+            outbox.DbContext.Runs.Add(retry);
+            await outbox.PublishAsync(new RunRetriedByAUser(retry.Id, run.Id, run.WorkspaceId, run.WorkItemId, run.Phase, byUserId, now));
+            await outbox.PublishAsync(run.Changed);
+            await outbox.PublishAsync(retry.Changed);
+            return (run, true);
+        }, cancellation);
+
+    private async Task<(Run? Run, bool Changed)> CommitAsync(
+        Func<IDbContextOutbox<ExecutionDb>, DateTimeOffset, Task<(Run? Run, bool Changed)>> change, CancellationToken cancellation)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var scope = scopes.CreateAsyncScope();
+            var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ExecutionDb>>();
+            var changed = await change(outbox, time.GetUtcNow());
+            if (!changed.Changed)
+            {
+                return changed;
             }
 
             try
             {
-                await db.SaveChangesAsync(cancellation);
+                await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
             }
             catch (DbUpdateConcurrencyException) when (attempt < TriesAgainstOtherChanges)
             {
                 continue;
             }
 
-            var bus = scope.ServiceProvider.GetRequiredService<IMessageBus>();
-            await bus.PublishAsync(run.Changed);
-            if (retry is not null)
-            {
-                await bus.PublishAsync(retry.Changed);
-            }
-
-            if (endedNow)
-            {
-                await bus.PublishAsync(run.Ended);
-                logger.LogInformation("Run {RunId} (attempt {Attempt}) ended {State}: {Why}{Retry}",
-                    run.Id, run.Attempt, run.State, run.Why ?? (run.Outcome is { } outcome ? $"with Outcome {outcome}" : $"asking Question {run.QuestionId}"),
-                    retry is null ? "" : $"; retried as Run {retry.Id}");
-            }
-
             queue.Wake();
-            return (run, true);
+            return changed;
         }
-    }
-}
-
-public sealed class RunQueueSignal
-{
-    private readonly Channel<bool> _woken =
-        Channel.CreateBounded<bool>(new BoundedChannelOptions(1) { FullMode = BoundedChannelFullMode.DropWrite });
-
-    public void Wake() => _woken.Writer.TryWrite(true);
-
-    public async Task WaitAsync(TimeSpan atMost, CancellationToken cancellation)
-    {
-        await Task.WhenAny(_woken.Reader.WaitToReadAsync(cancellation).AsTask(), Task.Delay(atMost, cancellation));
-        _woken.Reader.TryRead(out _);
     }
 }

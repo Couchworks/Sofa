@@ -35,7 +35,6 @@ public static class RunnerHandler
             CreatedAt = time.GetUtcNow(),
         };
         db.Runners.Add(runner);
-        await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Added {Kind} Runner {RunnerId} for {OwnerKind} {OwnerId} in Workspace {WorkspaceId}",
             runner.Kind, runner.Id, runner.Owner.Kind, runner.Owner.Id, runner.WorkspaceId);
         return RunnerAnswer.Done(runner.Id);
@@ -60,7 +59,6 @@ public static class RunnerHandler
         }
 
         runner.RunsAtOnce = command.RunsAtOnce;
-        await db.SaveChangesAsync(cancellation);
         return RunnerAnswer.Done(runner.Id);
     }
 }
