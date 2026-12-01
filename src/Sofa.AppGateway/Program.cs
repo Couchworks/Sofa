@@ -9,6 +9,7 @@ using Sofa.AppGateway.GitHubReturns;
 using Sofa.AppGateway.Identity;
 using Sofa.AppGateway.Live;
 using Sofa.AppGateway.Notices;
+using Sofa.AppGateway.Proxy;
 using Sofa.AppGateway.Records;
 using Sofa.Contracts;
 using Sofa.Contracts.Connections;
@@ -79,7 +80,7 @@ builder.Services.AddOptions<GitHubReturnOptions>().BindConfiguration(GitHubRetur
 builder.Services.AddSingleton<GitHubReturnStates>();
 
 builder.Services.AddReverseProxy()
-    .LoadFromMemory(IdentityRoutes.Routes, IdentityRoutes.Clusters)
+    .LoadFromMemory(ProxiedRoutes.Routes, ProxiedRoutes.Clusters)
     .LoadFromConfig(builder.Configuration.GetSection("ReverseProxy"))
     .AddServiceDiscoveryDestinationResolver();
 var proxiesWebClient = builder.Configuration.GetSection("ReverseProxy:Routes:web").Exists();
