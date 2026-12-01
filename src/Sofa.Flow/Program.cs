@@ -83,11 +83,13 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.UseExceptionHandler();
 
 app.MapDefaultEndpoints();
-app.MapRoundTrips();
-app.MapAgentDiagnostics();
 app.MapProjects();
 app.MapWorkItems();
-app.MapTestRuns();
+
+if (app.Environment.IsDevelopment())
+{
+    app.MapDiagnostics();
+}
 
 app.Run();
 

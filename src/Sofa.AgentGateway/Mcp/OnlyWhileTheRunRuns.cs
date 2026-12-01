@@ -16,7 +16,7 @@ public static class OnlyWhileTheRunRuns
             http => http.Request.Path.StartsWithSegments(SofaTools.McpPath) && http.User.Identity?.IsAuthenticated == true,
             mcp => mcp.Use(async (http, next) =>
             {
-                if (RunTokenEndpoints.TryHolderOf(http.User) is not { } holder)
+                if (RunTokenHolder.TryOf(http.User) is not { } holder)
                 {
                     http.Response.StatusCode = StatusCodes.Status401Unauthorized;
                     return;
