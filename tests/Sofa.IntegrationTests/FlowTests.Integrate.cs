@@ -13,41 +13,41 @@ public partial class FlowTests
     {
         const long issue = 340;
         var resolvedHead = new string('c', 40);
-        var (oz, _) = await UserWithARunnerAsync(FakeGitHub.Oz, "Oz's key", runsAtOnce: 3);
+        var (ana, _) = await UserWithARunnerAsync(FakeGitHub.Ana, "Ana's key", runsAtOnce: 3);
         var project = await ProjectAsync("INTEG", "sofa-integ", new()
         {
             ["Triage"] = "STUB: outcome full",
             ["Plan"] = TwoChildren,
             ["Integrate"] = IntegratorTakesAWhile,
         }, specGate: "Auto");
-        await SplitAsync(oz, project, issue, "INTEG", "sofa-integ", FakeGitHub.Oz);
-        await WorkItemUntilAsync(oz, project, "INTEG-2", w => w.State == "AwaitsPullRequest");
-        await WorkItemUntilAsync(oz, project, "INTEG-3", w => w.State == "AwaitsPullRequest");
+        await SplitAsync(ana, project, issue, "INTEG", "sofa-integ", FakeGitHub.Ana);
+        await WorkItemUntilAsync(ana, project, "INTEG-2", w => w.State == "AwaitsPullRequest");
+        await WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "AwaitsPullRequest");
 
-        await OpenedIntoTheIntegrationBranchAsync(oz, project, 410, "INTEG-2", "Settings page", "INTEG-1");
+        await OpenedIntoTheIntegrationBranchAsync(ana, project, 410, "INTEG-2", "Settings page", "INTEG-1");
         await sofa.GitHub.MergeAskedAsync(Demo, 410, Cancellation);
-        await OpenedIntoTheIntegrationBranchAsync(oz, project, 411, "INTEG-3", "Theme switch", "INTEG-1");
-        await WorkItemUntilAsync(oz, project, "INTEG-3", w => w.State == "QueuedToMerge");
+        await OpenedIntoTheIntegrationBranchAsync(ana, project, 411, "INTEG-3", "Theme switch", "INTEG-1");
+        await WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "QueuedToMerge");
         sofa.GitHub.PullRequests[(Demo, 411)] = sofa.GitHub.PullRequests[(Demo, 411)] with { Mergeable = false };
         await MergedBySofaAsync(410, "INTEG-2", "Settings page", "INTEG-1");
 
-        var integrating = await WorkItemUntilAsync(oz, project, "INTEG-3", w => w is { Phase: "Integrate", State: "Running" });
+        var integrating = await WorkItemUntilAsync(ana, project, "INTEG-3", w => w is { Phase: "Integrate", State: "Running" });
         var integratorRun = integrating.Runs.Single(r => r.Phase == "Integrate");
         var grant = await GrantOfAsync(integratorRun.RunId);
-        var integratorBrief = await BriefOfAsync(oz, integratorRun.RunId);
+        var integratorBrief = await BriefOfAsync(ana, integratorRun.RunId);
         await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/sofa/INTEG-3", FakeGitHub.HeadOf(411), resolvedHead, FakeGitHub.AppBot);
         sofa.GitHub.PullRequests[(Demo, 411)] = sofa.GitHub.PullRequests[(Demo, 411)] with { Mergeable = true, HeadSha = resolvedHead };
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 411, "synchronize", "INTEG-3: Theme switch", "sofa/INTEG-3", baseBranch: "sofa/INTEG-1",
             headSha: resolvedHead);
-        var queuedAgain = await WorkItemUntilAsync(oz, project, "INTEG-3",
+        var queuedAgain = await WorkItemUntilAsync(ana, project, "INTEG-3",
             w => w.State == "QueuedToMerge" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
         var mergeAtTheResolvedHead = await EventuallyAsync(() => Task.FromResult(
             sofa.GitHub.MergesAsked.FirstOrDefault(m => m is { Repository: Demo, Number: 411 } && m.Sha == resolvedHead)));
         await MergedBySofaAsync(411, "INTEG-3", "Theme switch", "INTEG-1");
-        var done = await WorkItemUntilAsync(oz, project, "INTEG-3", w => w.State == "Done");
+        var done = await WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "Done");
 
-        var root = await WorkItemUntilAsync(oz, project, "INTEG-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
-        var inbox = await InboxAsync(oz);
+        var root = await WorkItemUntilAsync(ana, project, "INTEG-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
+        var inbox = await InboxAsync(ana);
 
         Assert.Equal("sofa/INTEG-3", grant.OwnBranch);
         Assert.Equal(["sofa/INTEG-1", "sofa/INTEG-2"], grant.AlsoPushes);
@@ -68,12 +68,12 @@ public partial class FlowTests
     {
         const long issue = 350;
         var resolvedHead = new string('d', 40);
-        var (pia, _) = await UserWithARunnerAsync(FakeGitHub.Pia, "Pia's key", runsAtOnce: 3);
-        var (project, rootPullRequest) = await RootAwaitingItsMergeAsync(pia, issue, "ROOTC", "sofa-rootc", FakeGitHub.Pia, 420);
+        var (ben, _) = await UserWithARunnerAsync(FakeGitHub.Ben, "Ben's key", runsAtOnce: 3);
+        var (project, rootPullRequest) = await RootAwaitingItsMergeAsync(ben, issue, "ROOTC", "sofa-rootc", FakeGitHub.Ben, 420);
 
-        var integratorRun = await RootsIntegratorStartedAsync(pia, project, rootPullRequest, "ROOTC-1");
+        var integratorRun = await RootsIntegratorStartedAsync(ben, project, rootPullRequest, "ROOTC-1");
         var grant = await GrantOfAsync(integratorRun);
-        var integratorBrief = await BriefOfAsync(pia, integratorRun);
+        var integratorBrief = await BriefOfAsync(ben, integratorRun);
         await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/sofa/ROOTC-1", sofa.GitHub.HeadOfBranch(Demo, "sofa/ROOTC-1"), resolvedHead,
             FakeGitHub.AppBot);
         await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/sofa/ROOTC-2", FakeGitHub.HeadOf(420), new string('f', 40), FakeGitHub.AppBot);
@@ -84,11 +84,11 @@ public partial class FlowTests
         };
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, rootPullRequest.Number, "synchronize", rootPullRequest.Title, "sofa/ROOTC-1",
             headSha: resolvedHead);
-        var awaitingItsMergeAgain = await WorkItemUntilAsync(pia, project, "ROOTC-1",
+        var awaitingItsMergeAgain = await WorkItemUntilAsync(ben, project, "ROOTC-1",
             w => w.State == "AwaitsPullRequest" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, rootPullRequest.Number, "closed", rootPullRequest.Title, "sofa/ROOTC-1", merged: true);
-        var done = await WorkItemUntilAsync(pia, project, "ROOTC-1", w => w.State == "Done");
-        var inbox = await InboxAsync(pia);
+        var done = await WorkItemUntilAsync(ben, project, "ROOTC-1", w => w.State == "Done");
+        var inbox = await InboxAsync(ben);
 
         Assert.Equal("sofa/ROOTC-1", grant.OwnBranch);
         Assert.Equal(["sofa/ROOTC-2", "sofa/ROOTC-3"], grant.AlsoPushes);
@@ -107,16 +107,16 @@ public partial class FlowTests
     public async Task An_Integrators_push_outside_its_Integration_branch_and_its_Requests_children_is_undone_and_ends_it_waiting_for_a_User()
     {
         const long issue = 360;
-        var (uma, _) = await UserWithARunnerAsync(FakeGitHub.Uma, "Uma's key", runsAtOnce: 3);
-        var (project, rootPullRequest) = await RootAwaitingItsMergeAsync(uma, issue, "STRAY", "sofa-stray", FakeGitHub.Uma, 430);
+        var (cal, _) = await UserWithARunnerAsync(FakeGitHub.Cal, "Cal's key", runsAtOnce: 3);
+        var (project, rootPullRequest) = await RootAwaitingItsMergeAsync(cal, issue, "STRAY", "sofa-stray", FakeGitHub.Cal, 430);
 
-        var integratorRun = await RootsIntegratorStartedAsync(uma, project, rootPullRequest, "STRAY-1");
+        var integratorRun = await RootsIntegratorStartedAsync(cal, project, rootPullRequest, "STRAY-1");
         await GrantOfAsync(integratorRun);
         var mainBefore = new string('8', 40);
         await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/main", mainBefore, new string('9', 40), FakeGitHub.AppBot);
         var undone = await EventuallyAsync(() => Task.FromResult(
             sofa.GitHub.RefChanges.FirstOrDefault(c => c.Ref == "refs/heads/main" && c.Body.Contains(mainBefore, StringComparison.Ordinal))));
-        var waiting = await WorkItemUntilAsync(uma, project, "STRAY-1", w => w.Waiting?.Kind == "RunGoneWrong");
+        var waiting = await WorkItemUntilAsync(cal, project, "STRAY-1", w => w.Waiting?.Kind == "RunGoneWrong");
 
         Assert.Equal("PATCH", undone.Method);
         Assert.Equal(("AwaitsUser", "Integrate"), (waiting.State, waiting.Phase));
