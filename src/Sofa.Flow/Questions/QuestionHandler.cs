@@ -49,7 +49,7 @@ public static class QuestionHandler
         var (answer, outgoing) = await AnswerAsync(question, command.Answer, command.ByUserId, moves.Now, db, moves, cancellation);
         if (answer.Refusal is null)
         {
-            outgoing.Add(new QuestionAnsweredInSofa(
+            outgoing.Add(new CloseQuestionOnRequest(
                 question.Id, workItem.RequestId, workItem.Key, question.Phase, question.Text, command.ByUserId, question.Answer!,
                 question.AnsweredAt!.Value));
         }

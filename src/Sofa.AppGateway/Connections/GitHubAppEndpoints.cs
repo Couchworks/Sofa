@@ -79,7 +79,7 @@ public static class GitHubAppEndpoints
         CancellationToken cancellation)
     {
         var (state, started) = states.Mint(GitHubReturnTo.Created, admin);
-        var answer = await bus.InvokeAsync<GitHubAppCreationStarted>(
+        var answer = await bus.InvokeAsync<GitHubAppManifestAnswer>(
             new StartGitHubAppCreation(admin.WorkspaceId, app.Organisation, app.Name, state), cancellation, ConnectionsAnswersWithin);
         if (answer is not { FormAction: { } formAction, Manifest: { } manifest })
         {
@@ -128,7 +128,7 @@ public static class GitHubAppEndpoints
             return BackToTheWebClient(GitHubAppQuery, "GitHub came back without the new App's code.");
         }
 
-        var finished = await bus.InvokeAsync<GitHubAppCreationFinished>(
+        var finished = await bus.InvokeAsync<GitHubAppCreationAnswer>(
             new FinishGitHubAppCreation(code, checkedReturn.Started!), cancellation, ConnectionsAnswersWithin);
         return BackToTheWebClient(GitHubAppQuery, finished.Problem);
     }
@@ -160,7 +160,7 @@ public static class GitHubAppEndpoints
                 "GitHub came back without an installation; an organisation's owner may still need to approve it.");
         }
 
-        var added = await bus.InvokeAsync<GitHubInstallationAdded>(
+        var added = await bus.InvokeAsync<GitHubInstallationAnswer>(
             new AddGitHubInstallation(installationId.Value, checkedReturn.Started!), cancellation, ConnectionsAnswersWithin);
         return BackToTheWebClient(ConnectionQuery, added.Problem);
     }

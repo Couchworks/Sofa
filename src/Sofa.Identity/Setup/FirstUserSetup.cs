@@ -25,6 +25,8 @@ public enum SetupRefusal
 
 public sealed class FirstUserSetup(IdentityDb db, IPasswordHasher<User> passwords, TimeProvider time)
 {
+    private static readonly string InstallationForUpdate = $"select * from {IdentityDb.Schema}.installation for update";
+
     public async Task<bool> IsNeededAsync(CancellationToken cancellation) =>
         !await db.Installations.AnyAsync(i => i.SetUpAt != null, cancellation);
 
@@ -33,7 +35,7 @@ public sealed class FirstUserSetup(IdentityDb db, IPasswordHasher<User> password
     {
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
         var installation = await db.Installations
-            .FromSql($"select * from identity.installation for update")
+            .FromSqlRaw(InstallationForUpdate)
             .SingleOrDefaultAsync(cancellation);
 
         if (installation is { IsSetUp: true })

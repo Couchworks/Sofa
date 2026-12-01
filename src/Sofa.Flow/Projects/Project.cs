@@ -103,7 +103,7 @@ public sealed class Agent
 
     public DateTimeOffset CreatedAt { get; init; }
 
-    public void HeardFromIdentity(AgentRegistration registration)
+    public void HeardFromIdentity(AgentRegistrationAnswer registration)
     {
         Registration = registration.Registered ? AgentRegistrationState.Registered : AgentRegistrationState.Refused;
         RegistrationRefusedBecause = registration.RefusedBecause;

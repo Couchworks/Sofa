@@ -46,7 +46,7 @@ public static class IntegrationBranchHandler
                 making.RootKey, making.Branch, repository, mainBranch, head);
         }
 
-        return [new IntegrationBranchMade(making.WorkspaceId, making.ProjectId, making.RootKey, making.Branch)];
+        return [new IntegrationBranchAnswer(making.WorkspaceId, making.ProjectId, making.RootKey, making.Branch)];
     }
 
     public static async Task<OutgoingMessages> Handle(

@@ -22,7 +22,7 @@ public sealed class ConnectionsTokens(HttpClient connections)
     {
         var name = repository[(repository.IndexOf('/') + 1)..];
         using var response = await connections.PostAsJsonAsync(
-            $"/connections/{connectionId}/installation-tokens", new InstallationTokenRequest([name], permissions), cancellation);
+            $"/connections/{connectionId}/installation-tokens", new InstallationTokenAsked([name], permissions), cancellation);
         response.EnsureSuccessStatusCode();
         return (await response.Content.ReadFromJsonAsync<InstallationToken>(cancellation))!.Token;
     }

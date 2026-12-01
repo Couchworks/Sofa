@@ -1,4 +1,4 @@
-using Sofa.Contracts.Diagnostics;
+using Sofa.Contracts.Execution;
 using Wolverine;
 
 namespace Sofa.Flow.Diagnostics;

@@ -8,9 +8,3 @@ public static class RunTokens
     public const string AgentIdParameter = "agent_id";
     public const string Audience = SofaServices.AgentGateway;
 }
-
-public static class SofaClaims
-{
-    public const string Run = "sofa_run";
-    public const string Workspace = "sofa_workspace";
-}

@@ -106,7 +106,7 @@ public class RunTokenTests(SofaApp sofa)
         using var response = await flow.PostAsJsonAsync("/diagnostics/agents",
             new { user.WorkspaceId, name, owner = AgentOwner.User(user.Id) }, Cancellation);
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
-        return (await response.Content.ReadFromJsonAsync<AgentRegistration>(Cancellation))!.AgentId;
+        return (await response.Content.ReadFromJsonAsync<AgentRegistrationAnswer>(Cancellation))!.AgentId;
     }
 
     private async Task<IssuedRunToken> AskExecutionForRunTokenAsync(Guid agentId)

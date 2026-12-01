@@ -16,13 +16,13 @@ public static class TeamEndpoints
         return endpoints;
     }
 
-    private static async Task<List<WorkspaceMember>> UsersOf(Guid workspaceId, IdentityDb db, CancellationToken cancellation) =>
+    private static async Task<List<WorkspaceUserSummary>> UsersOf(Guid workspaceId, IdentityDb db, CancellationToken cancellation) =>
         await (
             from workspaceUser in db.WorkspaceUsers
             join user in db.Users on workspaceUser.UserId equals user.Id
             where workspaceUser.WorkspaceId == workspaceId
             orderby user.Name
-            select new WorkspaceMember(user.Id, user.Name, user.Email, user.GitHubLogin, workspaceUser.IsAdmin))
+            select new WorkspaceUserSummary(user.Id, user.Name, user.Email, user.GitHubLogin, workspaceUser.IsAdmin))
             .ToListAsync(cancellation);
 
     private static async Task<IResult> HolderOfGitHubAccount(
@@ -45,22 +45,22 @@ public static class TeamEndpoints
             .Where(team => team.WorkspaceId == workspaceId)
             .OrderBy(team => team.CreatedAt).ThenBy(team => team.Id)
             .ToListAsync(cancellation);
-        var members = await (
+        var usersOfTheTeams = await (
             from teamUser in db.TeamUsers
             join user in db.Users on teamUser.UserId equals user.Id
             where teamUser.WorkspaceId == workspaceId
             orderby user.Name
-            select new { teamUser.TeamId, Member = new TeamMember(user.Id, user.Name, user.GitHubLogin) })
+            select new { teamUser.TeamId, User = new TeamUserSummary(user.Id, user.Name, user.GitHubLogin) })
             .ToListAsync(cancellation);
 
         return teams
             .Select(team => new WorkspaceTeam(team.Id, team.Name,
-                members.Where(member => member.TeamId == team.Id).Select(member => member.Member).ToList()))
+                usersOfTheTeams.Where(inTeam => inTeam.TeamId == team.Id).Select(inTeam => inTeam.User).ToList()))
             .ToList();
     }
 
     private static async Task<IResult> AddToTeam(
-        Guid workspaceId, Guid teamId, TeamMemberToAdd added, IdentityDb db, TimeProvider time, CancellationToken cancellation)
+        Guid workspaceId, Guid teamId, TeamUserToAdd added, IdentityDb db, TimeProvider time, CancellationToken cancellation)
     {
         if (!await db.Teams.AnyAsync(team => team.WorkspaceId == workspaceId && team.Id == teamId, cancellation))
         {

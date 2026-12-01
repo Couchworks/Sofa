@@ -26,7 +26,7 @@ public static class PullRequestHandler
         HearWhetherItMergesAsync(mergeable, merges: true, db, moves, logger, cancellation);
 
     public static async Task<OutgoingMessages> Handle(
-        PullRequestMergeRefused refused, FlowDb db, WorkItemMoves moves, ILogger<PullRequestMergeRefused> logger, CancellationToken cancellation)
+        MergeAnswer refused, FlowDb db, WorkItemMoves moves, ILogger<MergeAnswer> logger, CancellationToken cancellation)
     {
         var pull = refused.PullRequest;
         if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem

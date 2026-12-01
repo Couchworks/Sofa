@@ -22,7 +22,7 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddSofaMessaging(SofaServices.Identity, messaging =>
 {
-    messaging.PublishMessage<AgentRegistration>().ToRabbitQueue(SofaServices.Flow);
+    messaging.PublishMessage<AgentRegistrationAnswer>().ToRabbitQueue(SofaServices.Flow);
     messaging.CodeGeneration.AlwaysUseServiceLocationFor<IdentityDb>();
 });
 

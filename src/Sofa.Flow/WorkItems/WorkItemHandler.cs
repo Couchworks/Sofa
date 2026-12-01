@@ -26,7 +26,7 @@ public static class WorkItemHandler
         }
 
         await using var transaction = await db.Database.BeginTransactionAsync(cancellation);
-        var number = await NextNumberAsync(db, project.Id, cancellation);
+        var number = await WorkItemNumbers.TakeAsync(db, project.Id, 1, cancellation);
         var workItem = new WorkItem
         {
             Id = Guid.CreateVersion7(),
@@ -60,11 +60,4 @@ public static class WorkItemHandler
             workItem.Key, workItem.RequestRepository, workItem.RequestNumber, workItem.DelegatingUserId?.ToString() ?? "no one yet");
         return outgoing;
     }
-
-    private static async Task<int> NextNumberAsync(FlowDb db, Guid projectId, CancellationToken cancellation) =>
-        (await db.Database.SqlQuery<int>($"""
-            update flow.projects set last_work_item_number = last_work_item_number + 1
-            where id = {projectId}
-            returning last_work_item_number as "Value"
-            """).ToListAsync(cancellation)).Single();
 }

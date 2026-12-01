@@ -17,6 +17,8 @@
     <Project Path="src/Sofa.ServiceDefaults/Sofa.ServiceDefaults.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Sofa.ArchitectureTests/Sofa.ArchitectureTests.csproj" />
+    <Project Path="tests/Sofa.ArchitectureTests.Planted/Sofa.ArchitectureTests.Planted.csproj" />
     <Project Path="tests/Sofa.IntegrationTests/Sofa.IntegrationTests.csproj" />
     <Project Path="tests/Sofa.UnitTests/Sofa.UnitTests.csproj" />
   </Folder>

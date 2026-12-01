@@ -36,7 +36,7 @@ public static class MergeQueueHandler
         var problem = read is null ? "GitHub no longer has it." : MergeQueueRules.ProblemQueueing(queueing.IntoBranch, read);
         if (read is null || problem is not null)
         {
-            return [new PullRequestMergeRefused(kept.AsRead, MergeRefusal.NotMerged, problem!)];
+            return [new MergeAnswer(kept.AsRead, MergeRefusal.NotMerged, problem!)];
         }
 
         var before = await db.MergeQueue.SingleOrDefaultAsync(
@@ -172,7 +172,7 @@ public static class MergeQueueHandler
 
         if (outcome is not (MergeOutcome.Merged or MergeOutcome.StillMerging) && kept is not null)
         {
-            outgoing.Add(new PullRequestMergeRefused(kept.AsRead, RefusalOf(outcome), why));
+            outgoing.Add(new MergeAnswer(kept.AsRead, RefusalOf(outcome), why));
         }
 
         try

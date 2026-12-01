@@ -18,8 +18,8 @@ public class TeamTests(SofaApp sofa)
         var team = Assert.Single((await response.Content.ReadFromJsonAsync<List<Team>>(Cancellation))!);
 
         Assert.Equal(installation.FirstUser.TeamId, team.Id);
-        Assert.Contains(team.Members, member => member.UserId == installation.FirstUser.Id);
-        Assert.Contains(team.Members, member => member.UserId == beaId);
+        Assert.Contains(team.Users, user => user.UserId == installation.FirstUser.Id);
+        Assert.Contains(team.Users, user => user.UserId == beaId);
     }
 
     [Fact]
@@ -53,7 +53,7 @@ public class TeamTests(SofaApp sofa)
         Assert.Equal(HttpStatusCode.Forbidden, removing.StatusCode);
     }
 
-    private sealed record Team(Guid Id, string Name, List<Member> Members);
+    private sealed record Team(Guid Id, string Name, List<UserOfTheTeam> Users);
 
-    private sealed record Member(Guid UserId, string Name);
+    private sealed record UserOfTheTeam(Guid UserId, string Name);
 }

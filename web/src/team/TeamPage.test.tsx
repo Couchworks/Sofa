@@ -18,7 +18,7 @@ const bea = { userId: '0195e7a0-0000-7000-8000-000000000009', name: 'Bea Kowalsk
 test('an Admin adds a User of the Workspace to the Team and removes another', async () => {
   const { requests } = fakeGateway({
     'GET /api/me': { body: me(true) },
-    [`GET ${api}/teams`]: { body: [{ id: teamId, name: 'Engines', members: [ada] }] },
+    [`GET ${api}/teams`]: { body: [{ id: teamId, name: 'Engines', users: [ada] }] },
     [`GET ${api}/users`]: { body: [{ ...ada, email: null, isAdmin: true }, { ...bea, email: null, isAdmin: false }] },
     [`POST ${api}/teams/${teamId}/users`]: { status: 204 },
     [`DELETE ${api}/teams/${teamId}/users/${ada.userId}`]: { status: 204 },

@@ -6,7 +6,7 @@ namespace Sofa.Flow.Agents;
 public static class AgentRegistrationHandler
 {
     public static async Task Handle(
-        AgentRegistration registration, FlowDb db, ILogger<AgentRegistration> logger, CancellationToken cancellation)
+        AgentRegistrationAnswer registration, FlowDb db, ILogger<AgentRegistrationAnswer> logger, CancellationToken cancellation)
     {
         var agent = await db.Agents.FindAsync([registration.AgentId], cancellation);
         if (agent is null)

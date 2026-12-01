@@ -1,0 +1,26 @@
+namespace Sofa.Contracts.Flow;
+
+public sealed record WorkItemDetails(
+    Guid Id,
+    string Key,
+    string Title,
+    Guid ProjectId,
+    Guid RequestId,
+    RequestRef Request,
+    Guid? DelegatingUserId,
+    DateTimeOffset OpenedAt,
+    IReadOnlyList<QuestionDetails> Questions,
+    WorkItemState State,
+    PhaseName? Phase,
+    Track? Track,
+    bool TrackChosenByAUser,
+    WaitDetails? Waiting,
+    IReadOnlyList<WorkItemRunDetails> Runs,
+    IReadOnlyList<PhaseEndDetails> PhaseEnds,
+    WorkItemPullRequest? PullRequest,
+    DateTimeOffset? DoneAt,
+    IReadOnlyList<FindingDetails>? Findings = null,
+    WorkItemRef? Root = null,
+    PartOfItsRoot? Part = null,
+    IReadOnlyList<ChildOfAWorkItem>? Children = null,
+    string? IntegrationBranch = null);

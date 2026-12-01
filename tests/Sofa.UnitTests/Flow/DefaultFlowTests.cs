@@ -181,7 +181,7 @@ public class DefaultFlowTests
         var older = agents.Where(a => a.Role is AgentRole.Triager or AgentRole.Lead or AgentRole.Builder).ToList();
         foreach (var agent in older)
         {
-            agent.HeardFromIdentity(AgentRegistration.Accepted(agent.Id));
+            agent.HeardFromIdentity(AgentRegistrationAnswer.Accepted(agent.Id));
         }
 
         var olderPhases = phases.Where(p => p.Name is not (PhaseName.Review or PhaseName.Integrate)).ToList();

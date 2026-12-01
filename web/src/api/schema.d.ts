@@ -1178,13 +1178,13 @@ export interface components {
             /** Format: date-time */
             checkedAt: null | string;
         };
-        TeamMember: {
+        TeamUserSummary: {
             /** Format: uuid */
             userId: string;
             name: string;
             gitHubLogin: null | string;
         };
-        TeamMemberToAdd: {
+        TeamUserToAdd: {
             /** Format: uuid */
             userId: string;
         };
@@ -1359,19 +1359,19 @@ export interface components {
         };
         /** @enum {unknown} */
         WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge";
-        WorkspaceMember: {
+        WorkspaceTeam: {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            users: components["schemas"]["TeamUserSummary"][];
+        };
+        WorkspaceUserSummary: {
             /** Format: uuid */
             userId: string;
             name: string;
             email: null | string;
             gitHubLogin: null | string;
             isAdmin: boolean;
-        };
-        WorkspaceTeam: {
-            /** Format: uuid */
-            id: string;
-            name: string;
-            members: components["schemas"]["TeamMember"][];
         };
     };
     responses: never;
@@ -1743,7 +1743,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkspaceMember"][];
+                    "application/json": components["schemas"]["WorkspaceUserSummary"][];
                 };
             };
             /** @description Unauthorized */
@@ -1883,7 +1883,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TeamMemberToAdd"];
+                "application/json": components["schemas"]["TeamUserToAdd"];
             };
         };
         responses: {

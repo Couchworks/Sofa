@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <IsTestProject>true</IsTestProject>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Mono.Cecil" />
+    <PackageReference Include="TngTech.ArchUnitNET" />
+    <PackageReference Include="xunit.v3" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="../../src/Sofa.AgentGateway/Sofa.AgentGateway.csproj" />
+    <ProjectReference Include="../../src/Sofa.AppGateway/Sofa.AppGateway.csproj" />
+    <ProjectReference Include="../../src/Sofa.AppHost/Sofa.AppHost.csproj" />
+    <ProjectReference Include="../../src/Sofa.Cli/Sofa.Cli.csproj" />
+    <ProjectReference Include="../../src/Sofa.Code/Sofa.Code.csproj" />
+    <ProjectReference Include="../../src/Sofa.Connections/Sofa.Connections.csproj" />
+    <ProjectReference Include="../../src/Sofa.Contracts/Sofa.Contracts.csproj" />
+    <ProjectReference Include="../../src/Sofa.Execution/Sofa.Execution.csproj" />
+    <ProjectReference Include="../../src/Sofa.Flow/Sofa.Flow.csproj" />
+    <ProjectReference Include="../../src/Sofa.Identity/Sofa.Identity.csproj" />
+    <ProjectReference Include="../../src/Sofa.Intake/Sofa.Intake.csproj" />
+    <ProjectReference Include="../../src/Sofa.Knowledge/Sofa.Knowledge.csproj" />
+    <ProjectReference Include="../../src/Sofa.Notices/Sofa.Notices.csproj" />
+    <ProjectReference Include="../../src/Sofa.Records/Sofa.Records.csproj" />
+    <ProjectReference Include="../../src/Sofa.ServiceDefaults/Sofa.ServiceDefaults.csproj" />
+    <ProjectReference Include="../Sofa.ArchitectureTests.Planted/Sofa.ArchitectureTests.Planted.csproj" Aliases="planted" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Using Include="Xunit" />
+  </ItemGroup>
+
+</Project>

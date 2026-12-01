@@ -109,11 +109,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
     private async Task<OutgoingMessages> SplitAsync(Project project, WorkItem root, CancellationToken cancellation)
     {
         var count = root.ChildrenOfThePlan.Count;
-        var last = (await db.Database.SqlQuery<int>($"""
-            update flow.projects set last_work_item_number = last_work_item_number + {count}
-            where id = {project.Id}
-            returning last_work_item_number as "Value"
-            """).ToListAsync(cancellation)).Single();
+        var last = await WorkItemNumbers.TakeAsync(db, project.Id, count, cancellation);
         var children = root.Children(last - count + 1, Now);
         db.WorkItems.AddRange(children);
         var keys = children.ToDictionary(c => c.Id, c => c.Key);

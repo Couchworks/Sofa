@@ -48,13 +48,13 @@ public sealed class IdentityUsers(HttpClient identity)
     public async Task<WorkspaceTeam?> TheWorkspacesTeamAsync(Guid workspaceId, CancellationToken cancellation) =>
         (await TeamsOfAsync(workspaceId, cancellation)).FirstOrDefault();
 
-    public async Task<List<WorkspaceMember>> UsersOfAsync(Guid workspaceId, CancellationToken cancellation) =>
-        (await identity.GetFromJsonAsync<List<WorkspaceMember>>($"/workspaces/{workspaceId}/users", cancellation))!;
+    public async Task<List<WorkspaceUserSummary>> UsersOfAsync(Guid workspaceId, CancellationToken cancellation) =>
+        (await identity.GetFromJsonAsync<List<WorkspaceUserSummary>>($"/workspaces/{workspaceId}/users", cancellation))!;
 
     public async Task<ServiceAnswer<object>> AddToTeamAsync(Guid workspaceId, Guid teamId, Guid userId, CancellationToken cancellation)
     {
         using var response = await identity.PostAsJsonAsync(
-            $"/workspaces/{workspaceId}/teams/{teamId}/users", new TeamMemberToAdd(userId), cancellation);
+            $"/workspaces/{workspaceId}/teams/{teamId}/users", new TeamUserToAdd(userId), cancellation);
         return await ServiceAnswer<object>.ReadAsync(response, cancellation);
     }
 

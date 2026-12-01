@@ -6,7 +6,7 @@ A software factory where AI agents take a Request through a Flow of Phases. The 
 
 - `src/` the services of ADR 0012, `Sofa.Contracts`, `Sofa.ServiceDefaults`, the Aspire app host `Sofa.AppHost`, and `Sofa.Cli`, the `sofa` command run on the box
 - `worker/` the Worker image: the unmodified Claude Code, nothing of Sofa's
-- `tests/` unit tests and integration tests through Aspire's test host, and `tests/stub-worker/`, a Worker image whose `claude` plays back a recorded Run
+- `tests/` unit tests, architecture tests, integration tests through Aspire's test host, and `tests/stub-worker/`, a Worker image whose `claude` plays back a recorded Run
 - `web/` the web client (Vite, React, TypeScript, Tailwind, shadcn/ui)
 
 ## Running it
@@ -338,9 +338,11 @@ SofaGeneratingMigrations=true dotnet ef migrations add <Name> --project src/Sofa
 ## Tests
 
 ```sh
-dotnet test --solution Sofa.slnx   # unit and integration tests; the integration tests need Docker
+dotnet test --solution Sofa.slnx   # unit, architecture and integration tests; the integration tests need Docker
 cd web && npm test                  # the web client's tests
 ```
+
+The architecture tests (`tests/Sofa.ArchitectureTests`, ADR 0067) check the rules of ADRs 0068 to 0079 over every project under `src/`: which projects a service references, raw SQL naming its schema only through its DbContext, and what `Sofa.Contracts` holds and where. Each rule also runs over `tests/Sofa.ArchitectureTests.Planted`, a small assembly with one violation per rule, and must report exactly that one, so a rule that stops matching anything fails. A rule over method bodies reads the IL with Mono.Cecil, as ArchUnitNET doesn't see inside lambdas; a class of constants is also counted as used where a service's source names it, as the compiler inlines constants.
 
 The integration tests start their own copy of Sofa, so they run fine beside a running app host, with a fake GitHub of their own in place of GitHub's API, and build and run the stub Worker image (`tests/stub-worker`) in place of Claude Code. They hide the resources' own output (Postgres, npm, Vite and the services); set `SOFA_TEST_RESOURCE_LOGS=1` to see it, as CI does. To keep it instead, set `SOFA_TEST_RESOURCE_LOGS_DIR` to a directory: each resource's log is written to `<resource>.log` there, which keeps what a test that failed once was doing.
 

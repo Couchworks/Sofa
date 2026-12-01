@@ -11,6 +11,7 @@ using Sofa.Code.Repositories;
 using Sofa.Contracts;
 using Sofa.Contracts.Code;
 using Wolverine.ErrorHandling;
+using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -23,8 +24,8 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishEvent<PullRequestConflicting>(SofaEvents.PullRequestConflicting);
     options.PublishEvent<PullRequestMergeable>(SofaEvents.PullRequestMergeable);
     options.PublishEvent<PushOutsideItsSandboxCaught>(SofaEvents.PushOutsideItsSandboxCaught);
-    options.PublishEvent<PullRequestMergeRefused>(SofaEvents.PullRequestMergeRefused);
-    options.PublishEvent<IntegrationBranchMade>(SofaEvents.IntegrationBranchMade);
+    options.PublishMessage<MergeAnswer>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<IntegrationBranchAnswer>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<CheckWhetherItMerges>().ToLocalQueue(WhetherItMergesHandler.Queue).UseDurableInbox();
     options.PublishMessage<CheckTheMerge>().ToLocalQueue(MergeQueueHandler.Queue).UseDurableInbox();
     options.PublishMessage<JudgeThePushAgain>().ToLocalQueue(GitHubEventHandler.PushesAwaitingAMerge).UseDurableInbox();
