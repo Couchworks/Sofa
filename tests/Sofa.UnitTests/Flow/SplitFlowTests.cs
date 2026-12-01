@@ -86,6 +86,17 @@ public class SplitFlowTests
     }
 
     [Fact]
+    public void A_roots_children_read_its_last_Spec_and_its_last_Plan_and_nothing_of_its_Triage()
+    {
+        var (root, _) = Split(SettingsPage, ThemeSwitch);
+
+        Assert.Equal(
+            [root.PhaseEnds.Last(e => e.Phase == PhaseName.Spec).RunId, root.PhaseEnds.Last(e => e.Phase == PhaseName.Plan).RunId],
+            root.RunsItsChildrenRead);
+        Assert.DoesNotContain(root.PhaseEnds.Single(e => e.Phase == PhaseName.Triage).RunId, root.RunsItsChildrenRead);
+    }
+
+    [Fact]
     public void The_plan_waits_at_its_Gate_with_the_children_it_lists()
     {
         var root = Planned(SettingsPage, ThemeSwitch, FontSize);
