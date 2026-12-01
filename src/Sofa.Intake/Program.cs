@@ -18,7 +18,7 @@ builder.AddServiceDefaults();
 builder.AddSofaMessaging(SofaServices.Intake, options =>
 {
     options.PublishMessage<OpenWorkItem>().ToRabbitQueue(SofaServices.Flow);
-    options.PublishMessage<FollowUpFiled>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<FollowUpAnswer>().ToRabbitQueue(SofaServices.Flow);
     options.PublishEvent<RequestAwaitingDelegation>(SofaEvents.RequestAwaitingDelegation);
     options.PublishEvent<QuestionAnsweredOnRequest>(SofaEvents.QuestionAnsweredOnRequest);
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;

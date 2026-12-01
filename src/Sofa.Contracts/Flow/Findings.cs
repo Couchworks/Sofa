@@ -77,8 +77,3 @@ public static class FindingLimits
     public const int LongestFile = 500;
     public const int LongestReason = 2_000;
 }
-
-public sealed record FileFollowUp(
-    Guid WorkspaceId, Guid RequestId, Guid WorkItemId, string WorkItemKey, int Finding, string Title, string Body);
-
-public sealed record FollowUpFiled(Guid WorkspaceId, Guid WorkItemId, int Finding, string Url);

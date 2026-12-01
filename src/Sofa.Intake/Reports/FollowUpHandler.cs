@@ -1,4 +1,4 @@
-using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 using Sofa.Intake.Data;
 using Sofa.Intake.GitHub;
 
@@ -6,7 +6,7 @@ namespace Sofa.Intake.Reports;
 
 public static class FollowUpHandler
 {
-    public static async Task<FollowUpFiled?> Handle(
+    public static async Task<FollowUpAnswer?> Handle(
         FileFollowUp followUp,
         IntakeDb db,
         IRequestReporter reporter,
@@ -17,7 +17,7 @@ public static class FollowUpHandler
     {
         if (await db.FollowUpIssues.FindAsync([followUp.WorkItemId, followUp.Finding], cancellation) is { } filedBefore)
         {
-            return new FollowUpFiled(followUp.WorkspaceId, followUp.WorkItemId, followUp.Finding, filedBefore.Url);
+            return new FollowUpAnswer(followUp.WorkspaceId, followUp.WorkItemId, followUp.Finding, filedBefore.Url);
         }
 
         if (await db.Requests.FindAsync([followUp.RequestId], cancellation) is not { } request)
@@ -42,6 +42,6 @@ public static class FollowUpHandler
         await db.SaveChangesAsync(cancellation);
         logger.LogInformation("Filed {Key}'s Finding {Finding} as a follow-up, {Repository}#{Number}",
             followUp.WorkItemKey, followUp.Finding, request.Repository, filed.Number);
-        return new FollowUpFiled(followUp.WorkspaceId, followUp.WorkItemId, followUp.Finding, filed.Url);
+        return new FollowUpAnswer(followUp.WorkspaceId, followUp.WorkItemId, followUp.Finding, filed.Url);
     }
 }

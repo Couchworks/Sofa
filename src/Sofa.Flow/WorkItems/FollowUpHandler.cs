@@ -1,4 +1,4 @@
-using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 using Sofa.Flow.Data;
 using Wolverine;
 
@@ -7,7 +7,7 @@ namespace Sofa.Flow.WorkItems;
 public static class FollowUpHandler
 {
     public static async Task<OutgoingMessages> Handle(
-        FollowUpFiled filed, FlowDb db, WorkItemMoves moves, ILogger<FollowUpFiled> logger, CancellationToken cancellation)
+        FollowUpAnswer filed, FlowDb db, WorkItemMoves moves, ILogger<FollowUpAnswer> logger, CancellationToken cancellation)
     {
         if (await moves.FindAsync(filed.WorkspaceId, filed.WorkItemId, cancellation) is not { } workItem)
         {
