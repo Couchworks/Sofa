@@ -13,6 +13,17 @@ public class InboxRulesTests
     }
 
     [Fact]
+    public void A_wait_heard_settled_before_it_was_heard_awaited_files_nothing_in_the_Inbox()
+    {
+        var waitId = Guid.NewGuid();
+        var workspaceId = Guid.NewGuid();
+
+        Assert.True(InboxRules.StillAwaited(null));
+        Assert.True(InboxRules.StillAwaited(new HeardWait { WaitId = waitId, WorkspaceId = workspaceId }));
+        Assert.False(InboxRules.StillAwaited(new HeardWait { WaitId = waitId, WorkspaceId = workspaceId, SettledAt = DateTimeOffset.UnixEpoch }));
+    }
+
+    [Fact]
     public void Every_wait_of_a_Work_Item_has_its_kind_in_the_Inbox_a_child_Sofa_could_not_merge_among_them()
     {
         Assert.All(Enum.GetValues<WaitKind>(), kind => InboxHandler.KindOf(kind));
