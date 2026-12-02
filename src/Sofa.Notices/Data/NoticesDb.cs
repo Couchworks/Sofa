@@ -12,6 +12,7 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
 
     public DbSet<InboxItem> InboxItems => Set<InboxItem>();
     public DbSet<RunnerSignIn> RunnerSignIns => Set<RunnerSignIn>();
+    public DbSet<HeardWait> HeardWaits => Set<HeardWait>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -39,6 +40,12 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
             item.HasIndex(i => new { i.Kind, i.SubjectId }).IsUnique();
             item.HasIndex(i => new { i.WorkspaceId, i.For });
             item.HasIndex(i => new { i.WorkspaceId, i.UserId });
+        });
+
+        model.Entity<HeardWait>(wait =>
+        {
+            wait.HasKey(w => w.WaitId);
+            wait.Property(w => w.WaitId).ValueGeneratedNever();
         });
 
         model.Entity<RunnerSignIn>(signIn =>
