@@ -1,10 +1,11 @@
+using Microsoft.Extensions.Time.Testing;
 using Sofa.Flow.Diagnostics;
 
 namespace Sofa.UnitTests.Flow.Diagnostics;
 
 public class RoundTripsTests
 {
-    private readonly FixedTime _time = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
+    private readonly FakeTimeProvider _time = new(new DateTimeOffset(2026, 11, 27, 12, 0, 0, TimeSpan.Zero));
 
     [Fact]
     public void A_started_round_trip_is_unanswered()
@@ -14,7 +15,7 @@ public class RoundTripsTests
         var trip = roundTrips.Start();
 
         Assert.False(roundTrips.Find(trip.Id)!.Answered);
-        Assert.Equal(_time.Now, trip.StartedAt);
+        Assert.Equal(_time.GetUtcNow(), trip.StartedAt);
     }
 
     [Fact]
@@ -22,11 +23,11 @@ public class RoundTripsTests
     {
         var roundTrips = new RoundTrips(_time);
         var trip = roundTrips.Start();
-        _time.Now = _time.Now.AddSeconds(2);
+        _time.Advance(TimeSpan.FromSeconds(2));
 
         Assert.True(roundTrips.Answer(trip.Id));
 
-        Assert.Equal(_time.Now, roundTrips.Find(trip.Id)!.AnsweredAt);
+        Assert.Equal(_time.GetUtcNow(), roundTrips.Find(trip.Id)!.AnsweredAt);
     }
 
     [Fact]
@@ -35,8 +36,8 @@ public class RoundTripsTests
         var roundTrips = new RoundTrips(_time);
         var trip = roundTrips.Start();
         roundTrips.Answer(trip.Id);
-        var firstAnswer = _time.Now;
-        _time.Now = _time.Now.AddSeconds(5);
+        var firstAnswer = _time.GetUtcNow();
+        _time.Advance(TimeSpan.FromSeconds(5));
 
         roundTrips.Answer(trip.Id);
 
@@ -49,12 +50,5 @@ public class RoundTripsTests
         var roundTrips = new RoundTrips(_time);
 
         Assert.False(roundTrips.Answer(Guid.NewGuid()));
-    }
-
-    private sealed class FixedTime(DateTimeOffset now) : TimeProvider
-    {
-        public DateTimeOffset Now { get; set; } = now;
-
-        public override DateTimeOffset GetUtcNow() => Now;
     }
 }

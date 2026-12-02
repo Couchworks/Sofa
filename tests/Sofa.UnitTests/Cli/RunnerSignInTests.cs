@@ -1,7 +1,7 @@
-using System.Net;
-using System.Net.Http.Json;
+using System.Text.Json;
 using Sofa.Cli;
 using Sofa.Contracts.Execution;
+using Sofa.UnitTests.Fakes;
 
 namespace Sofa.UnitTests.Cli;
 
@@ -53,7 +53,7 @@ public class RunnerSignInTests
     [Fact]
     public async Task Logging_in_signs_in_on_the_volume_then_tells_Execution_only_whether_and_until_when()
     {
-        var execution = new FakeExecution(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
+        var execution = ExecutionKnowing(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
         var docker = new FakeDocker(SignedInStatus);
         var output = new StringWriter();
 
@@ -62,28 +62,28 @@ public class RunnerSignInTests
         Assert.Equal(RunnerSignIn.Done, exitCode);
         Assert.Equal(WorkerContainers.SignIn(Volume, Image), docker.Attached.Single());
         Assert.Contains(WorkerContainers.SignInStatus(Volume, Image), docker.Ran);
-        Assert.Equal(new SignInSeen(true, new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero)), execution.Recorded);
-        Assert.DoesNotContain("ada@example.com", execution.RecordedBody);
+        Assert.Equal(new SignInSeen(true, new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero)), SignInTold(execution));
+        Assert.DoesNotContain("ada@example.com", execution.Bodies.Single());
         Assert.Contains("Ada's Max is signed in", output.ToString());
     }
 
     [Fact]
     public async Task Logging_in_outside_a_terminal_starts_no_container()
     {
-        var execution = new FakeExecution(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
+        var execution = ExecutionKnowing(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
         var docker = new FakeDocker(SignedInStatus);
 
         var exitCode = await SignIn(execution, docker, new StringWriter()).LoginAsync(RunnerId.ToString(), inATerminal: false, Cancellation);
 
         Assert.Equal(RunnerSignIn.Failed, exitCode);
         Assert.Empty(docker.Attached);
-        Assert.Null(execution.Recorded);
+        Assert.Empty(execution.Bodies);
     }
 
     [Fact]
     public async Task An_API_key_Runner_has_nothing_to_sign_in()
     {
-        var execution = new FakeExecution(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Team key", RunnerKind.ApiKey, null));
+        var execution = ExecutionKnowing(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Team key", RunnerKind.ApiKey, null));
         var docker = new FakeDocker(SignedInStatus);
 
         var exitCode = await SignIn(execution, docker, new StringWriter()).LoginAsync(RunnerId.ToString(), inATerminal: true, Cancellation);
@@ -95,7 +95,7 @@ public class RunnerSignInTests
     [Fact]
     public async Task A_volume_Sofa_did_not_name_is_never_mounted()
     {
-        var execution = new FakeExecution(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Odd", RunnerKind.Subscription, "someone-elses-volume"));
+        var execution = ExecutionKnowing(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Odd", RunnerKind.Subscription, "someone-elses-volume"));
         var docker = new FakeDocker(SignedInStatus);
 
         var exitCode = await SignIn(execution, docker, new StringWriter()).CheckAsync(RunnerId.ToString(), Cancellation);
@@ -107,7 +107,7 @@ public class RunnerSignInTests
     [Fact]
     public async Task Without_the_Worker_image_it_says_how_to_build_it()
     {
-        var execution = new FakeExecution(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
+        var execution = ExecutionKnowing(new RunnerToSignIn(RunnerId, Guid.NewGuid(), "Ada's Max", RunnerKind.Subscription, Volume));
         var docker = new FakeDocker(SignedInStatus, imageBuilt: false);
         var output = new StringWriter();
 
@@ -118,8 +118,16 @@ public class RunnerSignInTests
         Assert.Empty(docker.Attached);
     }
 
-    private static RunnerSignIn SignIn(FakeExecution execution, FakeDocker docker, TextWriter output) =>
-        new(new HttpClient(execution) { BaseAddress = new Uri("http://execution") }, docker, output, Image);
+    private static AnsweringHandler ExecutionKnowing(RunnerToSignIn runner) =>
+        new AnsweringHandler()
+            .Answering(HttpMethod.Get, $"/runners/{runner.Id}/sign-in", runner)
+            .Answering(HttpMethod.Put, $"/runners/{runner.Id}/sign-in");
+
+    private static SignInSeen? SignInTold(AnsweringHandler execution) =>
+        JsonSerializer.Deserialize<SignInSeen>(execution.Bodies.Single(), JsonSerializerOptions.Web);
+
+    private static RunnerSignIn SignIn(AnsweringHandler execution, FakeDocker docker, TextWriter output) =>
+        new(execution.ClientAt(new Uri("http://execution")), docker, output, Image);
 
     private sealed class FakeDocker(string status, bool imageBuilt = true) : IDocker
     {
@@ -137,30 +145,6 @@ public class RunnerSignInTests
         {
             Ran.Add(arguments);
             return Task.FromResult(arguments[0] == "image" ? (imageBuilt ? 0 : 1, "") : (0, status));
-        }
-    }
-
-    private sealed class FakeExecution(RunnerToSignIn runner) : HttpMessageHandler
-    {
-        public SignInSeen? Recorded { get; private set; }
-
-        public string RecordedBody { get; private set; } = "";
-
-        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
-        {
-            if (request.RequestUri!.AbsolutePath != $"/runners/{runner.Id}/sign-in")
-            {
-                return new HttpResponseMessage(HttpStatusCode.NotFound);
-            }
-
-            if (request.Method == HttpMethod.Get)
-            {
-                return new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(runner) };
-            }
-
-            RecordedBody = await request.Content!.ReadAsStringAsync(cancellationToken);
-            Recorded = await request.Content.ReadFromJsonAsync<SignInSeen>(cancellationToken);
-            return new HttpResponseMessage(HttpStatusCode.OK);
         }
     }
 }

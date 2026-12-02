@@ -5,6 +5,7 @@ using Microsoft.AspNetCore.Http;
 using Sofa.AppGateway.Access;
 using Sofa.AppGateway.Identity;
 using Sofa.Contracts.Identity;
+using Sofa.UnitTests.Fakes;
 
 namespace Sofa.UnitTests.AppGateway.Access;
 
@@ -52,20 +53,12 @@ public class WorkspaceUserInTheRouteTests
 
     private static Task<SignedInWorkspaceUser?> FindAsync(Guid userId, Guid workspaceId)
     {
-        var identity = new IdentityUsers(new HttpClient(new IdentityKnowing(Ada)) { BaseAddress = IdentityUsers.Address });
+        var identity = new IdentityUsers(new AnsweringHandler().Answering(HttpMethod.Get, $"/users/{Ada.Id}", Ada).ClientAt(IdentityUsers.Address));
         var context = new DefaultHttpContext
         {
             User = new ClaimsPrincipal(new ClaimsIdentity([new Claim("sub", userId.ToString())], "Bearer")),
         };
         context.Request.RouteValues[WorkspaceAccess.WorkspaceRouteValue] = workspaceId.ToString();
         return new WorkspaceUserInTheRoute(identity).FindAsync(context);
-    }
-
-    private sealed class IdentityKnowing(UserProfile profile) : HttpMessageHandler
-    {
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken) =>
-            Task.FromResult(request.RequestUri!.AbsolutePath == $"/users/{profile.Id}"
-                ? new HttpResponseMessage(HttpStatusCode.OK) { Content = JsonContent.Create(profile) }
-                : new HttpResponseMessage(HttpStatusCode.NotFound));
     }
 }
