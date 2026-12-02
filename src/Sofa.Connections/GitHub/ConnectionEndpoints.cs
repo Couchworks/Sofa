@@ -37,33 +37,20 @@ public static class ConnectionEndpoints
             return problem!;
         }
 
-        var repositories = await gitHub.InstallationRepositories(token.Token, cancellation);
-        return Results.Ok(repositories
-            .OrderBy(repository => repository.FullName, StringComparer.OrdinalIgnoreCase)
-            .Select(repository => new ConnectionRepository(repository.FullName, repository.Private))
-            .ToList());
+        return Results.Ok(ConnectionRules.RepositoriesOf(await gitHub.InstallationRepositories(token.Token, cancellation)));
     }
 
     private static async Task<GitHubAppStatus> GitHubAppStatus(
         GitHubAppAccess access,
         PublicAddress publicAddress,
         Microsoft.Extensions.Options.IOptions<GitHubOptions> github,
-        CancellationToken cancellation)
-    {
-        var app = await access.FindApp(cancellation);
-        return new GitHubAppStatus(
-            Created: app is not null,
-            Name: app?.Name,
-            HtmlUrl: app?.HtmlUrl,
-            InstallUrl: app is null ? null : new Uri(github.Value.WebAddress, $"apps/{app.Slug}/installations/new").ToString(),
-            PublicAddress: publicAddress.Address.ToString(),
-            GitHubCanReachPublicAddress: publicAddress.GitHubCanReachIt);
-    }
+        CancellationToken cancellation) =>
+        ConnectionRules.StatusOf(await access.FindApp(cancellation), github.Value.WebAddress, publicAddress);
 
     private static async Task<IResult> GitHubAppBot(GitHubAppAccess access, CancellationToken cancellation) =>
         await access.FindApp(cancellation) is { } app
-            ? Results.Ok(new GitHubAppBot($"{app.Slug}[bot]"))
-            : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Sofa's GitHub App hasn't been created yet.");
+            ? Results.Ok(ConnectionRules.BotOf(app))
+            : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: ConnectionRules.NoGitHubAppYet);
 
     private static async Task<List<ConnectionSummary>> ConnectionsOf(
         Guid workspaceId, ConnectionsDb db, CancellationToken cancellation) =>
@@ -98,21 +85,14 @@ public static class ConnectionEndpoints
         GitHubApi gitHub,
         CancellationToken cancellation)
     {
-        if (connection.SuspendedAt is not null)
-        {
-            return (null, Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "The Connection's installation is suspended on GitHub."));
-        }
-
         var app = await access.FindApp(cancellation);
-        if (app is null)
+        if (ConnectionRules.ProblemIssuingATokenFor(connection, app) is { } problem)
         {
-            return (null, Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "Sofa's GitHub App hasn't been created yet."));
+            return (null, Results.Problem(statusCode: StatusCodes.Status409Conflict, title: problem));
         }
 
         var created = await gitHub.CreateInstallationToken(
-            await access.AppJwt(app, cancellation), connection.GitHubInstallationId, scope, cancellation);
+            await access.AppJwt(app!, cancellation), connection.GitHubInstallationId, scope, cancellation);
         return (new InstallationToken(created.Token, created.ExpiresAt), null);
     }
 }
