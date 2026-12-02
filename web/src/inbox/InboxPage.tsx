@@ -7,23 +7,11 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { WaitActions } from '@/workItems/WaitActions'
 import { useWorkItem } from '@/workItems/queries'
 import { useInbox } from './queries'
-import { momentOf } from '@/workItems/words'
-import { runnersPath, workItemPath } from '@/lib/paths'
+import { kinds, linkTextOf } from './words'
+import { momentOf } from '@/lib/moments'
+import { workItemPath } from '@/lib/paths'
 
 type InboxItem = components['schemas']['InboxItemSummary']
-
-const kinds: Record<string, string> = {
-  Question: 'Question',
-  Approval: 'Gate to approve',
-  RunGoneWrong: 'Run gone wrong',
-  PullRequestClosedUnmerged: 'Pull request closed unmerged',
-  PullRequestConflicting: 'Pull request conflicts',
-  FixRoundsRunOut: 'Fix rounds run out',
-  MergeRefused: 'Not merged by Sofa',
-  RequestAwaitingDelegation: 'Waiting for a delegating User',
-  SubscriptionSignInEnding: 'Sign-in ending',
-  SubscriptionSignedOut: 'Signed out',
-}
 
 export function InboxPage() {
   const { workspace } = useWorkspace()
@@ -96,13 +84,11 @@ function WorkItemWait({ workspaceId, item, workItemKey }: { workspaceId: string;
 }
 
 function OutsideAWorkItem({ item }: { item: InboxItem }) {
-  const linkText =
-    item.kind === 'RequestAwaitingDelegation' ? 'The issue on GitHub' : item.url === runnersPath ? 'Your Runners' : 'Open it'
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="whitespace-pre-wrap">{item.detail}</p>
       <a className="underline underline-offset-4" href={item.url}>
-        {linkText}
+        {linkTextOf(item)}
       </a>
     </div>
   )

@@ -10,17 +10,13 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { momentOf } from '@/lib/moments'
+import { signInCommand, signInWarningOf } from './signIns'
 import { useAddingAnApiKeyRunner, useAddingASubscriptionRunner, useLimitingRunsAtOnce, useRunners } from './queries'
 
 type Runner = components['schemas']['RunnerDetails']
 
 const defaultRunsAtOnce = 2
-const warnBeforeTheSignInEndsMs = 3 * 24 * 60 * 60 * 1000
-const signInEnds = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-
-function signInCommand(runnerId: string) {
-  return `sofa runner login ${runnerId}`
-}
 
 export function RunnersPage() {
   const { workspace } = useWorkspace()
@@ -105,21 +101,16 @@ function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runn
 
 function SignInState({ runner }: { runner: Runner }) {
   if (!runner.signIn?.signedIn) return <>Not signed in yet.</>
-  return runner.signIn.endsAt ? <>Signed in until {signInEnds.format(new Date(runner.signIn.endsAt))}.</> : <>Signed in.</>
-}
-
-function signInEndsSoon(runner: Runner, now: number) {
-  const endsAt = runner.signIn?.signedIn && runner.signIn.endsAt ? new Date(runner.signIn.endsAt).getTime() : null
-  return endsAt !== null && endsAt - now <= warnBeforeTheSignInEndsMs
+  return runner.signIn.endsAt ? <>Signed in until {momentOf(runner.signIn.endsAt)}.</> : <>Signed in.</>
 }
 
 function SignInWarning({ runner }: { runner: Runner }) {
   const [now] = useState(() => Date.now())
-  if (!signInEndsSoon(runner, now)) return null
-  const ended = new Date(runner.signIn!.endsAt!).getTime() <= now
+  const warning = signInWarningOf(runner, now)
+  if (!warning) return null
   return (
     <Alert variant="destructive">
-      <AlertTitle>{ended ? 'Its sign-in has ended' : 'Its sign-in ends soon'}</AlertTitle>
+      <AlertTitle>{warning === 'ended' ? 'Its sign-in has ended' : 'Its sign-in ends soon'}</AlertTitle>
       <AlertDescription>Its Runs are refused once it ends. Sign it in again from a terminal on Sofa&apos;s box.</AlertDescription>
     </Alert>
   )

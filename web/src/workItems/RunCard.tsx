@@ -7,7 +7,9 @@ import { Contribution } from './Contribution'
 import { Markdown } from './Markdown'
 import { useRetrying, useRun, useStopping } from './queries'
 import { TranscriptView } from './TranscriptView'
-import { momentOf, runStates } from './words'
+import { momentOf } from '@/lib/moments'
+import { isUnderWay, mayBeRetried } from './runs'
+import { runStates } from './words'
 
 type WorkItemRun = components['schemas']['WorkItemRunDetails']
 type Run = components['schemas']['RunDetails']
@@ -39,7 +41,7 @@ function RunDetailsView({ workspaceId, runId }: { workspaceId: string; runId: st
   if (run.isPending) return <Badge variant="secondary">Loading the Run…</Badge>
   if (run.isError) return <p className="text-destructive text-sm">{problemOf(run.error, 'Sofa couldn’t find the Run.')}</p>
 
-  const running = run.data.state === 'Running' || run.data.state === 'Waiting'
+  const running = isUnderWay(run.data)
   return (
     <div className="mt-3 flex flex-col gap-4">
       <RunFacts workspaceId={workspaceId} run={run.data} />
@@ -91,14 +93,14 @@ function RunFacts({ workspaceId, run }: { workspaceId: string; run: Run }) {
 export function RunActions({ workspaceId, run }: { workspaceId: string; run: Run }) {
   const retrying = useRetrying()
   const stopping = useStopping()
-  const mayBeRetried = (run.state === 'Failed' || run.state === 'Lost' || run.state === 'Refused' || run.state === 'Stopped') && !run.retriedBy
-  const mayBeStopped = run.state === 'Waiting' || run.state === 'Running'
+  const retriable = mayBeRetried(run)
+  const stoppable = isUnderWay(run)
   const failure = retrying.error ?? stopping.error
 
-  if (!mayBeRetried && !mayBeStopped) return null
+  if (!retriable && !stoppable) return null
   return (
     <div className="flex flex-wrap items-center gap-2">
-      {mayBeRetried && (
+      {retriable && (
         <Button
           variant="outline"
           disabled={retrying.isPending}
@@ -107,7 +109,7 @@ export function RunActions({ workspaceId, run }: { workspaceId: string; run: Run
           Retry
         </Button>
       )}
-      {mayBeStopped && (
+      {stoppable && (
         <Button
           variant="outline"
           disabled={stopping.isPending}

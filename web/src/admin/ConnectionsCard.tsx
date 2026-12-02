@@ -1,8 +1,8 @@
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { dayOf } from '@/lib/moments'
 import { useConnections } from './queries'
 
-const addedOn = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export function ConnectionsCard({ workspaceId }: { workspaceId: string }) {
   const connections = useConnections(workspaceId)
@@ -29,7 +29,7 @@ export function ConnectionsCard({ workspaceId }: { workspaceId: string }) {
                   <span className="font-medium">{connection.account}</span>
                   <span className="text-muted-foreground text-xs">
                     {connection.system} {connection.accountType.toLowerCase()}, added{' '}
-                    {addedOn.format(new Date(connection.addedAt))}
+                    {dayOf(connection.addedAt)}
                   </span>
                 </div>
                 {connection.suspended ? (

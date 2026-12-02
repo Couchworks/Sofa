@@ -18,10 +18,9 @@ import { bindingOf } from './binding'
 import { type BindingForm, BindingFields } from './BindingFields'
 import { hostsOf } from './packageHosts'
 import { useChangingAnAgent, useChangingTheBinding, useChangingThePackageHosts, useProject, useRetryingARegistration } from './queries'
-import { gates, patterns, sandboxes } from './words'
+import { castOf, settingsOf } from './flow'
 
 type Project = components['schemas']['ProjectDetails']
-type Phase = components['schemas']['PhaseDetails']
 type Agent = components['schemas']['AgentDetails']
 type AgentRole = components['schemas']['AgentRole']
 const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
@@ -248,7 +247,6 @@ function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; proje
 }
 
 function FlowCard({ project }: { project: Project }) {
-  const nameOf = (agentId: string) => project.agents.find((agent) => agent.id === agentId)?.name ?? 'an Agent no longer in the Project'
   return (
     <Card>
       <CardHeader>
@@ -263,10 +261,8 @@ function FlowCard({ project }: { project: Project }) {
                 {phase.name}
               </a>
               <span className="flex flex-col gap-1">
-                <span>{castOf(phase, nameOf)}</span>
-                <span className="text-muted-foreground">
-                  {[patterns[phase.pattern], `${gates[phase.gate]} Gate`, sandboxes[phase.sandbox], ...limitsOf(phase)].join(' · ')}
-                </span>
+                <span>{castOf(phase, project.agents)}</span>
+                <span className="text-muted-foreground">{settingsOf(phase)}</span>
               </span>
             </li>
           ))}
@@ -274,21 +270,6 @@ function FlowCard({ project }: { project: Project }) {
       </CardContent>
     </Card>
   )
-}
-
-function castOf(phase: Phase, nameOf: (agentId: string) => string) {
-  const panel = phase.panel.map(nameOf)
-  return phase.pattern === 'Solo' || panel.length === 0
-    ? nameOf(phase.castAgentId)
-    : `${nameOf(phase.castAgentId)}, with ${panel.slice(0, -1).join(', ')} and ${panel[panel.length - 1]}`
-}
-
-function limitsOf(phase: Phase) {
-  const rounds = (count: number, of: string) => (count === 0 ? `no ${of} rounds` : count === 1 ? `1 ${of} round` : `${count} ${of} rounds`)
-  return [
-    ...(phase.discussionRounds != null ? [rounds(Number(phase.discussionRounds), 'Discussion')] : []),
-    ...(phase.fixRounds != null ? [rounds(Number(phase.fixRounds), 'fix')] : []),
-  ]
 }
 
 type AgentForm = { role: AgentRole; model: string; instructions: string }

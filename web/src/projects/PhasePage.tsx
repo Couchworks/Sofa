@@ -12,29 +12,21 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { projectPath } from '@/lib/paths'
 import { useChangingAPhase, useProject } from './queries'
+import { addableTo, mayAddTo, mayRemoveFrom, panelRoleOf, swappableFor } from './panels'
+import { changesOf, phaseChangeOf, type PhaseChanges } from './phases'
 import { gates, patterns, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
 type Phase = components['schemas']['PhaseDetails']
 type Agent = components['schemas']['AgentDetails']
 type AgentRole = components['schemas']['AgentRole']
-type Gate = components['schemas']['Gate']
-type Sandbox = components['schemas']['Sandbox']
 
-const smallestPanel = 2
-const largestPanel = 5
 const roundLimits = [0, 1, 2, 3]
 
 const leadSlotOf: Record<Phase['pattern'], string> = {
   Solo: 'Agent',
   Panel: 'Synthesises and revises the plan',
   ReviewAndTriage: 'Triages the Findings',
-}
-
-const panelRoleOf: Record<Phase['pattern'], AgentRole | null> = {
-  Solo: null,
-  Panel: 'Planner',
-  ReviewAndTriage: 'Reviewer',
 }
 
 export function PhasePage({ projectKey, phase }: { projectKey: string; phase: string }) {
@@ -61,46 +53,15 @@ function PhaseOfAProject({ workspaceId, projectKey, phase }: { workspaceId: stri
   return <PhaseForm workspaceId={workspaceId} project={project.data} phase={found} />
 }
 
-type PhaseChanges = {
-  castAgentId: string
-  panel: string[]
-  discussionRounds: number | null
-  fixRounds: number | null
-  gate: Gate
-  sandbox: Sandbox
-  instructions: string
-}
-
 function PhaseForm({ workspaceId, project, phase }: { workspaceId: string; project: Project; phase: Phase }) {
-  const form = useForm<PhaseChanges>({
-    defaultValues: {
-      castAgentId: phase.castAgentId,
-      panel: phase.panel,
-      discussionRounds: roundsOf(phase.discussionRounds),
-      fixRounds: roundsOf(phase.fixRounds),
-      gate: phase.gate,
-      sandbox: phase.sandbox,
-      instructions: phase.instructions,
-    },
-  })
+  const form = useForm<PhaseChanges>({ defaultValues: changesOf(phase) })
   const discussionRounds = useWatch({ control: form.control, name: 'discussionRounds' })
   const fixRounds = useWatch({ control: form.control, name: 'fixRounds' })
   const changing = useChangingAPhase()
   const id = `phase-${phase.name}`
   const panelRole = panelRoleOf[phase.pattern]
   const save = form.handleSubmit((changes) =>
-    changing.mutate({
-      params: { path: { workspaceId, key: project.key, phase: phase.name } },
-      body: {
-        castAgentId: changes.castAgentId,
-        gate: changes.gate,
-        sandbox: changes.sandbox,
-        instructions: changes.instructions,
-        panel: panelRole ? changes.panel : undefined,
-        discussionRounds: changes.discussionRounds ?? undefined,
-        fixRounds: changes.fixRounds ?? undefined,
-      },
-    }),
+    changing.mutate({ params: { path: { workspaceId, key: project.key, phase: phase.name } }, body: phaseChangeOf(phase, changes) }),
   )
 
   return (
@@ -196,11 +157,10 @@ function PanelSlots({
   panel: string[]
   onChange: (panel: string[]) => void
 }) {
-  const ofTheRole = agents.filter((agent) => agent.role === role)
-  const addable = ofTheRole.filter((agent) => !panel.includes(agent.id))
+  const addable = addableTo(panel, agents, role)
   const [adding, setAdding] = useState<string | null>(null)
   const toAdd = adding && addable.some((agent) => agent.id === adding) ? adding : addable[0]?.id
-  const removable = panel.length > smallestPanel
+  const removable = mayRemoveFrom(panel)
 
   return (
     <fieldset className="flex flex-col gap-2">
@@ -212,7 +172,7 @@ function PanelSlots({
             <li key={`${place}-${agentId}`} className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
               <Field id={`${id}-panel-${place}`} label={`${role} ${place + 1}`} className="flex flex-col gap-1">
                 <AgentSelect
-                  agents={agents.filter((agent) => agent.id === agentId || (agent.role === role && !panel.includes(agent.id)))}
+                  agents={swappableFor(agentId, panel, agents, role)}
                   value={agentId}
                   onChange={(event) => onChange(panel.map((member, at) => (at === place ? event.target.value : member)))}
                 />
@@ -227,7 +187,7 @@ function PanelSlots({
         })}
       </ol>
       {!removable && <p className="text-muted-foreground text-sm">A Panel keeps at least two Agents.</p>}
-      {toAdd && panel.length < largestPanel && (
+      {toAdd && mayAddTo(panel) && (
         <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
           <Field id={`${id}-adding`} label="Add to the Panel" className="flex flex-col gap-1">
             <AgentSelect agents={addable} value={toAdd} onChange={(event) => setAdding(event.target.value)} />
@@ -239,10 +199,6 @@ function PanelSlots({
       )}
     </fieldset>
   )
-}
-
-function roundsOf(limit: Phase['discussionRounds']) {
-  return limit == null ? null : Number(limit)
 }
 
 function AgentSelect({ agents, ...select }: ComponentProps<typeof NativeSelect> & { agents: Agent[] }) {
