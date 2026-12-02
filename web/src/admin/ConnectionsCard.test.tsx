@@ -1,12 +1,7 @@
-import { cleanup, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { ConnectionsCard } from './ConnectionsCard'
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 test('lists the Workspace’s Connections', async () => {
   fakeGateway({

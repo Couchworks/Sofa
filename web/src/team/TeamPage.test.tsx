@@ -1,15 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { me, teamId, workspaceId } from '@/test/signedIn'
 import { TeamPage } from './TeamPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 const api = `/api/workspaces/${workspaceId}`
 const ada = { userId: me(true).id, name: 'Ada Lovelace', gitHubLogin: 'ada-gh' }

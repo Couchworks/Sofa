@@ -1,16 +1,12 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me, workspaceId } from '@/test/signedIn'
 import { ProjectPage } from './ProjectPage'
+import { aConnectionReaching, theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 const registered = { registration: 'Registered', registrationRefusedBecause: null }
 const triager = { id: 'a1', name: 'Triager', role: 'Triager', instructions: 'Triage it.', vendor: 'Anthropic', model: 'haiku', ...registered }
@@ -18,22 +14,10 @@ const lead = { id: 'a2', name: 'Lead', role: 'Lead', instructions: 'Spec and pla
 const builder = { id: 'a3', name: 'Builder', role: 'Builder', instructions: 'Build it.', vendor: 'Anthropic', model: 'opus', ...registered }
 const simplest = { id: 'p1', name: 'Simplest Planner', role: 'Planner', instructions: 'Keep it simple.', vendor: 'Anthropic', model: 'sonnet', ...registered }
 const robust = { id: 'p2', name: 'Robust Planner', role: 'Planner', instructions: 'Make it hold.', vendor: 'Anthropic', model: 'opus', ...registered }
-const solo = { pattern: 'Solo', panel: [], discussionRounds: null, fixRounds: null }
 const demo = {
   id: 'p1',
-  key: 'DEMO',
-  name: 'The demo',
-  requests: { connectionId: 'c1', repository: 'acme/demo', label: 'sofa', keepsIssueState: false },
-  code: { connectionId: 'c1', repositories: ['acme/demo'] },
-  phases: [
-    { ...solo, name: 'Triage', instructions: 'Pick its Track.', position: 0, castAgentId: 'a1', gate: 'Auto', sandbox: 'ReadOnly' },
-    { ...solo, name: 'Spec', instructions: 'Write the spec.', position: 1, castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly' },
-    {
-      name: 'Plan', instructions: 'Write the plan.', position: 2, pattern: 'Panel', castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly',
-      panel: ['p1', 'p2'], discussionRounds: 0, fixRounds: null,
-    },
-    { ...solo, name: 'Implement', instructions: 'Build it.', position: 3, castAgentId: 'a3', gate: 'Auto', sandbox: 'OwnBranch' },
-  ],
+  ...theDemo,
+  phases: theDefaultFlowWithItsPlanBy(['p1', 'p2'], 0),
   agents: [triager, lead, builder, simplest, robust],
   packageHosts: [],
 }
@@ -69,8 +53,7 @@ test('a User with Write changes the Lead’s model', async () => {
   fireEvent.change(within(leadForm).getByLabelText('Model'), { target: { value: 'sonnet' } })
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Save Lead' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  const put = requests.find((request) => request.method === 'PUT')!
+  const put = (await sent(requests, 'PUT'))
   expect(await put.json()).toEqual({ role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'sonnet' })
 })
 
@@ -87,12 +70,7 @@ test('an Admin changes the binding to more Repositories the Connection reaches',
   const { requests } = fakeGateway({
     'GET /api/me': { body: me(true) },
     [`GET ${project}`]: { body: demo },
-    [`GET /api/workspaces/${workspaceId}/connections`]: {
-      body: [{ id: 'c1', system: 'GitHub', account: 'acme', accountType: 'Organization', addedAt: '2026-11-27T12:00:00Z', suspended: false }],
-    },
-    [`GET /api/workspaces/${workspaceId}/connections/c1/repositories`]: {
-      body: [{ fullName: 'acme/demo', private: false }, { fullName: 'acme/web', private: true }],
-    },
+    ...aConnectionReaching('acme/demo', 'acme/web'),
     [`PUT ${project}/binding`]: { body: demo },
   })
   renderWithQueries(<ProjectPage projectKey="DEMO" />)
@@ -101,8 +79,7 @@ test('an Admin changes the binding to more Repositories the Connection reaches',
   fireEvent.click(await screen.findByLabelText('acme/web'))
   fireEvent.click(screen.getByRole('button', { name: 'Save binding' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect(await requests.find((request) => request.method === 'PUT')!.json()).toEqual({
+  expect(await bodySent(requests, 'PUT')).toEqual({
     connectionId: 'c1', requestRepository: 'acme/demo', label: 'sofa', codeRepositories: ['acme/demo', 'acme/web'], keepsIssueState: false,
   })
 })
@@ -122,18 +99,14 @@ test('an Agent Identity refused shows as not registered with the reason, and Ret
   expect(within(screen.getByRole('form', { name: 'Builder Agent' })).queryByText('Not registered')).toBeNull()
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Retry' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(requests.find((request) => request.method === 'POST')!.url).toContain('/projects/DEMO/agents/a2/registration')
+  expect((await sent(requests, 'POST')).url).toContain('/projects/DEMO/agents/a2/registration')
 })
 
 test('an Admin turns on keeping the issue’s state', async () => {
   const { requests } = fakeGateway({
     'GET /api/me': { body: me(true) },
     [`GET ${project}`]: { body: demo },
-    [`GET /api/workspaces/${workspaceId}/connections`]: {
-      body: [{ id: 'c1', system: 'GitHub', account: 'acme', accountType: 'Organization', addedAt: '2026-11-27T12:00:00Z', suspended: false }],
-    },
-    [`GET /api/workspaces/${workspaceId}/connections/c1/repositories`]: { body: [{ fullName: 'acme/demo', private: false }] },
+    ...aConnectionReaching('acme/demo'),
     [`PUT ${project}/binding`]: { body: { ...demo, requests: { ...demo.requests, keepsIssueState: true } } },
   })
   renderWithQueries(<ProjectPage projectKey="DEMO" />)
@@ -143,8 +116,7 @@ test('an Admin turns on keeping the issue’s state', async () => {
   fireEvent.click(await screen.findByRole('checkbox', { name: /Keep the issue's state/ }))
   fireEvent.click(screen.getByRole('button', { name: 'Save binding' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect((await requests.find((request) => request.method === 'PUT')!.json()).keepsIssueState).toBe(true)
+  expect((await bodySent(requests, 'PUT')).keepsIssueState).toBe(true)
 })
 
 test('an Admin lists the hosts Implement may download packages from beside npm’s, NuGet’s and PyPI’s', async () => {
@@ -161,8 +133,7 @@ test('an Admin lists the hosts Implement may download packages from beside npm�
   fireEvent.change(within(card).getByLabelText('Hosts, one a line'), { target: { value: ' npm.pkg.github.com \n\npkgs.example.com\n' } })
   fireEvent.click(within(card).getByRole('button', { name: 'Save package hosts' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect((await requests.find((request) => request.method === 'PUT')!.json()).hosts).toEqual(['npm.pkg.github.com', 'pkgs.example.com'])
+  expect((await bodySent(requests, 'PUT')).hosts).toEqual(['npm.pkg.github.com', 'pkgs.example.com'])
 })
 
 test('a User who is no Admin sees the package hosts but can’t change them', async () => {

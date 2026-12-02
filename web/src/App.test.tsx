@@ -1,7 +1,8 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { solo, theDemo } from '@/test/projects'
 
 const session = vi.hoisted(() => ({
   signedInUser: vi.fn(),
@@ -32,8 +33,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
 
@@ -292,16 +291,8 @@ test('a Phase’s address opens the Phase’s page of its Project', async () => 
     [`GET /api/workspaces/${workspace}/projects/DEMO`]: {
       body: {
         id: 'p1',
-        key: 'DEMO',
-        name: 'The demo',
-        requests: { connectionId: 'c1', repository: 'acme/demo', label: 'sofa', keepsIssueState: false },
-        code: { connectionId: 'c1', repositories: ['acme/demo'] },
-        phases: [
-          {
-            name: 'Plan', instructions: 'Write the plan.', position: 2, pattern: 'Solo', castAgentId: 'a2', gate: 'Approve',
-            sandbox: 'ReadOnly', panel: [], discussionRounds: null, fixRounds: null,
-          },
-        ],
+        ...theDemo,
+        phases: [{ ...solo, name: 'Plan', instructions: 'Write the plan.', position: 2, castAgentId: 'a2', gate: 'Approve', sandbox: 'ReadOnly' }],
         agents: [],
         packageHosts: [],
       },

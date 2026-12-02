@@ -1,9 +1,10 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me, workspaceId } from '@/test/signedIn'
 import {
+  answer,
   api,
   aChild,
   asking,
@@ -28,11 +29,6 @@ import type { components } from '@/api/schema'
 import { WorkItemPage } from './WorkItemPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 function gateway(workItem: unknown, more: Parameters<typeof fakeGateway>[0] = {}) {
   return fakeGateway({
@@ -60,12 +56,15 @@ test('shows the Work Item’s state, Request, delegating User, Track and each Ph
   expect(within(phases[2]).getByText('No Run yet.')).toBeDefined()
 })
 
-test('a Panel’s Phase shows each step of its Pattern with its Runs, each named by its Agent', async () => {
-  gateway(planning)
-
+async function stepsOfThePlan(workItem: Parameters<typeof gateway>[0]) {
+  gateway(workItem)
   renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
   const plan = await screen.findByRole('region', { name: 'Plan Phase' })
-  const steps = within(plan).getAllByRole('list')
+  return { plan, steps: within(plan).getAllByRole('list') }
+}
+
+test('a Panel’s Phase shows each step of its Pattern with its Runs, each named by its Agent', async () => {
+  const { steps } = await stepsOfThePlan(planning)
 
   expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual(['Panel', 'Synthesis'])
   expect(within(steps[0]).getAllByRole('group').map((run) => run.getAttribute('aria-label'))).toEqual([
@@ -79,11 +78,7 @@ test('a Panel’s Phase shows each step of its Pattern with its Runs, each named
 })
 
 test('a discussed plan shows each round’s comments and revision after the Synthesis, and that its Discussion ran out of rounds with the objections open', async () => {
-  gateway(outOfRounds)
-
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
-  const plan = await screen.findByRole('region', { name: 'Plan Phase' })
-  const steps = within(plan).getAllByRole('list')
+  const { plan, steps } = await stepsOfThePlan(outOfRounds)
 
   expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual([
     'Panel',
@@ -140,8 +135,7 @@ test('a User with Write changes the Track from the page', async () => {
   fireEvent.change(within(track).getByLabelText('Track'), { target: { value: 'Small' } })
   fireEvent.click(within(track).getByRole('button', { name: 'Change the Track' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'PUT')).toBe(true))
-  expect(await requests.find((request) => request.method === 'PUT')!.json()).toEqual({ track: 'Small' })
+  expect(await bodySent(requests, 'PUT')).toEqual({ track: 'Small' })
 })
 
 test('a done Work Item’s Track can’t be changed, and the page says why', async () => {
@@ -162,11 +156,9 @@ test('its Question is answered from the page, and its answers say who gave them'
   renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
 
   const form = await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
-  fireEvent.change(within(form).getByLabelText('Your answer'), { target: { value: 'Yes, follow it.' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Answer' }))
+  answer(form, 'Yes, follow it.')
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(await requests.find((request) => request.method === 'POST')!.json()).toEqual({ answer: 'Yes, follow it.' })
+  expect(await bodySent(requests, 'POST')).toEqual({ answer: 'Yes, follow it.' })
   expect(within(screen.getByRole('list', { name: 'Questions' })).getByText('Not answered yet')).toBeDefined()
 })
 
@@ -198,7 +190,7 @@ test('a Plan left Unverified is marked as looked at', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Mark the Plan as looked at' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
+  await sent(requests, 'POST')
   expect(screen.getByRole('link', { name: 'acme/demo#7' }).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
   expect(screen.getByText('skipped on the Small Track')).toBeDefined()
 })
@@ -255,8 +247,7 @@ test('a Run a User stopped offers Retry, as one that failed does, and a finished
 
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(requests.find((request) => request.method === 'POST')!.url).toContain('/runs/run-stopped/retry')
+  expect((await sent(requests, 'POST')).url).toContain('/runs/run-stopped/retry')
   expect(screen.getAllByRole('button')).toHaveLength(1)
 })
 

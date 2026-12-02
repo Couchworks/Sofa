@@ -1,15 +1,10 @@
-import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { fireEvent, screen, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import { bodySent, fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { me, teamId, workspaceId } from '@/test/signedIn'
 import { RunnersPage } from './RunnersPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 const runners = `/api/workspaces/${workspaceId}/runners`
 const subscription = {
@@ -80,8 +75,7 @@ test('an Admin adds the Team’s API key Runner', async () => {
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-team' } })
   fireEvent.click(within(card).getByRole('button', { name: 'Add team Runner' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect((await requests.find((request) => request.method === 'POST')!.json()).forTheTeam).toBe(true)
+  expect((await bodySent(requests, 'POST')).forTheTeam).toBe(true)
 })
 
 test('adding a subscription Runner shows the command to sign it in', async () => {

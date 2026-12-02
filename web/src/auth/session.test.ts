@@ -6,7 +6,6 @@ const navigation = vi.hoisted(() => ({ goTo: vi.fn(), replaceWith: vi.fn() }))
 vi.mock('@/lib/navigation', () => navigation)
 
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
 })
 

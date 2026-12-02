@@ -1,3 +1,4 @@
+import { fireEvent, within } from '@testing-library/react'
 import { workspaceId } from './signedIn'
 
 export const api = `/api/workspaces/${workspaceId}`
@@ -312,4 +313,9 @@ export const aChild = {
   root: { key: 'DEMO-1', title: 'Add a dark mode toggle', id: 'w1' },
   part: { place: 3, covers: 'The choice of font size.', acceptanceCriteria: ['The font size applies everywhere.'], blockedBy: ['DEMO-2', 'DEMO-3'] },
   children: [],
+}
+
+export function answer(form: HTMLElement, text: string) {
+  fireEvent.change(within(form).getByLabelText('Your answer'), { target: { value: text } })
+  fireEvent.click(within(form).getByRole('button', { name: 'Answer' }))
 }
