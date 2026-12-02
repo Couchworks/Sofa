@@ -136,6 +136,7 @@ jobs:
           git diff --exit-code -- src/api
 
       - run: npm run lint
+      - run: npm run lint:deps
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
