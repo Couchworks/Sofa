@@ -1,22 +1,17 @@
 using Sofa.Contracts.Code;
-using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.WorkItems;
 using static Sofa.Flow.WorkItems.FlowStep;
-using static Sofa.UnitTests.Flow.WorkItems.TestWorkItems;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class WorkItemMergeTests
+public class WorkItemMergeTests : TestWorkItems
 {
     [Fact]
     public void Implement_is_reported_then_waits_for_its_pull_request_and_its_merge_finishes_the_Work_Item()
     {
-        var workItem = Opened(Ada);
-        workItem.Begin(TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
-        var implementRun = UnderWay(workItem)!.Value;
+        var workItem = InImplementOnTheSmallTrack(Opened(Ada), TheDefaultFlow);
+        var implementRun = UnderWay(workItem);
 
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
         var opened = workItem.Merge.HearPullRequest(OpenPullRequest, Now);
@@ -47,10 +42,7 @@ public class WorkItemMergeTests
     [Fact]
     public void A_pull_request_merged_elsewhere_while_Implement_still_runs_leaves_the_Work_Item_waiting_once_it_ends()
     {
-        var workItem = Opened(Ada);
-        workItem.Begin(TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
+        var workItem = InImplementOnTheSmallTrack(Opened(Ada), TheDefaultFlow);
 
         workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
@@ -62,10 +54,7 @@ public class WorkItemMergeTests
     [Fact]
     public void A_pull_request_merged_while_Implement_still_runs_finishes_the_Work_Item_once_it_ends()
     {
-        var workItem = Opened(Ada);
-        workItem.Begin(TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
+        var workItem = InImplementOnTheSmallTrack(Opened(Ada), TheDefaultFlow);
 
         var whileRunning = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
@@ -99,7 +88,7 @@ public class WorkItemMergeTests
         var waitId = workItem.Waiting!.WaitId;
 
         var resolving = workItem.Merge.Resolve(Ada, TheDefaultFlow, Now);
-        var runId = UnderWay(workItem)!.Value;
+        var runId = UnderWay(workItem);
         var resolved = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
 
         Assert.Null(resolving.Refusal);

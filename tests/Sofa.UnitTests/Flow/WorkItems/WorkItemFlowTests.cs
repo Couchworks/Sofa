@@ -3,11 +3,10 @@ using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.WorkItems;
 using static Sofa.Flow.WorkItems.FlowStep;
-using static Sofa.UnitTests.Flow.WorkItems.TestWorkItems;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class WorkItemFlowTests
+public class WorkItemFlowTests : TestWorkItems
 {
     [Fact]
     public void A_delegated_Work_Item_enters_Triage_and_starts_its_Run()
@@ -16,7 +15,7 @@ public class WorkItemFlowTests
 
         var steps = workItem.Begin(TheDefaultFlow, Now);
 
-        Assert.Equal([new EnterPhase(PhaseName.Triage), new StartRunOf(PhaseName.Triage, UnderWay(workItem)!.Value, Triager)], steps);
+        Assert.Equal([new EnterPhase(PhaseName.Triage), new StartRunOf(PhaseName.Triage, UnderWay(workItem), Triager)], steps);
         Assert.Equal((WorkItemState.Running, PhaseName.Triage), (workItem.State, workItem.Phase));
         Assert.Equal(UnderWay(workItem), Assert.Single(workItem.Runs).RunId);
     }
@@ -38,7 +37,7 @@ public class WorkItemFlowTests
 
         var steps = workItem.HearRunEnded(Finishing(workItem, "full"), TheDefaultFlow, Now);
 
-        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], steps);
+        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem), Lead)], steps);
         Assert.Equal((Track.Full, PhaseName.Spec), (workItem.Track, workItem.Phase));
         Assert.Equal(PhaseEndStanding.WentOn, Assert.Single(workItem.PhaseEnds).Standing);
     }
@@ -50,12 +49,12 @@ public class WorkItemFlowTests
         workItem.Begin(TheDefaultFlow, Now);
 
         var toPlan = workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
-        var planRun = UnderWay(workItem)!.Value;
+        var planRun = UnderWay(workItem);
         var toImplement = workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
 
         Assert.Equal([new EnterPhase(PhaseName.Plan), new StartRunOf(PhaseName.Plan, planRun, Lead)], toPlan);
         Assert.Equal(
-            [new ReportPhase(PhaseName.Plan, planRun), new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(workItem)!.Value, Builder)],
+            [new ReportPhase(PhaseName.Plan, planRun), new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(workItem), Builder)],
             toImplement);
         var plan = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Plan);
         Assert.Equal((Gate.ReviewAfterwards, PhaseEndStanding.Unverified), (plan.Gate, plan.Standing));
@@ -66,21 +65,22 @@ public class WorkItemFlowTests
     public void A_specified_Spec_is_reported_and_waits_for_a_Users_approval_in_their_Inbox()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = UnderWay(workItem)!.Value;
+        var specRun = UnderWay(workItem);
 
         var steps = workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
         Assert.Equal(
             [new ReportPhase(PhaseName.Spec, specRun), new AwaitUser(specRun, WaitKind.Approval, "Its Spec waits for a User's approval.", workItem.RequestUrl)],
             steps);
-        Assert.Equal((WorkItemState.AwaitsApproval, (Guid?)null), (workItem.State, UnderWay(workItem)));
+        Assert.Equal(WorkItemState.AwaitsApproval, workItem.State);
+        Assert.Empty(workItem.RunsUnderWay);
     }
 
     [Fact]
     public void Approving_the_Spec_settles_the_Inbox_item_and_goes_on_to_Plan()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = UnderWay(workItem)!.Value;
+        var specRun = UnderWay(workItem);
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
         var decision = workItem.Approve(PhaseName.Spec, Ada, Now, TheDefaultFlow);
@@ -104,12 +104,12 @@ public class WorkItemFlowTests
     public void Sending_the_Spec_back_keeps_the_comment_and_starts_a_new_Run_of_Spec()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = UnderWay(workItem)!.Value;
+        var specRun = UnderWay(workItem);
         workItem.HearRunEnded(Finishing(workItem, "specified"), TheDefaultFlow, Now);
 
         var decision = workItem.SendBack(PhaseName.Spec, Ada, " Say what the toggle remembers. ", TheDefaultFlow, Now);
 
-        Assert.Equal([new FlowStep.StopAwaiting(specRun), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], decision.Steps);
+        Assert.Equal([new FlowStep.StopAwaiting(specRun), new StartRunOf(PhaseName.Spec, UnderWay(workItem), Lead)], decision.Steps);
         Assert.NotEqual(specRun, UnderWay(workItem));
         var spec = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Spec);
         Assert.Equal((PhaseEndStanding.SentBack, "Say what the toggle remembers."), (spec.Standing, spec.Comment));
@@ -147,7 +147,7 @@ public class WorkItemFlowTests
     public void A_Question_waits_for_its_answer_and_the_answer_starts_a_new_Run_of_the_same_Phase()
     {
         var workItem = StartedOnTheFullTrack();
-        var asking = UnderWay(workItem)!.Value;
+        var asking = UnderWay(workItem);
         var questionId = Guid.NewGuid();
 
         var asked = workItem.HearRunEnded(Asking(workItem, questionId), TheDefaultFlow, Now);
@@ -156,7 +156,7 @@ public class WorkItemFlowTests
 
         Assert.Equal(WaitKind.Question, Assert.IsType<AwaitUser>(Assert.Single(asked)).Kind);
         Assert.Empty(otherAnswer);
-        Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], answered);
+        Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Spec, UnderWay(workItem), Lead)], answered);
         Assert.NotEqual(asking, UnderWay(workItem));
         Assert.Equal((WorkItemState.Running, PhaseName.Spec), (workItem.State, workItem.Phase));
         Assert.Equal("Finished, asking a Question", workItem.Runs.Single(r => r.RunId == asking).EndedAs);
@@ -167,13 +167,13 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var failed = UnderWay(workItem)!.Value;
+        var failed = UnderWay(workItem);
         var retry = Guid.NewGuid();
 
         var steps = workItem.HearRunEnded(GoneWrong(workItem, RunState.Failed, retriedBy: retry), TheDefaultFlow, Now);
 
         Assert.Empty(steps);
-        Assert.Equal((WorkItemState.Running, retry), (workItem.State, UnderWay(workItem)!.Value));
+        Assert.Equal((WorkItemState.Running, retry), (workItem.State, UnderWay(workItem)));
         Assert.Equal(failed, workItem.Runs.Single(r => r.RunId == retry).RetryOf);
     }
 
@@ -182,7 +182,7 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var refused = UnderWay(workItem)!.Value;
+        var refused = UnderWay(workItem);
 
         var goneWrong = workItem.HearRunEnded(GoneWrong(workItem, RunState.Refused), TheDefaultFlow, Now);
         var retry = Guid.NewGuid();
@@ -201,7 +201,7 @@ public class WorkItemFlowTests
     {
         var workItem = Opened(Ada);
         workItem.Begin(TheDefaultFlow, Now);
-        var refused = UnderWay(workItem)!.Value;
+        var refused = UnderWay(workItem);
         workItem.HearRunEnded(GoneWrong(workItem, RunState.Refused), TheDefaultFlow, Now);
         var retry = Guid.NewGuid();
 
@@ -211,7 +211,7 @@ public class WorkItemFlowTests
             TheDefaultFlow, Now);
 
         Assert.Equal([new FlowStep.StopAwaiting(refused)], steps);
-        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem)!.Value, Lead)], ended);
+        Assert.Equal([new EnterPhase(PhaseName.Spec), new StartRunOf(PhaseName.Spec, UnderWay(workItem), Lead)], ended);
         Assert.Equal(refused, workItem.Runs.Single(r => r.RunId == retry).RetryOf);
     }
 
@@ -219,13 +219,13 @@ public class WorkItemFlowTests
     public void A_Retry_of_a_Run_the_Work_Item_doesnt_wait_on_moves_nothing()
     {
         var workItem = StartedOnTheFullTrack();
-        var specRun = UnderWay(workItem)!.Value;
+        var specRun = UnderWay(workItem);
 
         var steps = workItem.HearRetriedByAUser(
             new RunRetriedByAUser(Guid.NewGuid(), Guid.NewGuid(), workItem.WorkspaceId, workItem.Id, PhaseName.Spec, Ada, Now), Now);
 
         Assert.Empty(steps);
-        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, UnderWay(workItem)!.Value));
+        Assert.Equal((WorkItemState.Running, specRun), (workItem.State, UnderWay(workItem)));
     }
 
     [Fact]

@@ -1,13 +1,11 @@
-using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.WorkItems;
 using static Sofa.Flow.WorkItems.FlowStep;
-using static Sofa.UnitTests.Flow.WorkItems.TestWorkItems;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class WorkItemDiscussionTests
+public class WorkItemDiscussionTests : TestWorkItems
 {
     [Fact]
     public void A_Plans_Discussion_runs_at_most_two_rounds_unless_its_Project_says_otherwise()
@@ -59,7 +57,7 @@ public class WorkItemDiscussionTests
     {
         var workItem = Synthesised(TheDefaultFlow);
         Commenting(workItem, TheDefaultFlow, "objects", "agrees", "agrees");
-        var revision = UnderWay(workItem)!.Value;
+        var revision = UnderWay(workItem);
 
         var steps = workItem.HearRunEnded(Finishing(workItem, revision, "agreed"), TheDefaultFlow, Now);
 
@@ -76,7 +74,7 @@ public class WorkItemDiscussionTests
         var workItem = Synthesised(TheDefaultFlow);
         Commenting(workItem, TheDefaultFlow, "objects", "agrees", "agrees");
 
-        var steps = workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "revised"), TheDefaultFlow, Now);
+        var steps = workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "revised"), TheDefaultFlow, Now);
 
         Assert.Equal(3, steps.Count);
         Assert.All(workItem.RunsUnderWay, run => Assert.Equal((PatternStep.Comment, 2), (run.Step, run.Round)));
@@ -88,9 +86,9 @@ public class WorkItemDiscussionTests
     {
         var workItem = Synthesised(TheDefaultFlow);
         Commenting(workItem, TheDefaultFlow, "objects", "agrees", "agrees");
-        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "revised"), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "revised"), TheDefaultFlow, Now);
         Commenting(workItem, TheDefaultFlow, "objects", "objects", "agrees");
-        var lastRevision = UnderWay(workItem)!.Value;
+        var lastRevision = UnderWay(workItem);
 
         var steps = workItem.HearRunEnded(Finishing(workItem, lastRevision, "revised"), TheDefaultFlow, Now);
 
@@ -108,7 +106,7 @@ public class WorkItemDiscussionTests
         var workItem = Synthesised(oneRound);
         Commenting(workItem, oneRound, "objects", "agrees", "agrees");
 
-        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "revised"), oneRound, Now);
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "revised"), oneRound, Now);
 
         Assert.Equal(WorkItemState.AwaitsApproval, workItem.State);
         Assert.True(Assert.Single(workItem.PhaseEnds, e => e.Phase == PhaseName.Plan).RanOutOfRounds);
@@ -139,13 +137,10 @@ public class WorkItemDiscussionTests
     public void A_Planner_whose_Panel_Run_was_gone_on_without_isnt_asked_to_comment()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
-        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var (simplest, robust, experience) = PanelEndedWithTheRobustPlannersRunLost(workItem);
         workItem.GoOnWithout(robust, TheDefaultFlow, Now);
 
-        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "planned"), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "planned"), TheDefaultFlow, Now);
 
         Assert.Equal([SimplestPlanner, ExperiencePlanner], workItem.RunsUnderWay.Select(r => r.AgentId!.Value));
     }
@@ -169,11 +164,11 @@ public class WorkItemDiscussionTests
     {
         var workItem = Synthesised(TheDefaultFlow);
         Commenting(workItem, TheDefaultFlow, "objects", "agrees", "agrees");
-        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "agreed"), TheDefaultFlow, Now);
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "agreed"), TheDefaultFlow, Now);
         var firstRevision = workItem.Waiting!.WaitId;
 
         var decision = workItem.SendBack(PhaseName.Plan, Ada, "Keep the filter above the list.", TheDefaultFlow, Now);
-        var rewritten = UnderWay(workItem)!.Value;
+        var rewritten = UnderWay(workItem);
         var steps = workItem.HearRunEnded(Finishing(workItem, rewritten, "revised"), TheDefaultFlow, Now);
 
         Assert.Equal([new FlowStep.StopAwaiting(firstRevision), new StartRunOf(PhaseName.Plan, rewritten, Lead, PatternStep.Revision, Round: 1)], decision.Steps);
@@ -190,7 +185,7 @@ public class WorkItemDiscussionTests
         Commenting(workItem, TheDefaultFlow, "agrees", "agrees", "agrees");
 
         workItem.SendBack(PhaseName.Plan, Ada, "Keep the filter above the list.", TheDefaultFlow, Now);
-        var resynthesised = UnderWay(workItem)!.Value;
+        var resynthesised = UnderWay(workItem);
         workItem.HearRunEnded(Finishing(workItem, resynthesised, "planned"), TheDefaultFlow, Now);
 
         Assert.Equal((WorkItemState.AwaitsApproval, resynthesised), (workItem.State, workItem.Waiting!.WaitId));

@@ -6,36 +6,8 @@ using static Sofa.Flow.WorkItems.FlowStep;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class ReviewFlowTests
+public class ReviewFlowTests : TestWorkItems
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Ada = Guid.NewGuid();
-    private static readonly Guid Triager = Guid.NewGuid();
-    private static readonly Guid Lead = Guid.NewGuid();
-    private static readonly Guid Builder = Guid.NewGuid();
-    private static readonly Guid CorrectnessReviewer = Guid.NewGuid();
-    private static readonly Guid StandardsReviewer = Guid.NewGuid();
-
-    private static readonly FlowOfAProject WithAReview = new(
-    [
-        new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto, Triager),
-        new PhaseInFlow(PhaseName.Spec, 1, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto, Builder),
-        new PhaseInFlow(PhaseName.Review, 4, Gate.Auto, Lead, Pattern.ReviewAndTriage, [CorrectnessReviewer, StandardsReviewer]),
-    ]);
-
-    private static readonly FlowOfAProject WithoutAReview = new(
-    [
-        new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto, Triager),
-        new PhaseInFlow(PhaseName.Spec, 1, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto, Builder),
-    ]);
-
-    private static readonly WorkItemPullRequest OpenPullRequest =
-        new("acme/demo", 7, "https://github.com/acme/demo/pull/7", PullRequestState.Open, IntoDefaultBranch: true);
-
     private static readonly RaisedFinding NullCheck =
         new("The filter forgets a null tag", "A list item without a tag throws.", Blocking: true, "src/list.ts", 12, 18);
 
@@ -43,30 +15,7 @@ public class ReviewFlowTests
 
     private static readonly RaisedFinding TestsStyle = new("Tests not in the Project's style", "They use `it` where the Project uses `test`.", Blocking: false);
 
-    private static WorkItem Opened() => new()
-    {
-        Id = Guid.NewGuid(),
-        WorkspaceId = Guid.NewGuid(),
-        ProjectId = Guid.NewGuid(),
-        Number = 1,
-        Key = "DEMO-1",
-        Title = "Add a sortable list",
-        RequestId = Guid.NewGuid(),
-        RequestRepository = "acme/demo",
-        RequestNumber = 12,
-        RequestUrl = "https://github.com/acme/demo/issues/12",
-        DelegatingUserId = Ada,
-        OpenedAt = Now,
-    };
-
-    private static Guid UnderWay(WorkItem workItem) => workItem.RunsUnderWay.Single().RunId;
-
     private static Guid RunOf(WorkItem workItem, Guid agentId) => workItem.RunsUnderWay.Single(r => r.AgentId == agentId).RunId;
-
-    private static RunEnded Finishing(WorkItem workItem, Guid runId, string outcome,
-        IReadOnlyList<RaisedFinding>? findings = null, IReadOnlyList<SettlementOfAFinding>? settlements = null) =>
-        new(runId, workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, outcome, null,
-            Findings: findings, Settlements: settlements);
 
     private static IReadOnlyList<FlowStep> Implementing(WorkItem workItem, FlowOfAProject flow) =>
         workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "implemented"), flow, Now);
@@ -81,7 +30,7 @@ public class ReviewFlowTests
     private static WorkItem InReview(Track track = Track.Small, FlowOfAProject? flow = null)
     {
         flow ??= WithAReview;
-        var workItem = Opened();
+        var workItem = Opened(Ada);
         workItem.Begin(flow, Now);
         workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), track == Track.Small ? "small" : "full"), flow, Now);
         if (track == Track.Full)
@@ -98,6 +47,15 @@ public class ReviewFlowTests
 
         Implementing(workItem, flow);
         return workItem;
+    }
+
+    private static Guid TheStandardsReviewersRunFailedAfterTheOther(WorkItem workItem)
+    {
+        Reviewing(workItem, CorrectnessReviewer, NullCheck);
+        var standards = RunOf(workItem, StandardsReviewer);
+        workItem.HearRunEnded(new RunEnded(standards, workItem.WorkspaceId, workItem.Id, PhaseName.Review, RunState.Failed, "It crashed.",
+            null, null, null, null), WithAReview, Now);
+        return standards;
     }
 
     private static WorkItem Triaged(params (int Finding, string As)[] settlements)
@@ -431,10 +389,7 @@ public class ReviewFlowTests
     public void On_the_Small_Track_a_Reviewers_Run_gone_wrong_may_be_gone_on_without_once_one_Reviewer_finished()
     {
         var workItem = InReview(Track.Small);
-        Reviewing(workItem, CorrectnessReviewer, NullCheck);
-        var standards = RunOf(workItem, StandardsReviewer);
-        workItem.HearRunEnded(new RunEnded(standards, workItem.WorkspaceId, workItem.Id, PhaseName.Review, RunState.Failed, "It crashed.",
-            null, null, null, null), WithAReview, Now);
+        var standards = TheStandardsReviewersRunFailedAfterTheOther(workItem);
 
         var waiting = workItem.Waiting!;
         var decision = workItem.GoOnWithout(standards, WithAReview, Now);
@@ -448,10 +403,7 @@ public class ReviewFlowTests
     public void On_the_Full_Track_a_Reviewers_Run_gone_wrong_is_gone_on_without_only_while_two_Reviewers_finished()
     {
         var workItem = InReview(Track.Full);
-        Reviewing(workItem, CorrectnessReviewer, NullCheck);
-        var standards = RunOf(workItem, StandardsReviewer);
-        workItem.HearRunEnded(new RunEnded(standards, workItem.WorkspaceId, workItem.Id, PhaseName.Review, RunState.Failed, "It crashed.",
-            null, null, null, null), WithAReview, Now);
+        var standards = TheStandardsReviewersRunFailedAfterTheOther(workItem);
 
         Assert.False(workItem.Waiting!.MayGoOnWithoutIt);
         Assert.NotNull(workItem.GoOnWithout(standards, WithAReview, Now).Refusal);

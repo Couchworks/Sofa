@@ -196,12 +196,7 @@ public class WorkItemTextTests
     public void A_Work_Item_larger_than_a_part_reads_in_parts_cut_between_Contributions_each_saying_how_to_read_the_next()
     {
         var plans = Enumerable.Range(0, 5).Select(plan => PlanOf(4_000, $"Plan {plan} sorts. ")).ToList();
-        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), plans);
-
-        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
-
-        Assert.InRange(parts.Count, 3, 4);
-        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        var parts = ThreeOrFourPartsOfAPlanReading(plans);
         Assert.StartsWith("# DEMO-1: Add a dark mode toggle\n", parts[0]);
         for (var part = 1; part < parts.Count; part++)
         {
@@ -217,12 +212,7 @@ public class WorkItemTextTests
     public void A_Contribution_larger_than_a_part_is_cut_between_its_lines_across_parts()
     {
         var plan = PlanOf(25_000);
-        var read = new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), [plan]);
-
-        var parts = WorkItemText.PartsOf(read, largestPart: 10_000);
-
-        Assert.InRange(parts.Count, 3, 4);
-        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        var parts = ThreeOrFourPartsOfAPlanReading([plan]);
         var lines = plan.Markdown.Split('\n');
         Assert.All(lines, line => Assert.Single(parts, part => part.Split('\n').Contains(line)));
     }
@@ -283,5 +273,13 @@ public class WorkItemTextTests
         Assert.Contains("## DEMO-1's spec and approved plan\n\n### Spec, ended `specified`, 2026-11-27 14:05 UTC\n\nThe spec of the settings page.", text);
         Assert.Contains("### Plan, ended `planned`, 2026-11-27 14:05 UTC\n\nThe approved plan, in three children.", text);
         Assert.True(text.IndexOf("## DEMO-1's spec and approved plan", StringComparison.Ordinal) < text.IndexOf("## Contributions of earlier Runs", StringComparison.Ordinal));
+    }
+
+    private static IReadOnlyList<string> ThreeOrFourPartsOfAPlanReading(IReadOnlyList<ContributionDetails> plans)
+    {
+        var parts = WorkItemText.PartsOf(new WorkItemRead(RunIn(PhaseName.Plan), WorkItem(), IssueNow("T", "B"), plans), largestPart: 10_000);
+        Assert.InRange(parts.Count, 3, 4);
+        Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
+        return parts;
     }
 }

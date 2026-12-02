@@ -1,13 +1,11 @@
-using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.WorkItems;
 using static Sofa.Flow.WorkItems.FlowStep;
-using static Sofa.UnitTests.Flow.WorkItems.TestWorkItems;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class PanelFlowTests
+public class PanelFlowTests : TestWorkItems
 {
     [Fact]
     public void Plan_on_the_Full_Track_starts_a_Run_of_every_Planner_of_its_Panel_at_once()
@@ -23,7 +21,7 @@ public class PanelFlowTests
     public void The_Panel_goes_on_to_the_Leads_Synthesis_only_once_every_Planners_Run_has_finished()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var (simplest, robust, experience) = PanelRunsOf(workItem);
 
         var first = workItem.HearRunEnded(Finishing(workItem, robust, "planned"), TheDefaultFlow, Now);
         var second = workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
@@ -31,7 +29,7 @@ public class PanelFlowTests
 
         Assert.Empty(first);
         Assert.Empty(second);
-        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], last);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)], last);
         Assert.Equal((PatternStep.Synthesis, WorkItemState.Running), (workItem.Step, workItem.State));
         Assert.DoesNotContain(workItem.PhaseEnds, e => e.Phase == PhaseName.Plan);
     }
@@ -40,13 +38,9 @@ public class PanelFlowTests
     public void Without_a_Discussion_the_Synthesis_ends_the_Plan_reported_from_its_Run_and_waiting_at_the_Approve_Gate()
     {
         var undiscussed = DiscussingFor(0);
-        var workItem = InPlansPanel();
-        foreach (var planner in workItem.RunsUnderWay.ToList())
-        {
-            workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), undiscussed, Now);
-        }
+        var workItem = PlannedByThePanel(undiscussed);
 
-        var synthesis = UnderWay(workItem)!.Value;
+        var synthesis = UnderWay(workItem);
         var steps = workItem.HearRunEnded(Finishing(workItem, synthesis, "planned"), undiscussed, Now);
 
         Assert.Equal(
@@ -59,19 +53,15 @@ public class PanelFlowTests
     public void Sending_the_Plan_back_starts_only_a_new_Synthesis_which_reads_the_Panels_plans_again()
     {
         var undiscussed = DiscussingFor(0);
-        var workItem = InPlansPanel();
-        foreach (var planner in workItem.RunsUnderWay.ToList())
-        {
-            workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), undiscussed, Now);
-        }
+        var workItem = PlannedByThePanel(undiscussed);
 
-        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem)!.Value, "planned"), undiscussed, Now);
+        workItem.HearRunEnded(Finishing(workItem, UnderWay(workItem), "planned"), undiscussed, Now);
         var synthesis = workItem.Waiting!.WaitId;
 
         var decision = workItem.SendBack(PhaseName.Plan, Ada, "Keep the filter above the list.", undiscussed, Now);
 
         Assert.Equal(
-            [new FlowStep.StopAwaiting(synthesis), new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)],
+            [new FlowStep.StopAwaiting(synthesis), new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)],
             decision.Steps);
     }
 
@@ -94,7 +84,7 @@ public class PanelFlowTests
     public void A_Planners_Run_gone_wrong_for_good_waits_for_a_User_once_the_rest_of_the_Panel_has_ended()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var (simplest, robust, experience) = PanelRunsOf(workItem);
 
         var goneWrong = workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
@@ -110,16 +100,13 @@ public class PanelFlowTests
     public void Going_on_without_a_Planners_Run_gone_wrong_starts_the_Synthesis_from_the_plans_that_finished()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
-        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var (simplest, robust, experience) = PanelEndedWithTheRobustPlannersRunLost(workItem);
 
         var decision = workItem.GoOnWithout(robust, TheDefaultFlow, Now);
 
         Assert.Null(decision.Refusal);
         Assert.Equal(
-            [new FlowStep.StopAwaiting(robust), new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)],
+            [new FlowStep.StopAwaiting(robust), new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)],
             decision.Steps);
         Assert.True(workItem.Runs.Single(r => r.RunId == robust).GoneOnWithout);
     }
@@ -128,10 +115,7 @@ public class PanelFlowTests
     public void A_Panel_with_fewer_than_two_finished_plans_isnt_gone_on_without_only_retried()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
-        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Refused), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var (simplest, robust, experience) = PanelEndedWithTheRobustPlannersRunLost(workItem, simplestGoneWrong: RunState.Refused);
 
         var decision = workItem.GoOnWithout(simplest, TheDefaultFlow, Now);
 
@@ -144,10 +128,7 @@ public class PanelFlowTests
     public void Two_Planners_Runs_gone_wrong_wait_for_a_User_one_after_the_other_in_the_Panels_order()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
-        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var (simplest, robust, experience) = PanelEndedWithTheRobustPlannersRunLost(workItem, simplestGoneWrong: RunState.Lost);
         var firstWait = workItem.Waiting!;
         var retry = Guid.NewGuid();
 
@@ -163,10 +144,7 @@ public class PanelFlowTests
     public void A_Users_Retry_of_a_Planners_Run_gone_wrong_the_Work_Item_doesnt_wait_on_yet_is_followed_and_waited_for()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
-        workItem.HearRunEnded(GoneWrongFor(workItem, robust, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(GoneWrongFor(workItem, simplest, RunState.Lost), TheDefaultFlow, Now);
-        workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
+        var (simplest, robust, experience) = PanelEndedWithTheRobustPlannersRunLost(workItem, simplestGoneWrong: RunState.Lost);
         var retryOfRobust = Guid.NewGuid();
 
         var retriedWhileWaitingOnSimplest = workItem.HearRetriedByAUser(
@@ -180,7 +158,7 @@ public class PanelFlowTests
             workItem.HearRetriedByAUser(new RunRetriedByAUser(retryOfSimplest, simplest, workItem.WorkspaceId, workItem.Id, PhaseName.Plan, Ada, Now), Now));
         Assert.Empty(workItem.HearRunEnded(Finishing(workItem, retryOfSimplest, "planned"), TheDefaultFlow, Now));
         var synthesisStarted = workItem.HearRunEnded(Finishing(workItem, retryOfRobust, "planned"), TheDefaultFlow, Now);
-        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], synthesisStarted);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)], synthesisStarted);
         Assert.Equal((WorkItemState.Running, PatternStep.Synthesis), (workItem.State, workItem.Step));
     }
 
@@ -193,7 +171,7 @@ public class PanelFlowTests
             workItem.HearRunEnded(Finishing(workItem, planner.RunId, "planned"), TheDefaultFlow, Now);
         }
 
-        var synthesis = UnderWay(workItem)!.Value;
+        var synthesis = UnderWay(workItem);
         workItem.HearRunEnded(GoneWrongFor(workItem, synthesis, RunState.Lost), TheDefaultFlow, Now);
 
         var decision = workItem.GoOnWithout(synthesis, TheDefaultFlow, Now);
@@ -206,28 +184,28 @@ public class PanelFlowTests
     public void A_Planner_asking_a_Question_waits_for_its_answer_once_the_Panel_has_ended_and_the_answer_starts_that_Planner_again()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var (simplest, robust, experience) = PanelRunsOf(workItem);
         var questionId = Guid.NewGuid();
 
         var asked = workItem.HearRunEnded(AskingFrom(workItem, robust, questionId), TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, simplest, "planned"), TheDefaultFlow, Now);
         var restEnded = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
         var answered = workItem.HearQuestionAnswered(questionId, TheDefaultFlow, Now);
-        var again = UnderWay(workItem)!.Value;
+        var again = UnderWay(workItem);
         var replanned = workItem.HearRunEnded(Finishing(workItem, again, "planned"), TheDefaultFlow, Now);
 
         Assert.Empty(asked);
         var waiting = Assert.IsType<AwaitUser>(Assert.Single(restEnded));
         Assert.Equal((questionId, WaitKind.Question), (waiting.WaitId, waiting.Kind));
         Assert.Equal([new FlowStep.StopAwaiting(questionId), new StartRunOf(PhaseName.Plan, again, RobustPlanner, PatternStep.Panel)], answered);
-        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, Lead, PatternStep.Synthesis)], replanned);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)], replanned);
     }
 
     [Fact]
     public void A_Planners_Question_answered_before_the_Panel_ended_starts_that_Planner_again_once_it_has()
     {
         var workItem = InPlansPanel();
-        var (simplest, robust, experience) = (PanelRunOf(workItem, SimplestPlanner), PanelRunOf(workItem, RobustPlanner), PanelRunOf(workItem, ExperiencePlanner));
+        var (simplest, robust, experience) = PanelRunsOf(workItem);
         var questionId = Guid.NewGuid();
 
         workItem.HearRunEnded(AskingFrom(workItem, robust, questionId), TheDefaultFlow, Now);
@@ -236,7 +214,7 @@ public class PanelFlowTests
         var restEnded = workItem.HearRunEnded(Finishing(workItem, experience, "planned"), TheDefaultFlow, Now);
 
         Assert.Empty(answeredEarly);
-        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem)!.Value, RobustPlanner, PatternStep.Panel)], restEnded);
+        Assert.Equal([new StartRunOf(PhaseName.Plan, UnderWay(workItem), RobustPlanner, PatternStep.Panel)], restEnded);
         Assert.Equal(WorkItemState.Running, workItem.State);
     }
 

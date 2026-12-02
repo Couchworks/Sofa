@@ -1,87 +1,21 @@
 using Sofa.Contracts.Code;
-using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.WorkItems;
 using static Sofa.Flow.WorkItems.FlowStep;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class SplitFlowTests
+public class SplitFlowTests : TestWorkItems
 {
-    private static readonly DateTimeOffset Now = new(2026, 11, 30, 9, 0, 0, TimeSpan.Zero);
-    private static readonly Guid Ada = Guid.NewGuid();
-    private static readonly Guid Triager = Guid.NewGuid();
-    private static readonly Guid Lead = Guid.NewGuid();
-    private static readonly Guid Builder = Guid.NewGuid();
-    private static readonly Guid CorrectnessReviewer = Guid.NewGuid();
-    private static readonly Guid StandardsReviewer = Guid.NewGuid();
+    private static WorkItem Planned(params PlannedChild[] children) => TestWorkItems.Planned(WithAReview, children);
 
-    private static readonly FlowOfAProject Flow = new(
-    [
-        new PhaseInFlow(PhaseName.Triage, 0, Gate.Auto, Triager),
-        new PhaseInFlow(PhaseName.Spec, 1, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Plan, 2, Gate.Approve, Lead),
-        new PhaseInFlow(PhaseName.Implement, 3, Gate.Auto, Builder),
-        new PhaseInFlow(PhaseName.Review, 4, Gate.Auto, Lead, Pattern.ReviewAndTriage, [CorrectnessReviewer, StandardsReviewer]),
-    ]);
+    private static (WorkItem Root, List<WorkItem> Children) Split(params PlannedChild[] children) => TestWorkItems.Split(WithAReview, children);
 
-    private static readonly PlannedChild SettingsPage = new("Settings page", "The page and its route.", ["A settings page opens from the header."]);
-    private static readonly PlannedChild ThemeSwitch = new("Theme switch", "The switch between light and dark.", ["The theme switches at once."]);
-    private static readonly PlannedChild FontSize = new("Font size", "The choice of font size.", ["The font size applies everywhere."], BlockedBy: [1]);
-
-    private static WorkItem Opened() => new()
-    {
-        Id = Guid.NewGuid(),
-        WorkspaceId = Guid.NewGuid(),
-        ProjectId = Guid.NewGuid(),
-        Number = 13,
-        Key = "WEB-13",
-        Title = "Add a settings page",
-        RequestId = Guid.NewGuid(),
-        RequestRepository = "acme/web",
-        RequestNumber = 40,
-        RequestUrl = "https://github.com/acme/web/issues/40",
-        DelegatingUserId = Ada,
-        OpenedAt = Now,
-    };
-
-    private static Guid UnderWay(WorkItem workItem) => workItem.RunsUnderWay.Single().RunId;
-
-    private static RunEnded Finishing(WorkItem workItem, string outcome, IReadOnlyList<PlannedChild>? children = null) =>
-        new(UnderWay(workItem), workItem.WorkspaceId, workItem.Id, workItem.Phase!.Value, RunState.Finished, null, null, null, outcome, null,
-            Children: children);
-
-    private static WorkItem Planned(params PlannedChild[] children)
-    {
-        var workItem = Opened();
-        workItem.Begin(Flow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "full"), Flow, Now);
-        workItem.HearRunEnded(Finishing(workItem, "specified"), Flow, Now);
-        workItem.Approve(PhaseName.Spec, Ada, Now, Flow);
-        workItem.HearRunEnded(Finishing(workItem, "planned", children), Flow, Now);
-        return workItem;
-    }
-
-    private static (WorkItem Root, List<WorkItem> Children) Split(params PlannedChild[] children)
-    {
-        var root = Planned(children);
-        root.Approve(PhaseName.Plan, Ada, Now, Flow);
-        return (root, [.. root.Split.Children(firstNumber: 14, Now)]);
-    }
-
-    private static WorkItemPullRequest MergedPullRequestOf(WorkItem child) =>
-        new("acme/web", 100 + child.Number, $"https://github.com/acme/web/pull/{100 + child.Number}", PullRequestState.Merged, IntoDefaultBranch: false,
-            "sofa/WEB-13");
+    private static WorkItemPullRequest MergedPullRequestOf(WorkItem child) => PullRequestOf(child, PullRequestState.Merged);
 
     private static IReadOnlyList<FlowStep> Merging(WorkItem child)
     {
-        child.HearRunEnded(Finishing(child, "implemented"), Flow, Now);
-        foreach (var reviewer in child.RunsUnderWay.ToList())
-        {
-            child.HearRunEnded(new RunEnded(reviewer.RunId, child.WorkspaceId, child.Id, PhaseName.Review, RunState.Finished, null, null, null,
-                "reviewed", null), Flow, Now);
-        }
-
+        Reviewed(child, WithAReview);
         return child.Merge.HearPullRequest(MergedPullRequestOf(child), Now);
     }
 
@@ -110,7 +44,7 @@ public class SplitFlowTests
     {
         var root = Planned(SettingsPage, ThemeSwitch, FontSize);
 
-        var approving = root.Approve(PhaseName.Plan, Ada, Now, Flow);
+        var approving = root.Approve(PhaseName.Plan, Ada, Now, WithAReview);
 
         Assert.Null(approving.Refusal);
         Assert.Equal([new FlowStep.StopAwaiting(root.PhaseEnds.Last().RunId), new SplitInto(3)], approving.Steps);
@@ -139,7 +73,7 @@ public class SplitFlowTests
     {
         var (_, children) = Split(SettingsPage, ThemeSwitch, FontSize);
 
-        var starting = children.Select(c => c.Begin(Flow, Now)).ToList();
+        var starting = children.Select(c => c.Begin(WithAReview, Now)).ToList();
 
         Assert.Equal([new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(children[0]), Builder)], starting[0]);
         Assert.Equal((WorkItemState.Running, PhaseName.Implement), (children[1].State, children[1].Phase));
@@ -151,9 +85,9 @@ public class SplitFlowTests
     public void A_childs_Implement_reports_nothing_on_the_roots_issue()
     {
         var (_, children) = Split(SettingsPage, ThemeSwitch);
-        children[0].Begin(Flow, Now);
+        children[0].Begin(WithAReview, Now);
 
-        var implementing = children[0].HearRunEnded(Finishing(children[0], "implemented"), Flow, Now);
+        var implementing = children[0].HearRunEnded(Finishing(children[0], "implemented"), WithAReview, Now);
 
         Assert.DoesNotContain(implementing, step => step is ReportPhase);
         Assert.Equal(PhaseName.Review, children[0].Phase);
@@ -163,7 +97,7 @@ public class SplitFlowTests
     public void A_childs_merged_pull_request_finishes_the_child_alone_without_reaching_the_main_branch()
     {
         var (_, children) = Split(SettingsPage, ThemeSwitch);
-        children[0].Begin(Flow, Now);
+        children[0].Begin(WithAReview, Now);
 
         var merging = Merging(children[0]);
 
@@ -176,33 +110,30 @@ public class SplitFlowTests
     public void A_blocked_child_starts_Implement_once_every_child_blocking_it_is_done()
     {
         var (_, children) = Split(SettingsPage, ThemeSwitch, new PlannedChild("Font size", "The choice.", BlockedBy: [1, 2]));
-        children.ForEach(c => c.Begin(Flow, Now));
+        children.ForEach(c => c.Begin(WithAReview, Now));
 
         Merging(children[0]);
-        var withOneBlockerLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
+        var withOneBlockerLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], WithAReview, Now);
         Merging(children[1]);
-        var withNoneLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
+        var withNoneLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], WithAReview, Now);
 
         Assert.Empty(withOneBlockerLeft);
         Assert.Equal([new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(children[2]), Builder)], withNoneLeft);
-        Assert.Empty(children[2].Split.HearSiblingsDone([children[0].Id, children[1].Id], Flow, Now));
+        Assert.Empty(children[2].Split.HearSiblingsDone([children[0].Id, children[1].Id], WithAReview, Now));
     }
 
     [Fact]
     public void The_root_opens_its_pull_request_once_every_child_is_done()
     {
         var (root, children) = Split(SettingsPage, ThemeSwitch);
-        children.ForEach(c => c.Begin(Flow, Now));
+        children.ForEach(c => c.Begin(WithAReview, Now));
 
         Merging(children[0]);
-        var withOneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
+        var withOneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, WithAReview, Now);
         Merging(children[1]);
-        var withNoneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
+        var withNoneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, WithAReview, Now);
 
-        Assert.Empty(withOneLeft);
-        Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
-        Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
-        Assert.Empty(root.Split.HearChildrenDone(2, 2, Flow, Now));
+        AssertTheRootAwaitsItsPullRequestOnceItsLastChildIsDone(root, withOneLeft, withNoneLeft, WithAReview);
     }
 
     [Theory]
@@ -212,7 +143,7 @@ public class SplitFlowTests
     {
         var root = Planned([.. new[] { SettingsPage }.Take(count)]);
 
-        var approving = root.Approve(PhaseName.Plan, Ada, Now, Flow);
+        var approving = root.Approve(PhaseName.Plan, Ada, Now, WithAReview);
 
         Assert.DoesNotContain(approving.Steps, step => step is SplitInto);
         Assert.Equal((WorkItemState.Running, PhaseName.Implement), (root.State, root.Phase));
@@ -221,11 +152,11 @@ public class SplitFlowTests
     [Fact]
     public void On_the_Small_Track_a_plan_of_children_splits_the_Work_Item_as_it_goes_on_Unverified()
     {
-        var root = Opened();
-        root.Begin(Flow, Now);
-        root.HearRunEnded(Finishing(root, "small"), Flow, Now);
+        var root = OpenedInWeb();
+        root.Begin(WithAReview, Now);
+        root.HearRunEnded(Finishing(root, "small"), WithAReview, Now);
 
-        var planning = root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), Flow, Now);
+        var planning = root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), WithAReview, Now);
 
         Assert.Contains(new SplitInto(2), planning);
         Assert.Equal(WorkItemState.AwaitsChildren, root.State);
@@ -236,10 +167,10 @@ public class SplitFlowTests
     public void A_plan_sent_back_splits_by_the_children_of_its_new_version()
     {
         var root = Planned(SettingsPage, ThemeSwitch, FontSize);
-        root.SendBack(PhaseName.Plan, Ada, "Leave the font size for later.", Flow, Now);
-        root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), Flow, Now);
+        root.SendBack(PhaseName.Plan, Ada, "Leave the font size for later.", WithAReview, Now);
+        root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), WithAReview, Now);
 
-        var approving = root.Approve(PhaseName.Plan, Ada, Now, Flow);
+        var approving = root.Approve(PhaseName.Plan, Ada, Now, WithAReview);
 
         Assert.Contains(new SplitInto(2), approving.Steps);
         Assert.Equal(["Settings page", "Theme switch"], root.Split.Children(14, Now).Select(c => c.Title));
