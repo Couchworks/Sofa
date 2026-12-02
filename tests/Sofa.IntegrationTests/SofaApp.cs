@@ -29,6 +29,8 @@ public sealed class SofaApp : IAsyncLifetime
 
     public FakeGitHub GitHub { get; private set; } = null!;
 
+    public SofaDatabase Database => new(this);
+
     public string RecordsFiles { get; } = Path.Combine(Path.GetTempPath(), $"sofa-records-{Guid.NewGuid():N}");
 
     public async ValueTask InitializeAsync()

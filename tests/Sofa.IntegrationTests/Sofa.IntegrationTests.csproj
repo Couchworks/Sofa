@@ -27,6 +27,7 @@
     <Using Include="Xunit" />
     <Using Include="Aspire.Hosting" />
     <Using Include="Aspire.Hosting.Testing" />
+    <Using Include="Sofa.IntegrationTests.Eventually" Static="true" />
   </ItemGroup>
 
 </Project>

@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Npgsql;
 
 namespace Sofa.IntegrationTests;
 
@@ -30,27 +29,10 @@ public class AgentRegistrationTests(SofaApp sofa)
         Assert.Null(registered.Cast("Lead").RegistrationRefusedBecause);
     }
 
-    private async Task<Guid> OwnerInFlowAsync(Guid agentId)
-    {
-        await using var database = await OpenAsync();
-        await using var read = new NpgsqlCommand("select owner_team_id from flow.agents where id = @id", database);
-        read.Parameters.AddWithValue("id", agentId);
-        return (Guid)(await read.ExecuteScalarAsync(Cancellation))!;
-    }
+    private Task<Guid> OwnerInFlowAsync(Guid agentId) =>
+        sofa.Database.ScalarAsync<Guid>("select owner_team_id from flow.agents where id = @id", ("id", agentId));
 
-    private async Task OwnInFlowAsync(Guid agentId, Guid teamId)
-    {
-        await using var database = await OpenAsync();
-        await using var change = new NpgsqlCommand("update flow.agents set owner_team_id = @team where id = @id", database);
-        change.Parameters.AddWithValue("id", agentId);
-        change.Parameters.AddWithValue("team", teamId);
-        Assert.Equal(1, await change.ExecuteNonQueryAsync(Cancellation));
-    }
-
-    private async Task<NpgsqlConnection> OpenAsync()
-    {
-        var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        return database;
-    }
+    private async Task OwnInFlowAsync(Guid agentId, Guid teamId) =>
+        Assert.Equal(1, await sofa.Database.ExecuteAsync(
+            "update flow.agents set owner_team_id = @team where id = @id", ("id", agentId), ("team", teamId)));
 }

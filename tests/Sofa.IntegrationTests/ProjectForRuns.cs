@@ -4,8 +4,6 @@ namespace Sofa.IntegrationTests;
 
 public sealed record ProjectForRuns(string Key, IReadOnlyList<ProjectForRuns.Agent> Agents)
 {
-    private static readonly TimeSpan RegisteredWithin = TimeSpan.FromSeconds(30);
-
     public Agent Cast(string role) => Agents.Single(agent => agent.Role == role);
 
     public static async Task<ProjectForRuns> CreateAsync(SofaApp sofa, string key, CancellationToken cancellation)
@@ -28,23 +26,14 @@ public sealed record ProjectForRuns(string Key, IReadOnlyList<ProjectForRuns.Age
         await ReadUntilAsync(user, workspaceId, key, project => project.Agents.All(agent => agent.Registration == "Registered"), cancellation);
 
     public static async Task<ProjectForRuns> ReadUntilAsync(
-        WebClientSignIn user, Guid workspaceId, string key, Func<ProjectForRuns, bool> until, CancellationToken cancellation)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
-        timeout.CancelAfter(RegisteredWithin);
-        while (true)
+        WebClientSignIn user, Guid workspaceId, string key, Func<ProjectForRuns, bool> until, CancellationToken cancellation) =>
+        await EventuallyAsync(async () =>
         {
-            using var read = await user.GetWithTokenAsync($"/api/workspaces/{workspaceId}/projects/{key}", timeout.Token);
+            using var read = await user.GetWithTokenAsync($"/api/workspaces/{workspaceId}/projects/{key}", cancellation);
             read.EnsureSuccessStatusCode();
-            var project = (await read.Content.ReadFromJsonAsync<ProjectForRuns>(timeout.Token))!;
-            if (until(project))
-            {
-                return project;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
-    }
+            var project = (await read.Content.ReadFromJsonAsync<ProjectForRuns>(cancellation))!;
+            return until(project) ? project : null;
+        });
 
     public sealed record Agent(Guid Id, string Name, string Role, string Model, string Registration, string? RegistrationRefusedBecause);
 }

@@ -7,7 +7,6 @@ namespace Sofa.IntegrationTests;
 
 public class ProjectTests(SofaApp sofa)
 {
-    private static readonly TimeSpan RegisteredWithIdentityWithin = TimeSpan.FromSeconds(30);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -210,20 +209,12 @@ public class ProjectTests(SofaApp sofa)
     {
         var lead = (await TheDemoProjectAsync()).Agents.Single(a => a.Role == "Lead");
         using var execution = sofa.CreateHttpClient(SofaServices.Execution);
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(RegisteredWithIdentityWithin);
 
-        HttpStatusCode issued;
-        do
+        var issued = await EventuallyAsync(async () =>
         {
-            using var response = await execution.PostAsJsonAsync("/diagnostics/run-tokens", new { agentId = lead.Id }, timeout.Token);
-            issued = response.StatusCode;
-            if (issued != HttpStatusCode.OK)
-            {
-                await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-            }
-        }
-        while (issued != HttpStatusCode.OK);
+            using var response = await execution.PostAsJsonAsync("/diagnostics/run-tokens", new { agentId = lead.Id }, Cancellation);
+            return response.StatusCode == HttpStatusCode.OK ? response.StatusCode : (HttpStatusCode?)null;
+        });
 
         Assert.Equal(HttpStatusCode.OK, issued);
     }

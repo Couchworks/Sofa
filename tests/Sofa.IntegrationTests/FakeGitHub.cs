@@ -138,18 +138,8 @@ public sealed class FakeGitHub : IAsyncDisposable
         return mergeCommit;
     }
 
-    public async Task<MergeAskedOnFake> MergeAskedAsync(string repository, long number, CancellationToken cancellation)
-    {
-        while (true)
-        {
-            if (MergesAsked.FirstOrDefault(m => m.Repository == repository && m.Number == number) is { } asked)
-            {
-                return asked;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), cancellation);
-        }
-    }
+    public Task<MergeAskedOnFake> MergeAskedAsync(string repository, long number) =>
+        EventuallyAsync(() => Task.FromResult(MergesAsked.FirstOrDefault(m => m.Repository == repository && m.Number == number)));
 
     public ConcurrentDictionary<(string Repository, long Number), FiledIssueOnFake> FiledIssues { get; } = new();
 

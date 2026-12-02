@@ -87,7 +87,7 @@ public class RootConflictTests(SofaApp sofa)
         {
             await _flows.WorkItemUntilAsync(user, project, key, w => w.State == "AwaitsPullRequest");
             await _branches.OpenedIntoTheIntegrationBranchAsync(user, project, number, key, title, root);
-            await sofa.GitHub.MergeAskedAsync(Api, number, Cancellation);
+            await sofa.GitHub.MergeAskedAsync(Api, number);
             await _branches.MergedBySofaAsync(number, key, title, root);
             await _flows.WorkItemUntilAsync(user, project, key, w => w.State == "Done");
         }

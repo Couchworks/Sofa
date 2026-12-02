@@ -1,5 +1,4 @@
 using System.Text.Json;
-using Npgsql;
 using static Sofa.IntegrationTests.Flow.TestFlows;
 
 namespace Sofa.IntegrationTests.Flow;
@@ -47,22 +46,15 @@ public sealed class TestIntegrationBranches(SofaApp sofa, string repository = Te
     public async Task MergedIntoTheIntegrationBranchAsync(WebClientSignIn user, JsonElement project, long number, string key, string title, string rootKey)
     {
         await OpenedIntoTheIntegrationBranchAsync(user, project, number, key, title, rootKey);
-        await sofa.GitHub.MergeAskedAsync(repository, number, Cancellation);
+        await sofa.GitHub.MergeAskedAsync(repository, number);
         await MergedBySofaAsync(number, key, title, rootKey);
     }
 
     public async Task<GrantOfARun> GrantOfAsync(Guid runId) =>
-        await EventuallyAsync(async () =>
-        {
-            await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-            await database.OpenAsync(Cancellation);
-            await using var query = new NpgsqlCommand("select own_branch, also_pushes from code.repository_grants where run_id = @run", database);
-            query.Parameters.AddWithValue("run", runId);
-            await using var read = await query.ExecuteReaderAsync(Cancellation);
-            return await read.ReadAsync(Cancellation)
-                ? new GrantOfARun(read.GetString(0), [.. read.GetFieldValue<string[]>(1)])
-                : null;
-        });
+        await EventuallyAsync(async () => (await sofa.Database.RowsAsync(
+            "select own_branch, also_pushes from code.repository_grants where run_id = @run",
+            row => new GrantOfARun(row.GetString(0), [.. row.GetFieldValue<string[]>(1)]),
+            ("run", runId))).SingleOrDefault());
 
     public sealed record GrantOfARun(string OwnBranch, List<string> AlsoPushes);
 }
