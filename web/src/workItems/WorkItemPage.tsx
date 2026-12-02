@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
@@ -7,7 +8,6 @@ import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { useProject } from '@/projects/queries'
 import { useUserNames } from '@/team/queries'
 import { Markdown } from './Markdown'
@@ -122,22 +122,22 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
   )
 }
 
+type TrackChoice = { track: Track | '' }
+
 function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string; projectKey: string; workItem: WorkItem }) {
-  const [track, setTrack] = useState<Track | ''>(workItem.track ?? '')
+  const form = useForm<TrackChoice>({ defaultValues: { track: workItem.track ?? '' } })
+  const track = useWatch({ control: form.control, name: 'track' })
   const changing = useChangingTheTrack()
   const done = workItem.state === 'Done'
+  const change = form.handleSubmit((choice) => {
+    if (choice.track) {
+      changing.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key } }, body: { track: choice.track } })
+    }
+  })
 
   return (
     <Card size="sm">
-      <form
-        aria-label="Track"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (track) {
-            changing.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key } }, body: { track } })
-          }
-        }}
-      >
+      <form aria-label="Track" onSubmit={change}>
         <CardHeader>
           <CardTitle>Track</CardTitle>
           <CardDescription>
@@ -148,9 +148,8 @@ function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string;
           </CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="track">Track</Label>
-            <NativeSelect id="track" value={track} disabled={done} onChange={(event) => setTrack(event.target.value as Track)}>
+          <Field id="track" label="Track" className="flex flex-col gap-1">
+            <NativeSelect disabled={done} {...form.register('track')}>
               {!workItem.track && <option value="">Not picked yet</option>}
               {Object.entries(tracks).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -158,7 +157,7 @@ function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string;
                 </option>
               ))}
             </NativeSelect>
-          </div>
+          </Field>
           <Button type="submit" variant="outline" disabled={done || !track || track === workItem.track || changing.isPending}>
             Change the Track
           </Button>

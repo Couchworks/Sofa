@@ -1,11 +1,10 @@
 import { useForm } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useCreatingTheGitHubApp, useGitHubApp, useInstallingTheGitHubApp } from './queries'
 
 type GitHubAppStatus = components['schemas']['GitHubAppStatus']
@@ -96,14 +95,14 @@ function NewApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: strin
             </AlertDescription>
           </Alert>
         )}
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="organisation">Organisation</Label>
-          <Input id="organisation" placeholder="Leave empty for your own account" {...register('organisation')} />
-        </div>
-        <div className="flex flex-col gap-2">
-          <Label htmlFor="name">Name on GitHub</Label>
-          <Input id="name" placeholder="Sofa and the organisation’s name" {...register('name')} />
-        </div>
+        <Field
+          id="organisation"
+          label="Organisation"
+          className="flex flex-col gap-2"
+          placeholder="Leave empty for your own account"
+          {...register('organisation')}
+        />
+        <Field id="name" label="Name on GitHub" className="flex flex-col gap-2" placeholder="Sofa and the organisation’s name" {...register('name')} />
         {creation.isError && (
           <Alert variant="destructive">
             <AlertTitle>{creation.error?.title ?? 'The App couldn’t be started'}</AlertTitle>

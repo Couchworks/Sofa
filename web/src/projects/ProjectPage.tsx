@@ -1,5 +1,7 @@
 import { useState } from 'react'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
@@ -9,13 +11,12 @@ import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/u
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { phasePath, workItemPath } from '@/lib/paths'
 import { useWorkItems } from '@/workItems/queries'
 import { isWaitingOnAUser, workItemStates } from '@/workItems/words'
-import type { Binding } from './binding'
-import { BindingFields } from './BindingFields'
+import { bindingOf } from './binding'
+import { type BindingForm, BindingFields } from './BindingFields'
+import { hostsOf } from './packageHosts'
 import { useChangingAnAgent, useChangingTheBinding, useChangingThePackageHosts, useProject, useRetryingARegistration } from './queries'
 import { gates, patterns, sandboxes } from './words'
 
@@ -60,17 +61,17 @@ function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: st
   )
 }
 
-function BindingCard({
-  workspaceId,
-  project,
-  isAdmin,
-}: {
-  workspaceId: string
-  project: Project
-  isAdmin: boolean
-}) {
-  const [editing, setEditing] = useState<Binding | null>(null)
+function BindingCard({ workspaceId, project, isAdmin }: { workspaceId: string; project: Project; isAdmin: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const form = useForm<BindingForm>({ defaultValues: { binding: bindingOf(project) } })
   const binding = useChangingTheBinding()
+  const startEditing = () => {
+    form.reset({ binding: bindingOf(project) })
+    setEditing(true)
+  }
+  const save = form.handleSubmit((values) =>
+    binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: values.binding }, { onSuccess: () => setEditing(false) }),
+  )
 
   return (
     <Card>
@@ -80,7 +81,9 @@ function BindingCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {editing ? (
-          <BindingFields workspaceId={workspaceId} binding={editing} onChange={setEditing} />
+          <FormProvider {...form}>
+            <BindingFields workspaceId={workspaceId} />
+          </FormProvider>
         ) : (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Requests</dt>
@@ -103,29 +106,15 @@ function BindingCard({
         <CardFooter className="mt-4 gap-2">
           {editing ? (
             <>
-              <Button
-                disabled={binding.isPending}
-                onClick={() => binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: editing }, { onSuccess: () => setEditing(null) })}
-              >
+              <Button disabled={binding.isPending} onClick={() => void save()}>
                 Save binding
               </Button>
-              <Button variant="outline" onClick={() => setEditing(null)}>
+              <Button variant="outline" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
             </>
           ) : (
-            <Button
-              variant="outline"
-              onClick={() =>
-                setEditing({
-                  connectionId: project.requests.connectionId,
-                  requestRepository: project.requests.repository,
-                  label: project.requests.label,
-                  codeRepositories: project.code.repositories,
-                  keepsIssueState: project.requests.keepsIssueState,
-                })
-              }
-            >
+            <Button variant="outline" onClick={startEditing}>
               Change binding
             </Button>
           )}
@@ -135,18 +124,20 @@ function BindingCard({
   )
 }
 
-function PackageHostsCard({
-  workspaceId,
-  project,
-  isAdmin,
-}: {
-  workspaceId: string
-  project: Project
-  isAdmin: boolean
-}) {
-  const [editing, setEditing] = useState<string | null>(null)
+type PackageHostsForm = { hosts: string }
+
+function PackageHostsCard({ workspaceId, project, isAdmin }: { workspaceId: string; project: Project; isAdmin: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const form = useForm<PackageHostsForm>({ defaultValues: { hosts: '' } })
   const hosts = useChangingThePackageHosts()
   const hostsFieldId = `package-hosts-${project.key}`
+  const startEditing = () => {
+    form.reset({ hosts: project.packageHosts.join('\n') })
+    setEditing(true)
+  }
+  const save = form.handleSubmit((values) =>
+    hosts.mutate({ params: { path: { workspaceId, key: project.key } }, body: { hosts: hostsOf(values.hosts) } }, { onSuccess: () => setEditing(false) }),
+  )
 
   return (
     <section aria-label="Package hosts">
@@ -158,11 +149,10 @@ function PackageHostsCard({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {editing !== null ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={hostsFieldId}>Hosts, one a line</Label>
-              <Textarea id={hostsFieldId} value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} />
-            </div>
+          {editing ? (
+            <Field id={hostsFieldId} label="Hosts, one a line" className="flex flex-col gap-2">
+              <Textarea rows={4} {...form.register('hosts')} />
+            </Field>
           ) : project.packageHosts.length === 0 ? (
             <p className="text-muted-foreground text-sm">No hosts of its own.</p>
           ) : (
@@ -182,25 +172,17 @@ function PackageHostsCard({
         </CardContent>
         {isAdmin && (
           <CardFooter className="mt-4 gap-2">
-            {editing !== null ? (
+            {editing ? (
               <>
-                <Button
-                  disabled={hosts.isPending}
-                  onClick={() =>
-                    hosts.mutate({
-                      params: { path: { workspaceId, key: project.key } },
-                      body: { hosts: editing.split('\n').map((host) => host.trim()).filter((host) => host !== '') },
-                    }, { onSuccess: () => setEditing(null) })
-                  }
-                >
+                <Button disabled={hosts.isPending} onClick={() => void save()}>
                   Save package hosts
                 </Button>
-                <Button variant="outline" onClick={() => setEditing(null)}>
+                <Button variant="outline" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
               </>
             ) : (
-              <Button variant="outline" onClick={() => setEditing(project.packageHosts.join('\n'))}>
+              <Button variant="outline" onClick={startEditing}>
                 Change package hosts
               </Button>
             )}
@@ -309,34 +291,24 @@ function limitsOf(phase: Phase) {
   ]
 }
 
-function AgentCard({
-  workspaceId,
-  projectKey,
-  agent,
-}: {
-  workspaceId: string
-  projectKey: string
-  agent: Agent
-}) {
-  const [role, setRole] = useState<AgentRole>(agent.role)
-  const [model, setModel] = useState(agent.model)
-  const [instructions, setInstructions] = useState(agent.instructions)
+type AgentForm = { role: AgentRole; model: string; instructions: string }
+
+function AgentCard({ workspaceId, projectKey, agent }: { workspaceId: string; projectKey: string; agent: Agent }) {
+  const form = useForm<AgentForm>({ defaultValues: { role: agent.role, model: agent.model, instructions: agent.instructions } })
+  const values = useWatch({ control: form.control })
   const changing = useChangingAnAgent()
-  const changed = role !== agent.role || model !== agent.model || instructions !== agent.instructions
+  const changed = values.role !== agent.role || values.model !== agent.model || values.instructions !== agent.instructions
   const id = `agent-${agent.id}`
+  const save = form.handleSubmit(({ role, model, instructions }) =>
+    changing.mutate({
+      params: { path: { workspaceId, key: projectKey, agentId: agent.id } },
+      body: { role, instructions, vendor: agent.vendor, model },
+    }),
+  )
 
   return (
     <Card size="sm">
-      <form
-        aria-label={`${agent.name} Agent`}
-        onSubmit={(event) => {
-          event.preventDefault()
-          changing.mutate({
-            params: { path: { workspaceId, key: projectKey, agentId: agent.id } },
-            body: { role, instructions, vendor: agent.vendor, model },
-          })
-        }}
-      >
+      <form aria-label={`${agent.name} Agent`} onSubmit={save}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {agent.name}
@@ -346,34 +318,35 @@ function AgentCard({
           <CardDescription>Claude Code, from {agent.vendor}</CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-3">
-          {agent.registration === 'Refused' && (
-            <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} />
-          )}
+          {agent.registration === 'Refused' && <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-role`}>Role</Label>
-              <NativeSelect id={`${id}-role`} value={role} onChange={(event) => setRole(event.target.value as AgentRole)}>
+            <Field id={`${id}-role`} label="Role" className="flex flex-col gap-1">
+              <NativeSelect {...form.register('role')}>
                 {roles.map((value) => (
                   <option key={value} value={value}>
                     {value}
                   </option>
                 ))}
               </NativeSelect>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-model`}>Model</Label>
-              <Input id={`${id}-model`} list={`${id}-models`} value={model} onChange={(event) => setModel(event.target.value.trim())} />
-              <datalist id={`${id}-models`}>
-                {models.map((value) => (
-                  <option key={value} value={value} />
-                ))}
-              </datalist>
-            </div>
+            </Field>
+            <Field
+              id={`${id}-model`}
+              label="Model"
+              className="flex flex-col gap-1"
+              list={`${id}-models`}
+              hint={
+                <datalist id={`${id}-models`}>
+                  {models.map((value) => (
+                    <option key={value} value={value} />
+                  ))}
+                </datalist>
+              }
+              {...form.register('model', { onChange: (event) => form.setValue('model', event.target.value.trim()) })}
+            />
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-instructions`}>Instructions</Label>
-            <Textarea id={`${id}-instructions`} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-          </div>
+          <Field id={`${id}-instructions`} label="Instructions" className="flex flex-col gap-1">
+            <Textarea {...form.register('instructions')} />
+          </Field>
           {changing.isError && (
             <p role="alert" className="text-destructive text-sm">
               {problemOf(changing.error, 'The Agent couldn’t be changed.')}

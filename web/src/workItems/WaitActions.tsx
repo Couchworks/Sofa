@@ -1,9 +1,9 @@
-import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { Textarea } from '@/components/Textarea'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
-import { Label } from '@/components/ui/label'
 import { Contribution } from './Contribution'
 import { Markdown } from './Markdown'
 import {
@@ -19,6 +19,9 @@ import {
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Wait = components['schemas']['WaitDetails']
+
+type Answer = { answer: string }
+type SendingBack = { comment: string }
 
 type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait }
 
@@ -55,26 +58,23 @@ export function WaitActions(props: Props) {
 }
 
 function AnswerTheQuestion({ workspaceId, projectKey, workItem, wait }: Props) {
-  const [answer, setAnswer] = useState('')
+  const form = useForm<Answer>({ defaultValues: { answer: '' } })
+  const answer = useWatch({ control: form.control, name: 'answer' })
   const answering = useAnswering()
   const question = workItem.questions.find((asked) => asked.id === wait.waitId)
-  const id = `answer-${wait.waitId}`
+  const answerTheQuestion = form.handleSubmit((values) =>
+    answering.mutate({
+      params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key, questionId: wait.waitId } },
+      body: { answer: values.answer.trim() },
+    }),
+  )
 
   return (
-    <form
-      aria-label={`Answer ${workItem.key}'s Question`}
-      className="flex flex-col gap-2"
-      onSubmit={(event) => {
-        event.preventDefault()
-        answering.mutate({
-          params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key, questionId: wait.waitId } },
-          body: { answer: answer.trim() },
-        })
-      }}
-    >
+    <form aria-label={`Answer ${workItem.key}'s Question`} className="flex flex-col gap-2" onSubmit={answerTheQuestion}>
       <Markdown>{question?.text ?? wait.why}</Markdown>
-      <Label htmlFor={id}>Your answer</Label>
-      <Textarea id={id} value={answer} onChange={(event) => setAnswer(event.target.value)} />
+      <Field id={`answer-${wait.waitId}`} label="Your answer" className="contents">
+        <Textarea {...form.register('answer')} />
+      </Field>
       <p className="text-muted-foreground text-xs">A new {question?.phase ?? ''} Run reads it. Answering here also settles the Question on the issue.</p>
       <div>
         <Button type="submit" disabled={answer.trim().length === 0 || answering.isPending}>
@@ -91,13 +91,14 @@ function AnswerTheQuestion({ workspaceId, projectKey, workItem, wait }: Props) {
 }
 
 function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: Props) {
-  const [comment, setComment] = useState('')
+  const form = useForm<SendingBack>({ defaultValues: { comment: '' } })
+  const comment = useWatch({ control: form.control, name: 'comment' })
   const path = { workspaceId, key: projectKey, workItemKey: workItem.key, phase: workItem.phase! }
   const approving = useApproving()
   const sendingBack = useSendingBack()
   const failure = approving.error ?? sendingBack.error
   const deciding = approving.isPending || sendingBack.isPending
-  const id = `send-back-${wait.waitId}`
+  const sendBack = form.handleSubmit((values) => sendingBack.mutate({ params: { path }, body: { comment: values.comment.trim() } }))
 
   return (
     <div className="flex flex-col gap-4">
@@ -108,14 +109,11 @@ function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: Props) {
             Approve the {workItem.phase}
           </Button>
         </div>
-        <Label htmlFor={id}>Or send it back, saying what to change</Label>
-        <Textarea id={id} value={comment} onChange={(event) => setComment(event.target.value)} />
+        <Field id={`send-back-${wait.waitId}`} label="Or send it back, saying what to change" className="contents">
+          <Textarea {...form.register('comment')} />
+        </Field>
         <div>
-          <Button
-            variant="outline"
-            disabled={deciding || comment.trim().length === 0}
-            onClick={() => sendingBack.mutate({ params: { path }, body: { comment: comment.trim() } })}
-          >
+          <Button variant="outline" disabled={deciding || comment.trim().length === 0} onClick={() => void sendBack()}>
             Send back
           </Button>
         </div>

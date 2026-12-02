@@ -1,5 +1,6 @@
-import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
@@ -7,10 +8,10 @@ import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { useAddingToATeam, useRemovingFromATeam, useTeams, useUsers } from './queries'
 
 type Team = components['schemas']['WorkspaceTeam']
+type UserToAdd = { userId: string }
 
 export function TeamPage() {
   const { workspace } = useWorkspace()
@@ -39,7 +40,8 @@ function Teams({ workspaceId }: { workspaceId: string }) {
 
 function TeamCard({ workspaceId, team }: { workspaceId: string; team: Team }) {
   const users = useUsers(workspaceId)
-  const [adding, setAdding] = useState('')
+  const form = useForm<UserToAdd>({ defaultValues: { userId: '' } })
+  const adding = useWatch({ control: form.control, name: 'userId' })
   const add = useAddingToATeam()
   const remove = useRemovingFromATeam()
   const outside = users.data?.filter((user) => !team.users.some((inTeam) => inTeam.userId === user.userId)) ?? []
@@ -73,14 +75,12 @@ function TeamCard({ workspaceId, team }: { workspaceId: string; team: Team }) {
         {outside.length > 0 && (
           <form
             className="flex items-end gap-2"
-            onSubmit={(event) => {
-              event.preventDefault()
-              add.mutate({ params: { path: { workspaceId, teamId: team.id } }, body: { userId: adding } }, { onSuccess: () => setAdding('') })
-            }}
+            onSubmit={form.handleSubmit(({ userId }) =>
+              add.mutate({ params: { path: { workspaceId, teamId: team.id } }, body: { userId } }, { onSuccess: () => form.reset() }),
+            )}
           >
-            <div className="flex flex-1 flex-col gap-1">
-              <Label htmlFor={`team-${team.id}-add`}>Add to {team.name}</Label>
-              <NativeSelect id={`team-${team.id}-add`} value={adding} onChange={(event) => setAdding(event.target.value)}>
+            <Field id={`team-${team.id}-add`} label={`Add to ${team.name}`} className="flex flex-1 flex-col gap-1">
+              <NativeSelect {...form.register('userId')}>
                 <option value="">Choose a User…</option>
                 {outside.map((user) => (
                   <option key={user.userId} value={user.userId}>
@@ -89,7 +89,7 @@ function TeamCard({ workspaceId, team }: { workspaceId: string; team: Team }) {
                   </option>
                 ))}
               </NativeSelect>
-            </div>
+            </Field>
             <Button type="submit" disabled={adding === '' || add.isPending}>
               Add
             </Button>

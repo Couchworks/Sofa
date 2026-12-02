@@ -1,102 +1,103 @@
+import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { useConnections, useRepositories } from '@/admin/queries'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import type { Binding } from './binding'
 
-export function BindingFields({
-  workspaceId,
-  binding,
-  onChange,
-}: {
-  workspaceId: string
-  binding: Binding
-  onChange: (binding: Binding) => void
-}) {
-  const connections = useConnections(workspaceId)
-  const repositories = useRepositories(workspaceId, binding.connectionId)
-  const reached = repositories.data ?? []
+export type BindingForm = { binding: Binding }
 
-  const toggleCode = (repository: string, included: boolean) =>
-    onChange({
-      ...binding,
-      codeRepositories: included
-        ? [...binding.codeRepositories, repository]
-        : binding.codeRepositories.filter((name) => name !== repository),
-    })
+export function BindingFields({ workspaceId }: { workspaceId: string }) {
+  const { control, register, setValue } = useFormContext<BindingForm>()
+  const connectionId = useWatch({ control, name: 'binding.connectionId' })
+  const connections = useConnections(workspaceId)
+  const repositories = useRepositories(workspaceId, connectionId)
+  const reached = repositories.data ?? []
 
   return (
     <div className="flex flex-col gap-4">
-      <div className="flex flex-col gap-2">
-        <Label htmlFor="binding-connection">Connection</Label>
-        <NativeSelect
-          id="binding-connection"
-          value={binding.connectionId}
-          onChange={(event) =>
-            onChange({ ...binding, connectionId: event.target.value, requestRepository: '', codeRepositories: [] })
-          }
-        >
-          <option value="">Choose a Connection…</option>
-          {connections.data?.map((connection) => (
-            <option key={connection.id} value={connection.id}>
-              {connection.system} {connection.account}
-            </option>
-          ))}
-        </NativeSelect>
-        {connections.data?.length === 0 && (
-          <p className="text-muted-foreground text-xs">Install the GitHub App on the home page to add a Connection.</p>
+      <Controller
+        control={control}
+        name="binding.connectionId"
+        render={({ field }) => (
+          <Field
+            id="binding-connection"
+            label="Connection"
+            className="flex flex-col gap-2"
+            hint={
+              connections.data?.length === 0 && (
+                <p className="text-muted-foreground text-xs">Install the GitHub App on the home page to add a Connection.</p>
+              )
+            }
+          >
+            <NativeSelect
+              {...field}
+              onChange={(event) => {
+                field.onChange(event)
+                setValue('binding.requestRepository', '')
+                setValue('binding.codeRepositories', [])
+              }}
+            >
+              <option value="">Choose a Connection…</option>
+              {connections.data?.map((connection) => (
+                <option key={connection.id} value={connection.id}>
+                  {connection.system} {connection.account}
+                </option>
+              ))}
+            </NativeSelect>
+          </Field>
         )}
-      </div>
+      />
       {repositories.isError && (
         <p role="alert" className="text-destructive text-sm">
           The Connection couldn&apos;t say which Repositories it reaches.
         </p>
       )}
-      {binding.connectionId !== '' && (
+      {connectionId !== '' && (
         <>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="binding-request-repository">Requests come from issues in</Label>
-            <NativeSelect
-              id="binding-request-repository"
-              value={binding.requestRepository}
-              onChange={(event) => onChange({ ...binding, requestRepository: event.target.value })}
-            >
-              <option value="">Choose a Repository…</option>
-              {reached.map((repository) => (
-                <option key={repository.fullName} value={repository.fullName}>
-                  {repository.fullName}
-                </option>
-              ))}
-            </NativeSelect>
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="binding-label">Labelled</Label>
-            <Input
-              id="binding-label"
-              value={binding.label}
-              onChange={(event) => onChange({ ...binding, label: event.target.value })}
-            />
-          </div>
-          <fieldset className="flex flex-col gap-2">
-            <legend className="mb-2 text-sm font-medium">Code lives in</legend>
-            {reached.map((repository) => (
-              <label key={repository.fullName} className="flex items-center gap-2 text-sm">
-                <input
-                  type="checkbox"
-                  checked={binding.codeRepositories.includes(repository.fullName)}
-                  onChange={(event) => toggleCode(repository.fullName, event.target.checked)}
-                />
-                {repository.fullName}
-              </label>
-            ))}
-          </fieldset>
+          <Controller
+            control={control}
+            name="binding.requestRepository"
+            render={({ field }) => (
+              <Field id="binding-request-repository" label="Requests come from issues in" className="flex flex-col gap-2">
+                <NativeSelect {...field}>
+                  <option value="">Choose a Repository…</option>
+                  {reached.map((repository) => (
+                    <option key={repository.fullName} value={repository.fullName}>
+                      {repository.fullName}
+                    </option>
+                  ))}
+                </NativeSelect>
+              </Field>
+            )}
+          />
+          <Field id="binding-label" label="Labelled" className="flex flex-col gap-2" {...register('binding.label')} />
+          <Controller
+            control={control}
+            name="binding.codeRepositories"
+            render={({ field }) => (
+              <fieldset className="flex flex-col gap-2">
+                <legend className="mb-2 text-sm font-medium">Code lives in</legend>
+                {reached.map((repository) => (
+                  <label key={repository.fullName} className="flex items-center gap-2 text-sm">
+                    <input
+                      type="checkbox"
+                      checked={field.value.includes(repository.fullName)}
+                      onChange={(event) =>
+                        field.onChange(
+                          event.target.checked
+                            ? [...field.value, repository.fullName]
+                            : field.value.filter((name) => name !== repository.fullName),
+                        )
+                      }
+                    />
+                    {repository.fullName}
+                  </label>
+                ))}
+              </fieldset>
+            )}
+          />
           <label className="flex items-start gap-2 text-sm">
-            <input
-              type="checkbox"
-              className="mt-1"
-              checked={binding.keepsIssueState}
-              onChange={(event) => onChange({ ...binding, keepsIssueState: event.target.checked })}
-            />
+            <input type="checkbox" className="mt-1" {...register('binding.keepsIssueState')} />
             <span>
               Keep the issue&apos;s state
               <span className="text-muted-foreground block text-xs">

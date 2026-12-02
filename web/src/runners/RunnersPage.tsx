@@ -1,14 +1,15 @@
 import { useState } from 'react'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
 import { useWorkspace } from '@/shell/queries'
+import { Field } from '@/components/Field'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
 import { useAddingAnApiKeyRunner, useAddingASubscriptionRunner, useLimitingRunsAtOnce, useRunners } from './queries'
 
 type Runner = components['schemas']['RunnerDetails']
@@ -55,10 +56,16 @@ function RunnerList({ workspaceId }: { workspaceId: string }) {
   )
 }
 
+type RunsAtOnce = { runsAtOnce: string }
+
 function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runner }) {
-  const [runsAtOnce, setRunsAtOnce] = useState(String(runner.runsAtOnce))
+  const form = useForm<RunsAtOnce>({ defaultValues: { runsAtOnce: String(runner.runsAtOnce) } })
+  const runsAtOnce = useWatch({ control: form.control, name: 'runsAtOnce' })
   const limiting = useLimitingRunsAtOnce()
   const id = `runner-${runner.id}`
+  const limit = form.handleSubmit((values) =>
+    limiting.mutate({ params: { path: { workspaceId, runnerId: runner.id } }, body: { runsAtOnce: Number(values.runsAtOnce) } }),
+  )
 
   return (
     <Card size="sm">
@@ -78,24 +85,10 @@ function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runn
             <code className="bg-muted rounded px-2 py-1 font-mono text-xs break-all">{signInCommand(runner.id)}</code>
           </div>
         )}
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            limiting.mutate({ params: { path: { workspaceId, runnerId: runner.id } }, body: { runsAtOnce: Number(runsAtOnce) } })
-          }}
-        >
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-runs-at-once`}>Runs at once</Label>
-            <Input
-              id={`${id}-runs-at-once`}
-              type="number"
-              min={1}
-              className="w-24"
-              value={runsAtOnce}
-              onChange={(event) => setRunsAtOnce(event.target.value)}
-            />
-          </div>
+        <form className="flex items-end gap-2" onSubmit={limit}>
+          <Field id={`${id}-runs-at-once`} label="Runs at once" className="flex flex-col gap-1">
+            <Input type="number" min={1} className="w-24" {...form.register('runsAtOnce')} />
+          </Field>
           <Button type="submit" variant="outline" disabled={Number(runsAtOnce) === runner.runsAtOnce || limiting.isPending}>
             Save
           </Button>
@@ -132,9 +125,17 @@ function SignInWarning({ runner }: { runner: Runner }) {
   )
 }
 
+type NewSubscriptionRunner = { name: string }
+
 function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
-  const [name, setName] = useState('')
+  const form = useForm<NewSubscriptionRunner>({ defaultValues: { name: '' } })
   const adding = useAddingASubscriptionRunner()
+  const add = form.handleSubmit(({ name }) =>
+    adding.mutate(
+      { params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } },
+      { onSuccess: () => form.reset() },
+    ),
+  )
 
   return (
     <Card>
@@ -145,17 +146,9 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
           Sofa never sees the sign-in.
         </CardDescription>
       </CardHeader>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          adding.mutate({ params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } }, { onSuccess: () => setName('') })
-        }}
-      >
+      <form onSubmit={add}>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="subscription-name">Name</Label>
-            <Input id="subscription-name" placeholder="My Max plan" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
+          <Field id="subscription-name" label="Name" className="flex flex-col gap-2" placeholder="My Max plan" {...form.register('name')} />
           {adding.isSuccess && (
             <Alert>
               <AlertTitle>{adding.data.name} is added</AlertTitle>
@@ -180,11 +173,18 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
   )
 }
 
+type NewApiKeyRunner = { name: string; apiKey: string }
+
 function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; forTheTeam: boolean }) {
-  const [name, setName] = useState('')
-  const [apiKey, setApiKey] = useState('')
+  const form = useForm<NewApiKeyRunner>({ defaultValues: { name: '', apiKey: '' } })
   const adding = useAddingAnApiKeyRunner()
   const id = forTheTeam ? 'team-key' : 'personal-key'
+  const add = form.handleSubmit(({ name, apiKey }) =>
+    adding.mutate(
+      { params: { path: { workspaceId } }, body: { name: name.trim(), apiKey: apiKey.trim(), runsAtOnce: defaultRunsAtOnce, forTheTeam } },
+      { onSuccess: () => form.reset() },
+    ),
+  )
 
   return (
     <Card>
@@ -197,36 +197,18 @@ function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; for
           The key is kept encrypted and never shown again.
         </CardDescription>
       </CardHeader>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          adding.mutate({
-            params: { path: { workspaceId } },
-            body: { name: name.trim(), apiKey: apiKey.trim(), runsAtOnce: defaultRunsAtOnce, forTheTeam },
-          }, {
-            onSuccess: () => {
-              setName('')
-              setApiKey('')
-            },
-          })
-        }}
-      >
+      <form onSubmit={add}>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-name`}>Name</Label>
-            <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-api-key`}>API key</Label>
-            <Input
-              id={`${id}-api-key`}
-              type="password"
-              autoComplete="off"
-              placeholder="sk-ant-…"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-            />
-          </div>
+          <Field id={`${id}-name`} label="Name" className="flex flex-col gap-2" {...form.register('name')} />
+          <Field
+            id={`${id}-api-key`}
+            label="API key"
+            className="flex flex-col gap-2"
+            type="password"
+            autoComplete="off"
+            placeholder="sk-ant-…"
+            {...form.register('apiKey')}
+          />
           {adding.isSuccess && (
             <Alert>
               <AlertTitle>{adding.data.name} is added</AlertTitle>

@@ -1,5 +1,7 @@
-import { useState } from 'react'
+import { type ComponentProps, useState } from 'react'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
 import { Textarea } from '@/components/Textarea'
@@ -8,7 +10,6 @@ import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
 import { projectPath } from '@/lib/paths'
 import { useChangingAPhase, useProject } from './queries'
 import { gates, patterns, sandboxes } from './words'
@@ -60,104 +61,109 @@ function PhaseOfAProject({ workspaceId, projectKey, phase }: { workspaceId: stri
   return <PhaseForm workspaceId={workspaceId} project={project.data} phase={found} />
 }
 
-function PhaseForm({
-  workspaceId,
-  project,
-  phase,
-}: {
-  workspaceId: string
-  project: Project
-  phase: Phase
-}) {
-  const [cast, setCast] = useState(phase.castAgentId)
-  const [panel, setPanel] = useState<string[]>(phase.panel)
-  const [discussionRounds, setDiscussionRounds] = useState(roundsOf(phase.discussionRounds))
-  const [fixRounds, setFixRounds] = useState(roundsOf(phase.fixRounds))
-  const [gate, setGate] = useState<Gate>(phase.gate)
-  const [sandbox, setSandbox] = useState<Sandbox>(phase.sandbox)
-  const [instructions, setInstructions] = useState(phase.instructions)
+type PhaseChanges = {
+  castAgentId: string
+  panel: string[]
+  discussionRounds: number | null
+  fixRounds: number | null
+  gate: Gate
+  sandbox: Sandbox
+  instructions: string
+}
+
+function PhaseForm({ workspaceId, project, phase }: { workspaceId: string; project: Project; phase: Phase }) {
+  const form = useForm<PhaseChanges>({
+    defaultValues: {
+      castAgentId: phase.castAgentId,
+      panel: phase.panel,
+      discussionRounds: roundsOf(phase.discussionRounds),
+      fixRounds: roundsOf(phase.fixRounds),
+      gate: phase.gate,
+      sandbox: phase.sandbox,
+      instructions: phase.instructions,
+    },
+  })
+  const discussionRounds = useWatch({ control: form.control, name: 'discussionRounds' })
+  const fixRounds = useWatch({ control: form.control, name: 'fixRounds' })
   const changing = useChangingAPhase()
   const id = `phase-${phase.name}`
   const panelRole = panelRoleOf[phase.pattern]
+  const save = form.handleSubmit((changes) =>
+    changing.mutate({
+      params: { path: { workspaceId, key: project.key, phase: phase.name } },
+      body: {
+        castAgentId: changes.castAgentId,
+        gate: changes.gate,
+        sandbox: changes.sandbox,
+        instructions: changes.instructions,
+        panel: panelRole ? changes.panel : undefined,
+        discussionRounds: changes.discussionRounds ?? undefined,
+        fixRounds: changes.fixRounds ?? undefined,
+      },
+    }),
+  )
 
   return (
     <Card>
-      <form
-        aria-label={`${phase.name} Phase`}
-        onSubmit={(event) => {
-          event.preventDefault()
-          changing.mutate({
-            params: { path: { workspaceId, key: project.key, phase: phase.name } },
-            body: {
-              castAgentId: cast,
-              gate,
-              sandbox,
-              instructions,
-              panel: panelRole ? panel : undefined,
-              discussionRounds: discussionRounds ?? undefined,
-              fixRounds: fixRounds ?? undefined,
-            },
-          })
-        }}
-      >
+      <form aria-label={`${phase.name} Phase`} onSubmit={save}>
         <CardHeader>
           <CardTitle>Cast</CardTitle>
           <CardDescription>{patterns[phase.pattern]}</CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-4">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-cast`}>{leadSlotOf[phase.pattern]}</Label>
-            <AgentSelect id={`${id}-cast`} agents={project.agents} value={cast} onChange={setCast} />
-          </div>
-          {panelRole && <PanelSlots id={id} agents={project.agents} role={panelRole} panel={panel} onChange={setPanel} />}
+          <Field id={`${id}-cast`} label={leadSlotOf[phase.pattern]} className="flex flex-col gap-1">
+            <AgentSelect agents={project.agents} {...form.register('castAgentId')} />
+          </Field>
+          {panelRole && (
+            <Controller
+              control={form.control}
+              name="panel"
+              render={({ field }) => <PanelSlots id={id} agents={project.agents} role={panelRole} panel={field.value} onChange={field.onChange} />}
+            />
+          )}
           {discussionRounds !== null && (
             <RoundLimit
               id={`${id}-discussion-rounds`}
               label="Discussion rounds"
-              value={discussionRounds}
-              onChange={setDiscussionRounds}
               meaning={
                 discussionRounds === 0
                   ? 'No Discussion: the plan is the Synthesis.'
                   : 'In each round the Planners comment on the plan and the Lead revises it, until they agree or the rounds run out.'
               }
+              {...form.register('discussionRounds', { setValueAs: Number })}
             />
           )}
           {fixRounds !== null && (
             <RoundLimit
               id={`${id}-fix-rounds`}
               label="Fix rounds"
-              value={fixRounds}
-              onChange={setFixRounds}
               meaning="How often the Builder fixes the Findings settled as fix before the Work Item waits for its User."
+              {...form.register('fixRounds', { setValueAs: Number })}
             />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-gate`}>Gate</Label>
-              <NativeSelect id={`${id}-gate`} value={gate} onChange={(event) => setGate(event.target.value as Gate)}>
+            <Field id={`${id}-gate`} label="Gate" className="flex flex-col gap-1">
+              <NativeSelect {...form.register('gate')}>
                 {Object.entries(gates).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
               </NativeSelect>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-sandbox`}>Sandbox</Label>
-              <NativeSelect id={`${id}-sandbox`} value={sandbox} onChange={(event) => setSandbox(event.target.value as Sandbox)}>
+            </Field>
+            <Field id={`${id}-sandbox`} label="Sandbox" className="flex flex-col gap-1">
+              <NativeSelect {...form.register('sandbox')}>
                 {Object.entries(sandboxes).map(([value, label]) => (
                   <option key={value} value={value}>
                     {label}
                   </option>
                 ))}
               </NativeSelect>
-            </div>
+            </Field>
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-instructions`}>Instructions</Label>
-            <Textarea id={`${id}-instructions`} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-          </div>
+          <Field id={`${id}-instructions`} label="Instructions" className="flex flex-col gap-1">
+            <Textarea {...form.register('instructions')} />
+          </Field>
           {changing.isError && (
             <p role="alert" className="text-destructive text-sm">
               {problemOf(changing.error, 'The Phase couldn’t be changed.')}
@@ -201,21 +207,16 @@ function PanelSlots({
       <legend className="mb-1 text-sm font-medium">Panel</legend>
       <ol aria-label="Panel" className="flex flex-col gap-2">
         {panel.map((agentId, place) => {
-          const slotId = `${id}-panel-${place}`
           const name = agents.find((agent) => agent.id === agentId)?.name ?? 'An Agent no longer in the Project'
           return (
             <li key={`${place}-${agentId}`} className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
-              <div className="flex flex-col gap-1">
-                <Label htmlFor={slotId}>
-                  {role} {place + 1}
-                </Label>
+              <Field id={`${id}-panel-${place}`} label={`${role} ${place + 1}`} className="flex flex-col gap-1">
                 <AgentSelect
-                  id={slotId}
                   agents={agents.filter((agent) => agent.id === agentId || (agent.role === role && !panel.includes(agent.id)))}
                   value={agentId}
-                  onChange={(swapped) => onChange(panel.map((member, at) => (at === place ? swapped : member)))}
+                  onChange={(event) => onChange(panel.map((member, at) => (at === place ? event.target.value : member)))}
                 />
-              </div>
+              </Field>
               {removable && (
                 <Button type="button" variant="outline" onClick={() => onChange(panel.filter((_, at) => at !== place))}>
                   Remove {name}
@@ -228,10 +229,9 @@ function PanelSlots({
       {!removable && <p className="text-muted-foreground text-sm">A Panel keeps at least two Agents.</p>}
       {toAdd && panel.length < largestPanel && (
         <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-adding`}>Add to the Panel</Label>
-            <AgentSelect id={`${id}-adding`} agents={addable} value={toAdd} onChange={setAdding} />
-          </div>
+          <Field id={`${id}-adding`} label="Add to the Panel" className="flex flex-col gap-1">
+            <AgentSelect agents={addable} value={toAdd} onChange={(event) => setAdding(event.target.value)} />
+          </Field>
           <Button type="button" variant="outline" onClick={() => onChange([...panel, toAdd])}>
             Add
           </Button>
@@ -245,9 +245,9 @@ function roundsOf(limit: Phase['discussionRounds']) {
   return limit == null ? null : Number(limit)
 }
 
-function AgentSelect({ id, agents, value, onChange }: { id: string; agents: Agent[]; value: string; onChange: (agentId: string) => void }) {
+function AgentSelect({ agents, ...select }: ComponentProps<typeof NativeSelect> & { agents: Agent[] }) {
   return (
-    <NativeSelect id={id} value={value} onChange={(event) => onChange(event.target.value)}>
+    <NativeSelect {...select}>
       {agents.map((agent) => (
         <option key={agent.id} value={agent.id}>
           {agent.name}
@@ -257,30 +257,16 @@ function AgentSelect({ id, agents, value, onChange }: { id: string; agents: Agen
   )
 }
 
-function RoundLimit({
-  id,
-  label,
-  value,
-  onChange,
-  meaning,
-}: {
-  id: string
-  label: string
-  value: number
-  onChange: (rounds: number) => void
-  meaning: string
-}) {
+function RoundLimit({ id, label, meaning, ...select }: ComponentProps<typeof NativeSelect> & { id: string; label: string; meaning: string }) {
   return (
-    <div className="flex flex-col gap-1">
-      <Label htmlFor={id}>{label}</Label>
-      <NativeSelect id={id} className="sm:w-32" value={String(value)} onChange={(event) => onChange(Number(event.target.value))}>
+    <Field id={id} label={label} className="flex flex-col gap-1" hint={<p className="text-muted-foreground text-sm">{meaning}</p>}>
+      <NativeSelect className="sm:w-32" {...select}>
         {roundLimits.map((rounds) => (
           <option key={rounds} value={rounds}>
             {rounds}
           </option>
         ))}
       </NativeSelect>
-      <p className="text-muted-foreground text-sm">{meaning}</p>
-    </div>
+    </Field>
   )
 }
