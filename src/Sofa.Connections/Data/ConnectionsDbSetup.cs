@@ -1,9 +1,9 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
-namespace Sofa.Connections.Persistence;
+namespace Sofa.Connections.Data;
 
-public static class PersistenceSetup
+public static class ConnectionsDbSetup
 {
     public static IServiceCollection AddConnectionsDb(this IServiceCollection services) =>
         services.AddDbContext<ConnectionsDb>((provider, options) =>

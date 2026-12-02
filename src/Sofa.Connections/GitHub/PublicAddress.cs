@@ -1,14 +1,7 @@
 using System.Net;
 using System.Net.Sockets;
 
-namespace Sofa.Connections;
-
-public sealed class PublicAddressOptions
-{
-    public const string Section = "Sofa";
-
-    public Uri? PublicAddress { get; set; }
-}
+namespace Sofa.Connections.GitHub;
 
 public sealed record PublicAddress(Uri Address)
 {

@@ -1,7 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Sofa.Connections.Persistence;
+namespace Sofa.Connections.Data;
 
 public sealed class ConnectionsDbAtDesignTime : IDesignTimeDbContextFactory<ConnectionsDb>
 {

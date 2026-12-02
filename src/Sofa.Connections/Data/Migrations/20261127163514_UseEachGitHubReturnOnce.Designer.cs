@@ -2,23 +2,21 @@
 using System;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
+using Microsoft.EntityFrameworkCore.Migrations;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 
 #nullable disable
 
-namespace Sofa.Connections.Persistence.Migrations;
+namespace Sofa.Connections.Data.Migrations;
 
 [DbContext(typeof(ConnectionsDb))]
-partial class ConnectionsDbModelSnapshot : ModelSnapshot
+[Migration("20261127163514_UseEachGitHubReturnOnce")]
+partial class _20261127163514_UseEachGitHubReturnOnce
 {
-    // If you encounter a merge conflict in the line below, it means you need to
-    // discard one of the migration branches and recreate its migrations on top of
-    // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261127185621_KeepApiKeys";
-
-    protected override void BuildModel(ModelBuilder modelBuilder)
+    /// <inheritdoc />
+    protected override void BuildTargetModel(ModelBuilder modelBuilder)
     {
 #pragma warning disable 612, 618
         modelBuilder
@@ -28,42 +26,7 @@ partial class ConnectionsDbModelSnapshot : ModelSnapshot
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
-        modelBuilder.Entity("Sofa.Connections.Persistence.ApiKey", b =>
-            {
-                b.Property<Guid>("Id")
-                    .ValueGeneratedOnAdd()
-                    .HasColumnType("uuid")
-                    .HasColumnName("id");
-
-                b.Property<DateTimeOffset>("SavedAt")
-                    .HasColumnType("timestamp with time zone")
-                    .HasColumnName("saved_at");
-
-                b.Property<string>("SealedKey")
-                    .IsRequired()
-                    .HasColumnType("text")
-                    .HasColumnName("sealed_key");
-
-                b.Property<string>("Vendor")
-                    .IsRequired()
-                    .HasMaxLength(50)
-                    .HasColumnType("character varying(50)")
-                    .HasColumnName("vendor");
-
-                b.Property<Guid>("WorkspaceId")
-                    .HasColumnType("uuid")
-                    .HasColumnName("workspace_id");
-
-                b.HasKey("Id")
-                    .HasName("pk_api_keys");
-
-                b.HasIndex("WorkspaceId")
-                    .HasDatabaseName("ix_api_keys_workspace_id");
-
-                b.ToTable("api_keys", "connections");
-            });
-
-        modelBuilder.Entity("Sofa.Connections.Persistence.Connection", b =>
+        modelBuilder.Entity("Sofa.Connections.Data.Connection", b =>
             {
                 b.Property<Guid>("Id")
                     .ValueGeneratedOnAdd()
@@ -114,7 +77,7 @@ partial class ConnectionsDbModelSnapshot : ModelSnapshot
                 b.ToTable("connections", "connections");
             });
 
-        modelBuilder.Entity("Sofa.Connections.Persistence.GitHubApp", b =>
+        modelBuilder.Entity("Sofa.Connections.Data.GitHubApp", b =>
             {
                 b.Property<long>("Id")
                     .HasColumnType("bigint")
@@ -174,7 +137,7 @@ partial class ConnectionsDbModelSnapshot : ModelSnapshot
                 b.ToTable("github_apps", "connections");
             });
 
-        modelBuilder.Entity("Sofa.Connections.Persistence.ReceivedDelivery", b =>
+        modelBuilder.Entity("Sofa.Connections.Data.ReceivedDelivery", b =>
             {
                 b.Property<Guid>("DeliveryId")
                     .ValueGeneratedOnAdd()
@@ -194,7 +157,7 @@ partial class ConnectionsDbModelSnapshot : ModelSnapshot
                 b.ToTable("received_deliveries", "connections");
             });
 
-        modelBuilder.Entity("Sofa.Connections.Persistence.UsedGitHubReturn", b =>
+        modelBuilder.Entity("Sofa.Connections.Data.UsedGitHubReturn", b =>
             {
                 b.Property<Guid>("Nonce")
                     .ValueGeneratedOnAdd()

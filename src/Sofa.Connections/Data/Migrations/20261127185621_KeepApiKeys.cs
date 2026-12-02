@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Sofa.Connections.Persistence.Migrations;
+namespace Sofa.Connections.Data.Migrations;
 
 /// <inheritdoc />
 public partial class _20261127185621_KeepApiKeys : Migration

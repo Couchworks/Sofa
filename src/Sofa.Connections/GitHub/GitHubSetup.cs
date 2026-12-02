@@ -1,25 +1,9 @@
 using Microsoft.Extensions.Options;
-using Sofa.Connections.Credentials;
-using Sofa.Connections.GitHub;
 
-namespace Sofa.Connections;
+namespace Sofa.Connections.GitHub;
 
-public static class ConnectionsSetup
+public static class GitHubSetup
 {
-    public static IServiceCollection AddCredentialVault(this IServiceCollection services, IConfiguration configuration)
-    {
-        services.AddOptions<KeyEncryptionKeyOptions>()
-            .Bind(configuration.GetSection(KeyEncryptionKeyOptions.Section))
-            .Validate(
-                options => options.KeyEncryptionKey.Length >= KeyEncryptionKeyOptions.MinimumSecretLength,
-                $"{KeyEncryptionKeyOptions.Section}:{nameof(KeyEncryptionKeyOptions.KeyEncryptionKey)} must be a secret " +
-                $"of at least {KeyEncryptionKeyOptions.MinimumSecretLength} characters.")
-            .ValidateOnStart();
-        services.AddSingleton<IKeyEncryptionKeys, ConfiguredKeyEncryptionKeys>();
-        services.AddSingleton<ICredentialVault, EnvelopeEncryption>();
-        return services;
-    }
-
     public static IServiceCollection AddGitHub(this IServiceCollection services, IConfiguration configuration)
     {
         services.AddOptions<GitHubOptions>().Bind(configuration.GetSection(GitHubOptions.Section));

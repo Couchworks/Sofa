@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Sofa.Connections.Persistence.Migrations;
+namespace Sofa.Connections.Data.Migrations;
 
 public partial class AddGitHubAppAndConnections : Migration
 {

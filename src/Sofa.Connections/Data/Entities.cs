@@ -1,4 +1,4 @@
-namespace Sofa.Connections.Persistence;
+namespace Sofa.Connections.Data;
 
 public sealed class GitHubApp
 {

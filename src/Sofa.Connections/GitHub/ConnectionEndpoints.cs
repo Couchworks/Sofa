@@ -1,5 +1,5 @@
 using Microsoft.EntityFrameworkCore;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 using Sofa.Contracts.Connections;
 
 namespace Sofa.Connections.GitHub;

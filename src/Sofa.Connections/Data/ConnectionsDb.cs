@@ -2,7 +2,7 @@ using System.Text.RegularExpressions;
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts;
 
-namespace Sofa.Connections.Persistence;
+namespace Sofa.Connections.Data;
 
 public sealed partial class ConnectionsDb(DbContextOptions<ConnectionsDb> options) : DbContext(options)
 {
