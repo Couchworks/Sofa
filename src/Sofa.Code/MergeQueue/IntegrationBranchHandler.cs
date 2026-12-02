@@ -120,7 +120,7 @@ public static class IntegrationBranchHandler
             if (db.PullRequests.Local.SingleOrDefault(
                     p => p.ProjectId == opening.ProjectId && p.Repository == repository && p.Number == opened.Number) is { } kept)
             {
-                outgoing.Add(WhetherItMergesHandler.First(kept));
+                outgoing.Add(CheckWhetherItMerges.First(kept));
             }
 
             logger.LogInformation("Code opened {Key}'s pull request {Repository}#{Number} from {Branch} into {Main}",
