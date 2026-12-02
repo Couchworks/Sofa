@@ -795,7 +795,7 @@
     "/api/workspaces/{workspaceId}/projects": {
       "post": {
         "tags": [
-          "ProjectEndpoints"
+          "ProjectAdminEndpoints"
         ],
         "summary": "Creates a Project bound to its Providers through a Connection, with milestone 1's Flow and default Agents.",
         "operationId": "CreateProject",
@@ -932,7 +932,7 @@
     "/api/workspaces/{workspaceId}/projects/{key}/binding": {
       "put": {
         "tags": [
-          "ProjectEndpoints"
+          "ProjectAdminEndpoints"
         ],
         "summary": "Binds the Project to its Request Provider and Code Provider through a Connection.",
         "operationId": "BindProject",
@@ -1023,7 +1023,7 @@
     "/api/workspaces/{workspaceId}/projects/{key}/package-hosts": {
       "put": {
         "tags": [
-          "ProjectEndpoints"
+          "ProjectAdminEndpoints"
         ],
         "summary": "Sets the hosts beyond npm's, NuGet's and PyPI's registries that the Project's Implement Runs may download packages from.",
         "operationId": "SetPackageHosts",
@@ -5992,6 +5992,9 @@
     },
     {
       "name": "InboxEndpoints"
+    },
+    {
+      "name": "ProjectAdminEndpoints"
     },
     {
       "name": "ProjectEndpoints"

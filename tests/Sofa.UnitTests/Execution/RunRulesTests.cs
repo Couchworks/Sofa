@@ -155,4 +155,42 @@ public class RunRulesTests
 
         Assert.StartsWith("Children 1 and 2 block each other in a cycle", RunRules.ProblemWith(cycle, PhaseName.Plan, PatternStep.Synthesis));
     }
+
+    [Fact]
+    public void A_finished_Runs_settlements_are_named_as_Sofa_names_them_in_the_order_of_their_Findings()
+    {
+        var settlements = RunRules.SettlementsOf(Settling((2, "Follow-Up", " Later. "), (1, "fix", "Now.")));
+
+        Assert.Equal([new SettlementOfAFinding(1, "fix", "Now."), new SettlementOfAFinding(2, "follow-up", "Later.")], settlements);
+        Assert.Null(RunRules.SettlementsOf(Finishing()));
+    }
+
+    [Fact]
+    public void A_finished_Runs_children_are_trimmed_and_block_each_other_once_in_order()
+    {
+        var children = RunRules.ChildrenOf(Planning("planned",
+            new PlannedChild(" Settings page ", " The page. ", [" Saves the theme "], [3, 1, 3])));
+
+        var child = Assert.Single(children!);
+        Assert.Equal(("Settings page", "The page."), (child.Title, child.Covers));
+        Assert.Equal(["Saves the theme"], child.AcceptanceCriteria!);
+        Assert.Equal([1, 3], child.BlockedBy!);
+        Assert.Null(RunRules.ChildrenOf(Finishing()));
+    }
+
+    [Fact]
+    public void A_Run_already_retried_says_by_which_Run_and_any_other_says_it_is_not_retried_as_it_is()
+    {
+        var finished = RunTests.Waiting();
+        finished.StartOn(Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        finished.Finish("specified", DateTimeOffset.UnixEpoch);
+        var failed = RunTests.Waiting(retryLimit: 0);
+        failed.StartOn(Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        failed.Fail("killed", DateTimeOffset.UnixEpoch);
+        var retry = failed.RetryForAUser(Guid.NewGuid(), DateTimeOffset.UnixEpoch)!;
+
+        Assert.Equal("Only a Run that failed, was lost, was refused or was stopped is retried; this one is Finished.",
+            RunRules.WhyItIsNotRetried(finished));
+        Assert.Equal($"The Run was already retried, as Run {retry.Id}.", RunRules.WhyItIsNotRetried(failed));
+    }
 }

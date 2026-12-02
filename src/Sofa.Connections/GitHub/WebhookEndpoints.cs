@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 using Sofa.Contracts.Connections;
 using Wolverine.EntityFrameworkCore;
 

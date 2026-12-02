@@ -13,7 +13,7 @@ public class GatewaysDecidingThingsTests
     {
         Assert.Equal(
         [
-            "Sofa.AgentGateway.Runs.RunsDb is a DbContext",
+            "Sofa.AgentGateway.Data.AgentGatewayDb is a DbContext",
             "Sofa.AppGateway.Projects.ProjectEndpoints uses Sofa.AppGateway.Projects.ProjectRules",
         ], GatewaysDecidingThings.In(Codebase.Planted));
     }

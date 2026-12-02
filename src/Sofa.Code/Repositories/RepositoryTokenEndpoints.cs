@@ -26,79 +26,55 @@ public static class RepositoryTokenEndpoints
         CancellationToken cancellation)
     {
         var db = outbox.DbContext;
-        if (SandboxAccess.For(request.Sandbox) is not { } access)
+        var asking = RepositoryTokenRules.Judge(request);
+        if (asking is RepositoryTokenAsking.Refused refusedToAsk)
         {
-            return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity,
-                title: $"Code hands out no Repository token for the {request.Sandbox} Sandbox yet.");
+            return Refused(refusedToAsk);
         }
 
-        if (SandboxAccess.ProblemWithTheBranch(request.OwnBranch) is { } branchProblem)
-        {
-            return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: branchProblem);
-        }
-
-        var alsoPushes = (request.AlsoPushes ?? []).Where(branch => branch != request.OwnBranch).Distinct().ToList();
-        if (SandboxAccess.ProblemWithTheBranchesBeyondItsOwn(request.Sandbox, alsoPushes) is { } beyondItsOwnProblem)
-        {
-            return Results.Problem(statusCode: StatusCodes.Status422UnprocessableEntity, title: beyondItsOwnProblem);
-        }
+        var allowed = (RepositoryTokenAsking.Allowed)asking;
 
         var granted = await db.Grants.FindAsync([runId], cancellation);
-        if (granted is { RunEndedAt: not null })
-        {
-            return Results.Problem(statusCode: StatusCodes.Status409Conflict,
-                title: "The Run has ended, so Code hands it no Repository token.");
-        }
-
         var binding = await db.Bindings.SingleOrDefaultAsync(
             b => b.ProjectId == request.ProjectId && b.WorkspaceId == request.WorkspaceId, cancellation);
         if (binding is null && await flow.CurrentAsync(request.WorkspaceId, request.ProjectId, cancellation) is { } bound)
         {
-            binding = await ProjectBoundHandler.KeepAsync(bound, db, logger, cancellation);
+            binding = await KeptBindings.KeepAsync(bound, db, logger, cancellation);
         }
 
-        if (binding is null || binding.Removed || binding.Repositories.Count == 0)
+        if (RepositoryTokenRules.RefusalIssuing(granted, binding) is { } refused)
         {
-            return Results.Problem(statusCode: StatusCodes.Status404NotFound,
-                title: "Code knows no Repositories of the Run's Project.");
+            return Refused(refused);
         }
 
         var issued = await connections.IssueAsync(
-            binding.ConnectionId, SandboxAccess.NamesInTheirAccount(binding.Repositories), access.Permissions, cancellation);
+            binding!.ConnectionId, SandboxAccess.NamesInTheirAccount(binding.Repositories), allowed.Access.Permissions, cancellation);
         if (issued.Token is not { } token)
         {
             return Results.Problem(statusCode: StatusCodes.Status409Conflict,
                 title: $"Connections gave no token for {string.Join(", ", binding.Repositories)}: {issued.Problem}");
         }
 
-        var pushesTo = access.Access == RepositoryAccess.PushItsOwnBranch ? request.OwnBranch : null;
-        if (granted is not null)
+        var grant = RepositoryTokenRules.Grant(runId, request, allowed, granted, binding, time.GetUtcNow(), token.ExpiresAt);
+        if (granted is null)
         {
-            granted.ExpiresAt = token.ExpiresAt;
-        }
-        else
-        {
-            db.Grants.Add(new RepositoryGrant
-            {
-                RunId = runId,
-                WorkspaceId = request.WorkspaceId,
-                ProjectId = request.ProjectId,
-                Repositories = [.. binding.Repositories],
-                Access = access.Access,
-                OwnBranch = request.OwnBranch,
-                AlsoPushes = alsoPushes,
-                IssuedAt = time.GetUtcNow(),
-                ExpiresAt = token.ExpiresAt,
-            });
+            db.Grants.Add(grant);
         }
 
         await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
 
-        var alsoPushesTo = pushesTo is null ? [] : granted?.AlsoPushes ?? alsoPushes;
+        var answer = RepositoryTokenRules.TokenOf(grant, binding.Repositories, allowed.Access, token.Token);
         logger.LogInformation("Run {RunId} may {Access} in {Repositories}{Branch}, until {ExpiresAt}",
-            runId, access.Access, string.Join(", ", binding.Repositories),
-            pushesTo is null ? "" : $", pushing {string.Join(", ", alsoPushesTo.Prepend(pushesTo))}", token.ExpiresAt);
-        return Results.Ok(new RepositoryToken(token.Token, token.ExpiresAt, binding.Repositories, access.Access, pushesTo,
-            access.ChecksOutItsBranch ? request.OwnBranch : null, alsoPushesTo.Count > 0 ? alsoPushesTo : null));
+            runId, answer.Access, string.Join(", ", answer.Repositories),
+            answer.PushesTo is null ? "" : $", pushing {string.Join(", ", (answer.AlsoPushesTo ?? []).Prepend(answer.PushesTo))}", answer.ExpiresAt);
+        return Results.Ok(answer);
     }
+
+    private static IResult Refused(RepositoryTokenAsking.Refused refused) =>
+        Results.Problem(title: refused.Why, statusCode: refused.Refusal switch
+        {
+            RepositoryTokenRefusal.RunEnded => StatusCodes.Status409Conflict,
+            RepositoryTokenRefusal.NoRepositories => StatusCodes.Status404NotFound,
+            _ => StatusCodes.Status422UnprocessableEntity,
+        });
 }

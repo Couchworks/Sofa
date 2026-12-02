@@ -1,8 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
-using Sofa.Code.PullRequests;
-using Sofa.Code.Pushes;
 using Sofa.Contracts.Code;
 using Wolverine;
 
@@ -91,23 +89,13 @@ public static class MergeQueueHandler
             return [new CheckTheMerge(merging.Id, check.Checks + 1).DelayedFor(MergeQueueRules.ChecksEvery)];
         }
 
-        return await ConcludeAsync(merging, outcome, read, MergeQueueRules.WhyNotMerged(merging, read, null), read?.MergeCommitSha,
-            db, time, logger, cancellation);
+        return await new CodesMergeQueue(db, time, logger).ConcludeAsync(
+            merging, outcome, read, MergeQueueRules.WhyNotMerged(merging, read, null), read?.MergeCommitSha, cancellation);
     }
 
-    public static async Task<OutgoingMessages> Handle(MergeNextInto merging, CodeDb db, TimeProvider time, CancellationToken cancellation)
-    {
-        var ofTheBranch = await db.MergeQueue
-            .Where(q => q.Repository == merging.Repository && q.IntoBranch == merging.IntoBranch)
-            .ToListAsync(cancellation);
-        if (MergeQueueRules.NextToMerge(ofTheBranch) is not { } next)
-        {
-            return [];
-        }
-
-        next.MergingSince = time.GetUtcNow();
-        return [new AskGitHubToMerge(next.Id)];
-    }
+    public static Task<OutgoingMessages> Handle(
+        MergeNextInto merging, CodeDb db, TimeProvider time, ILogger<MergeNextInto> logger, CancellationToken cancellation) =>
+        new CodesMergeQueue(db, time, logger).MergeNextAsync(merging, cancellation);
 
     public static async Task<OutgoingMessages> Handle(
         AskGitHubToMerge asking,
@@ -135,58 +123,7 @@ public static class MergeQueueHandler
         var read = await gitHub.PullRequestAsync(
             await connections.ToReadPullRequestsOfAsync(next.ConnectionId, next.Repository, cancellation), next.Repository, next.Number, cancellation);
         var outcome = MergeQueueRules.OutcomeOf(next, read, MergeQueueRules.MostChecks);
-        return await ConcludeAsync(next, outcome, read, MergeQueueRules.WhyNotMerged(next, read, asked.Refusal), read?.MergeCommitSha,
-            db, time, logger, cancellation);
+        return await new CodesMergeQueue(db, time, logger).ConcludeAsync(
+            next, outcome, read, MergeQueueRules.WhyNotMerged(next, read, asked.Refusal), read?.MergeCommitSha, cancellation);
     }
-
-    public static async Task<OutgoingMessages> ConcludeAsync(
-        QueuedMerge queued,
-        MergeOutcome outcome,
-        PullRequestOnGitHub? read,
-        string why,
-        string? mergeCommit,
-        CodeDb db,
-        TimeProvider time,
-        ILogger logger,
-        CancellationToken cancellation)
-    {
-        var outgoing = new OutgoingMessages();
-        var wasMerging = queued.MergingSince is not null;
-        db.MergeQueue.Remove(queued);
-        if (outcome == MergeOutcome.Merged && mergeCommit is not null && wasMerging)
-        {
-            db.PushesByCode.Add(PushByCode.Leaving(queued.Repository, PushRules.Branches + queued.IntoBranch, mergeCommit, CodesPush.Merge, time.GetUtcNow()));
-        }
-
-        var kept = await db.PullRequests.SingleOrDefaultAsync(
-            p => p.ProjectId == queued.ProjectId && p.Repository == queued.Repository && p.Number == queued.Number, cancellation);
-        if (outcome == MergeOutcome.Merged && read is not null && kept is not null
-            && await db.Bindings.FindAsync([queued.ProjectId], cancellation) is { } binding
-            && await PullRequestTracking.SeeAsync(db, binding, queued.Repository, queued.Number,
-                PullRequestRules.Seen(read, time.GetUtcNow()), cancellation) is { } merged)
-        {
-            outgoing.Add((object)merged);
-        }
-
-        if (outcome is not (MergeOutcome.Merged or MergeOutcome.StillMerging) && kept is not null)
-        {
-            outgoing.Add(new MergeAnswer(kept.AsRead, RefusalOf(outcome), why));
-        }
-
-        logger.LogInformation("Code's merge of {Key}'s pull request {Repository}#{Number} into {Branch}: {Outcome}{Why}",
-            queued.WorkItemKey, queued.Repository, queued.Number, queued.IntoBranch, outcome, outcome == MergeOutcome.Merged ? "" : $", {why}");
-        if (wasMerging)
-        {
-            outgoing.Add(new MergeNextInto(queued.Repository, queued.IntoBranch));
-        }
-
-        return outgoing;
-    }
-
-    private static MergeRefusal RefusalOf(MergeOutcome outcome) => outcome switch
-    {
-        MergeOutcome.HeadMoved => MergeRefusal.HeadMoved,
-        MergeOutcome.Conflicting => MergeRefusal.Conflicting,
-        _ => MergeRefusal.NotMerged,
-    };
 }

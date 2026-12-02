@@ -1,4 +1,5 @@
 using Sofa.Code.GitHub;
+using Sofa.Contracts.Code;
 
 namespace Sofa.Code.MergeQueue;
 
@@ -42,10 +43,29 @@ public static class MergeQueueRules
     public static string WhyNotMerged(QueuedMerge merging, PullRequestOnGitHub? read, string? refusal) => read switch
     {
         null => "GitHub no longer has it.",
-        { Head.Sha: { } head } when merging.ExpectedHead is { } expected && head != expected =>
-            $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} after its Review.",
+        { Head.Sha: { } head } when merging.ExpectedHead is { } expected && head != expected => HeadMoved(expected, head),
         { Mergeable: false } => $"It no longer merges into {merging.IntoBranch}.",
         _ when ProblemQueueing(merging.IntoBranch, read) is { } problem => problem,
         _ => refusal ?? $"GitHub neither merged nor refused it after {MostChecks} checks.",
     };
+
+    public static MergeConcluded? WhatAChangeConcludes(QueuedMerge queued, PullRequestChanged changed) => changed switch
+    {
+        { Merged: true } => new(MergeOutcome.Merged, "", changed.MergeCommitSha),
+        { Open: false } => new(MergeOutcome.NotMerged, "It was closed.", null),
+        { HeadSha: { } head } when queued.ExpectedHead is { } expected && head != expected =>
+            new(MergeOutcome.HeadMoved, HeadMoved(expected, head), null),
+        _ => null,
+    };
+
+    public static MergeRefusal? RefusalOf(MergeOutcome outcome) => outcome switch
+    {
+        MergeOutcome.Merged or MergeOutcome.StillMerging => null,
+        MergeOutcome.HeadMoved => MergeRefusal.HeadMoved,
+        MergeOutcome.Conflicting => MergeRefusal.Conflicting,
+        _ => MergeRefusal.NotMerged,
+    };
+
+    private static string HeadMoved(string expected, string head) =>
+        $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} after its Review.";
 }

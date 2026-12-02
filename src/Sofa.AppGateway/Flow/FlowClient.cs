@@ -8,6 +8,8 @@ public sealed class FlowClient(HttpClient flow)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Flow}");
 
+    public static readonly TimeSpan AnswersWithin = TimeSpan.FromSeconds(30);
+
     public async Task<List<ProjectSummary>> ProjectsOf(Guid workspaceId, CancellationToken cancellation) =>
         (await flow.GetFromJsonAsync<List<ProjectSummary>>($"/workspaces/{workspaceId}/projects", cancellation))!;
 

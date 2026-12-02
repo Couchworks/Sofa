@@ -1,6 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Connections.Credentials;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 
 namespace Sofa.Connections.GitHub;
 

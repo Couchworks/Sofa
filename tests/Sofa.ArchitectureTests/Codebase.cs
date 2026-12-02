@@ -6,6 +6,8 @@ namespace Sofa.ArchitectureTests;
 public sealed class Codebase(IReadOnlyDictionary<ModuleDefinition, string> projects, IReadOnlyList<SourceFile> sources)
 {
     private const string ContractsNamespace = "Sofa.Contracts";
+    private const string SofasNamespace = "Sofa.";
+    private const string ServicesType = "Sofa.Contracts.SofaServices";
 
     private static readonly Lazy<Codebase> Sofas = new(() => new(
         Directory.GetFiles(Repository.Services, "*.csproj", SearchOption.AllDirectories)
@@ -25,6 +27,24 @@ public sealed class Codebase(IReadOnlyDictionary<ModuleDefinition, string> proje
     public IEnumerable<TypeDefinition> Types =>
         projects.Keys.SelectMany(module => module.Types).Where(type => type.Name != "<Module>").SelectMany(WithNested);
 
+    public IReadOnlyDictionary<string, string> SofaServices => ConstantsOf(ServicesType);
+
+    public IReadOnlySet<string> Services => SofaServices.Keys.ToHashSet();
+
+    public IEnumerable<SourceFile> ServiceSources => sources.Where(source => Services.Contains(source.Service));
+
+    public IEnumerable<TypeDefinition> ServiceTypes
+    {
+        get
+        {
+            var services = Services;
+            return projects.Keys.SelectMany(module => module.Types)
+                .Where(type => type.Namespace.StartsWith(SofasNamespace, StringComparison.Ordinal)
+                    && !type.Name.StartsWith('<')
+                    && services.Contains(ServiceOf(type)));
+        }
+    }
+
     public IEnumerable<TypeDefinition> Contracts =>
         projects.Keys.SelectMany(module => module.Types).Where(type => type.IsPublic && IsContract(type));
 
@@ -41,7 +61,7 @@ public sealed class Codebase(IReadOnlyDictionary<ModuleDefinition, string> proje
     public string ServiceOf(TypeDefinition type)
     {
         var outermost = Outermost(type);
-        return outermost.Namespace.StartsWith("Sofa.", StringComparison.Ordinal)
+        return outermost.Namespace.StartsWith(SofasNamespace, StringComparison.Ordinal)
             ? outermost.Namespace.Split('.')[1]
             : projects[outermost.Module];
     }

@@ -1,7 +1,7 @@
-using Sofa.Connections;
+using Sofa.Connections.Credentials;
 using Sofa.Connections.ApiKeys;
 using Sofa.Connections.GitHub;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 using Sofa.Contracts;
 using Sofa.Contracts.Connections;
 using JasperFx.CodeGeneration.Model;

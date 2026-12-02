@@ -14,8 +14,8 @@ public class DiagnosticsMappingTests
         Assert.Equal(
         [
             "Sofa.Flow.Agents.AgentDiagnosticsEndpoints maps GET /diagnostics/agents/{agentId:guid} outside Diagnostics/",
-            "Sofa.Flow.FlowProgram maps diagnostics by MapRoundTrips, not MapDiagnostics",
-            "Sofa.Flow.FlowProgram maps diagnostics outside Development",
+            "Sofa.Flow.Program maps diagnostics by MapRoundTrips, not MapDiagnostics",
+            "Sofa.Flow.Program maps diagnostics outside Development",
         ], DiagnosticsMapping.In(Codebase.Planted));
     }
 }

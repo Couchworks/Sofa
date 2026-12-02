@@ -4,17 +4,6 @@ using Microsoft.Extensions.Options;
 
 namespace Sofa.Connections.Credentials;
 
-public sealed class KeyEncryptionKeyOptions
-{
-    public const string Section = "Credentials";
-
-    public const int MinimumSecretLength = 32;
-
-    public string KeyEncryptionKey { get; set; } = "";
-
-    public List<string> RetiredKeyEncryptionKeys { get; set; } = [];
-}
-
 public sealed class ConfiguredKeyEncryptionKeys : IKeyEncryptionKeys
 {
     private static readonly byte[] DerivationPurpose = Encoding.UTF8.GetBytes("sofa connections key encryption key");

@@ -134,7 +134,7 @@ public static class WorkItemEndpoints
     private static async Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> DecideAsync(
         object command, SignedInWorkspaceUser user, string key, string workItemKey, FlowClient flow, IMessageBus bus, CancellationToken cancellation)
     {
-        var answer = await bus.InvokeAsync<FlowAnswer>(command, cancellation, ProjectEndpoints.FlowAnswersWithin);
+        var answer = await bus.InvokeAsync<FlowAnswer>(command, cancellation, FlowClient.AnswersWithin);
         if (answer.Refusal is { } refusal)
         {
             return TypedResults.Problem(

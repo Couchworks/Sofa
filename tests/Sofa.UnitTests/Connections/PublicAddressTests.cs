@@ -1,4 +1,4 @@
-using Sofa.Connections;
+using Sofa.Connections.GitHub;
 
 namespace Sofa.UnitTests.Connections;
 

@@ -3,11 +3,13 @@ using Sofa.Identity.Data;
 
 namespace Sofa.Identity.Setup;
 
-public static partial class SetupCodeOnStart
+public sealed partial class SetupCodeOnStart(IServiceScopeFactory scopes, ILogger<SetupCodeOnStart> logger) : BackgroundService
 {
-    public static async Task IssueWhileNotSetUpAsync(IdentityDb db, ILogger logger, CancellationToken cancellation)
+    protected override async Task ExecuteAsync(CancellationToken stopping)
     {
-        var installation = await db.Installations.SingleOrDefaultAsync(cancellation);
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<IdentityDb>();
+        var installation = await db.Installations.SingleOrDefaultAsync(stopping);
         if (installation is null)
         {
             installation = new Installation();
@@ -21,12 +23,12 @@ public static partial class SetupCodeOnStart
 
         var code = SetupCodes.Issue();
         installation.SetupCodeHash = SetupCodes.Hash(code);
-        await db.SaveChangesAsync(cancellation);
+        await db.SaveChangesAsync(stopping);
 
-        LogSetupCode(logger, code);
+        LogSetupCode(code);
     }
 
     [LoggerMessage(Level = LogLevel.Information,
         Message = "Sofa is not set up yet. Open it and enter this setup code: {SetupCode}")]
-    private static partial void LogSetupCode(ILogger logger, string setupCode);
+    private partial void LogSetupCode(string setupCode);
 }

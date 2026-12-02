@@ -9,6 +9,8 @@ public sealed class ExecutionClient(HttpClient execution)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Execution}");
 
+    public static readonly TimeSpan AnswersWithin = TimeSpan.FromSeconds(30);
+
     public async Task<List<RunnerDetails>> RunnersSeenBy(SignedInWorkspaceUser user, CancellationToken cancellation) =>
         (await execution.GetFromJsonAsync<List<RunnerDetails>>(
             $"/workspaces/{user.WorkspaceId}/users/{user.UserId}/runners", cancellation))!;

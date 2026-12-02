@@ -2,14 +2,6 @@ using Microsoft.Extensions.Options;
 
 namespace Sofa.Records.Files;
 
-public sealed class FileStoreOptions
-{
-    public const string Section = "Records:Files";
-
-    public string Root { get; set; } = Path.Combine(
-        Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Sofa", "records");
-}
-
 public sealed class LocalDiskFiles(IOptions<FileStoreOptions> options) : IFileStore
 {
     private string Root => Path.GetFullPath(options.Value.Root);

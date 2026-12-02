@@ -5,7 +5,7 @@ using Npgsql;
 using Sofa.Contracts;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
-using Sofa.Intake;
+using Sofa.Intake.Reports;
 using Sofa.Intake.Data;
 using Sofa.Intake.Diagnostics;
 using Sofa.Intake.GitHub;

@@ -1,7 +1,7 @@
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Options;
 using Sofa.Connections.Credentials;
-using Sofa.Connections.Persistence;
+using Sofa.Connections.Data;
 using Sofa.Contracts.Connections;
 using Wolverine.EntityFrameworkCore;
 
@@ -71,11 +71,4 @@ public static class ApiKeyEndpoints
         logger.LogInformation("Opened API key {ApiKeyId} of Workspace {WorkspaceId} for Run {RunId}", apiKey.Id, workspaceId, forTheRun.RunId);
         return Results.Ok(new OpenedApiKey(opened));
     }
-}
-
-public sealed class ApiKeyOptions
-{
-    public const string Section = "ApiKeys";
-
-    public string? ExecutionSecret { get; set; }
 }

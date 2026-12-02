@@ -3,11 +3,11 @@ using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.Extensions.Options;
+using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using OpenIddict.Server;
 using Sofa.Contracts;
 using Sofa.Contracts.Identity;
-using Sofa.Identity;
 using Sofa.Identity.Data;
 using Sofa.Identity.GitHub;
 using Sofa.Identity.Setup;
@@ -53,6 +53,7 @@ var issuer = builder.Configuration.GetSection(ClientOptions.Section).Get<ClientO
 builder.Services.AddSingleton<IPasswordHasher<User>, PasswordHasher<User>>();
 builder.Services.AddSingleton<Passwords>();
 builder.Services.AddScoped<FirstUserSetup>();
+builder.Services.AddHostedService<SetupCodeOnStart>();
 builder.Services.AddSingleton<TokenKeys>();
 builder.Services.AddSingleton<IConfigureOptions<OpenIddictServerOptions>, TokenKeysForOpenIddict>();
 
@@ -91,7 +92,12 @@ builder.Services.AddOpenIddict()
 
 var app = builder.Build();
 
-await app.PrepareAsync();
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<IdentityDb>().Database.MigrateAsync();
+}
+
+await app.PrepareTokensAsync();
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();

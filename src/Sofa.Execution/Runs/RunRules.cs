@@ -163,4 +163,25 @@ public static partial class RunRules
     }
 
     public static string WhyItCannotEnd(Run run) => $"The Run has already ended: it is {run.State}.";
+
+    public static string WhyItIsNotRetried(Run run) => run.RetriedBy is { } retriedBy
+        ? $"The Run was already retried, as Run {retriedBy}."
+        : $"Only a Run that failed, was lost, was refused or was stopped is retried; this one is {run.State}.";
+
+    public static List<SettlementOfAFinding>? SettlementsOf(FinishRun finish) =>
+        finish.Settlements?
+            .Select(s => s with { As = Settlements.NameOf(Settlements.Named(s.As)!.Value), Reason = s.Reason.Trim() })
+            .OrderBy(s => s.Finding)
+            .ToList();
+
+    public static List<PlannedChild>? ChildrenOf(FinishRun finish) =>
+        finish.Children?
+            .Select(c => c with
+            {
+                Title = c.Title.Trim(),
+                Covers = c.Covers.Trim(),
+                AcceptanceCriteria = [.. c.Criteria.Select(criterion => criterion.Trim())],
+                BlockedBy = [.. c.Blockers.Distinct().Order()],
+            })
+            .ToList();
 }

@@ -1,6 +1,5 @@
 using System.Text.Json;
 using Microsoft.Extensions.Options;
-using Sofa.Connections;
 using Sofa.Connections.GitHub;
 
 namespace Sofa.UnitTests.Connections;
