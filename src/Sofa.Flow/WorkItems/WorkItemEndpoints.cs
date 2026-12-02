@@ -58,7 +58,7 @@ public static class WorkItemEndpoints
             root is null ? null : new WorkItemRef(root.Key, root.Title, root.Id),
             workItem.IsAChild
                 ? new PartOfItsRoot(workItem.PlaceInPlan ?? 0, workItem.Covers ?? "", workItem.AcceptanceCriteria, KeysOf(workItem.BlockedBy, keys),
-                    root?.RunsItsChildrenRead ?? [])
+                    root?.Split.RunsItsChildrenRead ?? [])
                 : null,
             [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))],
             workItem.IntegrationBranch));

@@ -44,7 +44,7 @@ public static class GateHandler
         }
 
         var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
-        return await TakenAsync(workItem.Resolve(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+        return await TakenAsync(workItem.Merge.Resolve(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
@@ -56,7 +56,7 @@ public static class GateHandler
         }
 
         var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
-        return await TakenAsync(workItem.GrantOneMoreFixRound(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+        return await TakenAsync(workItem.Review.GrantOneMoreFixRound(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
@@ -68,7 +68,7 @@ public static class GateHandler
         }
 
         var flow = await moves.FlowOfAsync(workItem.ProjectId, cancellation);
-        return await TakenAsync(workItem.LeaveFixesAsIs(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
+        return await TakenAsync(workItem.Review.LeaveFixesAsIs(command.ByUserId, flow, moves.Now), workItem, db, moves, cancellation);
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(

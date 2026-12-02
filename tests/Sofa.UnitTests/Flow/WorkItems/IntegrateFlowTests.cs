@@ -62,7 +62,7 @@ public class IntegrateFlowTests
         root.Approve(PhaseName.Spec, Ada, Now, Flow);
         root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), Flow, Now);
         root.Approve(PhaseName.Plan, Ada, Now, Flow);
-        return (root, [.. root.Children(firstNumber: 14, Now)]);
+        return (root, [.. root.Split.Children(firstNumber: 14, Now)]);
     }
 
     private static WorkItemPullRequest PullRequestOf(WorkItem child, PullRequestState state = PullRequestState.Open) =>
@@ -86,7 +86,7 @@ public class IntegrateFlowTests
         var (_, children) = Split();
         var child = children[0];
         child.Begin(Flow, Now);
-        child.HearPullRequest(PullRequestOf(child), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child), Now);
         Reviewed(child);
         return child;
     }
@@ -94,8 +94,8 @@ public class IntegrateFlowTests
     private static WorkItem RootAwaitingItsPullRequest()
     {
         var (root, _) = Split();
-        root.HearChildrenDone(2, 2, Flow, Now);
-        root.HearPullRequest(RootsPullRequest, Now);
+        root.Split.HearChildrenDone(2, 2, Flow, Now);
+        root.Merge.HearPullRequest(RootsPullRequest, Now);
         return root;
     }
 
@@ -104,7 +104,7 @@ public class IntegrateFlowTests
     {
         var child = Queued();
 
-        var conflicting = child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        var conflicting = child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
 
         Assert.Equal([new EnterPhase(PhaseName.Integrate), new StartRunOf(PhaseName.Integrate, UnderWay(child), Integrator)], conflicting);
         Assert.Equal((WorkItemState.Running, PhaseName.Integrate), (child.State, child.Phase));
@@ -116,7 +116,7 @@ public class IntegrateFlowTests
     {
         var child = Queued();
 
-        var refusing = child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges into sofa/WEB-13.", Flow, Now);
+        var refusing = child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges into sofa/WEB-13.", Flow, Now);
 
         Assert.Contains(new StartRunOf(PhaseName.Integrate, UnderWay(child), Integrator), refusing);
         Assert.Equal((WorkItemState.Running, PhaseName.Integrate), (child.State, child.Phase));
@@ -130,8 +130,8 @@ public class IntegrateFlowTests
         child.Begin(Flow, Now);
         Reviewed(child);
 
-        child.HearPullRequest(PullRequestOf(child), Now);
-        var conflicting = child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearPullRequest(PullRequestOf(child), Now);
+        var conflicting = child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
 
         Assert.Contains(conflicting, step => step is StartRunOf { Phase: PhaseName.Integrate });
     }
@@ -142,9 +142,9 @@ public class IntegrateFlowTests
         var (_, children) = Split();
         var child = children[0];
         child.Begin(Flow, Now);
-        child.HearPullRequest(PullRequestOf(child), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child), Now);
 
-        Assert.Empty(child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow));
+        Assert.Empty(child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow));
         Assert.Equal((WorkItemState.Running, PhaseName.Implement), (child.State, child.Phase));
     }
 
@@ -152,7 +152,7 @@ public class IntegrateFlowTests
     public void An_Integrator_that_finishes_queues_its_child_again_without_a_new_Review()
     {
         var child = Queued();
-        child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
         var reviewRuns = child.Runs.Count(r => r.Phase == PhaseName.Review);
 
         var integrated = child.HearRunEnded(Finishing(child, "integrated"), Flow, Now);
@@ -167,10 +167,10 @@ public class IntegrateFlowTests
     public void A_child_queued_again_by_its_Integrator_is_done_once_Sofa_merges_it()
     {
         var child = Queued();
-        child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
         child.HearRunEnded(Finishing(child, "integrated"), Flow, Now);
 
-        var merging = child.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
+        var merging = child.Merge.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
 
         Assert.Equal([new ChildDone()], merging);
         Assert.Equal(WorkItemState.Done, child.State);
@@ -180,10 +180,10 @@ public class IntegrateFlowTests
     public void A_child_whose_head_moved_after_its_Integrator_pushed_goes_back_to_Review()
     {
         var child = Queued();
-        child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
         child.HearRunEnded(Finishing(child, "integrated"), Flow, Now);
 
-        var refusing = child.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
+        var refusing = child.Merge.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
 
         Assert.Contains(new EnterPhase(PhaseName.Review), refusing);
     }
@@ -192,7 +192,7 @@ public class IntegrateFlowTests
     public void An_Integrator_Run_gone_wrong_past_its_retries_waits_for_the_delegating_User()
     {
         var child = Queued();
-        child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
 
         var failing = child.HearRunEnded(new RunEnded(UnderWay(child), child.WorkspaceId, child.Id, PhaseName.Integrate, RunState.Failed,
             "Claude Code exited 1.", null, null, null, null), Flow, Now);
@@ -205,7 +205,7 @@ public class IntegrateFlowTests
     public void An_Integrator_asking_a_Question_waits_for_the_answer_and_its_next_Run_integrates_again()
     {
         var child = Queued();
-        child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
+        child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now, Flow);
         var questionId = Guid.NewGuid();
 
         child.HearRunEnded(new RunEnded(UnderWay(child), child.WorkspaceId, child.Id, PhaseName.Integrate, RunState.Finished, null, null, null, null,
@@ -220,13 +220,13 @@ public class IntegrateFlowTests
     public void A_child_still_conflicting_after_its_Integrator_resolved_it_three_times_in_a_row_waits_for_a_Users_Resolve()
     {
         var child = Queued();
-        for (var integration = 0; integration < WorkItem.MostIntegrationsInARow; integration++)
+        for (var integration = 0; integration < WorkItemMerge.MostIntegrationsInARow; integration++)
         {
-            child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
+            child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
             child.HearRunEnded(Finishing(child, "integrated"), Flow, Now);
         }
 
-        var conflictingAgain = child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
+        var conflictingAgain = child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
 
         Assert.DoesNotContain(conflictingAgain, step => step is StartRunOf);
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (child.State, child.WaitingFor));
@@ -237,20 +237,20 @@ public class IntegrateFlowTests
     public void A_child_reviewed_again_gets_its_Integrator_again_after_conflicting_three_times_before()
     {
         var child = Queued();
-        for (var integration = 0; integration < WorkItem.MostIntegrationsInARow; integration++)
+        for (var integration = 0; integration < WorkItemMerge.MostIntegrationsInARow; integration++)
         {
-            child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
+            child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
             child.HearRunEnded(Finishing(child, "integrated"), Flow, Now);
         }
 
-        child.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
+        child.Merge.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
         foreach (var reviewer in child.RunsUnderWay.ToList())
         {
             child.HearRunEnded(new RunEnded(reviewer.RunId, child.WorkspaceId, child.Id, PhaseName.Review, RunState.Finished, null,
                 null, null, "reviewed", null), Flow, Now);
         }
 
-        var conflicting = child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
+        var conflicting = child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", Flow, Now);
 
         Assert.Contains(conflicting, step => step is StartRunOf { Phase: PhaseName.Integrate });
     }
@@ -260,7 +260,7 @@ public class IntegrateFlowTests
     {
         var (root, _) = Split();
 
-        var withNoneLeft = root.HearChildrenDone(2, 2, Flow, Now);
+        var withNoneLeft = root.Split.HearChildrenDone(2, 2, Flow, Now);
 
         Assert.Equal([new EnterPhase(PhaseName.Integrate), new OpenRootPullRequest()], withNoneLeft);
         Assert.Equal((WorkItemState.AwaitsPullRequest, PhaseName.Integrate), (root.State, root.Phase));
@@ -272,7 +272,7 @@ public class IntegrateFlowTests
     {
         var root = RootAwaitingItsPullRequest();
 
-        var conflicting = root.HearWhetherItMerges(RootsPullRequest, merges: false, Now, Flow);
+        var conflicting = root.Merge.HearWhetherItMerges(RootsPullRequest, merges: false, Now, Flow);
 
         Assert.Equal([new EnterPhase(PhaseName.Integrate), new StartRunOf(PhaseName.Integrate, UnderWay(root), Integrator)], conflicting);
         Assert.Null(root.Waiting);
@@ -282,11 +282,11 @@ public class IntegrateFlowTests
     public void Once_the_roots_Integrator_finishes_the_root_awaits_its_pull_request_again_and_its_merge_finishes_it()
     {
         var root = RootAwaitingItsPullRequest();
-        root.HearWhetherItMerges(RootsPullRequest, merges: false, Now, Flow);
+        root.Merge.HearWhetherItMerges(RootsPullRequest, merges: false, Now, Flow);
 
         var integrated = root.HearRunEnded(Finishing(root, "integrated"), Flow, Now);
-        var mergeable = root.HearWhetherItMerges(RootsPullRequest, merges: true, Now, Flow);
-        var merging = root.HearPullRequest(RootsPullRequest with { State = PullRequestState.Merged }, Now);
+        var mergeable = root.Merge.HearWhetherItMerges(RootsPullRequest, merges: true, Now, Flow);
+        var merging = root.Merge.HearPullRequest(RootsPullRequest with { State = PullRequestState.Merged }, Now);
 
         Assert.Empty(integrated);
         Assert.Empty(mergeable);
@@ -302,10 +302,10 @@ public class IntegrateFlowTests
         workItem.HearRunEnded(Finishing(workItem, "small"), Flow, Now);
         workItem.HearRunEnded(Finishing(workItem, "planned"), Flow, Now);
         var pullRequest = new WorkItemPullRequest("acme/web", 150, "https://github.com/acme/web/pull/150", PullRequestState.Open, true, "main");
-        workItem.HearPullRequest(pullRequest, Now);
+        workItem.Merge.HearPullRequest(pullRequest, Now);
         Reviewed(workItem);
 
-        var conflicting = workItem.HearWhetherItMerges(pullRequest, merges: false, Now, Flow);
+        var conflicting = workItem.Merge.HearWhetherItMerges(pullRequest, merges: false, Now, Flow);
 
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (workItem.State, workItem.WaitingFor));
         Assert.DoesNotContain(conflicting, step => step is StartRunOf);
@@ -331,8 +331,8 @@ public class IntegrateFlowTests
         var child = Queued();
         var root = RootAwaitingItsPullRequest();
 
-        child.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", withoutIntegrate, Now);
-        root.HearWhetherItMerges(RootsPullRequest, merges: false, Now, withoutIntegrate);
+        child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It no longer merges.", withoutIntegrate, Now);
+        root.Merge.HearWhetherItMerges(RootsPullRequest, merges: false, Now, withoutIntegrate);
 
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (child.State, child.WaitingFor));
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (root.State, root.WaitingFor));

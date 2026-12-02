@@ -41,21 +41,21 @@ public sealed class WorkItem
 
     public required DateTimeOffset OpenedAt { get; init; }
 
-    public WorkItemState State { get; private set; } = WorkItemState.AwaitsDelegation;
+    public WorkItemState State { get; internal set; } = WorkItemState.AwaitsDelegation;
 
-    public PhaseName? Phase { get; private set; }
+    public PhaseName? Phase { get; internal set; }
 
-    public Track? Track { get; private set; }
+    public Track? Track { get; internal set; }
 
-    public bool TrackChosenByAUser { get; private set; }
+    public bool TrackChosenByAUser { get; internal set; }
 
-    public PatternStep? Step { get; private set; }
+    public PatternStep? Step { get; internal set; }
 
     public int RunEndsHeard { get; private set; }
 
-    public int FixRounds { get; private set; }
+    public int FixRounds { get; internal set; }
 
-    public int FixRoundsGranted { get; private set; }
+    public int FixRoundsGranted { get; internal set; }
 
     public Guid? WaitId { get; private set; }
 
@@ -65,21 +65,21 @@ public sealed class WorkItem
 
     public DateTimeOffset? WaitingSince { get; private set; }
 
-    public string? PullRequestRepository { get; private set; }
+    public string? PullRequestRepository { get; internal set; }
 
-    public long? PullRequestNumber { get; private set; }
+    public long? PullRequestNumber { get; internal set; }
 
-    public string? PullRequestUrl { get; private set; }
+    public string? PullRequestUrl { get; internal set; }
 
-    public PullRequestState? PullRequestState { get; private set; }
+    public PullRequestState? PullRequestState { get; internal set; }
 
-    public bool PullRequestIntoDefaultBranch { get; private set; }
+    public bool PullRequestIntoDefaultBranch { get; internal set; }
 
-    public string? PullRequestBaseBranch { get; private set; }
+    public string? PullRequestBaseBranch { get; internal set; }
 
-    public string? IntegrationBranch { get; private set; }
+    public string? IntegrationBranch { get; internal set; }
 
-    public DateTimeOffset? DoneAt { get; private set; }
+    public DateTimeOffset? DoneAt { get; internal set; }
 
     public uint Version { get; private set; }
 
@@ -103,23 +103,19 @@ public sealed class WorkItem
             PullRequestBaseBranch ?? "")
             : null;
 
-    public const int MostIntegrationsInARow = 3;
-
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 
     public bool IsAChild => ParentId is not null;
 
     public bool MergesIntoAnIntegrationBranch => IsAChild && IntegrationBranch is not null;
 
-    private bool OpensFromItsIntegrationBranch => !IsAChild && IntegrationBranch is not null && State != WorkItemState.AwaitsChildren;
+    public WorkItemSplit Split => new(this);
 
-    public IReadOnlyList<Guid> RunsItsChildrenRead =>
-        [.. new[] { PhaseName.Spec, PhaseName.Plan }.Select(phase => PhaseEnds.LastOrDefault(e => e.Phase == phase)?.RunId).OfType<Guid>()];
+    public WorkItemReview Review => new(this);
 
-    public IReadOnlyList<PlannedChild> ChildrenOfThePlan =>
-        PhaseEnds.LastOrDefault(e => e.Phase == PhaseName.Plan) is { } planned
-            ? Runs.SingleOrDefault(r => r.RunId == planned.RunId)?.Children ?? []
-            : [];
+    public WorkItemDiscussion Discussion => new(this);
+
+    public WorkItemMerge Merge => new(this);
 
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
@@ -140,71 +136,8 @@ public sealed class WorkItem
             return [];
         }
 
-        return BeginItsPart(flow, now);
+        return Split.BeginItsPart(flow, now);
     }
-
-    public IReadOnlyList<WorkItem> Children(int firstNumber, DateTimeOffset now)
-    {
-        var planned = ChildrenOfThePlan;
-        var ids = planned.Select(_ => Guid.CreateVersion7()).ToList();
-        var projectKey = Key[..Key.LastIndexOf('-')];
-        return [.. planned.Select((child, at) => new WorkItem
-        {
-            Id = ids[at],
-            WorkspaceId = WorkspaceId,
-            ProjectId = ProjectId,
-            Number = firstNumber + at,
-            Key = KeyOf(projectKey, firstNumber + at),
-            Title = WorkItemRules.TitleOf(child.Title),
-            RequestId = RequestId,
-            RequestRepository = RequestRepository,
-            RequestNumber = RequestNumber,
-            RequestUrl = RequestUrl,
-            DelegatingUserId = DelegatingUserId,
-            OpenedAt = now,
-            ParentId = Id,
-            PlaceInPlan = at + 1,
-            Covers = child.Covers,
-            AcceptanceCriteria = [.. child.Criteria],
-            BlockedBy = [.. child.Blockers.Select(place => ids[place - 1])],
-            Track = Track,
-            TrackChosenByAUser = TrackChosenByAUser,
-            IntegrationBranch = IntegrationBranch,
-            State = IntegrationBranch is null ? WorkItemState.AwaitsDelegation : WorkItemState.AwaitsIntegrationBranch,
-        })];
-    }
-
-    public IReadOnlyList<FlowStep> HearSiblingsDone(IReadOnlyCollection<Guid> done, FlowOfAProject flow, DateTimeOffset now) =>
-        State == WorkItemState.Blocked && BlockedBy.All(done.Contains) ? BeginItsPart(flow, now) : [];
-
-    public IReadOnlyList<FlowStep> HearChildrenDone(int done, int children, FlowOfAProject flow, DateTimeOffset now)
-    {
-        if (State != WorkItemState.AwaitsChildren || done < children)
-        {
-            return [];
-        }
-
-        if (IntegrationBranch is not null && flow.Has(PhaseName.Integrate))
-        {
-            State = WorkItemState.AwaitsPullRequest;
-            Phase = PhaseName.Integrate;
-            Step = null;
-            return [new EnterPhase(PhaseName.Integrate), new OpenRootPullRequest()];
-        }
-
-        if (IntegrationBranch is not null)
-        {
-            State = WorkItemState.AwaitsPullRequest;
-            return [new OpenRootPullRequest()];
-        }
-
-        State = WorkItemState.Done;
-        DoneAt = now;
-        return [new ReachMainBranch()];
-    }
-
-    private List<FlowStep> BeginItsPart(FlowOfAProject flow, DateTimeOffset now) =>
-        flow.After(PhaseName.Plan, Track) is { } first ? Enter(first, flow, now) : [];
 
     public IReadOnlyList<FlowStep> HearRunEnded(RunEnded ended, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -239,7 +172,7 @@ public sealed class WorkItem
         {
             run.Outcome = outcome.Name;
             run.Children = ended.Children is { Count: > 0 } children ? [.. children] : null;
-            KeepTheFindingsOf(run, ended, now);
+            Review.KeepTheFindingsOf(run, ended, now);
         }
         else
         {
@@ -346,113 +279,6 @@ public sealed class WorkItem
             : [];
     }
 
-    public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now, FlowOfAProject? flow = null)
-    {
-        var conflictAwaited = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestConflicting;
-        if (!merges && State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge)
-        {
-            return ResolveTheConflict(pullRequest.Url, flow, now);
-        }
-
-        if (!merges || !conflictAwaited)
-        {
-            return [];
-        }
-
-        return MergesIntoAnIntegrationBranch && flow is not null
-            ? [.. StopAwaiting(), .. Enter(PhaseName.Review, flow, now)]
-            : [.. StopAwaiting(), .. AwaitThePullRequest()];
-    }
-
-    public IReadOnlyList<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, FlowOfAProject flow, DateTimeOffset now)
-    {
-        if (State != WorkItemState.QueuedToMerge || PullRequestUrl is not { } url)
-        {
-            return [];
-        }
-
-        if (refusal == MergeRefusal.HeadMoved)
-        {
-            return Enter(PhaseName.Review, flow, now);
-        }
-
-        if (refusal == MergeRefusal.Conflicting)
-        {
-            return ResolveTheConflict(url, flow, now);
-        }
-
-        State = WorkItemState.AwaitsUser;
-        return [Await(Guid.CreateVersion7(), WaitKind.MergeRefused,
-            $"Sofa couldn't merge its pull request {url} into {IntegrationBranch}: {why.Trim()} Merge it there on GitHub to go on.", url, now)];
-    }
-
-    private List<FlowStep> ResolveTheConflict(string url, FlowOfAProject? flow, DateTimeOffset now)
-    {
-        if (flow is null || !flow.Has(PhaseName.Integrate) || !(MergesIntoAnIntegrationBranch || OpensFromItsIntegrationBranch))
-        {
-            return AwaitAConflictResolved(url, now);
-        }
-
-        return IntegrationsInARow < MostIntegrationsInARow
-            ? Enter(PhaseName.Integrate, flow, now)
-            : AwaitAConflictResolved(url, now, $" It still did after its Integrator resolved it {MostIntegrationsInARow} times in a row.");
-    }
-
-    private int IntegrationsInARow =>
-        PhaseEnds.OrderBy(e => e.EndedAt).AsEnumerable().Reverse().TakeWhile(e => e.Phase == PhaseName.Integrate).Count();
-
-    private List<FlowStep> AwaitAConflictResolved(string url, DateTimeOffset now, string afterIntegrating = "")
-    {
-        State = WorkItemState.AwaitsUser;
-        var against = MergesIntoAnIntegrationBranch ? $"its Integration branch {IntegrationBranch}" : "the main branch";
-        return [Await(Guid.CreateVersion7(), WaitKind.PullRequestConflicting, $"Its pull request {url} conflicts with {against}.{afterIntegrating}", url, now)];
-    }
-
-    public UsersDecision Resolve(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
-    {
-        if (State != WorkItemState.AwaitsUser || WaitingFor != WaitKind.PullRequestConflicting || PullRequestUrl is not { } url)
-        {
-            return UsersDecision.Refused($"{Key}'s pull request has no conflict to resolve.");
-        }
-
-        return UsersDecision.Taken([
-            .. StopAwaiting(),
-            .. StartStep(PhaseName.Implement, PatternStep.Solo, [flow.PhaseOf(PhaseName.Implement).Cast], now, resolvingConflictOf: url),
-        ]);
-    }
-
-    public IReadOnlyList<FlowStep> HearPullRequest(WorkItemPullRequest pullRequest, DateTimeOffset now)
-    {
-        if (State == WorkItemState.Done)
-        {
-            return [];
-        }
-
-        var heardBefore = PullRequestUrl is not null;
-        PullRequestRepository = pullRequest.Repository;
-        PullRequestNumber = pullRequest.Number;
-        PullRequestUrl = pullRequest.Url;
-        PullRequestState = pullRequest.State;
-        PullRequestIntoDefaultBranch = pullRequest.IntoDefaultBranch;
-        PullRequestBaseBranch = pullRequest.BaseBranch;
-        var closedBefore = State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.PullRequestClosedUnmerged;
-        return pullRequest.State switch
-        {
-            Contracts.Code.PullRequestState.Open when closedBefore => [.. StopAwaiting(), .. AwaitOrQueue(pullRequest, now)],
-            Contracts.Code.PullRequestState.Open when State == WorkItemState.AwaitsPullRequest && MergesIntoAnIntegrationBranch =>
-                Queue(pullRequest, now),
-            Contracts.Code.PullRequestState.Open when State == WorkItemState.AwaitsPullRequest && OpensFromItsIntegrationBranch && !heardBefore =>
-                [new ReportRootPullRequest(pullRequest)],
-            Contracts.Code.PullRequestState.Merged when MergedWhereItGoes(pullRequest)
-                && (Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate || OpensFromItsIntegrationBranch)
-                && State != WorkItemState.Running =>
-                Finish(pullRequest, now),
-            Contracts.Code.PullRequestState.ClosedUnmerged when State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge =>
-                ClosedUnmerged(pullRequest, now),
-            _ => [],
-        };
-    }
-
     private bool IsAUsersRetryOfARunGoneWrong(Guid retryOf, PhaseName phase) =>
         State is WorkItemState.AwaitsUser or WorkItemState.Running
         && phase == Phase
@@ -470,7 +296,7 @@ public sealed class WorkItem
         return StopAwaiting();
     }
 
-    private IEnumerable<WorkItemRun> OfTheStep => Runs.Where(r => r.InStep).OrderBy(r => r.PlaceInStep).ThenBy(r => r.StartedAt);
+    internal IEnumerable<WorkItemRun> OfTheStep => Runs.Where(r => r.InStep).OrderBy(r => r.PlaceInStep).ThenBy(r => r.StartedAt);
 
     private bool MayGoOnWithout(Guid runId) =>
         WaitingFor == WaitKind.RunGoneWrong
@@ -534,192 +360,21 @@ public sealed class WorkItem
         var round = ofTheStep[0].Round;
         return Step switch
         {
-            PatternStep.Panel when flow.ReviewsAndTriages(phase) => ReviewersEnded(phase, round, flow, now),
-            PatternStep.Triage => Triaged(finished.Single(), flow, now),
+            PatternStep.Panel when flow.ReviewsAndTriages(phase) => Review.ReviewersEnded(phase, round, flow, now),
+            PatternStep.Triage => Review.Triaged(finished.Single(), flow, now),
             PatternStep.Panel => StartStep(phase, PatternStep.Synthesis, [flow.PhaseOf(phase).Cast], now),
-            PatternStep.Synthesis when Discusses(phase, flow) => StartComments(phase, round + 1, now),
+            PatternStep.Synthesis when Discussion.Discusses(phase, flow) => Discussion.StartComments(phase, round + 1, now),
             PatternStep.Comment when finished.All(r => r.Outcome == PhaseOutcomes.Agrees.Name) =>
-                Finished(phase, PhaseOutcomes.Planned.Name, PlanUnderDiscussion(phase).RunId, flow, now),
+                Finished(phase, PhaseOutcomes.Planned.Name, Discussion.PlanUnderDiscussion(phase).RunId, flow, now),
             PatternStep.Comment => StartStep(phase, PatternStep.Revision, [flow.PhaseOf(phase).Cast], now, round),
-            PatternStep.Revision when finished.Single().Outcome == PhaseOutcomes.Revised.Name && Discusses(phase, flow) =>
+            PatternStep.Revision when finished.Single().Outcome == PhaseOutcomes.Revised.Name && Discussion.Discusses(phase, flow) =>
                 round < flow.PhaseOf(phase).DiscussionRounds
-                    ? StartComments(phase, round + 1, now)
-                    : Finished(phase, PhaseOutcomes.Planned.Name, finished.Single().RunId, flow, now, ObjectionsOpenIn(phase, round)),
+                    ? Discussion.StartComments(phase, round + 1, now)
+                    : Finished(phase, PhaseOutcomes.Planned.Name, finished.Single().RunId, flow, now, Discussion.ObjectionsOpenIn(phase, round)),
             PatternStep.Revision => Finished(phase, PhaseOutcomes.Planned.Name, finished.Single().RunId, flow, now),
             _ => Finished(phase, finished.Single().Outcome!, finished.Single().RunId, flow, now),
         };
     }
-
-    public UsersDecision GrantOneMoreFixRound(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
-    {
-        if (!FixRoundsRanOut)
-        {
-            return UsersDecision.Refused($"{Key} has no fixes left open past its fix round limit.");
-        }
-
-        FixRoundsGranted++;
-        return UsersDecision.Taken([.. StopAwaiting(), .. StartAFixRound(flow, now)]);
-    }
-
-    public UsersDecision LeaveFixesAsIs(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
-    {
-        if (!FixRoundsRanOut)
-        {
-            return UsersDecision.Refused($"{Key} has no fixes left open past its fix round limit.");
-        }
-
-        var leftAsIs = Findings.Where(f => f.IsAFixStillOpen).OrderBy(f => f.Number).ToList();
-        foreach (var finding in leftAsIs)
-        {
-            finding.LeaveAsIs(byUserId, FixRounds, now);
-        }
-
-        var lastTriage = Runs.Where(r => r is { Phase: PhaseName.Review, Step: PatternStep.Triage, Outcome: not null }).OrderBy(r => r.StartedAt).Last();
-        return UsersDecision.Taken(
-        [
-            .. StopAwaiting(),
-            .. leftAsIs.Select(f => new FileAFollowUp(f.Number)),
-            .. Finished(PhaseName.Review, PhaseOutcomes.Reviewed.Name, lastTriage.RunId, flow, now),
-        ]);
-    }
-
-    public IReadOnlyList<FlowStep> HearFollowUpFiled(int number, string url)
-    {
-        if (Findings.SingleOrDefault(f => f.Number == number && f.SettledAs == Settlement.FollowUp) is not { } followUp || followUp.FollowUpUrl == url)
-        {
-            return [];
-        }
-
-        followUp.FollowUpUrl = url;
-        return [new ReportReview()];
-    }
-
-    private bool IsAFixRound(Guid runId) => Runs.SingleOrDefault(r => r.RunId == runId) is { Phase: PhaseName.Implement, Round: > 0 };
-
-    private bool FixRoundsRanOut => State == WorkItemState.AwaitsUser && WaitingFor == WaitKind.FixRoundsRunOut;
-
-    private int NextReviewRound => Runs.Where(r => r.Phase == PhaseName.Review).Select(r => r.Round).DefaultIfEmpty(0).Max() + 1;
-
-    private void KeepTheFindingsOf(WorkItemRun run, RunEnded ended, DateTimeOffset now)
-    {
-        if (run.Phase != PhaseName.Review)
-        {
-            return;
-        }
-
-        if (run.Step is PatternStep.Panel or PatternStep.Solo)
-        {
-            foreach (var raised in ended.Findings ?? [])
-            {
-                Findings.Add(new Finding
-                {
-                    WorkItemId = Id,
-                    Number = Findings.Select(f => f.Number).DefaultIfEmpty(0).Max() + 1,
-                    Round = run.Round,
-                    RaisedByRunId = run.RunId,
-                    ReviewerId = run.AgentId,
-                    Title = raised.Title.Trim(),
-                    Detail = raised.Detail.Trim(),
-                    Blocking = raised.Blocking,
-                    File = string.IsNullOrWhiteSpace(raised.File) ? null : raised.File.Trim(),
-                    FromLine = raised.FromLine,
-                    ToLine = raised.ToLine ?? raised.FromLine,
-                    RaisedAt = now,
-                });
-            }
-        }
-
-        if (run.Step == PatternStep.Triage)
-        {
-            foreach (var settlement in ended.Settlements ?? [])
-            {
-                if (Findings.SingleOrDefault(f => f.Number == settlement.Finding && f.Round == run.Round && f.SettledAs is null) is { } finding
-                    && Settlements.Named(settlement.As) is { } settledAs)
-                {
-                    finding.SettleByTheTriage(settledAs, settlement.Reason, run.RunId, now);
-                }
-            }
-        }
-    }
-
-    private List<FlowStep> ReviewersEnded(PhaseName phase, int round, FlowOfAProject flow, DateTimeOffset now) =>
-        Findings.Any(f => f.Round == round && f.SettledAs is null)
-            ? StartStep(phase, PatternStep.Triage, [flow.PhaseOf(phase).Cast], now, round)
-            : Finished(phase, PhaseOutcomes.Reviewed.Name, OfTheStep.Last(r => r.Outcome is not null).RunId, flow, now);
-
-    private List<FlowStep> Triaged(WorkItemRun triage, FlowOfAProject flow, DateTimeOffset now)
-    {
-        List<FlowStep> filing =
-        [
-            .. Findings.Where(f => f.SettledByRunId == triage.RunId && f.SettledAs == Settlement.FollowUp)
-                .OrderBy(f => f.Number)
-                .Select(f => new FileAFollowUp(f.Number)),
-        ];
-        var openFixes = Findings.Count(f => f.IsAFixStillOpen);
-        if (openFixes == 0 || PullRequest is { } merged && MergedWhereItGoes(merged))
-        {
-            return [.. filing, .. Finished(triage.Phase, PhaseOutcomes.Reviewed.Name, triage.RunId, flow, now)];
-        }
-
-        if (FixRounds < flow.PhaseOf(triage.Phase).FixRounds + FixRoundsGranted)
-        {
-            return [.. filing, .. StartAFixRound(flow, now)];
-        }
-
-        State = WorkItemState.AwaitsUser;
-        return
-        [
-            .. filing,
-            new ReportReview(),
-            Await(Guid.CreateVersion7(), WaitKind.FixRoundsRunOut, WhyTheFixRoundsRanOut(openFixes), PullRequestUrl ?? RequestUrl, now),
-        ];
-    }
-
-    private List<FlowStep> StartAFixRound(FlowOfAProject flow, DateTimeOffset now)
-    {
-        FixRounds++;
-        foreach (var fix in Findings.Where(f => f.IsAFixStillOpen))
-        {
-            fix.FixRound = FixRounds;
-        }
-
-        return
-        [
-            new EnterPhase(PhaseName.Implement),
-            .. StartStep(PhaseName.Implement, PatternStep.Solo, [flow.PhaseOf(PhaseName.Implement).Cast], now, FixRounds),
-        ];
-    }
-
-    private string WhyTheFixRoundsRanOut(int open) =>
-        open == 1
-            ? $"Its Review left 1 fix open after {FixRoundsSaid(FixRounds)}, its limit: give it one more round, or leave it as is as a follow-up."
-            : $"Its Review left {open} fixes open after {FixRoundsSaid(FixRounds)}, its limit: give them one more round, or leave them as is as follow-ups.";
-
-    public static string FixRoundsSaid(int rounds) => rounds == 1 ? "1 fix round" : $"{rounds} fix rounds";
-
-    private bool Discusses(PhaseName phase, FlowOfAProject flow) =>
-        flow.PhaseOf(phase).DiscussionRounds > 0
-        && !PhaseEnds.Any(e => e.Phase == phase && e.Standing == PhaseEndStanding.SentBack);
-
-    private List<FlowStep> StartComments(PhaseName phase, int round, DateTimeOffset now) =>
-        StartStep(phase, PatternStep.Comment, PlannersWhoseRunsFinishedOnThePanelOf(phase), now, round);
-
-    private List<Guid> PlannersWhoseRunsFinishedOnThePanelOf(PhaseName phase) =>
-    [
-        .. Runs.Where(r => r is { Step: PatternStep.Panel, AgentId: not null, Outcome: not null } && r.Phase == phase)
-            .OrderBy(r => r.PlaceInStep)
-            .Select(r => r.AgentId!.Value)
-            .Distinct(),
-    ];
-
-    public WorkItemRun PlanUnderDiscussion(PhaseName phase) =>
-        Runs.Where(r => r.Phase == phase && r.Step is PatternStep.Synthesis or PatternStep.Revision && r.Outcome is not null)
-            .OrderBy(r => r.Round)
-            .ThenBy(r => r.StartedAt)
-            .Last();
-
-    private int ObjectionsOpenIn(PhaseName phase, int round) =>
-        Runs.Count(r => r.Phase == phase && r.Step == PatternStep.Comment && r.Round == round && r.Outcome == PhaseOutcomes.Objects.Name);
 
     private List<FlowStep> AskAgain(WorkItemRun asked, FlowOfAProject flow, DateTimeOffset now)
     {
@@ -745,7 +400,7 @@ public sealed class WorkItem
             ? PhaseEnds.LastOrDefault(e => e.Phase == phase && e.Standing == PhaseEndStanding.AwaitsApproval)
             : null;
 
-    private List<FlowStep> Finished(
+    internal List<FlowStep> Finished(
         PhaseName phase, string outcome, Guid runId, FlowOfAProject flow, DateTimeOffset now, int? objectionsOpenOnRunningOutOfRounds = null)
     {
         if (phase == PhaseName.Triage && !TrackChosenByAUser)
@@ -772,7 +427,7 @@ public sealed class WorkItem
         };
         PhaseEnds.Add(end);
 
-        List<FlowStep> steps = FlowOfAProject.Reports(phase) && !IsAFixRound(runId) && !IsAChild ? [new ReportPhase(phase, runId)] : [];
+        List<FlowStep> steps = FlowOfAProject.Reports(phase) && !Review.IsAFixRound(runId) && !IsAChild ? [new ReportPhase(phase, runId)] : [];
         if (gate == Gate.Approve)
         {
             State = WorkItemState.AwaitsApproval;
@@ -794,16 +449,16 @@ public sealed class WorkItem
 
     private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
-        if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { } mergedBeforeItsReview && MergedWhereItGoes(mergedBeforeItsReview))
+        if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { } mergedBeforeItsReview && Merge.MergedWhereItGoes(mergedBeforeItsReview))
         {
-            return Finish(mergedBeforeItsReview, now);
+            return Merge.Finish(mergedBeforeItsReview, now);
         }
 
-        if (phase == PhaseName.Plan && PlannedChildren.Split(ChildrenOfThePlan))
+        if (phase == PhaseName.Plan && PlannedChildren.Split(Split.ChildrenOfThePlan))
         {
             State = WorkItemState.AwaitsChildren;
             IntegrationBranch = IntegrationBranches.Of(Key);
-            return [new SplitInto(ChildrenOfThePlan.Count)];
+            return [new SplitInto(Split.ChildrenOfThePlan.Count)];
         }
 
         if (flow.After(phase, Track) is { } next)
@@ -813,76 +468,26 @@ public sealed class WorkItem
 
         return PullRequest switch
         {
-            { } merged when MergedWhereItGoes(merged) => Finish(merged, now),
-            { State: Contracts.Code.PullRequestState.ClosedUnmerged } closed => ClosedUnmerged(closed, now),
-            { State: Contracts.Code.PullRequestState.Open } open => AwaitOrQueue(open, now),
-            _ => AwaitThePullRequest(),
+            { } merged when Merge.MergedWhereItGoes(merged) => Merge.Finish(merged, now),
+            { State: Contracts.Code.PullRequestState.ClosedUnmerged } closed => Merge.ClosedUnmerged(closed, now),
+            { State: Contracts.Code.PullRequestState.Open } open => Merge.AwaitOrQueue(open, now),
+            _ => Merge.AwaitThePullRequest(),
         };
     }
 
-    private bool MergedWhereItGoes(WorkItemPullRequest pullRequest) =>
-        pullRequest.State == Contracts.Code.PullRequestState.Merged
-        && (MergesIntoAnIntegrationBranch ? pullRequest.BaseBranch == IntegrationBranch : pullRequest.IntoDefaultBranch);
-
-    private List<FlowStep> AwaitOrQueue(WorkItemPullRequest open, DateTimeOffset now) =>
-        MergesIntoAnIntegrationBranch ? Queue(open, now) : AwaitThePullRequest();
-
-    private List<FlowStep> Queue(WorkItemPullRequest open, DateTimeOffset now)
-    {
-        if (open.BaseBranch != IntegrationBranch)
-        {
-            State = WorkItemState.AwaitsUser;
-            return [Await(Guid.CreateVersion7(), WaitKind.MergeRefused,
-                $"Its pull request {open.Url} goes into {open.BaseBranch}, not its Integration branch {IntegrationBranch}, so Sofa won't merge it. "
-                + $"Merge it into {IntegrationBranch} on GitHub to go on.", open.Url, now)];
-        }
-
-        State = WorkItemState.QueuedToMerge;
-        return [new QueueToMerge(open)];
-    }
-
-    private List<FlowStep> AwaitThePullRequest()
-    {
-        State = WorkItemState.AwaitsPullRequest;
-        return [];
-    }
-
-    private List<FlowStep> ClosedUnmerged(WorkItemPullRequest pullRequest, DateTimeOffset now)
-    {
-        State = WorkItemState.AwaitsUser;
-        return [Await(Guid.CreateVersion7(), WaitKind.PullRequestClosedUnmerged,
-            $"Its pull request {pullRequest.Url} was closed without being merged.", pullRequest.Url, now)];
-    }
-
-    private List<FlowStep> Finish(WorkItemPullRequest pullRequest, DateTimeOffset now)
-    {
-        var steps = StopAwaiting();
-        State = WorkItemState.Done;
-        DoneAt = now;
-        if (IsAChild)
-        {
-            steps.Add(new ChildDone());
-            return steps;
-        }
-
-        steps.Add(new ReachMainBranch());
-        steps.Add(new ReportMerged(pullRequest));
-        return steps;
-    }
-
-    private List<FlowStep> Enter(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
+    internal List<FlowStep> Enter(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
         var entering = flow.PhaseOf(phase);
         return
         [
             new EnterPhase(phase),
             .. flow.RunsAPanel(phase, Track)
-                ? StartStep(phase, PatternStep.Panel, entering.PanelCast, now, flow.ReviewsAndTriages(phase) ? NextReviewRound : 0)
+                ? StartStep(phase, PatternStep.Panel, entering.PanelCast, now, flow.ReviewsAndTriages(phase) ? Review.NextReviewRound : 0)
                 : StartStep(phase, PatternStep.Solo, [entering.Cast], now),
         ];
     }
 
-    private List<FlowStep> StartStep(
+    internal List<FlowStep> StartStep(
         PhaseName phase, PatternStep step, IReadOnlyList<Guid> cast, DateTimeOffset now, int round = 0, string? resolvingConflictOf = null)
     {
         foreach (var earlier in Runs.Where(r => r.InStep))
@@ -908,7 +513,7 @@ public sealed class WorkItem
         return starts;
     }
 
-    private AwaitUser Await(Guid waitId, WaitKind kind, string why, string url, DateTimeOffset now)
+    internal AwaitUser Await(Guid waitId, WaitKind kind, string why, string url, DateTimeOffset now)
     {
         WaitId = waitId;
         WaitingFor = kind;
@@ -917,7 +522,7 @@ public sealed class WorkItem
         return new AwaitUser(waitId, kind, WaitingBecause, url);
     }
 
-    private List<FlowStep> StopAwaiting()
+    internal List<FlowStep> StopAwaiting()
     {
         if (WaitId is not { } waitId)
         {

@@ -24,14 +24,14 @@ public static class ChildWorkItemDoneHandler
         var flow = await moves.FlowOfAsync(root.ProjectId, cancellation);
         foreach (var child in children)
         {
-            if (child.HearSiblingsDone(doneIds, flow, moves.Now) is { Count: > 0 } steps)
+            if (child.Split.HearSiblingsDone(doneIds, flow, moves.Now) is { Count: > 0 } steps)
             {
                 logger.LogInformation("{Key} is no longer blocked: every child blocking it is done", child.Key);
                 outgoing.AddRange(await moves.MessagesForAsync(child, steps, cancellation));
             }
         }
 
-        var finishing = root.HearChildrenDone(doneIds.Count, children.Count, flow, moves.Now);
+        var finishing = root.Split.HearChildrenDone(doneIds.Count, children.Count, flow, moves.Now);
         if (finishing.Count > 0)
         {
             logger.LogInformation("{Key} is done: every one of its {Children} children is done", root.Key, children.Count);

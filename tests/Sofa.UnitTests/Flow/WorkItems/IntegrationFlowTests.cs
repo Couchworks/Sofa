@@ -60,7 +60,7 @@ public class IntegrationFlowTests
         root.Approve(PhaseName.Spec, Ada, Now, Flow);
         root.HearRunEnded(Finishing(root, "planned", [SettingsPage, ThemeSwitch]), Flow, Now);
         root.Approve(PhaseName.Plan, Ada, Now, Flow);
-        return (root, [.. root.Children(firstNumber: 14, Now)]);
+        return (root, [.. root.Split.Children(firstNumber: 14, Now)]);
     }
 
     private static WorkItemPullRequest PullRequestOf(WorkItem child, PullRequestState state = PullRequestState.Open, string into = IntegrationBranch) =>
@@ -84,7 +84,7 @@ public class IntegrationFlowTests
         var (_, children) = Split();
         var child = children[0];
         child.Begin(Flow, Now);
-        child.HearPullRequest(PullRequestOf(child), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child), Now);
         Reviewed(child);
         return child;
     }
@@ -116,7 +116,7 @@ public class IntegrationFlowTests
         var (_, children) = Split();
         var child = children[0];
         child.Begin(Flow, Now);
-        child.HearPullRequest(PullRequestOf(child), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child), Now);
 
         var reviewing = Reviewed(child);
 
@@ -132,7 +132,7 @@ public class IntegrationFlowTests
         child.Begin(Flow, Now);
 
         var reviewing = Reviewed(child);
-        var opening = child.HearPullRequest(PullRequestOf(child), Now);
+        var opening = child.Merge.HearPullRequest(PullRequestOf(child), Now);
 
         Assert.DoesNotContain(reviewing, step => step is QueueToMerge);
         Assert.Equal([new QueueToMerge(PullRequestOf(child))], opening);
@@ -145,7 +145,7 @@ public class IntegrationFlowTests
         var (_, children) = Split();
         var child = children[0];
         child.Begin(Flow, Now);
-        child.HearPullRequest(PullRequestOf(child, into: "main"), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child, into: "main"), Now);
 
         var reviewing = Reviewed(child);
 
@@ -159,7 +159,7 @@ public class IntegrationFlowTests
     {
         var child = Queued();
 
-        var merging = child.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
+        var merging = child.Merge.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
 
         Assert.Equal(WorkItemState.Done, child.State);
         Assert.Equal([new ChildDone()], merging);
@@ -170,7 +170,7 @@ public class IntegrationFlowTests
     {
         var child = Queued();
 
-        var refusing = child.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
+        var refusing = child.Merge.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now);
 
         Assert.Equal((WorkItemState.Running, PhaseName.Review), (child.State, child.Phase));
         Assert.Contains(new EnterPhase(PhaseName.Review), refusing);
@@ -183,8 +183,8 @@ public class IntegrationFlowTests
     {
         var child = Queued();
 
-        var conflicting = child.HearWhetherItMerges(PullRequestOf(child), merges: false, Now);
-        var resolving = child.Resolve(Ada, Flow, Now);
+        var conflicting = child.Merge.HearWhetherItMerges(PullRequestOf(child), merges: false, Now);
+        var resolving = child.Merge.Resolve(Ada, Flow, Now);
 
         Assert.Contains(conflicting, step => step is AwaitUser { Kind: WaitKind.PullRequestConflicting });
         Assert.Contains("conflicts with its Integration branch sofa/WEB-13", conflicting.OfType<AwaitUser>().Single().Why);
@@ -197,7 +197,7 @@ public class IntegrationFlowTests
     {
         var child = Queued();
 
-        child.HearMergeRefused(MergeRefusal.Conflicting, "It conflicts.", Flow, Now);
+        child.Merge.HearMergeRefused(MergeRefusal.Conflicting, "It conflicts.", Flow, Now);
 
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (child.State, child.WaitingFor));
     }
@@ -207,8 +207,8 @@ public class IntegrationFlowTests
     {
         var child = Queued();
 
-        child.HearMergeRefused(MergeRefusal.NotMerged, "GitHub answered 403.", Flow, Now);
-        var mergedByAUser = child.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
+        child.Merge.HearMergeRefused(MergeRefusal.NotMerged, "GitHub answered 403.", Flow, Now);
+        var mergedByAUser = child.Merge.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
 
         Assert.Contains(mergedByAUser, step => step is ChildDone);
         Assert.Equal(WorkItemState.Done, child.State);
@@ -218,9 +218,9 @@ public class IntegrationFlowTests
     public void A_refusal_heard_by_a_child_no_longer_queued_changes_nothing()
     {
         var child = Queued();
-        child.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
+        child.Merge.HearPullRequest(PullRequestOf(child, PullRequestState.Merged), Now);
 
-        Assert.Empty(child.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now));
+        Assert.Empty(child.Merge.HearMergeRefused(MergeRefusal.HeadMoved, "Its head moved.", Flow, Now));
         Assert.Equal(WorkItemState.Done, child.State);
     }
 
@@ -229,25 +229,25 @@ public class IntegrationFlowTests
     {
         var (root, _) = Split();
 
-        var withOneLeft = root.HearChildrenDone(1, 2, Flow, Now);
-        var withNoneLeft = root.HearChildrenDone(2, 2, Flow, Now);
+        var withOneLeft = root.Split.HearChildrenDone(1, 2, Flow, Now);
+        var withNoneLeft = root.Split.HearChildrenDone(2, 2, Flow, Now);
 
         Assert.Empty(withOneLeft);
         Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
         Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
-        Assert.Empty(root.HearChildrenDone(2, 2, Flow, Now));
+        Assert.Empty(root.Split.HearChildrenDone(2, 2, Flow, Now));
     }
 
     [Fact]
     public void The_roots_pull_request_is_reported_once_when_it_opens_and_its_merge_into_the_main_branch_finishes_the_root()
     {
         var (root, _) = Split();
-        root.HearChildrenDone(2, 2, Flow, Now);
+        root.Split.HearChildrenDone(2, 2, Flow, Now);
         var pullRequest = new WorkItemPullRequest("acme/web", 200, "https://github.com/acme/web/pull/200", PullRequestState.Open, true, "main");
 
-        var opening = root.HearPullRequest(pullRequest, Now);
-        var openingAgain = root.HearPullRequest(pullRequest, Now);
-        var merging = root.HearPullRequest(pullRequest with { State = PullRequestState.Merged }, Now);
+        var opening = root.Merge.HearPullRequest(pullRequest, Now);
+        var openingAgain = root.Merge.HearPullRequest(pullRequest, Now);
+        var merging = root.Merge.HearPullRequest(pullRequest with { State = PullRequestState.Merged }, Now);
 
         Assert.Equal([new ReportRootPullRequest(pullRequest)], opening);
         Assert.Empty(openingAgain);

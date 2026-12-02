@@ -66,7 +66,7 @@ public class SplitFlowTests
     {
         var root = Planned(children);
         root.Approve(PhaseName.Plan, Ada, Now, Flow);
-        return (root, [.. root.Children(firstNumber: 14, Now)]);
+        return (root, [.. root.Split.Children(firstNumber: 14, Now)]);
     }
 
     private static WorkItemPullRequest MergedPullRequestOf(WorkItem child) =>
@@ -82,7 +82,7 @@ public class SplitFlowTests
                 "reviewed", null), Flow, Now);
         }
 
-        return child.HearPullRequest(MergedPullRequestOf(child), Now);
+        return child.Merge.HearPullRequest(MergedPullRequestOf(child), Now);
     }
 
     [Fact]
@@ -92,8 +92,8 @@ public class SplitFlowTests
 
         Assert.Equal(
             [root.PhaseEnds.Last(e => e.Phase == PhaseName.Spec).RunId, root.PhaseEnds.Last(e => e.Phase == PhaseName.Plan).RunId],
-            root.RunsItsChildrenRead);
-        Assert.DoesNotContain(root.PhaseEnds.Single(e => e.Phase == PhaseName.Triage).RunId, root.RunsItsChildrenRead);
+            root.Split.RunsItsChildrenRead);
+        Assert.DoesNotContain(root.PhaseEnds.Single(e => e.Phase == PhaseName.Triage).RunId, root.Split.RunsItsChildrenRead);
     }
 
     [Fact]
@@ -102,7 +102,7 @@ public class SplitFlowTests
         var root = Planned(SettingsPage, ThemeSwitch, FontSize);
 
         Assert.Equal((WorkItemState.AwaitsApproval, PhaseName.Plan), (root.State, root.Phase));
-        Assert.Equal([SettingsPage, ThemeSwitch, FontSize], root.ChildrenOfThePlan);
+        Assert.Equal([SettingsPage, ThemeSwitch, FontSize], root.Split.ChildrenOfThePlan);
     }
 
     [Fact]
@@ -179,13 +179,13 @@ public class SplitFlowTests
         children.ForEach(c => c.Begin(Flow, Now));
 
         Merging(children[0]);
-        var withOneBlockerLeft = children[2].HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
+        var withOneBlockerLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
         Merging(children[1]);
-        var withNoneLeft = children[2].HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
+        var withNoneLeft = children[2].Split.HearSiblingsDone([.. children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id)], Flow, Now);
 
         Assert.Empty(withOneBlockerLeft);
         Assert.Equal([new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(children[2]), Builder)], withNoneLeft);
-        Assert.Empty(children[2].HearSiblingsDone([children[0].Id, children[1].Id], Flow, Now));
+        Assert.Empty(children[2].Split.HearSiblingsDone([children[0].Id, children[1].Id], Flow, Now));
     }
 
     [Fact]
@@ -195,14 +195,14 @@ public class SplitFlowTests
         children.ForEach(c => c.Begin(Flow, Now));
 
         Merging(children[0]);
-        var withOneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
+        var withOneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
         Merging(children[1]);
-        var withNoneLeft = root.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
+        var withNoneLeft = root.Split.HearChildrenDone(children.Count(c => c.State == WorkItemState.Done), children.Count, Flow, Now);
 
         Assert.Empty(withOneLeft);
         Assert.Equal([new OpenRootPullRequest()], withNoneLeft);
         Assert.Equal(WorkItemState.AwaitsPullRequest, root.State);
-        Assert.Empty(root.HearChildrenDone(2, 2, Flow, Now));
+        Assert.Empty(root.Split.HearChildrenDone(2, 2, Flow, Now));
     }
 
     [Theory]
@@ -242,6 +242,6 @@ public class SplitFlowTests
         var approving = root.Approve(PhaseName.Plan, Ada, Now, Flow);
 
         Assert.Contains(new SplitInto(2), approving.Steps);
-        Assert.Equal(["Settings page", "Theme switch"], root.Children(14, Now).Select(c => c.Title));
+        Assert.Equal(["Settings page", "Theme switch"], root.Split.Children(14, Now).Select(c => c.Title));
     }
 }

@@ -349,7 +349,7 @@ public class WorkItemFlowTests
     public void A_done_Work_Items_Track_no_longer_changes()
     {
         var workItem = ImplementedOnTheSmallTrack();
-        workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
 
         var changed = workItem.ChangeTrack(Track.Full);
 
@@ -379,14 +379,14 @@ public class WorkItemFlowTests
         var implementRun = UnderWay(workItem)!.Value;
 
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
-        var opened = workItem.HearPullRequest(OpenPullRequest, Now);
-        var merged = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now.AddHours(1));
+        var opened = workItem.Merge.HearPullRequest(OpenPullRequest, Now);
+        var merged = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now.AddHours(1));
 
         Assert.Equal([new ReportPhase(PhaseName.Implement, implementRun)], implemented);
         Assert.Empty(opened);
         Assert.Equal([new ReachMainBranch(), new ReportMerged(OpenPullRequest with { State = PullRequestState.Merged })], merged);
         Assert.Equal((WorkItemState.Done, Now.AddHours(1)), (workItem.State, workItem.DoneAt));
-        Assert.Empty(workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now));
+        Assert.Empty(workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now));
     }
 
     [Fact]
@@ -394,9 +394,9 @@ public class WorkItemFlowTests
     {
         var workItem = ImplementedOnTheSmallTrack();
 
-        var mergedElsewhere = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
+        var mergedElsewhere = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
         var stateAfterwards = workItem.State;
-        var mergedIntoTheDefault = workItem.HearPullRequest(OpenPullRequest with { Number = 8, State = PullRequestState.Merged }, Now);
+        var mergedIntoTheDefault = workItem.Merge.HearPullRequest(OpenPullRequest with { Number = 8, State = PullRequestState.Merged }, Now);
 
         Assert.Empty(mergedElsewhere);
         Assert.Equal(WorkItemState.AwaitsPullRequest, stateAfterwards);
@@ -412,7 +412,7 @@ public class WorkItemFlowTests
         workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
 
-        workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged, IntoDefaultBranch = false }, Now);
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
 
         Assert.DoesNotContain(new ReachMainBranch(), implemented);
@@ -427,7 +427,7 @@ public class WorkItemFlowTests
         workItem.HearRunEnded(Finishing(workItem, "small"), TheDefaultFlow, Now);
         workItem.HearRunEnded(Finishing(workItem, "planned"), TheDefaultFlow, Now);
 
-        var whileRunning = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        var whileRunning = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
         var implemented = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
 
         Assert.Empty(whileRunning);
@@ -439,26 +439,26 @@ public class WorkItemFlowTests
     public void A_pull_request_that_conflicts_sends_the_Work_Item_to_its_delegating_Users_Inbox()
     {
         var workItem = ImplementedOnTheSmallTrack();
-        workItem.HearPullRequest(OpenPullRequest, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest, Now);
 
-        var conflicting = workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        var conflicting = workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
 
         var waiting = Assert.IsType<AwaitUser>(Assert.Single(conflicting));
         Assert.Equal((WaitKind.PullRequestConflicting, OpenPullRequest.Url), (waiting.Kind, waiting.Url));
         Assert.Contains("conflicts with the main branch", waiting.Why);
         Assert.Equal(WorkItemState.AwaitsUser, workItem.State);
-        Assert.Empty(workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now));
+        Assert.Empty(workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now));
     }
 
     [Fact]
     public void Resolve_starts_a_Run_of_Implement_told_which_pull_request_to_resolve_and_its_end_waits_for_the_pull_request_again()
     {
         var workItem = ImplementedOnTheSmallTrack();
-        workItem.HearPullRequest(OpenPullRequest, Now);
-        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest, Now);
+        workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
         var waitId = workItem.Waiting!.WaitId;
 
-        var resolving = workItem.Resolve(Ada, TheDefaultFlow, Now);
+        var resolving = workItem.Merge.Resolve(Ada, TheDefaultFlow, Now);
         var runId = UnderWay(workItem)!.Value;
         var resolved = workItem.HearRunEnded(Finishing(workItem, "implemented"), TheDefaultFlow, Now);
 
@@ -473,17 +473,17 @@ public class WorkItemFlowTests
     {
         var workItem = ImplementedOnTheSmallTrack();
 
-        Assert.Equal("DEMO-1's pull request has no conflict to resolve.", workItem.Resolve(Ada, TheDefaultFlow, Now).Refusal);
+        Assert.Equal("DEMO-1's pull request has no conflict to resolve.", workItem.Merge.Resolve(Ada, TheDefaultFlow, Now).Refusal);
     }
 
     [Fact]
     public void A_conflict_fixed_on_GitHub_before_a_User_resolves_it_takes_the_Work_Item_back_to_waiting_for_its_pull_request()
     {
         var workItem = ImplementedOnTheSmallTrack();
-        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
         var waitId = workItem.Waiting!.WaitId;
 
-        var mergesAgain = workItem.HearWhetherItMerges(OpenPullRequest, merges: true, Now);
+        var mergesAgain = workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: true, Now);
 
         Assert.Equal([new FlowStep.StopAwaiting(waitId)], mergesAgain);
         Assert.Equal(WorkItemState.AwaitsPullRequest, workItem.State);
@@ -493,9 +493,9 @@ public class WorkItemFlowTests
     public void A_conflicting_pull_request_merged_all_the_same_finishes_the_Work_Item()
     {
         var workItem = ImplementedOnTheSmallTrack();
-        workItem.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
+        workItem.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now);
 
-        var merged = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        var merged = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
 
         Assert.Contains(new ReachMainBranch(), merged);
         Assert.Equal((WorkItemState.Done, null), (workItem.State, workItem.Waiting));
@@ -506,9 +506,9 @@ public class WorkItemFlowTests
     {
         var workItem = ImplementedOnTheSmallTrack();
 
-        var closed = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now);
+        var closed = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.ClosedUnmerged }, Now);
         var waitId = workItem.Waiting!.WaitId;
-        var reopened = workItem.HearPullRequest(OpenPullRequest, Now);
+        var reopened = workItem.Merge.HearPullRequest(OpenPullRequest, Now);
 
         var waiting = Assert.IsType<AwaitUser>(Assert.Single(closed));
         Assert.Equal((WaitKind.PullRequestClosedUnmerged, OpenPullRequest.Url), (waiting.Kind, waiting.Url));

@@ -326,7 +326,7 @@ public class ReviewFlowTests
         var workItem = OutOfFixRounds();
         var waitId = workItem.WaitId!.Value;
 
-        var decision = workItem.GrantOneMoreFixRound(Ada, WithAReview, Now);
+        var decision = workItem.Review.GrantOneMoreFixRound(Ada, WithAReview, Now);
 
         var fixing = Assert.Single(workItem.RunsUnderWay);
         Assert.Null(decision.Refusal);
@@ -339,7 +339,7 @@ public class ReviewFlowTests
     public void After_one_more_round_a_Review_still_raising_a_fix_waits_for_the_User_again()
     {
         var workItem = OutOfFixRounds();
-        workItem.GrantOneMoreFixRound(Ada, WithAReview, Now);
+        workItem.Review.GrantOneMoreFixRound(Ada, WithAReview, Now);
         Implementing(workItem, WithAReview);
         Reviewing(workItem, CorrectnessReviewer, NullCheck);
         Reviewing(workItem, StandardsReviewer);
@@ -355,7 +355,7 @@ public class ReviewFlowTests
         var workItem = OutOfFixRounds();
         var waitId = workItem.WaitId!.Value;
 
-        var decision = workItem.LeaveFixesAsIs(Ada, WithAReview, Now);
+        var decision = workItem.Review.LeaveFixesAsIs(Ada, WithAReview, Now);
 
         Assert.Null(decision.Refusal);
         Assert.Equal([new FlowStep.StopAwaiting(waitId), new FileAFollowUp(3)], decision.Steps);
@@ -371,8 +371,8 @@ public class ReviewFlowTests
     {
         var workItem = InReview();
 
-        Assert.Equal("DEMO-1 has no fixes left open past its fix round limit.", workItem.GrantOneMoreFixRound(Ada, WithAReview, Now).Refusal);
-        Assert.Equal("DEMO-1 has no fixes left open past its fix round limit.", workItem.LeaveFixesAsIs(Ada, WithAReview, Now).Refusal);
+        Assert.Equal("DEMO-1 has no fixes left open past its fix round limit.", workItem.Review.GrantOneMoreFixRound(Ada, WithAReview, Now).Refusal);
+        Assert.Equal("DEMO-1 has no fixes left open past its fix round limit.", workItem.Review.LeaveFixesAsIs(Ada, WithAReview, Now).Refusal);
     }
 
     [Fact]
@@ -380,23 +380,23 @@ public class ReviewFlowTests
     {
         var workItem = Triaged((1, Settlements.Dismiss), (2, Settlements.FollowUp), (3, Settlements.Dismiss));
 
-        var filed = workItem.HearFollowUpFiled(2, "https://github.com/acme/demo/issues/40");
-        var heardAgain = workItem.HearFollowUpFiled(2, "https://github.com/acme/demo/issues/40");
+        var filed = workItem.Review.HearFollowUpFiled(2, "https://github.com/acme/demo/issues/40");
+        var heardAgain = workItem.Review.HearFollowUpFiled(2, "https://github.com/acme/demo/issues/40");
 
         Assert.Equal([new ReportReview()], filed);
         Assert.Empty(heardAgain);
         Assert.Equal("https://github.com/acme/demo/issues/40", workItem.Findings.Single(f => f.Number == 2).FollowUpUrl);
-        Assert.Empty(workItem.HearFollowUpFiled(1, "https://github.com/acme/demo/issues/41"));
+        Assert.Empty(workItem.Review.HearFollowUpFiled(1, "https://github.com/acme/demo/issues/41"));
     }
 
     [Fact]
     public void A_pull_request_merged_while_the_Reviewers_run_finishes_the_Work_Item_once_triaged_rather_than_fixing()
     {
         var workItem = InReview();
-        workItem.HearPullRequest(OpenPullRequest, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest, Now);
         Reviewing(workItem, CorrectnessReviewer, NullCheck);
         Reviewing(workItem, StandardsReviewer);
-        workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
 
         var steps = Triaging(workItem, WithAReview, (1, Settlements.Fix));
 
@@ -408,7 +408,7 @@ public class ReviewFlowTests
     public void A_pull_request_merged_while_a_fix_round_runs_finishes_the_Work_Item_without_another_Review()
     {
         var workItem = Triaged((1, Settlements.Fix), (2, Settlements.Dismiss), (3, Settlements.Dismiss));
-        workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
 
         var steps = Implementing(workItem, WithAReview);
 
@@ -421,7 +421,7 @@ public class ReviewFlowTests
     {
         var workItem = OutOfFixRounds();
 
-        var steps = workItem.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
+        var steps = workItem.Merge.HearPullRequest(OpenPullRequest with { State = PullRequestState.Merged }, Now);
 
         Assert.Equal(WorkItemState.Done, workItem.State);
         Assert.Contains(steps, s => s is FlowStep.StopAwaiting);
