@@ -1,14 +1,12 @@
 import { AdminArea } from '@/admin/AdminArea'
 import { ReturnFromGitHub } from '@/admin/ReturnFromGitHub'
-import { api } from '@/api/client'
 import { signOut } from '@/auth/session'
 import { Centered } from '@/components/Centered'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { goTo } from '@/lib/navigation'
 import { Navigation } from './Navigation'
-import { useMe } from './queries'
+import { useGatewayStatus, useLinkingGitHub, useMe } from './queries'
 import { SignedIn } from './SignedIn'
 
 type Me = ReturnType<typeof useMe>
@@ -72,7 +70,7 @@ function SignedInUser({ me }: { me: Me }) {
 }
 
 function GitHubAccount({ login }: { login: string | null }) {
-  const link = api.useMutation('post', '/api/me/github-link', { onSuccess: ({ authorizeUrl }) => goTo(authorizeUrl) })
+  const link = useLinkingGitHub()
 
   if (login) {
     return <p className="text-muted-foreground text-sm">Signs in with GitHub as {login}.</p>
@@ -93,7 +91,7 @@ function GitHubAccount({ login }: { login: string | null }) {
 }
 
 function GatewayStatus() {
-  const status = api.useQuery('get', '/api/status')
+  const status = useGatewayStatus()
 
   return (
     <Card className="w-full max-w-sm" size="sm">

@@ -1,11 +1,11 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Contribution } from './Contribution'
 import { Markdown } from './Markdown'
+import { useRetrying, useRun, useStopping } from './queries'
 import { TranscriptView } from './TranscriptView'
 import { momentOf, runStates } from './words'
 
@@ -34,7 +34,7 @@ export function RunCard({ workspaceId, run }: { workspaceId: string; run: WorkIt
 }
 
 function RunDetailsView({ workspaceId, runId }: { workspaceId: string; runId: string }) {
-  const run = api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}', { params: { path: { workspaceId, runId } } })
+  const run = useRun(workspaceId, runId)
 
   if (run.isPending) return <Badge variant="secondary">Loading the Run…</Badge>
   if (run.isError) return <p className="text-destructive text-sm">{problemOf(run.error, 'Sofa couldn’t find the Run.')}</p>
@@ -89,8 +89,8 @@ function RunFacts({ workspaceId, run }: { workspaceId: string; run: Run }) {
 }
 
 export function RunActions({ workspaceId, run }: { workspaceId: string; run: Run }) {
-  const retrying = api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry')
-  const stopping = api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/stop')
+  const retrying = useRetrying()
+  const stopping = useStopping()
   const mayBeRetried = (run.state === 'Failed' || run.state === 'Lost' || run.state === 'Refused' || run.state === 'Stopped') && !run.retriedBy
   const mayBeStopped = run.state === 'Waiting' || run.state === 'Running'
   const failure = retrying.error ?? stopping.error

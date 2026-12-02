@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
 import { useWorkspace } from '@/shell/queries'
@@ -9,10 +8,10 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { goTo } from '@/lib/navigation'
 import { projectPath } from '@/lib/paths'
 import { type Binding, noBinding } from './binding'
 import { BindingFields } from './BindingFields'
+import { useCreatingAProject, useProjects } from './queries'
 
 export function ProjectsPage() {
   const { workspace } = useWorkspace()
@@ -25,7 +24,7 @@ export function ProjectsPage() {
 }
 
 function ProjectList({ workspaceId }: { workspaceId: string }) {
-  const projects = api.useQuery('get', '/api/workspaces/{workspaceId}/projects', { params: { path: { workspaceId } } })
+  const projects = useProjects(workspaceId)
 
   if (projects.isPending) return <Badge variant="secondary">Loading…</Badge>
   if (projects.isError) return <Badge variant="destructive">Unreachable</Badge>
@@ -54,9 +53,7 @@ function NewProjectCard({ workspaceId }: { workspaceId: string }) {
   const [key, setKey] = useState('')
   const [name, setName] = useState('')
   const [binding, setBinding] = useState<Binding>(noBinding)
-  const creating = api.useMutation('post', '/api/workspaces/{workspaceId}/projects', {
-    onSuccess: (project) => goTo(projectPath(project.key)),
-  })
+  const creating = useCreatingAProject()
 
   return (
     <Card>

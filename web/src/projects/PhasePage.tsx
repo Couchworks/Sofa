@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
@@ -11,6 +10,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
 import { projectPath } from '@/lib/paths'
+import { useChangingAPhase, useProject } from './queries'
 import { gates, patterns, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
@@ -49,9 +49,7 @@ export function PhasePage({ projectKey, phase }: { projectKey: string; phase: st
 }
 
 function PhaseOfAProject({ workspaceId, projectKey, phase }: { workspaceId: string; projectKey: string; phase: string }) {
-  const project = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+  const project = useProject(workspaceId, projectKey)
 
   if (project.isPending) return <Badge variant="secondary">Loading…</Badge>
   if (project.isError) return <p className="text-destructive text-sm">{problemOf(project.error, 'Sofa could not find that Project.')}</p>
@@ -59,19 +57,17 @@ function PhaseOfAProject({ workspaceId, projectKey, phase }: { workspaceId: stri
   const found = project.data.phases.find((candidate) => candidate.name === phase)
   if (!found) return <p className="text-sm">Project {project.data.key}’s Flow has no {phase} Phase.</p>
 
-  return <PhaseForm workspaceId={workspaceId} project={project.data} phase={found} onChanged={() => void project.refetch()} />
+  return <PhaseForm workspaceId={workspaceId} project={project.data} phase={found} />
 }
 
 function PhaseForm({
   workspaceId,
   project,
   phase,
-  onChanged,
 }: {
   workspaceId: string
   project: Project
   phase: Phase
-  onChanged: () => void
 }) {
   const [cast, setCast] = useState(phase.castAgentId)
   const [panel, setPanel] = useState<string[]>(phase.panel)
@@ -80,7 +76,7 @@ function PhaseForm({
   const [gate, setGate] = useState<Gate>(phase.gate)
   const [sandbox, setSandbox] = useState<Sandbox>(phase.sandbox)
   const [instructions, setInstructions] = useState(phase.instructions)
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/phases/{phase}', { onSuccess: onChanged })
+  const changing = useChangingAPhase()
   const id = `phase-${phase.name}`
   const panelRole = panelRoleOf[phase.pattern]
 

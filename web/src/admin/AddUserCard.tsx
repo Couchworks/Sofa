@@ -1,19 +1,19 @@
 import { useForm } from 'react-hook-form'
-import { api } from '@/api/client'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useAddingAUser } from './queries'
 
 type AddedByLogin = { gitHubLogin: string }
 
 export function AddUserCard({ workspaceId }: { workspaceId: string }) {
   const { register, handleSubmit, reset } = useForm<AddedByLogin>({ defaultValues: { gitHubLogin: '' } })
-  const adding = api.useMutation('post', '/api/workspaces/{workspaceId}/users', { onSuccess: () => reset() })
+  const adding = useAddingAUser()
 
   const add = handleSubmit(({ gitHubLogin }) =>
-    adding.mutate({ params: { path: { workspaceId } }, body: { gitHubLogin: gitHubLogin.trim() } }),
+    adding.mutate({ params: { path: { workspaceId } }, body: { gitHubLogin: gitHubLogin.trim() } }, { onSuccess: () => reset() }),
   )
 
   return (

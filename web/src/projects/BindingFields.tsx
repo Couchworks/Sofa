@@ -1,4 +1,4 @@
-import { api } from '@/api/client'
+import { useConnections, useRepositories } from '@/admin/queries'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -13,15 +13,8 @@ export function BindingFields({
   binding: Binding
   onChange: (binding: Binding) => void
 }) {
-  const connections = api.useQuery('get', '/api/workspaces/{workspaceId}/connections', {
-    params: { path: { workspaceId } },
-  })
-  const repositories = api.useQuery(
-    'get',
-    '/api/workspaces/{workspaceId}/connections/{connectionId}/repositories',
-    { params: { path: { workspaceId, connectionId: binding.connectionId } } },
-    { enabled: binding.connectionId !== '' },
-  )
+  const connections = useConnections(workspaceId)
+  const repositories = useRepositories(workspaceId, binding.connectionId)
   const reached = repositories.data ?? []
 
   const toggleCode = (repository: string, included: boolean) =>

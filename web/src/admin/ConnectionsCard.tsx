@@ -1,13 +1,11 @@
-import { api } from '@/api/client'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useConnections } from './queries'
 
 const addedOn = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium' })
 
 export function ConnectionsCard({ workspaceId }: { workspaceId: string }) {
-  const connections = api.useQuery('get', '/api/workspaces/{workspaceId}/connections', {
-    params: { path: { workspaceId } },
-  })
+  const connections = useConnections(workspaceId)
 
   return (
     <Card>

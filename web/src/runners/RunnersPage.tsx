@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
+import { useAddingAnApiKeyRunner, useAddingASubscriptionRunner, useLimitingRunsAtOnce, useRunners } from './queries'
 
 type Runner = components['schemas']['RunnerDetails']
 
@@ -35,10 +35,6 @@ export function RunnersPage() {
   )
 }
 
-function useRunners(workspaceId: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/runners', { params: { path: { workspaceId } } })
-}
-
 function RunnerList({ workspaceId }: { workspaceId: string }) {
   const runners = useRunners(workspaceId)
 
@@ -52,16 +48,16 @@ function RunnerList({ workspaceId }: { workspaceId: string }) {
     <ul className="flex flex-col gap-3">
       {runners.data.map((runner) => (
         <li key={runner.id}>
-          <RunnerItem workspaceId={workspaceId} runner={runner} onChanged={() => void runners.refetch()} />
+          <RunnerItem workspaceId={workspaceId} runner={runner} />
         </li>
       ))}
     </ul>
   )
 }
 
-function RunnerItem({ workspaceId, runner, onChanged }: { workspaceId: string; runner: Runner; onChanged: () => void }) {
+function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runner }) {
   const [runsAtOnce, setRunsAtOnce] = useState(String(runner.runsAtOnce))
-  const limiting = api.useMutation('put', '/api/workspaces/{workspaceId}/runners/{runnerId}/runs-at-once', { onSuccess: onChanged })
+  const limiting = useLimitingRunsAtOnce()
   const id = `runner-${runner.id}`
 
   return (
@@ -138,13 +134,7 @@ function SignInWarning({ runner }: { runner: Runner }) {
 
 function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
   const [name, setName] = useState('')
-  const runners = useRunners(workspaceId)
-  const adding = api.useMutation('post', '/api/workspaces/{workspaceId}/runners/subscription', {
-    onSuccess: () => {
-      setName('')
-      void runners.refetch()
-    },
-  })
+  const adding = useAddingASubscriptionRunner()
 
   return (
     <Card>
@@ -158,7 +148,7 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
       <form
         onSubmit={(event) => {
           event.preventDefault()
-          adding.mutate({ params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } })
+          adding.mutate({ params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } }, { onSuccess: () => setName('') })
         }}
       >
         <CardContent className="flex flex-col gap-4">
@@ -193,14 +183,7 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
 function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; forTheTeam: boolean }) {
   const [name, setName] = useState('')
   const [apiKey, setApiKey] = useState('')
-  const runners = useRunners(workspaceId)
-  const adding = api.useMutation('post', '/api/workspaces/{workspaceId}/runners/api-key', {
-    onSuccess: () => {
-      setName('')
-      setApiKey('')
-      void runners.refetch()
-    },
-  })
+  const adding = useAddingAnApiKeyRunner()
   const id = forTheTeam ? 'team-key' : 'personal-key'
 
   return (
@@ -220,6 +203,11 @@ function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; for
           adding.mutate({
             params: { path: { workspaceId } },
             body: { name: name.trim(), apiKey: apiKey.trim(), runsAtOnce: defaultRunsAtOnce, forTheTeam },
+          }, {
+            onSuccess: () => {
+              setName('')
+              setApiKey('')
+            },
           })
         }}
       >

@@ -1,5 +1,4 @@
 import { useForm } from 'react-hook-form'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
@@ -7,14 +6,13 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { goTo } from '@/lib/navigation'
-import { sendManifestToGitHub } from './sendManifestToGitHub'
+import { useCreatingTheGitHubApp, useGitHubApp, useInstallingTheGitHubApp } from './queries'
 
 type GitHubAppStatus = components['schemas']['GitHubAppStatus']
 type NewGitHubApp = { organisation: string; name: string }
 
 export function GitHubAppCard({ workspaceId }: { workspaceId: string }) {
-  const app = api.useQuery('get', '/api/workspaces/{workspaceId}/github-app', { params: { path: { workspaceId } } })
+  const app = useGitHubApp(workspaceId)
 
   return (
     <Card>
@@ -46,9 +44,7 @@ export function GitHubAppCard({ workspaceId }: { workspaceId: string }) {
 }
 
 function CreatedApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: string }) {
-  const installation = api.useMutation('post', '/api/workspaces/{workspaceId}/github-app/installations', {
-    onSuccess: ({ installUrl }) => goTo(installUrl),
-  })
+  const installation = useInstallingTheGitHubApp()
 
   return (
     <>
@@ -79,9 +75,7 @@ function CreatedApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: s
 
 function NewApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: string }) {
   const { register, handleSubmit } = useForm<NewGitHubApp>({ defaultValues: { organisation: '', name: '' } })
-  const creation = api.useMutation('post', '/api/workspaces/{workspaceId}/github-app/creations', {
-    onSuccess: sendManifestToGitHub,
-  })
+  const creation = useCreatingTheGitHubApp()
 
   const create = handleSubmit(({ organisation, name }) =>
     creation.mutate({

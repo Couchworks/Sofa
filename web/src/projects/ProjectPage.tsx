@@ -1,5 +1,4 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
@@ -13,9 +12,11 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { phasePath, workItemPath } from '@/lib/paths'
+import { useWorkItems } from '@/workItems/queries'
 import { isWaitingOnAUser, workItemStates } from '@/workItems/words'
 import type { Binding } from './binding'
 import { BindingFields } from './BindingFields'
+import { useChangingAnAgent, useChangingTheBinding, useChangingThePackageHosts, useProject, useRetryingARegistration } from './queries'
 import { gates, patterns, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
@@ -37,9 +38,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
 }
 
 function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: string; isAdmin: boolean; projectKey: string }) {
-  const project = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+  const project = useProject(workspaceId, projectKey)
 
   if (project.isPending) return <Badge variant="secondary">Loading…</Badge>
   if (project.isError) return <p className="text-destructive text-sm">{problemOf(project.error, 'Sofa could not find that Project.')}</p>
@@ -48,13 +47,13 @@ function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: st
     <>
       <p className="text-lg">{project.data.name}</p>
       <WorkItemsCard workspaceId={workspaceId} projectKey={project.data.key} />
-      <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
-      <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
+      <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} />
+      <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} />
       <FlowCard project={project.data} />
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-base font-medium">Agents</h2>
         {project.data.agents.map((agent) => (
-          <AgentCard key={agent.id} workspaceId={workspaceId} projectKey={project.data.key} agent={agent} onChanged={() => void project.refetch()} />
+          <AgentCard key={agent.id} workspaceId={workspaceId} projectKey={project.data.key} agent={agent} />
         ))}
       </section>
     </>
@@ -65,20 +64,13 @@ function BindingCard({
   workspaceId,
   project,
   isAdmin,
-  onChanged,
 }: {
   workspaceId: string
   project: Project
   isAdmin: boolean
-  onChanged: () => void
 }) {
   const [editing, setEditing] = useState<Binding | null>(null)
-  const binding = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/binding', {
-    onSuccess: () => {
-      setEditing(null)
-      onChanged()
-    },
-  })
+  const binding = useChangingTheBinding()
 
   return (
     <Card>
@@ -113,7 +105,7 @@ function BindingCard({
             <>
               <Button
                 disabled={binding.isPending}
-                onClick={() => binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: editing })}
+                onClick={() => binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: editing }, { onSuccess: () => setEditing(null) })}
               >
                 Save binding
               </Button>
@@ -147,20 +139,13 @@ function PackageHostsCard({
   workspaceId,
   project,
   isAdmin,
-  onChanged,
 }: {
   workspaceId: string
   project: Project
   isAdmin: boolean
-  onChanged: () => void
 }) {
   const [editing, setEditing] = useState<string | null>(null)
-  const hosts = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/package-hosts', {
-    onSuccess: () => {
-      setEditing(null)
-      onChanged()
-    },
-  })
+  const hosts = useChangingThePackageHosts()
   const hostsFieldId = `package-hosts-${project.key}`
 
   return (
@@ -205,7 +190,7 @@ function PackageHostsCard({
                     hosts.mutate({
                       params: { path: { workspaceId, key: project.key } },
                       body: { hosts: editing.split('\n').map((host) => host.trim()).filter((host) => host !== '') },
-                    })
+                    }, { onSuccess: () => setEditing(null) })
                   }
                 >
                   Save package hosts
@@ -227,9 +212,7 @@ function PackageHostsCard({
 }
 
 function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; projectKey: string }) {
-  const workItems = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+  const workItems = useWorkItems(workspaceId, projectKey)
 
   return (
     <Card>
@@ -330,17 +313,15 @@ function AgentCard({
   workspaceId,
   projectKey,
   agent,
-  onChanged,
 }: {
   workspaceId: string
   projectKey: string
   agent: Agent
-  onChanged: () => void
 }) {
   const [role, setRole] = useState<AgentRole>(agent.role)
   const [model, setModel] = useState(agent.model)
   const [instructions, setInstructions] = useState(agent.instructions)
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/agents/{agentId}', { onSuccess: onChanged })
+  const changing = useChangingAnAgent()
   const changed = role !== agent.role || model !== agent.model || instructions !== agent.instructions
   const id = `agent-${agent.id}`
 
@@ -366,7 +347,7 @@ function AgentCard({
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-3">
           {agent.registration === 'Refused' && (
-            <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} onChanged={onChanged} />
+            <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
             <div className="flex flex-col gap-1">
@@ -413,16 +394,12 @@ function RefusedRegistration({
   workspaceId,
   projectKey,
   agent,
-  onChanged,
 }: {
   workspaceId: string
   projectKey: string
   agent: Agent
-  onChanged: () => void
 }) {
-  const retrying = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/agents/{agentId}/registration', {
-    onSuccess: onChanged,
-  })
+  const retrying = useRetryingARegistration()
 
   return (
     <Alert variant="destructive">

@@ -1,24 +1,26 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { Textarea } from '@/components/Textarea'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
-import { isAboutTheInbox, isAboutWorkItems } from '@/live/liveConnection'
 import { Contribution } from './Contribution'
 import { Markdown } from './Markdown'
+import {
+  useAnswering,
+  useApproving,
+  useGoingOnWithout,
+  useLeavingAsIs,
+  useOneMoreRound,
+  useResolving,
+  useRetrying,
+  useSendingBack,
+} from './queries'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Wait = components['schemas']['WaitDetails']
 
 type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait }
-
-function useSettled() {
-  const queries = useQueryClient()
-  return () => void queries.invalidateQueries({ predicate: (query) => isAboutWorkItems(query) || isAboutTheInbox(query) })
-}
 
 export function WaitActions(props: Props) {
   switch (props.wait.kind) {
@@ -54,10 +56,7 @@ export function WaitActions(props: Props) {
 
 function AnswerTheQuestion({ workspaceId, projectKey, workItem, wait }: Props) {
   const [answer, setAnswer] = useState('')
-  const settled = useSettled()
-  const answering = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/questions/{questionId}/answer', {
-    onSuccess: settled,
-  })
+  const answering = useAnswering()
   const question = workItem.questions.find((asked) => asked.id === wait.waitId)
   const id = `answer-${wait.waitId}`
 
@@ -93,14 +92,9 @@ function AnswerTheQuestion({ workspaceId, projectKey, workItem, wait }: Props) {
 
 function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: Props) {
   const [comment, setComment] = useState('')
-  const settled = useSettled()
   const path = { workspaceId, key: projectKey, workItemKey: workItem.key, phase: workItem.phase! }
-  const approving = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/phases/{phase}/approval', {
-    onSuccess: settled,
-  })
-  const sendingBack = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/phases/{phase}/sending-back', {
-    onSuccess: settled,
-  })
+  const approving = useApproving()
+  const sendingBack = useSendingBack()
   const failure = approving.error ?? sendingBack.error
   const deciding = approving.isPending || sendingBack.isPending
   const id = `send-back-${wait.waitId}`
@@ -136,10 +130,7 @@ function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: Props) {
 }
 
 function ResolveTheConflict({ workspaceId, projectKey, workItem, wait }: Props) {
-  const settled = useSettled()
-  const resolving = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/pull-request/resolution', {
-    onSuccess: settled,
-  })
+  const resolving = useResolving()
   const pullRequest = workItem.pullRequest
 
   return (
@@ -176,14 +167,9 @@ function ResolveTheConflict({ workspaceId, projectKey, workItem, wait }: Props) 
 }
 
 function OneMoreRoundOrLeaveAsIs({ workspaceId, projectKey, workItem, wait }: Props) {
-  const settled = useSettled()
   const path = { workspaceId, key: projectKey, workItemKey: workItem.key }
-  const oneMoreRound = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/one-more-round', {
-    onSuccess: settled,
-  })
-  const leavingAsIs = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/review/leaving-as-is', {
-    onSuccess: settled,
-  })
+  const oneMoreRound = useOneMoreRound()
+  const leavingAsIs = useLeavingAsIs()
   const failure = oneMoreRound.error ?? leavingAsIs.error
   const deciding = oneMoreRound.isPending || leavingAsIs.isPending
 
@@ -212,11 +198,8 @@ function OneMoreRoundOrLeaveAsIs({ workspaceId, projectKey, workItem, wait }: Pr
 }
 
 function RetryTheRun({ workspaceId, projectKey, workItem, wait }: Props) {
-  const settled = useSettled()
-  const retrying = api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry', { onSuccess: settled })
-  const goingOnWithout = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without', {
-    onSuccess: settled,
-  })
+  const retrying = useRetrying()
+  const goingOnWithout = useGoingOnWithout()
   const failure = retrying.error ?? goingOnWithout.error
   const deciding = retrying.isPending || goingOnWithout.isPending
 

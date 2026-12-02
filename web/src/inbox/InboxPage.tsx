@@ -1,4 +1,3 @@
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { Page } from '@/shell/Page'
 import { problemOf } from '@/lib/problems'
@@ -6,6 +5,7 @@ import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WaitActions } from '@/workItems/WaitActions'
+import { useWorkItem } from '@/workItems/queries'
 import { useInbox } from './queries'
 import { momentOf } from '@/workItems/words'
 import { runnersPath, workItemPath } from '@/lib/paths'
@@ -84,9 +84,7 @@ function InboxCard({ workspaceId, item }: { workspaceId: string; item: InboxItem
 }
 
 function WorkItemWait({ workspaceId, item, workItemKey }: { workspaceId: string; item: InboxItem; workItemKey: string }) {
-  const workItem = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}', {
-    params: { path: { workspaceId, key: item.projectKey, workItemKey } },
-  })
+  const workItem = useWorkItem(workspaceId, item.projectKey, workItemKey)
 
   if (workItem.isPending) return <Badge variant="secondary">Loading {workItemKey}…</Badge>
   if (workItem.isError) return <p className="text-sm">{item.detail}</p>

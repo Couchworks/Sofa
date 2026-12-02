@@ -1,6 +1,4 @@
-import { useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Page } from '@/shell/Page'
@@ -10,8 +8,10 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { isAboutWorkItems } from '@/live/liveConnection'
+import { useProject } from '@/projects/queries'
+import { useUserNames } from '@/team/queries'
 import { Markdown } from './Markdown'
+import { useApproving, useChangingTheTrack, useWorkItem } from './queries'
 import { RunCard } from './RunCard'
 import { WaitActions } from './WaitActions'
 import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, together, workItemStates } from './words'
@@ -44,16 +44,9 @@ export function WorkItemPage({ projectKey, workItemKey }: { projectKey: string; 
   )
 }
 
-function useUserNames(workspaceId: string) {
-  const names = api.useQuery('get', '/api/workspaces/{workspaceId}/user-names', { params: { path: { workspaceId } } })
-  return (userId: string | null | undefined) =>
-    (userId && names.data?.find((user) => user.userId === userId)?.name) ?? 'a User'
-}
-
 function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: string; projectKey: string; workItemKey: string }) {
-  const path = { workspaceId, key: projectKey, workItemKey }
-  const workItem = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}', { params: { path } })
-  const project = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}', { params: { path: { workspaceId, key: projectKey } } })
+  const workItem = useWorkItem(workspaceId, projectKey, workItemKey)
+  const project = useProject(workspaceId, projectKey)
   const nameOf = useUserNames(workspaceId)
 
   if (workItem.isPending) return <Badge variant="secondary">Loading…</Badge>
@@ -131,10 +124,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
 
 function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string; projectKey: string; workItem: WorkItem }) {
   const [track, setTrack] = useState<Track | ''>(workItem.track ?? '')
-  const queries = useQueryClient()
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track', {
-    onSuccess: () => void queries.invalidateQueries({ predicate: isAboutWorkItems }),
-  })
+  const changing = useChangingTheTrack()
   const done = workItem.state === 'Done'
 
   return (
@@ -279,10 +269,7 @@ function PhaseEndLine({
   end: PhaseEnd
   nameOf: (userId: string | null | undefined) => string
 }) {
-  const queries = useQueryClient()
-  const lookingAt = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/phases/{phase}/approval', {
-    onSuccess: () => void queries.invalidateQueries({ predicate: isAboutWorkItems }),
-  })
+  const lookingAt = useApproving()
   const isTheLatestOfItsPhase = workItem.phaseEnds.filter((e) => e.phase === end.phase).at(-1)?.runId === end.runId
 
   return (
