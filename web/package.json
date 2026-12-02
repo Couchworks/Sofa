@@ -44,6 +44,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "dependency-cruiser": "18.8.0",
+    "jscpd": "5.4.3",
     "jsdom": "31.0.1",
     "openapi-typescript": "7.13.0",
     "oxlint": "1.95.0",
