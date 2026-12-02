@@ -1,0 +1,1 @@
+::error file=tools/conventions-planted/web/src/labels/LabelList.tsx,line=12::tools/conventions-planted/web/src/labels/LabelList.tsx:12 holds a comment: say the why in a name instead

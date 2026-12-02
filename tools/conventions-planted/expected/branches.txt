@@ -1,0 +1,3 @@
+::error::The branch labels-for-projects isn't named <type>/<short-kebab-description>, its type one of feat, fix, refactor, test, docs, ci, build, chore
+::error::The branch feature/project-labels isn't named <type>/<short-kebab-description>, its type one of feat, fix, refactor, test, docs, ci, build, chore
+::error::The branch fix/Project_Labels isn't named <type>/<short-kebab-description>, its type one of feat, fix, refactor, test, docs, ci, build, chore

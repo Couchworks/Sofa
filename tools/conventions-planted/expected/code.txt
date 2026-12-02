@@ -1,0 +1,7 @@
+::error file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelRules.cs,line=7::tools/conventions-planted/src/Sofa.Flow/Labels/LabelRules.cs:7 holds a comment: say the why in a name instead
+::error file=tools/conventions-planted/src/Sofa.Flow/Labels/Label.cs,line=5::tools/conventions-planted/src/Sofa.Flow/Labels/Label.cs:5 holds 2 types (Label, LabelColour): give each a file of its own
+::error file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelArchive.cs,line=3::tools/conventions-planted/src/Sofa.Flow/Labels/LabelArchive.cs:3 holds Archive, so it's named Archive.cs
+::error file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelHistory.cs,line=1::tools/conventions-planted/src/Sofa.Flow/Labels/LabelHistory.cs:1 has 1002 non-blank lines, over 1000: split it by what it holds
+::warning file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelImport.cs,line=1::tools/conventions-planted/src/Sofa.Flow/Labels/LabelImport.cs:1 has 504 non-blank lines, over 500: look at splitting it
+::notice file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelNames.cs,line=1::tools/conventions-planted/src/Sofa.Flow/Labels/LabelNames.cs:1 has 254 non-blank lines, over 250
+::warning file=tools/conventions-planted/src/Sofa.Flow/Labels/LabelBook.cs,line=1::tools/conventions-planted/src/Sofa.Flow/Labels/LabelBook.cs:1 has 608 non-blank lines with the rest of partial Sofa.Flow.Labels.LabelBook, over 500: look at splitting it

@@ -11,6 +11,7 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "lint:comments": "node conventions/comments.ts src",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "generate:api": "openapi-typescript openapi/app-gateway.json --output src/api/schema.d.ts"
