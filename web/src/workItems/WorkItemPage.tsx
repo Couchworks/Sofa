@@ -13,7 +13,8 @@ import { isAboutWorkItems } from '@/live/liveConnection'
 import { Markdown } from './Markdown'
 import { RunCard } from './RunCard'
 import { WaitActions } from './WaitActions'
-import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, together, workItemPath, workItemStates } from './words'
+import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, together, workItemStates } from './words'
+import { projectPath, workItemPath } from '@/lib/paths'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Phase = components['schemas']['PhaseDetails']
@@ -82,7 +83,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
             </a>
           )}
           <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
-          <a className="underline-offset-4 hover:underline" href={`/projects/${encodeURIComponent(projectKey)}`}>
+          <a className="underline-offset-4 hover:underline" href={projectPath(projectKey)}>
             Project {projectKey}
           </a>
         </div>

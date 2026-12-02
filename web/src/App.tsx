@@ -9,43 +9,32 @@ import { ProjectsPage } from '@/projects/ProjectsPage'
 import { RunnersPage } from '@/runners/RunnersPage'
 import { TeamPage } from '@/team/TeamPage'
 import { WorkItemPage } from '@/workItems/WorkItemPage'
-import { setupPath, signedInPath } from '@/auth/session'
-
-export const signInPath = '/sign-in'
-const projectPathPrefix = '/projects/'
-const workItemsSegment = '/work-items/'
-const phasesSegment = '/phases/'
+import { routeOf } from '@/lib/paths'
 
 export default function App({ location = window.location }: { location?: Pick<Location, 'pathname' | 'search'> }) {
-  switch (location.pathname) {
-    case setupPath:
+  const route = routeOf(location)
+  switch (route.page) {
+    case 'setup':
       return <SetupPage />
-    case signInPath:
-      return (
-        <SignInPage
-          returnUrl={new URLSearchParams(location.search).get('returnUrl')}
-          problem={new URLSearchParams(location.search).get('problem')}
-        />
-      )
-    case signedInPath:
+    case 'signIn':
+      return <SignInPage returnUrl={route.returnUrl} problem={route.problem} />
+    case 'signedIn':
       return <SignedInPage />
-    case '/inbox':
+    case 'inbox':
       return <InboxPage />
-    case '/projects':
+    case 'projects':
       return <ProjectsPage />
-    case '/runners':
+    case 'runners':
       return <RunnersPage />
-    case '/team':
+    case 'team':
       return <TeamPage />
-    default:
-      return location.pathname.startsWith(projectPathPrefix) ? <ProjectRoute path={location.pathname} /> : <HomePage />
+    case 'project':
+      return <ProjectPage projectKey={route.projectKey} />
+    case 'phase':
+      return <PhasePage projectKey={route.projectKey} phase={route.phase} />
+    case 'workItem':
+      return <WorkItemPage projectKey={route.projectKey} workItemKey={route.workItemKey} />
+    case 'home':
+      return <HomePage />
   }
-}
-
-function ProjectRoute({ path }: { path: string }) {
-  const [projectKey, workItemKey] = path.slice(projectPathPrefix.length).split(workItemsSegment)
-  const [keyOfThePhasesProject, phase] = projectKey.split(phasesSegment)
-  if (workItemKey) return <WorkItemPage projectKey={decodeURIComponent(projectKey)} workItemKey={decodeURIComponent(workItemKey)} />
-  if (phase) return <PhasePage projectKey={decodeURIComponent(keyOfThePhasesProject)} phase={decodeURIComponent(phase)} />
-  return <ProjectPage projectKey={decodeURIComponent(projectKey)} />
 }

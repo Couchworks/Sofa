@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle }
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { goTo } from '@/lib/navigation'
+import { projectPath } from '@/lib/paths'
 import { type Binding, noBinding } from './binding'
 import { BindingFields } from './BindingFields'
 
@@ -35,7 +36,7 @@ function ProjectList({ workspaceId }: { workspaceId: string }) {
     <ul className="flex flex-col gap-2">
       {projects.data.map((project) => (
         <li key={project.id}>
-          <a href={`/projects/${project.key}`} className="flex flex-wrap items-baseline gap-2 hover:underline">
+          <a href={projectPath(project.key)} className="flex flex-wrap items-baseline gap-2 hover:underline">
             <span className="font-mono font-medium">{project.key}</span>
             <span>{project.name}</span>
             <span className="text-muted-foreground text-xs">
@@ -53,7 +54,7 @@ function NewProjectCard({ workspaceId }: { workspaceId: string }) {
   const [name, setName] = useState('')
   const [binding, setBinding] = useState<Binding>(noBinding)
   const creating = api.useMutation('post', '/api/workspaces/{workspaceId}/projects', {
-    onSuccess: (project) => goTo(`/projects/${project.key}`),
+    onSuccess: (project) => goTo(projectPath(project.key)),
   })
 
   return (

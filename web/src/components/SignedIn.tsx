@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge'
 import { useInbox } from '@/inbox/useInbox'
 import { LiveUpdates } from '@/live/LiveUpdates'
 import { useLiveState } from '@/live/liveState'
+import { homePath, inboxPath, projectsPath, runnersPath, teamPath } from '@/lib/paths'
 
 export function SignedIn({ children }: { children: ReactNode }) {
   const session = useQuery({ queryKey: ['session'], queryFn: signedInUser })
@@ -30,11 +31,11 @@ export function SignedIn({ children }: { children: ReactNode }) {
 }
 
 const pages = [
-  { href: '/', label: 'Home' },
-  { href: '/inbox', label: 'Inbox' },
-  { href: '/projects', label: 'Projects' },
-  { href: '/runners', label: 'Runners' },
-  { href: '/team', label: 'Team', adminsOnly: true },
+  { href: homePath, label: 'Home' },
+  { href: inboxPath, label: 'Inbox' },
+  { href: projectsPath, label: 'Projects' },
+  { href: runnersPath, label: 'Runners' },
+  { href: teamPath, label: 'Team', adminsOnly: true },
 ]
 
 const liveStates = { connecting: 'Connecting…', live: 'Live', offline: 'Not live' }
@@ -51,7 +52,7 @@ export function Navigation() {
         .map((page) => (
           <a key={page.href} href={page.href} className="text-muted-foreground hover:text-foreground underline-offset-4 hover:underline">
             {page.label}
-            {page.href === '/inbox' && waiting > 0 && (
+            {page.href === inboxPath && waiting > 0 && (
               <Badge className="ml-1" aria-label={`${waiting} waiting`}>
                 {waiting}
               </Badge>

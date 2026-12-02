@@ -11,10 +11,11 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { isWaitingOnAUser, workItemPath, workItemStates } from '@/workItems/words'
+import { phasePath, workItemPath } from '@/lib/paths'
+import { isWaitingOnAUser, workItemStates } from '@/workItems/words'
 import type { Binding } from './binding'
 import { BindingFields } from './BindingFields'
-import { gates, patterns, phasePath, sandboxes } from './words'
+import { gates, patterns, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
 type Phase = components['schemas']['PhaseDetails']

@@ -6,7 +6,8 @@ import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WaitActions } from '@/workItems/WaitActions'
 import { useInbox } from './useInbox'
-import { momentOf, workItemPath } from '@/workItems/words'
+import { momentOf } from '@/workItems/words'
+import { runnersPath, workItemPath } from '@/lib/paths'
 
 type InboxItem = components['schemas']['InboxItemSummary']
 
@@ -97,7 +98,7 @@ function WorkItemWait({ workspaceId, item, workItemKey }: { workspaceId: string;
 
 function OutsideAWorkItem({ item }: { item: InboxItem }) {
   const linkText =
-    item.kind === 'RequestAwaitingDelegation' ? 'The issue on GitHub' : item.url === '/runners' ? 'Your Runners' : 'Open it'
+    item.kind === 'RequestAwaitingDelegation' ? 'The issue on GitHub' : item.url === runnersPath ? 'Your Runners' : 'Open it'
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="whitespace-pre-wrap">{item.detail}</p>

@@ -22,7 +22,3 @@ export const patterns: Record<Pattern, string> = {
   Panel: 'Panel, then Synthesis and Discussion',
   ReviewAndTriage: 'Panel, then Review-and-triage',
 }
-
-export const projectPath = (projectKey: string) => `/projects/${encodeURIComponent(projectKey)}`
-
-export const phasePath = (projectKey: string, phase: string) => `${projectPath(projectKey)}/phases/${encodeURIComponent(phase)}`

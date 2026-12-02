@@ -9,7 +9,8 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Label } from '@/components/ui/label'
-import { gates, patterns, projectPath, sandboxes } from './words'
+import { projectPath } from '@/lib/paths'
+import { gates, patterns, sandboxes } from './words'
 
 type Project = components['schemas']['ProjectDetails']
 type Phase = components['schemas']['PhaseDetails']

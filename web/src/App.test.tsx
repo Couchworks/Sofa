@@ -10,8 +10,6 @@ const session = vi.hoisted(() => ({
   finishSigningIn: vi.fn(),
   signOut: vi.fn(),
   userManager: { signinRedirect: vi.fn() },
-  setupPath: '/setup',
-  signedInPath: '/signed-in',
 }))
 vi.mock('@/auth/session', () => session)
 
