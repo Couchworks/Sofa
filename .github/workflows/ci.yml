@@ -112,6 +112,63 @@ jobs:
           CLASSES: ${{ matrix.shard.classes }}
           SOFA_TEST_RESOURCE_LOGS: "1"
 
+  conventions:
+    name: Conventions
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    env:
+      CONVENTIONS: tools/Sofa.Conventions/bin/Release/net11.0/Sofa.Conventions.dll
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - run: npm ci
+        working-directory: web
+
+      - name: Build the checker
+        run: dotnet build tools/Sofa.Conventions --configuration Release
+
+      - name: No comments in C#, one type per file and files kept small
+        if: success() || failure()
+        run: dotnet "$CONVENTIONS" code src tests tools/Sofa.Conventions web/src
+
+      - name: No comments in TypeScript
+        if: success() || failure()
+        working-directory: web
+        run: npm run lint:comments
+
+      - name: No clone within a project
+        if: success() || failure()
+        working-directory: web
+        run: npm run lint:clones
+
+      - name: Every commit a Conventional Commit, with no AI attribution line
+        if: (success() || failure()) && github.event_name == 'pull_request'
+        run: git log --no-merges --format='%H%n%B%x00' "$BASE..$HEAD" | dotnet "$CONVENTIONS" commits
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}
+
+      - name: The branch named <type>/<short-kebab-description>
+        if: (success() || failure()) && github.event_name == 'pull_request'
+        run: dotnet "$CONVENTIONS" branch "$BRANCH"
+        env:
+          BRANCH: ${{ github.head_ref }}
+
+      - name: Each planted violation is reported by its rule alone
+        if: success() || failure()
+        run: tools/conventions-planted/check.sh
+
   web:
     name: Web
     runs-on: ubuntu-24.04
