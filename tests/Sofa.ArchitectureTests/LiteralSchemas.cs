@@ -5,11 +5,9 @@ namespace Sofa.ArchitectureTests;
 
 public static class LiteralSchemas
 {
-    private const string ServicesType = "Sofa.Contracts.SofaServices";
-
     public static IReadOnlyList<string> In(Codebase codebase)
     {
-        var schemas = codebase.ConstantsOf(ServicesType).Values.Select(service => service.Replace('-', '_'));
+        var schemas = codebase.SofaServices.Values.Select(service => service.Replace('-', '_'));
         var namingASchema = new Regex($@"\b(?:from|join|into|update|table)\s+(?:{string.Join('|', schemas)})\.\w+");
         return
         [

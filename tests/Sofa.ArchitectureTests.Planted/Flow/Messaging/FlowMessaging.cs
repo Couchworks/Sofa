@@ -2,7 +2,7 @@ using Sofa.Contracts;
 using Sofa.Contracts.Flow;
 using Sofa.ServiceDefaults;
 
-namespace Sofa.Flow;
+namespace Sofa.Flow.Messaging;
 
 public static class FlowMessaging
 {

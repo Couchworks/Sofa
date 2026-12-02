@@ -4,7 +4,7 @@ using Sofa.Code.Diagnostics;
 
 namespace Sofa.Code;
 
-public static class CodeProgram
+public static class Program
 {
     public static void Map(IEndpointRouteBuilder app, IHostEnvironment environment)
     {

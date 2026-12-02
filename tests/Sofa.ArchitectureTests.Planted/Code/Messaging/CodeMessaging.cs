@@ -2,7 +2,7 @@ using Sofa.Contracts;
 using Sofa.Contracts.Code;
 using Sofa.ServiceDefaults;
 
-namespace Sofa.Code;
+namespace Sofa.Code.Messaging;
 
 public static class CodeMessaging
 {

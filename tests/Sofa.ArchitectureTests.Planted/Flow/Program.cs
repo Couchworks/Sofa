@@ -5,7 +5,7 @@ using Sofa.Flow.Labels;
 
 namespace Sofa.Flow;
 
-public static class FlowProgram
+public static class Program
 {
     public static void Map(IEndpointRouteBuilder app)
     {

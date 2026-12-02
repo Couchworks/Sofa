@@ -6,7 +6,7 @@ using Sofa.AppGateway.Projects;
 
 namespace Sofa.AppGateway;
 
-public static class AppGatewayProgram
+public static class Program
 {
     public static void Map(IEndpointRouteBuilder app)
     {

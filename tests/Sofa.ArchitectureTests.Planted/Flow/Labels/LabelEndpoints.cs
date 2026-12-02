@@ -1,5 +1,6 @@
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Routing;
+using Sofa.Flow.Data;
 using Wolverine;
 using Wolverine.EntityFrameworkCore;
 
@@ -14,14 +15,14 @@ public static class LabelEndpoints
         return endpoints;
     }
 
-    public static async Task Add(string name, LabelsDb db, IMessageBus bus, CancellationToken cancellation)
+    public static async Task Add(string name, FlowDb db, IMessageBus bus, CancellationToken cancellation)
     {
         db.Names.Add(name);
         await db.SaveChangesAsync(cancellation);
         await bus.PublishAsync(new LabelRenamed(name));
     }
 
-    public static async Task Rename(RenameLabel rename, IDbContextOutbox<LabelsDb> outbox, CancellationToken cancellation)
+    public static async Task Rename(RenameLabel rename, IDbContextOutbox<FlowDb> outbox, CancellationToken cancellation)
     {
         outbox.DbContext.Names.Remove(rename.From);
         outbox.DbContext.Names.Add(rename.To);

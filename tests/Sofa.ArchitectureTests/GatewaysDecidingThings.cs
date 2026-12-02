@@ -14,7 +14,7 @@ public static class GatewaysDecidingThings
         return
         [
             .. gatewayTypes
-                .Where(IsADbContext)
+                .Where(type => Inheritance.From(type, DataContext))
                 .Select(type => $"{type.FullName} is a {DataContext}"),
             .. gatewayTypes
                 .SelectMany(type => TypeUses.Of(type)
@@ -25,21 +25,5 @@ public static class GatewaysDecidingThings
                 .Distinct()
                 .Order(StringComparer.Ordinal),
         ];
-    }
-
-    private static bool IsADbContext(TypeDefinition type) =>
-        type.BaseType is { } baseType
-        && (baseType.Name == DataContext || (Resolved(baseType) is { } resolved && IsADbContext(resolved)));
-
-    private static TypeDefinition? Resolved(TypeReference type)
-    {
-        try
-        {
-            return type.Resolve();
-        }
-        catch (AssemblyResolutionException)
-        {
-            return null;
-        }
     }
 }
