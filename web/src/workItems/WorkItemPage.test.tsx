@@ -23,7 +23,7 @@ import {
   userNames,
   workItemApi,
 } from '@/test/workItems'
-import { RunActions } from './RunCard'
+import { RunActions } from './RunActions'
 import type { components } from '@/api/schema'
 import { WorkItemPage } from './WorkItemPage'
 
