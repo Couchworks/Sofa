@@ -1,9 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
@@ -11,8 +8,6 @@ namespace Sofa.IntegrationTests;
 public class IntakeTests(SofaApp sofa)
 {
     private const string Demo = TestProjects.DemoRepository;
-    private static readonly TimeSpan ArrivesWithin = TimeSpan.FromSeconds(30);
-    private static readonly TimeSpan GivenTheChanceToGoWrong = TimeSpan.FromSeconds(2);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -33,14 +28,16 @@ public class IntakeTests(SofaApp sofa)
     [Fact]
     public async Task The_same_issue_labelled_twice_makes_one_Request()
     {
-        await BeaLabelledIssue12Async();
+        var issue12 = await BeaLabelledIssue12Async();
+        var bothTurnedAway = ServiceLogs.LoggedAsync(
+            sofa, SofaServices.Flow, line => line.Contains($"Flow already has a Work Item for Request {issue12.RequestId}"), times: 2);
 
         await GitHubWebhooks.LabeledAsync(sofa, Demo, 12, "Add a dark mode toggle", "sofa", FakeGitHub.Bea);
         await GitHubWebhooks.LabeledAsync(sofa, Demo, 12, "Add a dark mode toggle", "Sofa", FakeGitHub.Ada);
-        await Task.Delay(GivenTheChanceToGoWrong, Cancellation);
+        await bothTurnedAway;
 
         Assert.Single(await WorkItemsOfAsync("DEMO"), w => w.Request.Number == 12);
-        Assert.Equal(1, await CountAsync("select count(*) from intake.requests where repository = 'acme/demo' and number = 12 " +
+        Assert.Equal(1, await sofa.Database.ScalarAsync<long>("select count(*) from intake.requests where repository = 'acme/demo' and number = 12 " +
             "and project_id = (select id from flow.projects where key = 'DEMO')"));
     }
 
@@ -49,8 +46,9 @@ public class IntakeTests(SofaApp sofa)
     {
         await IntakeKnowsAsync(ProjectIdOf(await sofa.TheDemoProject), "sofa");
 
+        var turnedAway = ServiceLogs.LoggedAsync(sofa, SofaServices.Intake, line => line.Contains($"Intake took in no Request from {Demo}#13"));
         await GitHubWebhooks.LabeledAsync(sofa, Demo, 13, "Just a bug", "bug", FakeGitHub.Bea);
-        await Task.Delay(GivenTheChanceToGoWrong, Cancellation);
+        await turnedAway;
 
         Assert.DoesNotContain(await WorkItemsOfAsync("DEMO"), w => w.Request.Number == 13);
     }
@@ -109,16 +107,16 @@ public class IntakeTests(SofaApp sofa)
         Assert.Contains("Should the toggle follow the system setting by default?", question.Body);
 
         var strangersReply = sofa.GitHub.NextCommentId();
-        var strangerIgnored = LogsAsync(SofaServices.Intake, $"Ignored {FakeGitHub.Mallory.Login}'s reply on {Demo}#40");
+        var strangerIgnored = LoggedAsync(SofaServices.Intake, $"Ignored {FakeGitHub.Mallory.Login}'s reply on {Demo}#40");
         await GitHubWebhooks.CommentedAsync(sofa, Demo, 40, strangersReply, "No, never.", FakeGitHub.Mallory);
-        Assert.True(await strangerIgnored, "Intake never said it ignored the stranger's reply.");
+        await strangerIgnored;
 
         var beasReply = sofa.GitHub.NextCommentId();
-        var flowHearsTheAnswer = LogsAsync(SofaServices.Flow, $"Flow received the answer to Question {questionId}");
+        var flowHearsTheAnswer = LoggedAsync(SofaServices.Flow, $"Flow received the answer to Question {questionId}");
         await GitHubWebhooks.CommentedAsync(sofa, Demo, 40, beasReply,
             "> Should the toggle follow the system setting by default?\n\n@sofa-acme[bot] Yes, follow the system setting.", FakeGitHub.Bea);
 
-        Assert.True(await flowHearsTheAnswer, "Flow never received the answer event.");
+        await flowHearsTheAnswer;
         var answered = await AnswerOfAsync(questionId);
         Assert.Equal((beasReply, await sofa.BeaAddedByHerGitHubLogin, "Yes, follow the system setting."), answered);
     }
@@ -240,72 +238,19 @@ public class IntakeTests(SofaApp sofa)
 
     private async Task IntakeKnowsAsync(Guid projectId, string label) =>
         await EventuallyAsync(async () =>
-            await CountAsync($"select count(*) from intake.request_bindings where project_id = '{projectId}' and label = '{label}'") == 1
+            await sofa.Database.ScalarAsync<long>(
+                "select count(*) from intake.request_bindings where project_id = @project and label = @label", ("project", projectId), ("label", label)) == 1
                 ? true
                 : (bool?)null);
 
-    private async Task<(long?, Guid?, string?)> AnswerOfAsync(Guid questionId)
-    {
-        await using var database = await DatabaseAsync();
-        await using var query = new NpgsqlCommand(
-            "select answered_by_comment_id, answered_by_user_id, answer from intake.question_comments where question_id = @id", database);
-        query.Parameters.AddWithValue("id", questionId);
-        await using var row = await query.ExecuteReaderAsync(Cancellation);
-        Assert.True(await row.ReadAsync(Cancellation));
-        return (row.GetInt64(0), row.GetGuid(1), row.GetString(2));
-    }
+    private async Task<(long?, Guid?, string?)> AnswerOfAsync(Guid questionId) =>
+        Assert.Single(await sofa.Database.RowsAsync(
+            "select answered_by_comment_id, answered_by_user_id, answer from intake.question_comments where question_id = @id",
+            row => ((long?)row.GetInt64(0), (Guid?)row.GetGuid(1), (string?)row.GetString(2)),
+            ("id", questionId)));
 
-    private async Task<long> CountAsync(string sql)
-    {
-        await using var database = await DatabaseAsync();
-        await using var query = new NpgsqlCommand(sql, database);
-        return (long)(await query.ExecuteScalarAsync(Cancellation))!;
-    }
-
-    private async Task<NpgsqlConnection> DatabaseAsync()
-    {
-        var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        return database;
-    }
-
-    private static async Task<T> EventuallyAsync<T>(Func<Task<T?>> find)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(ArrivesWithin);
-        while (true)
-        {
-            if (await find() is { } found)
-            {
-                return found;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
-    }
-
-    private async Task<bool> LogsAsync(string service, string text)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(ArrivesWithin);
-        var logs = sofa.App.Services.GetRequiredService<ResourceLoggerService>();
-        var resource = sofa.App.Services.GetRequiredService<DistributedApplicationModel>().Resources.Single(r => r.Name == service);
-        try
-        {
-            await foreach (var batch in logs.WatchAsync(resource).WithCancellation(timeout.Token))
-            {
-                if (batch.Any(line => line.Content.Contains(text, StringComparison.Ordinal)))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (OperationCanceledException) when (!Cancellation.IsCancellationRequested)
-        {
-        }
-
-        return false;
-    }
+    private Task<List<string>> LoggedAsync(string service, string text) =>
+        ServiceLogs.LoggedAsync(sofa, service, line => line.Contains(text, StringComparison.Ordinal));
 
     private static Guid ProjectIdOf(JsonElement project) => project.GetProperty("id").GetGuid();
 

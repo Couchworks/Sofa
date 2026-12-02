@@ -7,8 +7,6 @@ using Sofa.Execution.Runs;
 
 namespace Sofa.Execution.Workers;
 
-public sealed record RunSecrets(string RunToken, string? ApiKey, RepositoryToken Repositories);
-
 public static class WorkerCommand
 {
     public const string WhereClaudeCodeKeepsItsSignIn = "/claude";

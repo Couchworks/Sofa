@@ -68,7 +68,7 @@ public class ConflictTests(SofaApp sofa)
         await _flows.WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "AwaitsPullRequest");
 
         await _branches.OpenedIntoTheIntegrationBranchAsync(ana, project, 410, "INTEG-2", "Settings page", "INTEG-1");
-        await sofa.GitHub.MergeAskedAsync(Demo, 410, Cancellation);
+        await sofa.GitHub.MergeAskedAsync(Demo, 410);
         await _branches.OpenedIntoTheIntegrationBranchAsync(ana, project, 411, "INTEG-3", "Theme switch", "INTEG-1");
         await _flows.WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "QueuedToMerge");
         sofa.GitHub.PullRequests[(Demo, 411)] = sofa.GitHub.PullRequests[(Demo, 411)] with { Mergeable = false };

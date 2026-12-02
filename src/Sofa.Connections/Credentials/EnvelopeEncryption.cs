@@ -3,7 +3,7 @@ using System.Text;
 
 namespace Sofa.Connections.Credentials;
 
-public sealed class EnvelopeEncryption(IKeyEncryptionKeys keyEncryptionKeys) : ICredentialVault
+public sealed class EnvelopeEncryption(ConfiguredKeyEncryptionKeys keyEncryptionKeys)
 {
     private const string FormatVersion = "v1";
     private const char Separator = '.';

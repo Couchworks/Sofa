@@ -18,6 +18,8 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
             .ToListAsync(cancellation);
         if (MergeQueueRules.NextToMerge(ofTheBranch) is not { } next)
         {
+            logger.LogInformation("Code merges nothing next into {Branch} of {Repository}: {Merging} merging, {Waiting} waiting",
+                merging.IntoBranch, merging.Repository, ofTheBranch.Count(q => q.MergingSince is not null), ofTheBranch.Count(q => q.MergingSince is null));
             return [];
         }
 

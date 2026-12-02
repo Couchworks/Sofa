@@ -41,8 +41,8 @@ builder.Services.AddHttpClient<RecordsContributions>(records =>
     records.Timeout = RecordsContributions.TakesAtMost;
 }).RemoveAllResilienceHandlers();
 builder.Services.AddOptions<WorkerOptions>().BindConfiguration(WorkerOptions.Section);
-builder.Services.AddSingleton<IWorkerContainers, DockerWorkerContainers>();
-builder.Services.AddSingleton<IWorkerNetwork, DockerWorkerNetwork>();
+builder.Services.AddSingleton<DockerWorkerContainers>();
+builder.Services.AddSingleton<DockerWorkerNetwork>();
 builder.Services.AddSingleton<RunQueueSignal>();
 builder.Services.AddSingleton<RunChanges>();
 builder.Services.AddSingleton<RunsInContainers>();

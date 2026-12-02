@@ -1,16 +1,15 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { me, workspaceId } from '@/test/signedIn'
 import { ProjectsPage } from './ProjectsPage'
+import { aConnectionReaching } from '@/test/projects'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 const navigation = vi.hoisted(() => ({ goTo: vi.fn(), replaceWith: vi.fn() }))
 vi.mock('@/lib/navigation', () => navigation)
 
 afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
   vi.clearAllMocks()
 })
 
@@ -30,12 +29,7 @@ test('an Admin creates a Project bound to a Repository through a Connection, and
   const { requests } = fakeGateway({
     'GET /api/me': { body: me(true) },
     [`GET ${projects}`]: { body: [] },
-    [`GET /api/workspaces/${workspaceId}/connections`]: {
-      body: [{ id: 'c1', system: 'GitHub', account: 'acme', accountType: 'Organization', addedAt: '2026-11-27T12:00:00Z', suspended: false }],
-    },
-    [`GET /api/workspaces/${workspaceId}/connections/c1/repositories`]: {
-      body: [{ fullName: 'acme/demo', private: false }, { fullName: 'acme/web', private: true }],
-    },
+    ...aConnectionReaching('acme/demo', 'acme/web'),
     [`POST ${projects}`]: { status: 201, body: { ...summary, requests: {}, code: {}, phases: [], agents: [] } },
   })
   renderWithQueries(<ProjectsPage />)

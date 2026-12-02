@@ -41,6 +41,11 @@ public static class RequestHandler
         var bindings = (await db.RequestBindings.AsNoTracking().Where(b => b.ConnectionId == connectionId).ToListAsync(cancellation))
             .Where(b => BindingRules.Marks(b, workspaceId, connectionId, labeled.Repository, labeled.Label))
             .ToList();
+        if (bindings.Count == 0)
+        {
+            logger.LogInformation("Intake took in no Request from {Repository}#{Number}: no Project takes Requests labelled {Label} there",
+                labeled.Repository, labeled.Number, labeled.Label);
+        }
 
         var messages = new OutgoingMessages();
         foreach (var binding in bindings)

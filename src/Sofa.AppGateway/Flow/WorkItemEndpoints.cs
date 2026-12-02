@@ -173,23 +173,3 @@ public static class WorkItemEndpoints
             .ToList());
     }
 }
-
-public sealed record WorkItemOfProject(
-    string Key,
-    string Title,
-    Guid RequestId,
-    RequestRef Request,
-    DelegatingUser? DelegatedBy,
-    DateTimeOffset OpenedAt,
-    WorkItemState State,
-    PhaseName? Phase,
-    Track? Track,
-    string? RootKey);
-
-public sealed record SendingBack(string? Comment);
-
-public sealed record TrackChange(Track Track);
-
-public sealed record AnswerToQuestion(string? Answer);
-
-public sealed record DelegatingUser(Guid UserId, string Name);

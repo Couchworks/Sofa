@@ -11,7 +11,7 @@ public static class StubWorker
 
     public static async Task BuildAsync(CancellationToken cancellation)
     {
-        var (exitCode, output) = await DockerAsync(["build", "--quiet", "--tag", Image, StubWorkerDirectory()], cancellation);
+        var (exitCode, output) = await Docker.RunAsync(["build", "--quiet", "--tag", Image, StubWorkerDirectory()], cancellation);
         if (exitCode != 0)
         {
             throw new InvalidOperationException($"Couldn't build the stub Worker image: {output}");
@@ -21,7 +21,7 @@ public static class StubWorker
     public static async Task SignInOnTheVolumeAsync(string volume, CancellationToken cancellation)
     {
         VolumesMade.Add(volume);
-        var (exitCode, output) = await DockerAsync(
+        var (exitCode, output) = await Docker.RunAsync(
             ["run", "--rm", "--volume", $"{volume}:/claude", Image, "claude", "sign-in-on-the-volume"], cancellation);
         if (exitCode != 0)
         {
@@ -33,7 +33,7 @@ public static class StubWorker
 
     public static async Task KillAsync(Guid runId, CancellationToken cancellation)
     {
-        var (exitCode, output) = await DockerAsync(["kill", $"sofa-run-{runId}"], cancellation);
+        var (exitCode, output) = await Docker.RunAsync(["kill", $"sofa-run-{runId}"], cancellation);
         if (exitCode != 0)
         {
             throw new InvalidOperationException($"Couldn't kill Run {runId}'s container: {output}");
@@ -43,16 +43,16 @@ public static class StubWorker
     public static async Task RemoveTheWorkerNetworkAsync(int agentGatewayPort)
     {
         var network = $"sofa-workers-{agentGatewayPort}";
-        await DockerAsync(["rm", "--force", $"{network}-relay"], CancellationToken.None);
-        await DockerAsync(["network", "rm", $"{network}-egress"], CancellationToken.None);
-        await DockerAsync(["network", "rm", network], CancellationToken.None);
+        await Docker.RunAsync(["rm", "--force", $"{network}-relay"], CancellationToken.None);
+        await Docker.RunAsync(["network", "rm", $"{network}-egress"], CancellationToken.None);
+        await Docker.RunAsync(["network", "rm", network], CancellationToken.None);
     }
 
     public static async Task RemoveTheVolumesMadeAsync()
     {
         foreach (var volume in VolumesMade.Distinct())
         {
-            await DockerAsync(["volume", "rm", "--force", volume], CancellationToken.None);
+            await Docker.RunAsync(["volume", "rm", "--force", volume], CancellationToken.None);
         }
     }
 
@@ -67,20 +67,5 @@ public static class StubWorker
         }
 
         throw new InvalidOperationException("Couldn't find the repository, and the stub Worker in it.");
-    }
-
-    private static async Task<(int ExitCode, string Output)> DockerAsync(IReadOnlyList<string> arguments, CancellationToken cancellation)
-    {
-        var start = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
-        {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var docker = Process.Start(start)!;
-        var output = docker.StandardOutput.ReadToEndAsync(cancellation);
-        var errors = docker.StandardError.ReadToEndAsync(cancellation);
-        await docker.WaitForExitAsync(cancellation);
-        return (docker.ExitCode, await output + await errors);
     }
 }

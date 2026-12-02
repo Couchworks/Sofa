@@ -19,8 +19,3 @@ public sealed class RoundTrips(TimeProvider time)
 
     public RoundTrip? Find(Guid id) => _trips.GetValueOrDefault(id);
 }
-
-public sealed record RoundTrip(Guid Id, DateTimeOffset StartedAt, DateTimeOffset? AnsweredAt)
-{
-    public bool Answered => AnsweredAt is not null;
-}

@@ -120,19 +120,3 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         }
     }
 }
-
-public sealed record PullRequestOnGitHub(
-    long Number, string? Title, string? HtmlUrl, string? State, bool Merged, BranchOnGitHub? Head, BranchOnGitHub? Base,
-    DateTimeOffset? CreatedAt, DateTimeOffset? ClosedAt, bool? Mergeable = null, string? MergeCommitSha = null);
-
-public sealed record BranchOnGitHub(string? Ref, RepositoryOfBranchOnGitHub? Repo, string? Sha = null);
-
-public sealed record RepositoryOnGitHub(string? DefaultBranch);
-
-public sealed record RefOnGitHub(string? Ref, CommitOfRefOnGitHub? Object);
-
-public sealed record CommitOfRefOnGitHub(string? Sha);
-
-public sealed record MergeAsked(bool Accepted, bool AlreadyMerged, string? Refusal);
-
-public sealed record RepositoryOfBranchOnGitHub(string? DefaultBranch);

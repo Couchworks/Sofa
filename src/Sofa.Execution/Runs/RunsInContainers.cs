@@ -8,17 +8,10 @@ using Wolverine.EntityFrameworkCore;
 
 namespace Sofa.Execution.Runs;
 
-public abstract record CopiedOut
-{
-    public sealed record Copied(AttachmentCopied Attachment) : CopiedOut;
-
-    public sealed record Refused(string Why) : CopiedOut;
-}
-
 public sealed class RunsInContainers(
     IServiceScopeFactory scopes,
-    IWorkerContainers containers,
-    IWorkerNetwork network,
+    DockerWorkerContainers containers,
+    DockerWorkerNetwork network,
     RunChanges changes,
     IOptions<WorkerOptions> options,
     TimeProvider time,
@@ -199,7 +192,7 @@ public sealed class RunsInContainers(
         return new RunSecrets(runToken, apiKey, repositoryToken);
     }
 
-    private async Task WatchAsync(Run run, Runner runner, IWorkerContainer container, CancellationToken cancellation)
+    private async Task WatchAsync(Run run, Runner runner, DockerWorkerContainer container, CancellationToken cancellation)
     {
         using var longestRun = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         longestRun.CancelAfter(options.Value.LongestRun);
@@ -239,7 +232,7 @@ public sealed class RunsInContainers(
     }
 
     private async Task KeepTheRepositoryTokenFreshAsync(
-        Run run, DateTimeOffset expiresAt, IWorkerContainer container, CancellationToken cancellation)
+        Run run, DateTimeOffset expiresAt, DockerWorkerContainer container, CancellationToken cancellation)
     {
         try
         {
@@ -256,7 +249,7 @@ public sealed class RunsInContainers(
         }
     }
 
-    private async Task<DateTimeOffset?> RefreshTheRepositoryTokenAsync(Run run, IWorkerContainer container, CancellationToken cancellation)
+    private async Task<DateTimeOffset?> RefreshTheRepositoryTokenAsync(Run run, DockerWorkerContainer container, CancellationToken cancellation)
     {
         try
         {
@@ -290,7 +283,7 @@ public sealed class RunsInContainers(
         $"Its container ended with exit code {exit.ExitCode} before the Run was ended"
         + (string.IsNullOrWhiteSpace(exit.LastErrors) ? "." : $": {exit.LastErrors.Trim()}");
 
-    private async Task<bool> CheckTheSignInAsync(Run run, Runner runner, IWorkerContainer container, string statusLine, CancellationToken cancellation)
+    private async Task<bool> CheckTheSignInAsync(Run run, Runner runner, DockerWorkerContainer container, string statusLine, CancellationToken cancellation)
     {
         var seen = ClaudeAuthStatus.Read(statusLine);
         await using (var scope = scopes.CreateAsyncScope())
@@ -352,7 +345,7 @@ public sealed class RunsInContainers(
 
         public volatile bool StopAsked;
 
-        public IWorkerContainer? Container { get; set; }
+        public DockerWorkerContainer? Container { get; set; }
 
         public Task Ran { get; set; } = Task.CompletedTask;
     }

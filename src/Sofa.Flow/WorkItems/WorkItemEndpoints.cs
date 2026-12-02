@@ -58,7 +58,7 @@ public static class WorkItemEndpoints
             root is null ? null : new WorkItemRef(root.Key, root.Title, root.Id),
             workItem.IsAChild
                 ? new PartOfItsRoot(workItem.PlaceInPlan ?? 0, workItem.Covers ?? "", workItem.AcceptanceCriteria, KeysOf(workItem.BlockedBy, keys),
-                    root?.RunsItsChildrenRead ?? [])
+                    root?.Split.RunsItsChildrenRead ?? [])
                 : null,
             [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))],
             workItem.IntegrationBranch));
@@ -72,9 +72,7 @@ public static class WorkItemEndpoints
 
     private static async Task<IResult> WorkItemsOf(Guid workspaceId, string key, FlowDb db, CancellationToken cancellation)
     {
-        var normalized = ProjectRules.NormalizeKey(key);
-        var project = await db.Projects.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.WorkspaceId == workspaceId && p.Key == normalized, cancellation);
+        var project = await db.Projects.AsNoTracking().OfKeyAsync(workspaceId, key, cancellation);
         if (project is null)
         {
             return Results.NotFound();

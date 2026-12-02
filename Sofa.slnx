@@ -22,4 +22,7 @@
     <Project Path="tests/Sofa.IntegrationTests/Sofa.IntegrationTests.csproj" />
     <Project Path="tests/Sofa.UnitTests/Sofa.UnitTests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/Sofa.Conventions/Sofa.Conventions.csproj" />
+  </Folder>
 </Solution>

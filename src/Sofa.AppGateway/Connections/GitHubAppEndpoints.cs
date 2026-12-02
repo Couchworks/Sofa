@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.Http.HttpResults;
-using Microsoft.AspNetCore.Mvc;
 using Sofa.AppGateway.Access;
 using Sofa.AppGateway.GitHubReturns;
 using Sofa.Contracts.Connections;
@@ -87,9 +86,3 @@ public static class GitHubAppEndpoints
         return TypedResults.Ok(new GitHubAppInstallation($"{installUrl}?state={Uri.EscapeDataString(state)}"));
     }
 }
-
-public sealed record NewGitHubApp(string? Organisation, string? Name);
-
-public sealed record GitHubAppCreationForm(string FormAction, string Manifest);
-
-public sealed record GitHubAppInstallation(string InstallUrl);

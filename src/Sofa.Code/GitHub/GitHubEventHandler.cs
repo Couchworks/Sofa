@@ -10,8 +10,6 @@ using Wolverine;
 
 namespace Sofa.Code.GitHub;
 
-public sealed record JudgeThePushAgain(Guid WorkspaceId, Guid ConnectionId, Pushed Pushed, int Asked);
-
 public static class GitHubEventHandler
 {
     public const string PushesAwaitingAMerge = "pushes-awaiting-a-merge";

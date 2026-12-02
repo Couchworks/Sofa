@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 
 namespace Sofa.IntegrationTests;
 
@@ -27,5 +26,3 @@ public sealed record CreatedGitHubApp(GitHubAppCreationForm Form, string BackInT
         return new CreatedGitHubApp(form, returned.Headers.Location!.OriginalString);
     }
 }
-
-public sealed record GitHubAppCreationForm(string FormAction, string Manifest);

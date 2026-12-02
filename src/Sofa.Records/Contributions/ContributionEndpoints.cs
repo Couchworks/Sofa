@@ -24,7 +24,7 @@ public static class ContributionEndpoints
         Guid runId,
         HttpRequest request,
         IDbContextOutbox<RecordsDb> outbox,
-        IFileStore files,
+        LocalDiskFiles files,
         TimeProvider time,
         ILogger<StoredContribution> logger,
         CancellationToken cancellation)
@@ -133,7 +133,7 @@ public static class ContributionEndpoints
         .ToList();
 
     private static async Task<IResult> AttachmentAsync(
-        Guid workspaceId, Guid runId, Guid attachmentId, RecordsDb db, IFileStore files, CancellationToken cancellation)
+        Guid workspaceId, Guid runId, Guid attachmentId, RecordsDb db, LocalDiskFiles files, CancellationToken cancellation)
     {
         var attachment = await db.Attachments.AsNoTracking()
             .SingleOrDefaultAsync(a => a.WorkspaceId == workspaceId && a.RunId == runId && a.Id == attachmentId, cancellation);

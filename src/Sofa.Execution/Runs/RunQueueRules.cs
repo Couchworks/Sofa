@@ -3,17 +3,6 @@ using Sofa.Execution.Runners;
 
 namespace Sofa.Execution.Runs;
 
-public abstract record RunnerChoice
-{
-    public sealed record Spend(Runner Runner) : RunnerChoice;
-
-    public sealed record Wait(string Why) : RunnerChoice;
-}
-
-public sealed record RunToStart(Run Run, Runner Runner);
-
-public sealed record QueuePlan(IReadOnlyList<RunToStart> ToStart, IReadOnlyDictionary<Guid, string> WaitingBecause);
-
 public static class RunQueueRules
 {
     public static IEnumerable<Run> InTurn(IEnumerable<Run> waiting) =>

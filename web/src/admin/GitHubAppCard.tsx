@@ -1,14 +1,8 @@
-import { useForm } from 'react-hook-form'
-import type { components } from '@/api/schema'
-import { Field } from '@/components/Field'
-import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { useCreatingTheGitHubApp, useGitHubApp, useInstallingTheGitHubApp } from './queries'
-
-type GitHubAppStatus = components['schemas']['GitHubAppStatus']
-type NewGitHubApp = { organisation: string; name: string }
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
+import { useGitHubApp } from './queries'
+import { CreatedApp } from './CreatedApp'
+import { NewApp } from './NewApp'
 
 export function GitHubAppCard({ workspaceId }: { workspaceId: string }) {
   const app = useGitHubApp(workspaceId)
@@ -39,81 +33,5 @@ export function GitHubAppCard({ workspaceId }: { workspaceId: string }) {
           <NewApp app={app.data} workspaceId={workspaceId} />
         ))}
     </Card>
-  )
-}
-
-function CreatedApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: string }) {
-  const installation = useInstallingTheGitHubApp()
-
-  return (
-    <>
-      <CardContent className="flex items-center justify-between gap-2">
-        <a className="font-medium underline-offset-4 hover:underline" href={app.htmlUrl ?? undefined}>
-          {app.name}
-        </a>
-        <Badge>Created</Badge>
-      </CardContent>
-      {installation.isError && (
-        <CardContent>
-          <Alert variant="destructive">
-            <AlertTitle>{installation.error?.title ?? 'The installation couldn’t be started'}</AlertTitle>
-          </Alert>
-        </CardContent>
-      )}
-      <CardFooter>
-        <Button
-          disabled={installation.isPending}
-          onClick={() => installation.mutate({ params: { path: { workspaceId } } })}
-        >
-          Install on GitHub
-        </Button>
-      </CardFooter>
-    </>
-  )
-}
-
-function NewApp({ app, workspaceId }: { app: GitHubAppStatus; workspaceId: string }) {
-  const { register, handleSubmit } = useForm<NewGitHubApp>({ defaultValues: { organisation: '', name: '' } })
-  const creation = useCreatingTheGitHubApp()
-
-  const create = handleSubmit(({ organisation, name }) =>
-    creation.mutate({
-      params: { path: { workspaceId } },
-      body: { organisation: organisation.trim() || null, name: name.trim() || null },
-    }),
-  )
-
-  return (
-    <form onSubmit={create}>
-      <CardContent className="flex flex-col gap-4">
-        {!app.gitHubCanReachPublicAddress && (
-          <Alert>
-            <AlertTitle>GitHub can’t reach {app.publicAddress}</AlertTitle>
-            <AlertDescription>
-              The App will be created with its webhooks off. Run Sofa behind a public address, such as a tunnel, before
-              creating it to receive GitHub’s events.
-            </AlertDescription>
-          </Alert>
-        )}
-        <Field
-          id="organisation"
-          label="Organisation"
-          className="flex flex-col gap-2"
-          placeholder="Leave empty for your own account"
-          {...register('organisation')}
-        />
-        <Field id="name" label="Name on GitHub" className="flex flex-col gap-2" placeholder="Sofa and the organisation’s name" {...register('name')} />
-        {creation.isError && (
-          <Alert variant="destructive">
-            <AlertTitle>{creation.error?.title ?? 'The App couldn’t be started'}</AlertTitle>
-          </Alert>
-        )}
-      </CardContent>
-      <CardFooter className="mt-4">
-        <Button type="submit" disabled={creation.isPending}>
-          Create on GitHub
-        </Button>
-      </CardFooter>
-    </form>
   )
 }

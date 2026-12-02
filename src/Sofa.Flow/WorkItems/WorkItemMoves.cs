@@ -21,13 +21,32 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
 
     public async Task<WorkItem?> FindAsync(Guid workspaceId, string projectKey, string workItemKey, CancellationToken cancellation)
     {
-        var key = ProjectRules.NormalizeKey(projectKey);
-        var project = await db.Projects.AsNoTracking().SingleOrDefaultAsync(p => p.WorkspaceId == workspaceId && p.Key == key, cancellation);
+        var project = await db.Projects.AsNoTracking().OfKeyAsync(workspaceId, projectKey, cancellation);
         return project is null
             ? null
             : await WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(
                 w => w.ProjectId == project.Id && w.Key == workItemKey.Trim().ToUpperInvariant(), cancellation);
     }
+
+    public Task<List<WorkItem>> ChildrenToMoveAsync(WorkItem root, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().Where(w => w.ParentId == root.Id).OrderBy(w => w.Number).ToListAsync(cancellation);
+
+    public async Task<(FlowAnswer, OutgoingMessages)> DecideAsync(
+        Guid workspaceId, string projectKey, string workItemKey, Func<WorkItem, FlowOfAProject, UsersDecision> decide, CancellationToken cancellation)
+    {
+        if (await FindAsync(workspaceId, projectKey, workItemKey, cancellation) is not { } workItem)
+        {
+            return NoSuchWorkItem;
+        }
+
+        var decision = decide(workItem, await FlowOfAsync(workItem.ProjectId, cancellation));
+        return decision.Refusal is { } refusal
+            ? (FlowAnswer.Refused(FlowRefusal.Invalid, refusal), [])
+            : (FlowAnswer.Done, await MessagesForAsync(workItem, decision.Steps, cancellation));
+    }
+
+    public static (FlowAnswer, OutgoingMessages) NoSuchWorkItem =>
+        (FlowAnswer.Refused(FlowRefusal.NotFound, "The Workspace has no such Work Item."), []);
 
     public async Task<FlowOfAProject> FlowOfAsync(Guid projectId, CancellationToken cancellation) =>
         new(await db.Phases.AsNoTracking().Where(p => p.ProjectId == projectId)
@@ -108,9 +127,9 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
 
     private async Task<OutgoingMessages> SplitAsync(Project project, WorkItem root, CancellationToken cancellation)
     {
-        var count = root.ChildrenOfThePlan.Count;
+        var count = root.Split.ChildrenOfThePlan.Count;
         var last = await WorkItemNumbers.TakeAsync(db, project.Id, count, cancellation);
-        var children = root.Children(last - count + 1, Now);
+        var children = root.Split.Children(last - count + 1, Now);
         db.WorkItems.AddRange(children);
         var keys = children.ToDictionary(c => c.Id, c => c.Key);
         var messages = new OutgoingMessages
@@ -273,8 +292,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
     private static DiscussionRound? DiscussionOf(WorkItem workItem, StartRunOf start, Phase phase, IReadOnlyList<Agent> agents) =>
         start.Step switch
         {
-            PatternStep.Comment => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId, []),
-            PatternStep.Revision => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.PlanUnderDiscussion(start.Phase).RunId,
+            PatternStep.Comment => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.Discussion.PlanUnderDiscussion(start.Phase).RunId, []),
+            PatternStep.Revision => new DiscussionRound(start.Round, phase.DiscussionRounds, workItem.Discussion.PlanUnderDiscussion(start.Phase).RunId,
             [
                 .. workItem.Runs
                     .Where(r => r.Phase == start.Phase && r.Step == PatternStep.Comment && r.Round == start.Round && (r.Outcome is not null || r.GoneOnWithout))

@@ -70,19 +70,10 @@ public class PostgresVolumeTests
 
     private static async Task DockerAsync(IReadOnlyList<string> arguments)
     {
-        var start = new ProcessStartInfo("docker") { RedirectStandardOutput = true, RedirectStandardError = true };
-        foreach (var argument in arguments)
+        var (exitCode, output) = await Docker.RunAsync(arguments, CancellationToken.None);
+        if (exitCode != 0)
         {
-            start.ArgumentList.Add(argument);
-        }
-
-        using var docker = Process.Start(start)!;
-        var output = docker.StandardOutput.ReadToEndAsync(CancellationToken.None);
-        var errors = docker.StandardError.ReadToEndAsync(CancellationToken.None);
-        await docker.WaitForExitAsync(CancellationToken.None);
-        if (docker.ExitCode != 0)
-        {
-            throw new InvalidOperationException($"docker {string.Join(' ', arguments)} failed: {await output}{await errors}");
+            throw new InvalidOperationException($"docker {string.Join(' ', arguments)} failed: {output}");
         }
     }
 }

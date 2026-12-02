@@ -2,15 +2,6 @@ using System.Text.Json;
 
 namespace Sofa.Intake.GitHub;
 
-public sealed record GitHubAccountInPayload(long Id, string Login, string? Type)
-{
-    public bool IsBot => Type == "Bot";
-}
-
-public sealed record IssueLabeled(string Repository, long Number, string Title, string Url, string Label, GitHubAccountInPayload By);
-
-public sealed record IssueCommented(string Repository, long Number, long CommentId, string Body, GitHubAccountInPayload By);
-
 public static class GitHubPayloads
 {
     public const string Labeled = "issues.labeled";

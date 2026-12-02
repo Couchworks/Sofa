@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Npgsql;
 using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
@@ -237,14 +236,8 @@ public class RunTests(SofaApp sofa)
 
     private Task<string> NoticesLoggedAsync(Func<string, bool> matching) => _runs.LoggedByAsync(SofaServices.Notices, matching);
 
-    private async Task ForgetInIdentityAsync(Guid agentId)
-    {
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var forget = new NpgsqlCommand("delete from identity.agents where id = @id", database);
-        forget.Parameters.AddWithValue("id", agentId);
-        Assert.Equal(1, await forget.ExecuteNonQueryAsync(Cancellation));
-    }
+    private async Task ForgetInIdentityAsync(Guid agentId) =>
+        Assert.Equal(1, await sofa.Database.ExecuteAsync("delete from identity.agents where id = @id", ("id", agentId)));
 
     private Task<string> WorkspaceApiAsync() => _runs.WorkspaceApiAsync();
 }

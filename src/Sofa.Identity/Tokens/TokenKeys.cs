@@ -1,8 +1,6 @@
 using System.Security.Cryptography;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Microsoft.IdentityModel.Tokens;
-using OpenIddict.Server;
 using Sofa.Identity.Data;
 
 namespace Sofa.Identity.Tokens;
@@ -47,14 +45,4 @@ public sealed class TokenKeys
 
     private static InvalidOperationException NotLoadedYet() =>
         new("Identity's token keys are loaded before it serves requests; see IdentityStartup.");
-}
-
-public sealed class TokenKeysForOpenIddict(TokenKeys keys) : IConfigureOptions<OpenIddictServerOptions>
-{
-    public void Configure(OpenIddictServerOptions options)
-    {
-        options.SigningCredentials.Add(new SigningCredentials(keys.Signing, SecurityAlgorithms.RsaSha256));
-        options.EncryptionCredentials.Add(new EncryptingCredentials(
-            keys.Encryption, SecurityAlgorithms.RsaOAEP, SecurityAlgorithms.Aes256CbcHmacSha512));
-    }
 }

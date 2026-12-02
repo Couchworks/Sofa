@@ -1,6 +1,4 @@
 using Sofa.Contracts.Flow;
-using Sofa.Contracts.Identity;
-using Sofa.Flow.WorkItems;
 
 namespace Sofa.Flow.Projects;
 
@@ -49,69 +47,5 @@ public sealed class Project
         CodeConnectionId = code.ConnectionId;
         CodeRepositories = [.. code.Repositories];
         BindingVersion++;
-    }
-}
-
-public sealed class Phase
-{
-    public required Guid ProjectId { get; init; }
-
-    public required PhaseName Name { get; init; }
-
-    public required int Position { get; init; }
-
-    public Pattern Pattern { get; set; } = Pattern.Solo;
-
-    public required Guid CastAgentId { get; set; }
-
-    public List<Guid> PanelAgentIds { get; set; } = [];
-
-    public int DiscussionRounds { get; set; } = FlowOfAProject.DefaultDiscussionRounds;
-
-    public int FixRounds { get; set; } = FlowOfAProject.DefaultFixRounds;
-
-    public required Gate Gate { get; set; }
-
-    public required Sandbox Sandbox { get; set; }
-
-    public required string Instructions { get; set; }
-}
-
-public sealed class Agent
-{
-    public required Guid Id { get; init; }
-
-    public required Guid WorkspaceId { get; init; }
-
-    public required Guid ProjectId { get; init; }
-
-    public required string Name { get; init; }
-
-    public required Guid OwnerTeamId { get; init; }
-
-    public required AgentRole Role { get; set; }
-
-    public required string Instructions { get; set; }
-
-    public required Vendor Vendor { get; set; }
-
-    public required string Model { get; set; }
-
-    public AgentRegistrationState Registration { get; set; } = AgentRegistrationState.Pending;
-
-    public string? RegistrationRefusedBecause { get; set; }
-
-    public DateTimeOffset CreatedAt { get; init; }
-
-    public void HeardFromIdentity(AgentRegistrationAnswer registration)
-    {
-        Registration = registration.Registered ? AgentRegistrationState.Registered : AgentRegistrationState.Refused;
-        RegistrationRefusedBecause = registration.RefusedBecause;
-    }
-
-    public void AskIdentityAgain()
-    {
-        Registration = AgentRegistrationState.Pending;
-        RegistrationRefusedBecause = null;
     }
 }

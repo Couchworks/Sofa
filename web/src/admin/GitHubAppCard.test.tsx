@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, test, vi } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { GitHubAppCard } from './GitHubAppCard'
@@ -9,8 +9,6 @@ vi.mock('@/lib/navigation', () => navigation)
 const workspaceId = '0195e7a0-0000-7000-8000-000000000002'
 
 afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
   vi.restoreAllMocks()
   document.body.innerHTML = ''
 })

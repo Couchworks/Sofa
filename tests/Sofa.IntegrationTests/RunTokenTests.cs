@@ -43,9 +43,8 @@ public class RunTokenTests(SofaApp sofa)
     [Fact]
     public async Task A_Users_token_is_refused_by_the_Agent_Gateway()
     {
-        var user = (await sofa.SetUp).FirstUser;
-        using var browser = new WebClientSignIn(sofa.AddressOf(SofaServices.AppGateway));
-        var tokens = await browser.SignInAsync(user.Email, user.Password, Cancellation);
+        var (browser, tokens) = await sofa.TheFirstUserSignedInAsync(Cancellation);
+        using var signingIn = browser;
 
         using var response = await AgentGatewayWith(tokens.AccessToken);
 

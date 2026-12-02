@@ -7,8 +7,6 @@ using static OpenIddict.Abstractions.OpenIddictConstants;
 
 namespace Sofa.Identity.Tokens;
 
-public sealed record RunTokenRequest(Guid RunId, Guid AgentId);
-
 public static class RunTokenGrant
 {
     public static readonly TimeSpan LongestExpectedRun = TimeSpan.FromHours(12);

@@ -11,6 +11,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
+    "lint:comments": "node conventions/comments.ts src",
+    "lint:clones": "cd .. && node web/conventions/clones.ts src/Sofa.* tests/Sofa.* tools/Sofa.Conventions web/src",
     "typecheck": "tsc -b",
     "test": "vitest run",
     "generate:api": "openapi-typescript openapi/app-gateway.json --output src/api/schema.d.ts"
@@ -43,6 +45,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.3.0",
     "dependency-cruiser": "18.8.0",
+    "jscpd": "5.4.3",
     "jsdom": "31.0.1",
     "openapi-typescript": "7.13.0",
     "oxlint": "1.95.0",

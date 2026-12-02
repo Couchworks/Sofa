@@ -9,7 +9,7 @@ public static class SplitReportHandler
     public static async Task Handle(
         PostSplitReport report,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         ILogger<PostSplitReport> logger,
         CancellationToken cancellation)

@@ -2,9 +2,6 @@ using System.Net;
 using System.Net.Http.Json;
 using System.Text;
 using System.Text.Json;
-using Aspire.Hosting.ApplicationModel;
-using Microsoft.Extensions.DependencyInjection;
-using Npgsql;
 using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
@@ -12,7 +9,6 @@ namespace Sofa.IntegrationTests;
 public class GitHubAppTests(SofaApp sofa)
 {
     private const string ReturnCookie = "sofa_github_return";
-    private static readonly TimeSpan EventTimeout = TimeSpan.FromSeconds(30);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -116,12 +112,8 @@ public class GitHubAppTests(SofaApp sofa)
     public async Task Keeps_the_Apps_credentials_sealed_at_rest()
     {
         await sofa.TheGitHubApp;
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var query = new NpgsqlCommand(
-            "select sealed_private_key || sealed_webhook_secret || sealed_client_secret from connections.github_apps", database);
-
-        var stored = (string)(await query.ExecuteScalarAsync(Cancellation))!;
+        var stored = await sofa.Database.ScalarAsync<string>(
+            "select sealed_private_key || sealed_webhook_secret || sealed_client_secret from connections.github_apps");
 
         Assert.DoesNotContain("PRIVATE KEY", stored);
         Assert.DoesNotContain(sofa.GitHub.WebhookSecret, stored);
@@ -178,12 +170,12 @@ public class GitHubAppTests(SofaApp sofa)
         var deliveryId = Guid.NewGuid();
         var body = Encoding.UTF8.GetBytes(
             $$$"""{"action":"labeled","label":{"name":"sofa"},"issue":{"number":12},"installation":{"id":{{{FakeGitHub.InstallationId}}}}}""");
-        var intakeHearsIt = IntakeLogs(deliveryId.ToString());
+        var intakeHearsIt = ServiceLogs.LoggedAsync(sofa, SofaServices.Intake, line => line.Contains(deliveryId.ToString(), StringComparison.Ordinal));
 
         using var response = await DeliverWebhook(deliveryId, body, sofa.GitHub.Sign(body));
 
         Assert.Equal(HttpStatusCode.Accepted, response.StatusCode);
-        Assert.True(await intakeHearsIt, "Intake never logged the issues.labeled event.");
+        await intakeHearsIt;
     }
 
     [Fact]
@@ -204,53 +196,12 @@ public class GitHubAppTests(SofaApp sofa)
         const long failedDelivery = 9001;
         sofa.GitHub.FailedToDeliver(failedDelivery, Guid.NewGuid());
 
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(EventTimeout);
-        while (!sofa.GitHub.Redelivered.Contains(failedDelivery))
-        {
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
+        await EventuallyAsync(() => Task.FromResult(sofa.GitHub.Redelivered.Contains(failedDelivery) ? true : (bool?)null));
     }
 
-    private async Task<HttpResponseMessage> DeliverWebhook(Guid deliveryId, byte[] body, string signature)
-    {
-        using var gateway = sofa.CreateHttpClient(SofaServices.AppGateway);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/github")
-        {
-            Content = new ByteArrayContent(body) { Headers = { { "Content-Type", "application/json" } } },
-            Headers =
-            {
-                { "X-GitHub-Event", "issues" },
-                { "X-GitHub-Delivery", deliveryId.ToString() },
-                { "X-Hub-Signature-256", signature },
-            },
-        };
-        return await gateway.SendAsync(request, Cancellation);
-    }
+    private Task<HttpResponseMessage> DeliverWebhook(Guid deliveryId, byte[] body, string signature) =>
+        GitHubWebhooks.SendAsync(sofa, "issues", body, deliveryId, signature);
 
-    private async Task<bool> IntakeLogs(string text)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(EventTimeout);
-        var logs = sofa.App.Services.GetRequiredService<ResourceLoggerService>();
-        var intake = sofa.App.Services.GetRequiredService<DistributedApplicationModel>().Resources
-            .Single(resource => resource.Name == SofaServices.Intake);
-        try
-        {
-            await foreach (var batch in logs.WatchAsync(intake).WithCancellation(timeout.Token))
-            {
-                if (batch.Any(line => line.Content.Contains(text, StringComparison.Ordinal)))
-                {
-                    return true;
-                }
-            }
-        }
-        catch (OperationCanceledException) when (!Cancellation.IsCancellationRequested)
-        {
-        }
-
-        return false;
-    }
 
     private async Task<string> TheAppInstalledOnce() => (await sofa.TheConnection).BackInTheWebClient;
 
@@ -278,14 +229,8 @@ public class GitHubAppTests(SofaApp sofa)
 
     private async Task<Guid> AdasWorkspace() => (await sofa.SetUp).FirstUser.WorkspaceId;
 
-    private async Task<Guid> WorkspaceOfConnection(Guid connectionId)
-    {
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var query = new NpgsqlCommand("select workspace_id from connections.connections where id = @id", database);
-        query.Parameters.AddWithValue("id", connectionId);
-        return (Guid)(await query.ExecuteScalarAsync(Cancellation))!;
-    }
+    private Task<Guid> WorkspaceOfConnection(Guid connectionId) =>
+        sofa.Database.ScalarAsync<Guid>("select workspace_id from connections.connections where id = @id", ("id", connectionId));
 
     private async Task<ConnectionSummary> TheConnection()
     {

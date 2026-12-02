@@ -1,7 +1,6 @@
 using System.Net;
 using System.Net.Http.Json;
 using System.Text.Json;
-using Npgsql;
 
 namespace Sofa.IntegrationTests.Flow;
 
@@ -127,29 +126,8 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
     public static string WorkItemReadIn(List<TestRuns.TranscriptEntry> transcript) =>
         transcript.First(e => (e.ToolResult ?? "").Contains("## Contributions of earlier Runs", StringComparison.Ordinal)).ToolResult!;
 
-    public static async Task<T> EventuallyAsync<T>(Func<Task<T?>> find)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(SettlesWithin);
-        while (true)
-        {
-            if (await find() is { } found)
-            {
-                return found;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
-    }
-
-    private async Task<bool> IntakeKnowsAsync(Guid projectId)
-    {
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var query = new NpgsqlCommand("select count(*) from intake.request_bindings where project_id = @id", database);
-        query.Parameters.AddWithValue("id", projectId);
-        return (long)(await query.ExecuteScalarAsync(Cancellation))! == 1;
-    }
+    private async Task<bool> IntakeKnowsAsync(Guid projectId) =>
+        await sofa.Database.ScalarAsync<long>("select count(*) from intake.request_bindings where project_id = @id", ("id", projectId)) == 1;
 
     public sealed record WorkItem(
         Guid Id,

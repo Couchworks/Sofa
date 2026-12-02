@@ -1,5 +1,4 @@
 using Sofa.Contracts.Flow;
-using Sofa.Flow.Data;
 using Wolverine;
 
 namespace Sofa.Flow.WorkItems;
@@ -7,21 +6,15 @@ namespace Sofa.Flow.WorkItems;
 public static class TrackHandler
 {
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
-        ChangeTrack command, FlowDb db, WorkItemMoves moves, ILogger<ChangeTrack> logger, CancellationToken cancellation)
+        ChangeTrack command, WorkItemMoves moves, ILogger<ChangeTrack> logger, CancellationToken cancellation)
     {
-        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
+        var taken = await moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
+            (workItem, _) => workItem.ChangeTrack(command.Track), cancellation);
+        if (taken.Item1.Refusal is null)
         {
-            return (FlowAnswer.Refused(FlowRefusal.NotFound, "The Workspace has no such Work Item."), []);
+            logger.LogInformation("User {UserId} put {Key} on the {Track} Track", command.ByUserId, command.WorkItemKey, command.Track);
         }
 
-        var decision = workItem.ChangeTrack(command.Track);
-        if (decision.Refusal is { } refusal)
-        {
-            return (FlowAnswer.Refused(FlowRefusal.Invalid, refusal), []);
-        }
-
-        var outgoing = await moves.MessagesForAsync(workItem, decision.Steps, cancellation);
-        logger.LogInformation("User {UserId} put {Key} on the {Track} Track", command.ByUserId, workItem.Key, command.Track);
-        return (FlowAnswer.Done, outgoing);
+        return taken;
     }
 }

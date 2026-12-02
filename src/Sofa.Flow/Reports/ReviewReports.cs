@@ -3,8 +3,6 @@ using Sofa.Flow.WorkItems;
 
 namespace Sofa.Flow.Reports;
 
-public sealed record FollowUpIssue(string Title, string Body);
-
 public static class ReviewReports
 {
     public static FollowUpIssue FollowUpOf(Finding finding, string reviewerName, string workItemKey)

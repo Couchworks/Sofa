@@ -209,11 +209,8 @@ public static class ProjectHandler
     private static Task<bool> KeyIsTakenAsync(FlowDb db, Guid workspaceId, string key, CancellationToken cancellation) =>
         db.Projects.AnyAsync(p => p.WorkspaceId == workspaceId && p.Key == key, cancellation);
 
-    private static Task<Project?> FindAsync(FlowDb db, Guid workspaceId, string key, CancellationToken cancellation)
-    {
-        var normalized = ProjectRules.NormalizeKey(key);
-        return db.Projects.SingleOrDefaultAsync(p => p.WorkspaceId == workspaceId && p.Key == normalized, cancellation);
-    }
+    private static Task<Project?> FindAsync(FlowDb db, Guid workspaceId, string key, CancellationToken cancellation) =>
+        db.Projects.OfKeyAsync(workspaceId, key, cancellation);
 
     private static async Task<(RequestProviderBinding? Requests, CodeProviderBinding? Code, FlowAnswer? Refusal)> AsTheConnectionsNameThemAsync(
         Guid workspaceId,

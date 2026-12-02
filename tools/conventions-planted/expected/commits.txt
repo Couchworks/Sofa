@@ -1,0 +1,3 @@
+::error::Commit 2222222 isn't a Conventional Commit of feat, fix, refactor, test, docs, ci, build, chore: Give a Project its labels
+::error::Commit 3333333 carries an AI attribution line: Co-Authored-By: An Assistant <noreply@anthropic.com>
+::error::Commit 4444444 carries an AI attribution line: 🤖 Generated with an AI tool

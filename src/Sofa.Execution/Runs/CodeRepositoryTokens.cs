@@ -3,8 +3,6 @@ using Sofa.Contracts.Code;
 
 namespace Sofa.Execution.Runs;
 
-public sealed record RepositoryTokenAnswer(RepositoryToken? Token, string? Problem);
-
 public sealed class CodeRepositoryTokens(HttpClient code)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Code}");

@@ -1,9 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Security.Cryptography;
 using System.Text;
-using System.Text.Json.Serialization;
 using System.Web;
 
 namespace Sofa.IntegrationTests;
@@ -161,10 +159,3 @@ public sealed class WebClientSignIn : IDisposable
 
     private sealed record StartedAuthorizing(string Verifier, string State, string ReturnUrl);
 }
-
-public sealed record GitHubSignIn(Tokens? Tokens, string LandedOn, string GitHubState);
-
-public sealed record Tokens(
-    [property: JsonPropertyName("access_token")] string AccessToken,
-    [property: JsonPropertyName("id_token")] string? IdToken,
-    [property: JsonPropertyName("refresh_token")] string? RefreshToken);

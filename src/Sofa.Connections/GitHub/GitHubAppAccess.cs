@@ -4,7 +4,7 @@ using Sofa.Connections.Data;
 
 namespace Sofa.Connections.GitHub;
 
-public sealed class GitHubAppAccess(ConnectionsDb db, ICredentialVault vault, TimeProvider time)
+public sealed class GitHubAppAccess(ConnectionsDb db, EnvelopeEncryption vault, TimeProvider time)
 {
     public static CredentialPurpose PrivateKeyOf(long appId) => new($"github-app:{appId}:private-key");
 

@@ -1,0 +1,1 @@
+::error file=tools/conventions-planted/web/src/labels/LabelList.tsx,line=13,endLine=15,col=1,endColumn=2,title=react(no-multi-comp)::tools/conventions-planted/web/src/labels/LabelList.tsx:13:1: Declare only one React component per file. Found: LabelItem

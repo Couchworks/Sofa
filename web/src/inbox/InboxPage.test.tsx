@@ -1,17 +1,12 @@
-import { act, cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { act, fireEvent, screen, within } from '@testing-library/react'
+import { expect, test, vi } from 'vitest'
+import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me } from '@/test/signedIn'
-import { aPlannerGoneWrong, api, asking, awaitingTheSpec, theSpec, workItemApi } from '@/test/workItems'
+import { answer, aPlannerGoneWrong, api, asking, awaitingTheSpec, theSpec, workItemApi } from '@/test/workItems'
 import { InboxPage } from './InboxPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 const inbox = `${api}/inbox`
 
@@ -52,11 +47,9 @@ test('a Question is answered from the Inbox', async () => {
   expect(within(card).getByRole('link', { name: 'DEMO-1: Add a dark mode toggle' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-1')
   const form = await within(card).findByRole('form', { name: "Answer DEMO-1's Question" })
   expect(within(form).getByText('Should the toggle follow the system setting by default?')).toBeDefined()
-  fireEvent.change(within(form).getByLabelText('Your answer'), { target: { value: 'Yes, follow it.' } })
-  fireEvent.click(within(form).getByRole('button', { name: 'Answer' }))
+  answer(form, 'Yes, follow it.')
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(await requests.find((request) => request.method === 'POST')!.json()).toEqual({ answer: 'Yes, follow it.' })
+  expect(await bodySent(requests, 'POST')).toEqual({ answer: 'Yes, follow it.' })
 })
 
 test('a Gate shows the spec in full, with its screenshot, and is approved', async () => {
@@ -75,8 +68,7 @@ test('a Gate shows the spec in full, with its screenshot, and is approved', asyn
   expect((await screen.findByRole('img', { name: 'mock-up.png' })).getAttribute('src')).toMatch(/^data:image\/png;base64,/)
   fireEvent.click(screen.getByRole('button', { name: 'Approve the Spec' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${workItemApi}/phases/Spec/approval`)
+  expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${workItemApi}/phases/Spec/approval`)
 })
 
 test('a Gate is sent back with a comment', async () => {
@@ -94,8 +86,7 @@ test('a Gate is sent back with a comment', async () => {
   fireEvent.change(screen.getByLabelText(/send it back/), { target: { value: 'Keep the toggle in the header.' } })
   fireEvent.click(sendBack)
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(await requests.find((request) => request.method === 'POST')!.json()).toEqual({ comment: 'Keep the toggle in the header.' })
+  expect(await bodySent(requests, 'POST')).toEqual({ comment: 'Keep the toggle in the header.' })
 })
 
 test('a Run gone wrong is retried from the Inbox', async () => {
@@ -115,8 +106,7 @@ test('a Run gone wrong is retried from the Inbox', async () => {
   expect(await screen.findByText('Its Spec Run ended Refused: Sign in again.')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${api}/runs/run-spec-1/retry`)
+  expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${api}/runs/run-spec-1/retry`)
 })
 
 test('a Panel’s Run gone wrong is gone on without from the Inbox, beside Retry', async () => {
@@ -132,8 +122,7 @@ test('a Panel’s Run gone wrong is gone on without from the Inbox, beside Retry
   expect(screen.getByText(/the Lead synthesises the plans that finished without it/)).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Go on without it' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${workItemApi}/runs/run-robust/going-on-without`)
+  expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${workItemApi}/runs/run-robust/going-on-without`)
 })
 
 test('a Run gone wrong that isn’t a Panel’s offers Retry only', async () => {
@@ -192,8 +181,7 @@ test('a pull request that conflicts is resolved from the Inbox, which starts a R
   expect((await screen.findByRole('link', { name: 'acme/demo#7' })).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
   fireEvent.click(screen.getByRole('button', { name: 'Resolve' }))
 
-  await waitFor(() => expect(requests.some((request) => request.method === 'POST')).toBe(true))
-  expect(new URL(requests.find((request) => request.method === 'POST')!.url).pathname).toBe(`${workItemApi}/pull-request/resolution`)
+  expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${workItemApi}/pull-request/resolution`)
 })
 
 test('a Request waiting for a delegating User and a sign-in ending say what to do, with no Work Item', async () => {

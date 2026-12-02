@@ -8,7 +8,7 @@ namespace Sofa.Intake.IssueState;
 public static class IssueStateHandler
 {
     public static async Task Handle(
-        WorkItemEnteredPhase entered, IntakeDb db, IRequestState state, ILogger<WorkItemEnteredPhase> logger, CancellationToken cancellation)
+        WorkItemEnteredPhase entered, IntakeDb db, GitHubIssues state, ILogger<WorkItemEnteredPhase> logger, CancellationToken cancellation)
     {
         if (entered.OfAChild || await RequestKeepingItsIssueStateAsync(db, entered.RequestId, cancellation) is not { } request)
         {
@@ -29,7 +29,7 @@ public static class IssueStateHandler
     public static async Task Handle(
         WorkItemReachedMainBranch reached,
         IntakeDb db,
-        IRequestState state,
+        GitHubIssues state,
         TimeProvider time,
         ILogger<WorkItemReachedMainBranch> logger,
         CancellationToken cancellation)

@@ -25,23 +25,3 @@ public sealed class LiveHub : Hub
         await base.OnConnectedAsync();
     }
 }
-
-public static class LiveGroups
-{
-    public static string OfTheWorkspace(Guid workspaceId) => $"workspace:{workspaceId}";
-
-    public static string OfTheUser(Guid workspaceId, Guid userId) => $"workspace:{workspaceId}:user:{userId}";
-
-    public static string OfTheAdmins(Guid workspaceId) => $"workspace:{workspaceId}:admins";
-}
-
-public static class LiveMessages
-{
-    public const string WorkItemChanged = "workItemChanged";
-    public const string RunChanged = "runChanged";
-    public const string InboxChanged = "inboxChanged";
-}
-
-public sealed record WorkItemChangedLive(string ProjectKey, string WorkItemKey);
-
-public sealed record RunChangedLive(Guid RunId, Guid WorkItemId, string State);

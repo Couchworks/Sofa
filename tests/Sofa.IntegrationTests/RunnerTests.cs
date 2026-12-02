@@ -1,8 +1,8 @@
 using System.Net;
 using System.Net.Http.Json;
-using Npgsql;
 using Sofa.Cli;
 using Sofa.Contracts;
+using Runner = Sofa.IntegrationTests.TestRuns.Runner;
 
 namespace Sofa.IntegrationTests;
 
@@ -168,32 +168,13 @@ public class RunnerTests(SofaApp sofa)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private async Task<Runner> AddAsync(WebClientSignIn user, string kind, object runner)
-    {
-        using var created = await user.PostAsJsonAsync($"{await WorkspaceApiAsync()}/runners/{kind}", runner, Cancellation);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        return (await created.Content.ReadFromJsonAsync<Runner>(Cancellation))!;
-    }
+    private Task<Runner> AddAsync(WebClientSignIn user, string kind, object runner) => new TestRuns(sofa).AddRunnerAsync(user, kind, runner);
 
-    private async Task<List<Runner>> RunnersSeenByAsync(WebClientSignIn user)
-    {
-        using var response = await user.GetWithTokenAsync($"{await WorkspaceApiAsync()}/runners", Cancellation);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Runner>>(Cancellation))!;
-    }
+    private Task<List<Runner>> RunnersSeenByAsync(WebClientSignIn user) => new TestRuns(sofa).RunnersSeenByAsync(user);
 
     private async Task<List<string>> StoredApiKeysAsync()
     {
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var query = new NpgsqlCommand("select sealed_key from connections.api_keys", database);
-        await using var reader = await query.ExecuteReaderAsync(Cancellation);
-        var stored = new List<string>();
-        while (await reader.ReadAsync(Cancellation))
-        {
-            stored.Add(reader.GetString(0));
-        }
-
+        var stored = await sofa.Database.RowsAsync("select sealed_key from connections.api_keys", row => row.GetString(0));
         Assert.NotEmpty(stored);
         return stored;
     }
@@ -203,21 +184,6 @@ public class RunnerTests(SofaApp sofa)
         using var read = await user.GetWithTokenAsync($"{await WorkspaceApiAsync()}/inbox", Cancellation);
         read.EnsureSuccessStatusCode();
         return (await read.Content.ReadFromJsonAsync<List<InboxItem>>(Cancellation))!;
-    }
-
-    private static async Task<T> EventuallyAsync<T>(Func<Task<T?>> find)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(TestRuns.RunsSettleWithin);
-        while (true)
-        {
-            if (await find() is { } found)
-            {
-                return found;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
     }
 
     private async Task<string> WorkspaceApiAsync() => $"/api/workspaces/{(await sofa.SetUp).FirstUser.WorkspaceId}";
@@ -236,12 +202,5 @@ public class RunnerTests(SofaApp sofa)
             Task.FromResult(arguments[0] == "image" ? (0, "") : (0, status));
     }
 
-    private sealed record Runner(
-        Guid Id, string Name, string Kind, string Vendor, Owner Owner, int RunsAtOnce, bool HasApiKey, string? WorkerVolume, SignIn? SignIn);
-
-    private sealed record Owner(string Kind, Guid Id);
-
     private sealed record InboxItem(string Kind, Guid SubjectId, string Title, string Detail, string Url);
-
-    private sealed record SignIn(bool SignedIn, DateTimeOffset? EndsAt, DateTimeOffset? CheckedAt);
 }

@@ -5,21 +5,6 @@ using Sofa.Contracts.Records;
 
 namespace Sofa.Records.Transcripts;
 
-public sealed record ConvertedEntry(
-    TranscriptRole Role,
-    string? Text = null,
-    string? ToolUseId = null,
-    string? ToolName = null,
-    JsonNode? ToolInput = null,
-    string? ToolResult = null);
-
-public sealed record ToolResultArrived(string ToolUseId, string Result);
-
-public sealed record ConvertedLine(IReadOnlyList<ConvertedEntry> Entries, IReadOnlyList<ToolResultArrived> Results, DateTimeOffset? At)
-{
-    public static ConvertedLine Nothing { get; } = new([], [], null);
-}
-
 public static class ClaudeCodeStreamJson
 {
     private const string ThinkingTokensSubtype = "thinking_tokens";

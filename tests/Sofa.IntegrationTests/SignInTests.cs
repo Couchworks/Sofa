@@ -14,9 +14,8 @@ public class SignInTests(SofaApp sofa)
     public async Task The_first_User_signs_in_with_email_and_password_and_the_App_Gateway_shows_who_they_are()
     {
         var user = (await sofa.SetUp).FirstUser;
-        using var browser = new WebClientSignIn(sofa.AddressOf(SofaServices.AppGateway));
-
-        var tokens = await browser.SignInAsync(user.Email, user.Password, Cancellation);
+        var (browser, tokens) = await sofa.TheFirstUserSignedInAsync(Cancellation);
+        using var signingIn = browser;
         var signedIn = await SignedInUserAsync(tokens.AccessToken);
 
         Assert.Equal(user.Id, signedIn!.Id);
@@ -66,8 +65,8 @@ public class SignInTests(SofaApp sofa)
     public async Task A_refresh_token_gives_a_new_access_token()
     {
         var user = (await sofa.SetUp).FirstUser;
-        using var browser = new WebClientSignIn(sofa.AddressOf(SofaServices.AppGateway));
-        var tokens = await browser.SignInAsync(user.Email, user.Password, Cancellation);
+        var (browser, tokens) = await sofa.TheFirstUserSignedInAsync(Cancellation);
+        using var signingIn = browser;
 
         var refreshed = await browser.RefreshAsync(tokens.RefreshToken!, Cancellation);
 

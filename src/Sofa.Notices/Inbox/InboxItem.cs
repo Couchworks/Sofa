@@ -1,25 +1,5 @@
 namespace Sofa.Notices.Inbox;
 
-public enum InboxItemKind
-{
-    RequestAwaitingDelegation,
-    Question,
-    Approval,
-    RunGoneWrong,
-    PullRequestClosedUnmerged,
-    SubscriptionSignInEnding,
-    SubscriptionSignedOut,
-    PullRequestConflicting,
-    FixRoundsRunOut,
-    MergeRefused,
-}
-
-public enum InboxAudience
-{
-    TheWorkspacesAdmins,
-    TheUser,
-}
-
 public sealed class InboxItem
 {
     public required Guid Id { get; init; }

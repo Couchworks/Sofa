@@ -61,5 +61,3 @@ public sealed class ConnectionsTokens(HttpClient connections)
 
     private sealed record Problem(string? Title);
 }
-
-public sealed record TokenAnswer(InstallationToken? Token, string? Problem);

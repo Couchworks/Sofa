@@ -1,5 +1,4 @@
 using System.Net;
-using System.Net.Http.Json;
 using System.Text.RegularExpressions;
 using Aspire.Hosting.ApplicationModel;
 using Microsoft.Extensions.DependencyInjection;
@@ -62,16 +61,4 @@ public sealed partial record FreshInstallation(
     private sealed record SetupDone(Created User, Created Workspace, Created Team);
 
     private sealed record Created(Guid Id);
-}
-
-public sealed record FirstUser(string Name, string Email, string Password, string WorkspaceName, string TeamName)
-{
-    public Guid Id { get; init; }
-
-    public Guid WorkspaceId { get; init; }
-
-    public Guid TeamId { get; init; }
-
-    public object SetupWith(string setupCode) =>
-        new { setupCode, Name, Email, Password, WorkspaceName, TeamName };
 }

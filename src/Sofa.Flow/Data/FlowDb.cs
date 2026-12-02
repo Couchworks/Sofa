@@ -85,7 +85,10 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Ignore(w => w.PullRequest);
             workItem.Ignore(w => w.RunsUnderWay);
             workItem.Ignore(w => w.IsAChild);
-            workItem.Ignore(w => w.ChildrenOfThePlan);
+            workItem.Ignore(w => w.Split);
+            workItem.Ignore(w => w.Review);
+            workItem.Ignore(w => w.Discussion);
+            workItem.Ignore(w => w.Merge);
         });
 
         model.Entity<WorkItemRun>(run =>

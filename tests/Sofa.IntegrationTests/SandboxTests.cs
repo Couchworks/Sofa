@@ -220,36 +220,15 @@ public class SandboxTests(SofaApp sofa)
         return await ProjectForRuns.RegisteredAsync(ada, workspaceId, key, Cancellation);
     }
 
-    private static async Task UntilCodeKnowsTheProjectAsync(WebClientSignIn user, string pullRequests)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(TestRuns.RunsSettleWithin);
-        while (true)
+    private static Task UntilCodeKnowsTheProjectAsync(WebClientSignIn user, string pullRequests) =>
+        EventuallyAsync(async () =>
         {
-            using var read = await user.GetWithTokenAsync(pullRequests, timeout.Token);
-            if (read.StatusCode == HttpStatusCode.OK)
-            {
-                return;
-            }
+            using var read = await user.GetWithTokenAsync(pullRequests, Cancellation);
+            return read.StatusCode == HttpStatusCode.OK ? true : (bool?)null;
+        });
 
-            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
-        }
-    }
-
-    private static async Task<PullRequest> UntilAsync(WebClientSignIn user, string pullRequests, Func<PullRequest, bool> refreshed)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(TestRuns.RunsSettleWithin);
-        while (true)
-        {
-            if ((await PullRequestsAsync(user, pullRequests)).SingleOrDefault(refreshed) is { } pull)
-            {
-                return pull;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(200), timeout.Token);
-        }
-    }
+    private static Task<PullRequest> UntilAsync(WebClientSignIn user, string pullRequests, Func<PullRequest, bool> refreshed) =>
+        EventuallyAsync(async () => (await PullRequestsAsync(user, pullRequests)).SingleOrDefault(refreshed));
 
     private static async Task<List<PullRequest>> PullRequestsAsync(WebClientSignIn user, string pullRequests)
     {

@@ -56,5 +56,3 @@ public static class SignedInUserEndpoints
         return TypedResults.Ok(new GitHubLink(link.AuthorizeUrl));
     }
 }
-
-public sealed record GitHubLink(string AuthorizeUrl);

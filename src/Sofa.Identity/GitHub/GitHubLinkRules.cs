@@ -3,16 +3,6 @@ using Sofa.Identity.Users;
 
 namespace Sofa.Identity.GitHub;
 
-public sealed record SignInMatch(User User, User? AddedAndNeverSignedInToMergeIn);
-
-public enum LinkRefusal
-{
-    UserHasAnotherGitHubAccount,
-    GitHubAccountHasAnotherUser,
-}
-
-public sealed record LinkMatch(User? AddedAndNeverSignedInToMergeIn, LinkRefusal? Refusal);
-
 public static class GitHubLinkRules
 {
     public static SignInMatch? UserSigningInAs(GitHubUserAccount account, IReadOnlyCollection<User> candidates)

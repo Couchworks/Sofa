@@ -6,23 +6,6 @@ using Sofa.Identity.Workspaces;
 
 namespace Sofa.Identity.Setup;
 
-public sealed record SetupRequest(
-    string SetupCode, string Name, string Email, string Password, string WorkspaceName, string TeamName);
-
-public sealed record SetupDone(SetUpUser User, SetUpWorkspace Workspace, SetUpTeam Team);
-
-public sealed record SetUpUser(Guid Id, string Name, string Email);
-
-public sealed record SetUpWorkspace(Guid Id, string Name);
-
-public sealed record SetUpTeam(Guid Id, string Name);
-
-public enum SetupRefusal
-{
-    AlreadySetUp,
-    WrongSetupCode,
-}
-
 public sealed class FirstUserSetup(IdentityDb db, IPasswordHasher<User> passwords, TimeProvider time)
 {
     private static readonly string InstallationForUpdate = $"select * from {IdentityDb.Schema}.installation for update";

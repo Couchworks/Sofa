@@ -69,7 +69,7 @@ builder.Services.AddOpenApi();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<IdentityUsers>(identity => identity.BaseAddress = IdentityUsers.Address);
 builder.Services.AddScoped<WorkspaceAdmins>();
-builder.Services.AddScoped<IFindSignedInWorkspaceUser, WorkspaceUserInTheRoute>();
+builder.Services.AddScoped<WorkspaceUserInTheRoute>();
 builder.Services.AddHttpClient<ConnectionsClient>(http => http.BaseAddress = ConnectionsClient.Address);
 builder.Services.AddHttpClient<FlowClient>(http => http.BaseAddress = FlowClient.Address);
 builder.Services.AddHttpClient<ExecutionClient>(http => http.BaseAddress = ExecutionClient.Address);

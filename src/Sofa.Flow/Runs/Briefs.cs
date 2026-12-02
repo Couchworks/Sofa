@@ -1,58 +1,6 @@
 using Sofa.Contracts.Flow;
-using Sofa.Flow.Projects;
 
 namespace Sofa.Flow.Runs;
-
-public sealed record PanelRun(Guid? RunId, string AgentName, string? Outcome);
-
-public sealed record DiscussionRound(int Round, int Rounds, Guid PlanRunId, IReadOnlyList<PanelRun> Comments);
-
-public sealed record FindingInBrief(
-    int Number,
-    int Round,
-    string ReviewerName,
-    string Title,
-    string Detail,
-    bool Blocking,
-    string? Place,
-    string? SettledAs,
-    string? Reason,
-    int? FixRound);
-
-public sealed record ReviewInBrief(
-    int Round,
-    IReadOnlyList<FindingInBrief> ThisRound,
-    IReadOnlyList<FindingInBrief> Earlier,
-    int FixRound,
-    int FixRounds,
-    string? PullRequestUrl,
-    IReadOnlyList<string> Reviewers);
-
-public sealed record SiblingInBrief(string Key, string Title, bool BlocksIt);
-
-public sealed record PartOfASplit(
-    string RootKey,
-    string RootTitle,
-    int Place,
-    string Covers,
-    IReadOnlyList<string> Criteria,
-    IReadOnlyList<SiblingInBrief> Siblings,
-    string? IntegrationBranch = null);
-
-public sealed record IntegrationInBrief(string PullRequestUrl, string OwnBranch, string MergesIn, bool OnTheRoot);
-
-public sealed record BriefOfARun(
-    Project Project,
-    WorkItems.WorkItem WorkItem,
-    Phase Phase,
-    Agent Agent,
-    PatternStep Step = PatternStep.Solo,
-    IReadOnlyList<PanelRun>? Panel = null,
-    string? ResolvingConflictOf = null,
-    DiscussionRound? Discussion = null,
-    ReviewInBrief? Review = null,
-    PartOfASplit? Part = null,
-    IntegrationInBrief? Integration = null);
 
 public static class Briefs
 {
@@ -79,7 +27,6 @@ public static class Briefs
             ? ""
             : $"""
 
-
               ## Its part of {part.RootKey}
 
               This Work Item is child {part.Place} of {part.RootKey}, {part.RootTitle}, whose approved plan split it into child Work Items, each built and reviewed on its own. Its spec and plan are {part.RootKey}'s, which read_work_item shows. This child covers:
@@ -97,7 +44,6 @@ public static class Briefs
         part is not { IntegrationBranch: { } branch }
             ? ""
             : $"""
-
 
               ## Its Integration branch
 
@@ -122,7 +68,6 @@ public static class Briefs
         phase == PhaseName.Plan && step is PatternStep.Solo or PatternStep.Synthesis or PatternStep.Revision
             ? $"""
 
-
               ## Splitting the work into child Work Items
 
               When the work is too large for one pull request a Reviewer can read whole, the plan splits it into child Work Items, each one pull request's worth, and lists them in finish's `children`, in order: each with its title, what it covers, the spec's acceptance criteria it meets, and the children it is blocked by, by their place in the list, from 1. A child blocked by others starts only once each of them is done, so block one only by the children whose work it builds on; children blocked by nothing are built at once. No child may be blocked by itself, or by others in a cycle. Name the children in your Contribution too. When a User approves the plan, Sofa makes the children and takes each through Implement and Review on its own. List no children, or one, to have this Work Item built as it is.
@@ -134,13 +79,11 @@ public static class Briefs
         PatternStep.Panel when review is not null => "",
         PatternStep.Panel => $"""
 
-
             ## On the {phase}'s Panel
 
             This Run is one of a Panel: {Together(panel.Select(r => $"the {r.AgentName}"))} each write a plan of their own at the same time, as you do. You don't read their plans, nor they yours, so plan as your own brief sees it rather than to agree. Once every Run of the Panel has ended, the Lead synthesises them into the one plan.
             """,
         PatternStep.Synthesis => $"""
-
 
             ## Synthesising the Panel's plans
 
@@ -157,13 +100,11 @@ public static class Briefs
     {
         (PatternStep.Comment, { } round) => $"""
 
-
             ## Commenting on the plan, round {round.Round} of {round.Rounds}
 
             You wrote a plan on the Panel, and the Lead weighed the Panel's plans into one. You don't write the plan in this Run: you comment on it. The plan under discussion is the Lead's plan, the Contribution of Run {round.PlanRunId}; read it among the Contributions of earlier Runs, with the comments and revisions of earlier rounds. Comment on it from your own brief: what it gets right, and each objection you hold, saying why and what you would change. The other Planners comment at the same time, and you don't read their comments this round. End with `agrees` when you stand behind the plan as it is, or `objects` when it should change, naming every objection in your Contribution; then the Lead revises it or overrules you with a reason.
             """,
         (PatternStep.Revision, { } round) => $"""
-
 
             ## Revising the plan, round {round.Round} of {round.Rounds}
 
@@ -180,13 +121,11 @@ public static class Briefs
     {
         (PhaseName.Review, PatternStep.Panel or PatternStep.Solo, { } round) => $"""
 
-
             ## On the Review's Panel, round {round.Round}
 
             This Run is one of a Panel: {Together(round.Reviewers.Select(name => $"the {name}"), "the other Reviewers")} each review the change at the same time, each from their own brief, and you don't read each other's Findings this round. {ThePullRequest(round)}Raise each issue in finish's `findings`; the Lead then settles every Finding of the round as a fix, a follow-up or dismissed.{EarlierFindings(round, "Raise no Finding again that was dismissed or made a follow-up, as the Lead settled it already; check that each fix holds, and raise it again only if it doesn't.")}
             """,
         (PhaseName.Review, PatternStep.Triage, { } round) => $"""
-
 
             ## Triaging the Review's Findings, round {round.Round}
 
@@ -197,7 +136,6 @@ public static class Briefs
             Settle every one of {Numbers(round.ThisRound)} in finish's `settlements`, each by its number as `{Settlements.Fix}` (the Builder fixes it on the Work Item's branch before the pull request goes on), `{Settlements.FollowUp}` (worth doing, but as new work: Sofa files it as a new issue on the Request's Repository) or `{Settlements.Dismiss}` (not worth doing, or not so), each with its reason. You may overrule a Reviewer's blocking, saying why. Any fix sends the Work Item to fix round {round.FixRound + 1} of {round.FixRounds}{(round.FixRound >= round.FixRounds ? ", past its limit, so a User decides whether it gets one" : "")}. Your Contribution says how you weighed them. Finish with `settled`.{EarlierFindings(round, "Weigh them against how earlier Findings were settled.")}
             """,
         (PhaseName.Implement, _, { FixRound: > 0 } round) => $"""
-
 
             ## Fixing the Review's Findings, fix round {round.FixRound} of {round.FixRounds}
 
@@ -266,7 +204,6 @@ public static class Briefs
             ? ""
             : $"""
 
-
               ## Resolving a conflict
 
               This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with {(integrationBranch is null ? "the main branch" : $"its Integration branch {integrationBranch}")} since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
@@ -277,13 +214,11 @@ public static class Briefs
         null => "",
         { OnTheRoot: false } => $"""
 
-
             ## The conflict to resolve
 
             Its pull request {integration.PullRequestUrl} no longer merges into its Integration branch, {integration.MergesIn}, since another child merged there. Your own branch, {integration.OwnBranch}, is the pull request's, checked out as last pushed. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, Sofa merges the pull request into {integration.MergesIn} without a new Review.
             """,
         _ => $"""
-
 
             ## The conflict to resolve
 

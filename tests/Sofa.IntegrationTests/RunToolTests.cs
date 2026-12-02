@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Npgsql;
 using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
@@ -191,35 +190,14 @@ public class RunToolTests(SofaApp sofa)
             $"/workspaces/{(await sofa.SetUp).FirstUser.WorkspaceId}/projects/{key}/work-items", Cancellation))!;
     }
 
-    private async Task<bool> IntakeKnowsAsync(Guid projectId)
-    {
-        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
-        await database.OpenAsync(Cancellation);
-        await using var query = new NpgsqlCommand("select count(*) from intake.request_bindings where project_id = @id", database);
-        query.Parameters.AddWithValue("id", projectId);
-        return (long)(await query.ExecuteScalarAsync(Cancellation))! == 1;
-    }
+    private async Task<bool> IntakeKnowsAsync(Guid projectId) =>
+        await sofa.Database.ScalarAsync<long>("select count(*) from intake.request_bindings where project_id = @id", ("id", projectId)) == 1;
 
     private static string ToolResult(TestRuns.TranscriptEntry entry) => entry.ToolResult ?? "";
 
     private static string SaidBySystem(List<TestRuns.TranscriptEntry> transcript, string subtype) =>
         transcript.Single(entry => entry.Role == "System" && entry.Text?.StartsWith($"{subtype}: ", StringComparison.Ordinal) == true)
             .Text![(subtype.Length + 2)..];
-
-    private static async Task<T> EventuallyAsync<T>(Func<Task<T?>> find)
-    {
-        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
-        timeout.CancelAfter(SettlesWithin);
-        while (true)
-        {
-            if (await find() is { } found)
-            {
-                return found;
-            }
-
-            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
-        }
-    }
 
     private async Task<string> WorkspaceApiAsync() => $"/api/workspaces/{(await sofa.SetUp).FirstUser.WorkspaceId}";
 

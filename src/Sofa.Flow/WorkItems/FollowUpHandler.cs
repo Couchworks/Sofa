@@ -14,7 +14,7 @@ public static class FollowUpHandler
             return [];
         }
 
-        var steps = workItem.HearFollowUpFiled(filed.Finding, filed.Url);
+        var steps = workItem.Review.HearFollowUpFiled(filed.Finding, filed.Url);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         logger.LogInformation("{Key}'s Finding {Finding} is a follow-up filed as {Url}", workItem.Key, filed.Finding, filed.Url);
         return outgoing;

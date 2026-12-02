@@ -6,8 +6,6 @@ using Wolverine;
 
 namespace Sofa.Code.MergeQueue;
 
-public sealed record CheckTheMerge(Guid QueuedId, int Checks);
-
 public static class MergeQueueHandler
 {
     public const string Queue = "merge-queue";

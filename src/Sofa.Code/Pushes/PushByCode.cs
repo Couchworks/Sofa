@@ -1,12 +1,5 @@
 namespace Sofa.Code.Pushes;
 
-public enum CodesPush
-{
-    Undoing,
-    IntegrationBranch,
-    Merge,
-}
-
 public sealed class PushByCode
 {
     public required Guid Id { get; init; }

@@ -1,12 +1,7 @@
-import { cleanup, fireEvent, screen } from '@testing-library/react'
-import { afterEach, expect, test, vi } from 'vitest'
+import { fireEvent, screen } from '@testing-library/react'
+import { expect, test } from 'vitest'
 import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 import { AddUserCard } from './AddUserCard'
-
-afterEach(() => {
-  cleanup()
-  vi.unstubAllGlobals()
-})
 
 const workspaceId = '0195e7a0-0000-7000-8000-000000000002'
 

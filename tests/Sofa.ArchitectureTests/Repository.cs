@@ -6,7 +6,11 @@ public static class Repository
 
     public static string Services => Path.Combine(Root, "src");
 
-    public static string Planted => Path.Combine(Root, "tests", "Sofa.ArchitectureTests.Planted");
+    public static string Tests => Path.Combine(Root, "tests");
+
+    public static string ArchitectureTests => Path.Combine(Tests, "Sofa.ArchitectureTests");
+
+    public static string Planted => Path.Combine(Tests, "Sofa.ArchitectureTests.Planted");
 
     public static string PlantedProjects => Path.Combine(Planted, "Projects");
 
