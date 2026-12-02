@@ -1,3 +1,7 @@
+using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
+using Sofa.Contracts.Notices;
+
 namespace Sofa.Notices.Inbox;
 
 public static class InboxRules
@@ -8,4 +12,65 @@ public static class InboxRules
 
     public static string TitleOf(string workItemKey, string? rootKey, string title) =>
         rootKey is null ? $"{workItemKey}: {title}" : $"{workItemKey} of {rootKey}: {title}";
+
+    public static string DetailOf(string why) => why.Length <= LongestDetail ? why : why[..(LongestDetail - 1)] + "…";
+
+    public static InboxItemKind KindOf(WaitKind kind) => kind switch
+    {
+        WaitKind.Question => InboxItemKind.Question,
+        WaitKind.Approval => InboxItemKind.Approval,
+        WaitKind.RunGoneWrong => InboxItemKind.RunGoneWrong,
+        WaitKind.PullRequestClosedUnmerged => InboxItemKind.PullRequestClosedUnmerged,
+        WaitKind.PullRequestConflicting => InboxItemKind.PullRequestConflicting,
+        WaitKind.FixRoundsRunOut => InboxItemKind.FixRoundsRunOut,
+        WaitKind.MergeRefused => InboxItemKind.MergeRefused,
+        _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Notices knows no such wait."),
+    };
+
+    public static InboxItem ItemFor(RequestAwaitingDelegation awaiting, DateTimeOffset now) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        WorkspaceId = awaiting.WorkspaceId,
+        Kind = InboxItemKind.RequestAwaitingDelegation,
+        For = InboxAudience.TheWorkspacesAdmins,
+        SubjectId = awaiting.RequestId,
+        ProjectId = awaiting.ProjectId,
+        ProjectKey = awaiting.ProjectKey,
+        Title = awaiting.Title,
+        Detail = $"{awaiting.Request.Repository}#{awaiting.Request.Number} was labelled by {awaiting.MarkedByGitHubLogin}, " +
+            "whose GitHub account is linked to no User of the Workspace, so it waits for a delegating User.",
+        Url = awaiting.Request.Url,
+        RaisedAt = now,
+    };
+
+    public static InboxItem ItemFor(WorkItemAwaitsUser awaits) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        WorkspaceId = awaits.WorkspaceId,
+        Kind = KindOf(awaits.Kind),
+        For = InboxAudience.TheUser,
+        UserId = awaits.UserId,
+        SubjectId = awaits.WaitId,
+        ProjectId = awaits.ProjectId,
+        ProjectKey = awaits.ProjectKey,
+        WorkItemKey = awaits.WorkItemKey,
+        Title = TitleOf(awaits.WorkItemKey, awaits.RootKey, awaits.Title),
+        Detail = DetailOf(awaits.Why),
+        Url = awaits.Url,
+        RaisedAt = awaits.Since,
+    };
+
+    public static HeardWait Settled(HeardWait? heard, WorkItemNoLongerAwaitsUser settled)
+    {
+        if (heard is null)
+        {
+            return new HeardWait { WaitId = settled.WaitId, WorkspaceId = settled.WorkspaceId, SettledAt = settled.At };
+        }
+
+        heard.SettledAt ??= settled.At;
+        return heard;
+    }
+
+    public static InboxChanged ChangeOf(InboxItem item) =>
+        new(item.WorkspaceId, item.For == InboxAudience.TheUser ? item.UserId : null);
 }

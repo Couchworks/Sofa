@@ -26,7 +26,7 @@ public class InboxRulesTests
     [Fact]
     public void Every_wait_of_a_Work_Item_has_its_kind_in_the_Inbox_a_child_Sofa_could_not_merge_among_them()
     {
-        Assert.All(Enum.GetValues<WaitKind>(), kind => InboxHandler.KindOf(kind));
-        Assert.Equal(InboxItemKind.MergeRefused, InboxHandler.KindOf(WaitKind.MergeRefused));
+        Assert.All(Enum.GetValues<WaitKind>(), kind => InboxRules.KindOf(kind));
+        Assert.Equal(InboxItemKind.MergeRefused, InboxRules.KindOf(WaitKind.MergeRefused));
     }
 }
