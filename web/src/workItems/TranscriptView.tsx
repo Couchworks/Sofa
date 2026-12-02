@@ -1,19 +1,12 @@
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
-import { problemOf } from '@/components/workspace'
+import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
+import { useTranscript } from './queries'
 
 type Entry = components['schemas']['TranscriptEntry']
 
-export const runningTranscriptRefreshesEvery = 3000
-
 export function TranscriptView({ workspaceId, runId, running }: { workspaceId: string; runId: string; running: boolean }) {
-  const transcript = api.useQuery(
-    'get',
-    '/api/workspaces/{workspaceId}/runs/{runId}/transcript',
-    { params: { path: { workspaceId, runId } } },
-    { refetchInterval: running ? runningTranscriptRefreshesEvery : false },
-  )
+  const transcript = useTranscript(workspaceId, runId, running)
 
   if (transcript.isPending) return <Badge variant="secondary">Loading the Transcript…</Badge>
   if (transcript.isError) return <p className="text-destructive text-sm">{problemOf(transcript.error, 'Sofa couldn’t read the Transcript.')}</p>

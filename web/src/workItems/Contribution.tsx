@@ -1,16 +1,13 @@
-import { useQuery } from '@tanstack/react-query'
-import { api, fetchClient } from '@/api/client'
 import type { components } from '@/api/schema'
-import { problemOf } from '@/components/workspace'
+import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
 import { Markdown } from './Markdown'
+import { useAttachmentAddress, useContribution } from './queries'
 
 type Attachment = components['schemas']['AttachmentDetails']
 
 export function Contribution({ workspaceId, runId }: { workspaceId: string; runId: string }) {
-  const contribution = api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}/contribution', {
-    params: { path: { workspaceId, runId } },
-  })
+  const contribution = useContribution(workspaceId, runId)
 
   if (contribution.isPending) return <Badge variant="secondary">Loading the Contribution…</Badge>
   if (contribution.isError) {
@@ -32,32 +29,6 @@ export function Contribution({ workspaceId, runId }: { workspaceId: string; runI
       )}
     </section>
   )
-}
-
-function readAsAddress(file: Blob) {
-  return new Promise<string>((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(file)
-  })
-}
-
-function useAttachmentAddress(workspaceId: string, runId: string, attachment: Attachment) {
-  const file = useQuery({
-    queryKey: ['attachment', workspaceId, runId, attachment.id],
-    queryFn: async () => {
-      const { data, error } = await fetchClient.GET('/api/workspaces/{workspaceId}/runs/{runId}/contribution/attachments/{attachmentId}', {
-        params: { path: { workspaceId, runId, attachmentId: attachment.id } },
-        parseAs: 'blob',
-      })
-      if (error || !data) throw new Error(`Sofa couldn’t give ${attachment.name}.`)
-      return readAsAddress(new Blob([data as Blob], { type: attachment.contentType }))
-    },
-    staleTime: Infinity,
-  })
-
-  return { address: file.data, failed: file.isError }
 }
 
 function AttachmentView({ workspaceId, runId, attachment }: { workspaceId: string; runId: string; attachment: Attachment }) {

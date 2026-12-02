@@ -1,16 +1,16 @@
-import { useState } from 'react'
-import { api } from '@/api/client'
-import { Page } from '@/components/SignedIn'
-import { problemOf, useWorkspace } from '@/components/workspace'
+import { FormProvider, useForm } from 'react-hook-form'
+import { Page } from '@/shell/Page'
+import { problemOf } from '@/lib/problems'
+import { useWorkspace } from '@/shell/queries'
+import { Field } from '@/components/Field'
 import { Alert, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { goTo } from '@/lib/navigation'
-import { type Binding, noBinding } from './binding'
-import { BindingFields } from './BindingFields'
+import { projectPath } from '@/lib/paths'
+import { noBinding } from './binding'
+import { type BindingForm, BindingFields } from './BindingFields'
+import { useCreatingAProject, useProjects } from './queries'
 
 export function ProjectsPage() {
   const { workspace } = useWorkspace()
@@ -23,7 +23,7 @@ export function ProjectsPage() {
 }
 
 function ProjectList({ workspaceId }: { workspaceId: string }) {
-  const projects = api.useQuery('get', '/api/workspaces/{workspaceId}/projects', { params: { path: { workspaceId } } })
+  const projects = useProjects(workspaceId)
 
   if (projects.isPending) return <Badge variant="secondary">Loading…</Badge>
   if (projects.isError) return <Badge variant="destructive">Unreachable</Badge>
@@ -35,7 +35,7 @@ function ProjectList({ workspaceId }: { workspaceId: string }) {
     <ul className="flex flex-col gap-2">
       {projects.data.map((project) => (
         <li key={project.id}>
-          <a href={`/projects/${project.key}`} className="flex flex-wrap items-baseline gap-2 hover:underline">
+          <a href={projectPath(project.key)} className="flex flex-wrap items-baseline gap-2 hover:underline">
             <span className="font-mono font-medium">{project.key}</span>
             <span>{project.name}</span>
             <span className="text-muted-foreground text-xs">
@@ -48,13 +48,14 @@ function ProjectList({ workspaceId }: { workspaceId: string }) {
   )
 }
 
+type NewProject = BindingForm & { key: string; name: string }
+
 function NewProjectCard({ workspaceId }: { workspaceId: string }) {
-  const [key, setKey] = useState('')
-  const [name, setName] = useState('')
-  const [binding, setBinding] = useState<Binding>(noBinding)
-  const creating = api.useMutation('post', '/api/workspaces/{workspaceId}/projects', {
-    onSuccess: (project) => goTo(`/projects/${project.key}`),
-  })
+  const form = useForm<NewProject>({ defaultValues: { key: '', name: '', binding: noBinding } })
+  const creating = useCreatingAProject()
+  const create = form.handleSubmit(({ key, name, binding }) =>
+    creating.mutate({ params: { path: { workspaceId } }, body: { key: key.trim(), name: name.trim(), binding } }),
+  )
 
   return (
     <Card>
@@ -65,37 +66,31 @@ function NewProjectCard({ workspaceId }: { workspaceId: string }) {
           Triager, Lead and Builder.
         </CardDescription>
       </CardHeader>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          creating.mutate({
-            params: { path: { workspaceId } },
-            body: { key: key.trim(), name: name.trim(), binding },
-          })
-        }}
-      >
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="project-key">Key</Label>
-            <Input id="project-key" placeholder="DEMO" value={key} onChange={(event) => setKey(event.target.value.toUpperCase())} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="project-name">Name</Label>
-            <Input id="project-name" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <BindingFields workspaceId={workspaceId} binding={binding} onChange={setBinding} />
-          {creating.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>{problemOf(creating.error, 'The Project couldn’t be created')}</AlertTitle>
-            </Alert>
-          )}
-        </CardContent>
-        <CardFooter className="mt-4">
-          <Button type="submit" disabled={creating.isPending}>
-            Create
-          </Button>
-        </CardFooter>
-      </form>
+      <FormProvider {...form}>
+        <form onSubmit={create}>
+          <CardContent className="flex flex-col gap-4">
+            <Field
+              id="project-key"
+              label="Key"
+              className="flex flex-col gap-2"
+              placeholder="DEMO"
+              {...form.register('key', { onChange: (event) => form.setValue('key', event.target.value.toUpperCase()) })}
+            />
+            <Field id="project-name" label="Name" className="flex flex-col gap-2" {...form.register('name')} />
+            <BindingFields workspaceId={workspaceId} />
+            {creating.isError && (
+              <Alert variant="destructive">
+                <AlertTitle>{problemOf(creating.error, 'The Project couldn’t be created')}</AlertTitle>
+              </Alert>
+            )}
+          </CardContent>
+          <CardFooter className="mt-4">
+            <Button type="submit" disabled={creating.isPending}>
+              Create
+            </Button>
+          </CardFooter>
+        </form>
+      </FormProvider>
     </Card>
   )
 }

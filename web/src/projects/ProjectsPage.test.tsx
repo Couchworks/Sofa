@@ -42,6 +42,7 @@ test('an Admin creates a Project bound to a Repository through a Connection, and
 
   fireEvent.change(await screen.findByLabelText('Key'), { target: { value: 'demo' } })
   fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'The demo' } })
+  await screen.findByRole('option', { name: 'GitHub acme' })
   fireEvent.change(screen.getByLabelText('Connection'), { target: { value: 'c1' } })
   await screen.findByRole('option', { name: 'acme/web' })
   fireEvent.change(screen.getByLabelText('Requests come from issues in'), { target: { value: 'acme/demo' } })

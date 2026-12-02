@@ -2,7 +2,6 @@ import type { components } from '@/api/schema'
 
 type WorkItemState = components['schemas']['WorkItemState']
 type PhaseEndStanding = components['schemas']['PhaseEndStanding']
-type Gate = components['schemas']['Gate']
 type RunState = components['schemas']['RunState']
 type PatternStep = components['schemas']['PatternStep']
 
@@ -38,12 +37,6 @@ export const standings: Record<PhaseEndStanding, string> = {
   Verified: 'looked at',
 }
 
-export const gates: Record<Gate, string> = {
-  Auto: 'Auto',
-  Approve: 'Approve',
-  ReviewAfterwards: 'Review afterwards',
-}
-
 export const runStates: Record<RunState, string> = {
   Waiting: 'Waiting for a Runner',
   Running: 'Running',
@@ -54,20 +47,6 @@ export const runStates: Record<RunState, string> = {
   Refused: 'Refused',
 }
 
-export function workItemPath(projectKey: string, workItemKey: string) {
-  return `/projects/${encodeURIComponent(projectKey)}/work-items/${encodeURIComponent(workItemKey)}`
-}
-
-export function together(names: string[]) {
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? '')
-}
-
 export function isWaitingOnAUser(state: WorkItemState) {
   return state === 'AwaitsAnswer' || state === 'AwaitsApproval' || state === 'AwaitsUser'
-}
-
-const moments = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-
-export function momentOf(at: string) {
-  return moments.format(new Date(at))
 }

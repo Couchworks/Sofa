@@ -1,0 +1,131 @@
+import { type Query, useQuery } from '@tanstack/react-query'
+import { api, fetchClient } from '@/api/client'
+import type { components } from '@/api/schema'
+import { isAboutTheInbox } from '@/inbox/queries'
+import { eitherOf, pathOf, pathParametersOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
+
+type Attachment = components['schemas']['AttachmentDetails']
+
+const workItemPath = '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}'
+const runPaths = [`${workspaceApi}/runs/{runId}`, `${workspaceApi}/runs/{runId}/transcript`, `${workspaceApi}/runs/{runId}/contribution`]
+
+export const runningTranscriptRefreshesEvery = 3000
+
+export function isAboutWorkItems(query: Query) {
+  return pathOf(query).startsWith(`${workspaceApi}/projects/{key}/work-items`)
+}
+
+export const isAboutWorkItemsAndTheInbox = eitherOf(isAboutWorkItems, isAboutTheInbox)
+
+export function isAboutTheRun(runId: string) {
+  return (query: Query) => runPaths.includes(pathOf(query)) && pathParametersOf(query).runId === runId
+}
+
+export function useWorkItems(workspaceId: string, projectKey: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items', {
+    params: { path: { workspaceId, key: projectKey } },
+  })
+}
+
+export function useWorkItem(workspaceId: string, projectKey: string, workItemKey: string) {
+  return api.useQuery('get', workItemPath, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
+}
+
+export function useRun(workspaceId: string, runId: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}', { params: { path: { workspaceId, runId } } })
+}
+
+export function useTranscript(workspaceId: string, runId: string, running: boolean) {
+  return api.useQuery(
+    'get',
+    '/api/workspaces/{workspaceId}/runs/{runId}/transcript',
+    { params: { path: { workspaceId, runId } } },
+    { refetchInterval: running ? runningTranscriptRefreshesEvery : false },
+  )
+}
+
+export function useContribution(workspaceId: string, runId: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}/contribution', {
+    params: { path: { workspaceId, runId } },
+  })
+}
+
+function readAsAddress(file: Blob) {
+  return new Promise<string>((resolve, reject) => {
+    const reader = new FileReader()
+    reader.onload = () => resolve(reader.result as string)
+    reader.onerror = () => reject(reader.error)
+    reader.readAsDataURL(file)
+  })
+}
+
+export function useAttachmentAddress(workspaceId: string, runId: string, attachment: Attachment) {
+  const file = useQuery({
+    queryKey: ['attachment', workspaceId, runId, attachment.id],
+    queryFn: async () => {
+      const { data, error } = await fetchClient.GET('/api/workspaces/{workspaceId}/runs/{runId}/contribution/attachments/{attachmentId}', {
+        params: { path: { workspaceId, runId, attachmentId: attachment.id } },
+        parseAs: 'blob',
+      })
+      if (error || !data) throw new Error(`Sofa couldn’t give ${attachment.name}.`)
+      return readAsAddress(new Blob([data as Blob], { type: attachment.contentType }))
+    },
+    staleTime: Infinity,
+  })
+
+  return { address: file.data, failed: file.isError }
+}
+
+export function useChangingTheTrack() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${workItemPath}/track`, { onSuccess: () => invalidate(isAboutWorkItems) })
+}
+
+export function useApproving() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/phases/{phase}/approval`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useSendingBack() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/phases/{phase}/sending-back`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useAnswering() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/questions/{questionId}/answer`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useResolving() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/pull-request/resolution`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useOneMoreRound() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/review/one-more-round`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useLeavingAsIs() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/review/leaving-as-is`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useGoingOnWithout() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/runs/{runId}/going-on-without`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+}
+
+export function useRetrying() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry', {
+    onSuccess: (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId))),
+  })
+}
+
+export function useStopping() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/stop', {
+    onSuccess: (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId))),
+  })
+}

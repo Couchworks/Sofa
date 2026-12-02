@@ -1,24 +1,22 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
-import { Page } from '@/components/SignedIn'
-import { problemOf, useWorkspace } from '@/components/workspace'
+import { Page } from '@/shell/Page'
+import { problemOf } from '@/lib/problems'
+import { useWorkspace } from '@/shell/queries'
+import { Field } from '@/components/Field'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
+import { momentOf } from '@/lib/moments'
+import { signInCommand, signInWarningOf } from './signIns'
+import { useAddingAnApiKeyRunner, useAddingASubscriptionRunner, useLimitingRunsAtOnce, useRunners } from './queries'
 
 type Runner = components['schemas']['RunnerDetails']
 
 const defaultRunsAtOnce = 2
-const warnBeforeTheSignInEndsMs = 3 * 24 * 60 * 60 * 1000
-const signInEnds = new Intl.DateTimeFormat(undefined, { dateStyle: 'medium', timeStyle: 'short' })
-
-function signInCommand(runnerId: string) {
-  return `sofa runner login ${runnerId}`
-}
 
 export function RunnersPage() {
   const { workspace } = useWorkspace()
@@ -34,10 +32,6 @@ export function RunnersPage() {
   )
 }
 
-function useRunners(workspaceId: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/runners', { params: { path: { workspaceId } } })
-}
-
 function RunnerList({ workspaceId }: { workspaceId: string }) {
   const runners = useRunners(workspaceId)
 
@@ -51,17 +45,23 @@ function RunnerList({ workspaceId }: { workspaceId: string }) {
     <ul className="flex flex-col gap-3">
       {runners.data.map((runner) => (
         <li key={runner.id}>
-          <RunnerItem workspaceId={workspaceId} runner={runner} onChanged={() => void runners.refetch()} />
+          <RunnerItem workspaceId={workspaceId} runner={runner} />
         </li>
       ))}
     </ul>
   )
 }
 
-function RunnerItem({ workspaceId, runner, onChanged }: { workspaceId: string; runner: Runner; onChanged: () => void }) {
-  const [runsAtOnce, setRunsAtOnce] = useState(String(runner.runsAtOnce))
-  const limiting = api.useMutation('put', '/api/workspaces/{workspaceId}/runners/{runnerId}/runs-at-once', { onSuccess: onChanged })
+type RunsAtOnce = { runsAtOnce: string }
+
+function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runner }) {
+  const form = useForm<RunsAtOnce>({ defaultValues: { runsAtOnce: String(runner.runsAtOnce) } })
+  const runsAtOnce = useWatch({ control: form.control, name: 'runsAtOnce' })
+  const limiting = useLimitingRunsAtOnce()
   const id = `runner-${runner.id}`
+  const limit = form.handleSubmit((values) =>
+    limiting.mutate({ params: { path: { workspaceId, runnerId: runner.id } }, body: { runsAtOnce: Number(values.runsAtOnce) } }),
+  )
 
   return (
     <Card size="sm">
@@ -81,24 +81,10 @@ function RunnerItem({ workspaceId, runner, onChanged }: { workspaceId: string; r
             <code className="bg-muted rounded px-2 py-1 font-mono text-xs break-all">{signInCommand(runner.id)}</code>
           </div>
         )}
-        <form
-          className="flex items-end gap-2"
-          onSubmit={(event) => {
-            event.preventDefault()
-            limiting.mutate({ params: { path: { workspaceId, runnerId: runner.id } }, body: { runsAtOnce: Number(runsAtOnce) } })
-          }}
-        >
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-runs-at-once`}>Runs at once</Label>
-            <Input
-              id={`${id}-runs-at-once`}
-              type="number"
-              min={1}
-              className="w-24"
-              value={runsAtOnce}
-              onChange={(event) => setRunsAtOnce(event.target.value)}
-            />
-          </div>
+        <form className="flex items-end gap-2" onSubmit={limit}>
+          <Field id={`${id}-runs-at-once`} label="Runs at once" className="flex flex-col gap-1">
+            <Input type="number" min={1} className="w-24" {...form.register('runsAtOnce')} />
+          </Field>
           <Button type="submit" variant="outline" disabled={Number(runsAtOnce) === runner.runsAtOnce || limiting.isPending}>
             Save
           </Button>
@@ -115,35 +101,32 @@ function RunnerItem({ workspaceId, runner, onChanged }: { workspaceId: string; r
 
 function SignInState({ runner }: { runner: Runner }) {
   if (!runner.signIn?.signedIn) return <>Not signed in yet.</>
-  return runner.signIn.endsAt ? <>Signed in until {signInEnds.format(new Date(runner.signIn.endsAt))}.</> : <>Signed in.</>
-}
-
-function signInEndsSoon(runner: Runner, now: number) {
-  const endsAt = runner.signIn?.signedIn && runner.signIn.endsAt ? new Date(runner.signIn.endsAt).getTime() : null
-  return endsAt !== null && endsAt - now <= warnBeforeTheSignInEndsMs
+  return runner.signIn.endsAt ? <>Signed in until {momentOf(runner.signIn.endsAt)}.</> : <>Signed in.</>
 }
 
 function SignInWarning({ runner }: { runner: Runner }) {
   const [now] = useState(() => Date.now())
-  if (!signInEndsSoon(runner, now)) return null
-  const ended = new Date(runner.signIn!.endsAt!).getTime() <= now
+  const warning = signInWarningOf(runner, now)
+  if (!warning) return null
   return (
     <Alert variant="destructive">
-      <AlertTitle>{ended ? 'Its sign-in has ended' : 'Its sign-in ends soon'}</AlertTitle>
+      <AlertTitle>{warning === 'ended' ? 'Its sign-in has ended' : 'Its sign-in ends soon'}</AlertTitle>
       <AlertDescription>Its Runs are refused once it ends. Sign it in again from a terminal on Sofa&apos;s box.</AlertDescription>
     </Alert>
   )
 }
 
+type NewSubscriptionRunner = { name: string }
+
 function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
-  const [name, setName] = useState('')
-  const runners = useRunners(workspaceId)
-  const adding = api.useMutation('post', '/api/workspaces/{workspaceId}/runners/subscription', {
-    onSuccess: () => {
-      setName('')
-      void runners.refetch()
-    },
-  })
+  const form = useForm<NewSubscriptionRunner>({ defaultValues: { name: '' } })
+  const adding = useAddingASubscriptionRunner()
+  const add = form.handleSubmit(({ name }) =>
+    adding.mutate(
+      { params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } },
+      { onSuccess: () => form.reset() },
+    ),
+  )
 
   return (
     <Card>
@@ -154,17 +137,9 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
           Sofa never sees the sign-in.
         </CardDescription>
       </CardHeader>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          adding.mutate({ params: { path: { workspaceId } }, body: { name: name.trim(), runsAtOnce: defaultRunsAtOnce } })
-        }}
-      >
+      <form onSubmit={add}>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor="subscription-name">Name</Label>
-            <Input id="subscription-name" placeholder="My Max plan" value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
+          <Field id="subscription-name" label="Name" className="flex flex-col gap-2" placeholder="My Max plan" {...form.register('name')} />
           {adding.isSuccess && (
             <Alert>
               <AlertTitle>{adding.data.name} is added</AlertTitle>
@@ -189,18 +164,18 @@ function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) {
   )
 }
 
+type NewApiKeyRunner = { name: string; apiKey: string }
+
 function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; forTheTeam: boolean }) {
-  const [name, setName] = useState('')
-  const [apiKey, setApiKey] = useState('')
-  const runners = useRunners(workspaceId)
-  const adding = api.useMutation('post', '/api/workspaces/{workspaceId}/runners/api-key', {
-    onSuccess: () => {
-      setName('')
-      setApiKey('')
-      void runners.refetch()
-    },
-  })
+  const form = useForm<NewApiKeyRunner>({ defaultValues: { name: '', apiKey: '' } })
+  const adding = useAddingAnApiKeyRunner()
   const id = forTheTeam ? 'team-key' : 'personal-key'
+  const add = form.handleSubmit(({ name, apiKey }) =>
+    adding.mutate(
+      { params: { path: { workspaceId } }, body: { name: name.trim(), apiKey: apiKey.trim(), runsAtOnce: defaultRunsAtOnce, forTheTeam } },
+      { onSuccess: () => form.reset() },
+    ),
+  )
 
   return (
     <Card>
@@ -213,31 +188,18 @@ function AddApiKeyRunner({ workspaceId, forTheTeam }: { workspaceId: string; for
           The key is kept encrypted and never shown again.
         </CardDescription>
       </CardHeader>
-      <form
-        onSubmit={(event) => {
-          event.preventDefault()
-          adding.mutate({
-            params: { path: { workspaceId } },
-            body: { name: name.trim(), apiKey: apiKey.trim(), runsAtOnce: defaultRunsAtOnce, forTheTeam },
-          })
-        }}
-      >
+      <form onSubmit={add}>
         <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-name`}>Name</Label>
-            <Input id={`${id}-name`} value={name} onChange={(event) => setName(event.target.value)} />
-          </div>
-          <div className="flex flex-col gap-2">
-            <Label htmlFor={`${id}-api-key`}>API key</Label>
-            <Input
-              id={`${id}-api-key`}
-              type="password"
-              autoComplete="off"
-              placeholder="sk-ant-…"
-              value={apiKey}
-              onChange={(event) => setApiKey(event.target.value)}
-            />
-          </div>
+          <Field id={`${id}-name`} label="Name" className="flex flex-col gap-2" {...form.register('name')} />
+          <Field
+            id={`${id}-api-key`}
+            label="API key"
+            className="flex flex-col gap-2"
+            type="password"
+            autoComplete="off"
+            placeholder="sk-ant-…"
+            {...form.register('apiKey')}
+          />
           {adding.isSuccess && (
             <Alert>
               <AlertTitle>{adding.data.name} is added</AlertTitle>

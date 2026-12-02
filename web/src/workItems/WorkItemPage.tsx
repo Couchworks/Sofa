@@ -1,32 +1,44 @@
-import { useQueryClient } from '@tanstack/react-query'
-import { useState } from 'react'
-import { api } from '@/api/client'
+import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
-import { Page } from '@/components/SignedIn'
-import { problemOf, useWorkspace } from '@/components/workspace'
+import { Page } from '@/shell/Page'
+import { problemOf } from '@/lib/problems'
+import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Label } from '@/components/ui/label'
-import { isAboutWorkItems } from '@/live/liveConnection'
+import { useProject } from '@/projects/queries'
+import { useUserNames } from '@/team/queries'
 import { Markdown } from './Markdown'
+import { useApproving, useChangingTheTrack, useWorkItem } from './queries'
 import { RunCard } from './RunCard'
 import { WaitActions } from './WaitActions'
-import { gates, isWaitingOnAUser, momentOf, patternSteps, standings, together, workItemPath, workItemStates } from './words'
+import { gates } from '@/projects/words'
+import { momentOf } from '@/lib/moments'
+import { onceDone, waitOf } from './children'
+import { isAFixStillOpen, issueOf, settlementOf, whoRaised } from './findings'
+import {
+  hasGonePast,
+  headingOfStep,
+  isTheLatestOfItsPhase,
+  nameOfStep,
+  phasesShownFor,
+  progressIn,
+  ranOnlySoloRuns,
+  stepsOf,
+  stillObjecting,
+  wasApproved,
+} from './phases'
+import { isWaitingOnAUser, standings, workItemStates } from './words'
+import { projectPath, workItemPath } from '@/lib/paths'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Phase = components['schemas']['PhaseDetails']
 type PhaseEnd = components['schemas']['PhaseEndDetails']
-type WorkItemRun = components['schemas']['WorkItemRunDetails']
-type PatternStep = components['schemas']['PatternStep']
-type Finding = components['schemas']['FindingDetails']
-type Settlement = NonNullable<Finding['settledAs']>
 type Track = NonNullable<components['schemas']['Track']>
 type PlannedChild = components['schemas']['PlannedChild']
 type ChildOfAWorkItem = components['schemas']['ChildOfAWorkItem']
-
-const phasesOfAChild = new Set(['Triage', 'Spec', 'Plan'])
 
 const tracks: Record<Track, string> = {
   Full: 'Full: every Phase',
@@ -42,16 +54,9 @@ export function WorkItemPage({ projectKey, workItemKey }: { projectKey: string; 
   )
 }
 
-function useUserNames(workspaceId: string) {
-  const names = api.useQuery('get', '/api/workspaces/{workspaceId}/user-names', { params: { path: { workspaceId } } })
-  return (userId: string | null | undefined) =>
-    (userId && names.data?.find((user) => user.userId === userId)?.name) ?? 'a User'
-}
-
 function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: string; projectKey: string; workItemKey: string }) {
-  const path = { workspaceId, key: projectKey, workItemKey }
-  const workItem = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}', { params: { path } })
-  const project = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}', { params: { path: { workspaceId, key: projectKey } } })
+  const workItem = useWorkItem(workspaceId, projectKey, workItemKey)
+  const project = useProject(workspaceId, projectKey)
   const nameOf = useUserNames(workspaceId)
 
   if (workItem.isPending) return <Badge variant="secondary">Loading…</Badge>
@@ -82,7 +87,7 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
             </a>
           )}
           <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
-          <a className="underline-offset-4 hover:underline" href={`/projects/${encodeURIComponent(projectKey)}`}>
+          <a className="underline-offset-4 hover:underline" href={projectPath(projectKey)}>
             Project {projectKey}
           </a>
         </div>
@@ -107,14 +112,14 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
           <CardDescription>Each Phase it went through, with how it ended and every Run in it.</CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-4">
-          {project.data?.phases.filter((phase) => !item.root || !phasesOfAChild.has(phase.name)).map((phase, position, phases) => (
+          {phasesShownFor(item, project.data?.phases ?? []).map((phase, position, phases) => (
             <PhaseSection
               key={phase.name}
               workspaceId={workspaceId}
               projectKey={projectKey}
               workItem={item}
               phase={phase}
-              wentPast={item.state === 'Done' || phases.slice(position + 1).some((later) => later.name === item.phase)}
+              wentPast={hasGonePast(item, phases, position)}
               nameOf={nameOf}
             />
           ))}
@@ -127,25 +132,22 @@ function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspaceId: s
   )
 }
 
+type TrackChoice = { track: Track | '' }
+
 function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string; projectKey: string; workItem: WorkItem }) {
-  const [track, setTrack] = useState<Track | ''>(workItem.track ?? '')
-  const queries = useQueryClient()
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/track', {
-    onSuccess: () => void queries.invalidateQueries({ predicate: isAboutWorkItems }),
-  })
+  const form = useForm<TrackChoice>({ defaultValues: { track: workItem.track ?? '' } })
+  const track = useWatch({ control: form.control, name: 'track' })
+  const changing = useChangingTheTrack()
   const done = workItem.state === 'Done'
+  const change = form.handleSubmit((choice) => {
+    if (choice.track) {
+      changing.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key } }, body: { track: choice.track } })
+    }
+  })
 
   return (
     <Card size="sm">
-      <form
-        aria-label="Track"
-        onSubmit={(event) => {
-          event.preventDefault()
-          if (track) {
-            changing.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key } }, body: { track } })
-          }
-        }}
-      >
+      <form aria-label="Track" onSubmit={change}>
         <CardHeader>
           <CardTitle>Track</CardTitle>
           <CardDescription>
@@ -156,9 +158,8 @@ function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string;
           </CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-wrap items-end gap-2">
-          <div className="flex flex-col gap-1">
-            <Label htmlFor="track">Track</Label>
-            <NativeSelect id="track" value={track} disabled={done} onChange={(event) => setTrack(event.target.value as Track)}>
+          <Field id="track" label="Track" className="flex flex-col gap-1">
+            <NativeSelect disabled={done} {...form.register('track')}>
               {!workItem.track && <option value="">Not picked yet</option>}
               {Object.entries(tracks).map(([value, label]) => (
                 <option key={value} value={value}>
@@ -166,7 +167,7 @@ function TrackCard({ workspaceId, projectKey, workItem }: { workspaceId: string;
                 </option>
               ))}
             </NativeSelect>
-          </div>
+          </Field>
           <Button type="submit" variant="outline" disabled={done || !track || track === workItem.track || changing.isPending}>
             Change the Track
           </Button>
@@ -196,11 +197,7 @@ function PhaseSection({
   wentPast: boolean
   nameOf: (userId: string | null | undefined) => string
 }) {
-  const runs = workItem.runs.filter((run) => run.phase === phase.name)
-  const ends = workItem.phaseEnds.filter((end) => end.phase === phase.name)
-  const skippedOnTheSmallTrack = workItem.track === 'Small' && phase.name === 'Spec' && runs.length === 0
-  const skipped = skippedOnTheSmallTrack || (wentPast && runs.length === 0)
-  const current = workItem.phase === phase.name && workItem.state !== 'Done'
+  const { runs, ends, skippedOnTheSmallTrack, skipped, current } = progressIn(workItem, phase, wentPast)
 
   return (
     <section aria-label={`${phase.name} Phase`} className="flex flex-col gap-2">
@@ -218,12 +215,12 @@ function PhaseSection({
           {phase.name === 'Integrate' ? 'No Run: the Integrator runs only when a pull request no longer merges.' : 'No Run yet.'}
         </p>
       )}
-      {runs.every((run) => run.step === 'Solo' && !Number(run.round))
+      {ranOnlySoloRuns(runs)
         ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
         : stepsOf(runs).map(({ step, round, runsOfTheStep }, position) => (
             <div key={`${step}-${position}`} className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium">
-                {step === 'Solo' ? (round > 0 ? `Fix round ${round}` : 'Built') : `${round > 0 ? `Round ${round} · ` : ''}${patternSteps[step]}`}
+                {headingOfStep(step, round)}
               </h3>
               <ul aria-label={nameOfStep(step, round)} className="flex flex-col gap-2">
                 {runsOfTheStep.map((run) => (
@@ -236,32 +233,6 @@ function PhaseSection({
           ))}
     </section>
   )
-}
-
-function stepsOf(runs: WorkItemRun[]) {
-  const steps: { step: PatternStep; round: number; runsOfTheStep: WorkItemRun[] }[] = []
-  for (const run of runs) {
-    const last = steps.at(-1)
-    if (last && last.step === run.step && last.round === Number(run.round)) last.runsOfTheStep.push(run)
-    else steps.push({ step: run.step, round: Number(run.round), runsOfTheStep: [run] })
-  }
-  return steps
-}
-
-function nameOfStep(step: PatternStep, round: number) {
-  if (step === 'Comment') return `Comments of round ${round}`
-  if (step === 'Revision') return `Revision of round ${round}`
-  if (step === 'Solo') return round > 0 ? `Fix round ${round}` : 'Built'
-  if (round > 0) return `${step} of round ${round}`
-  return step
-}
-
-function stillObjecting(workItem: WorkItem, end: PhaseEnd) {
-  const round = workItem.runs.find((run) => run.runId === end.runId)?.round
-  const names = workItem.runs
-    .filter((run) => run.phase === end.phase && run.step === 'Comment' && run.round === round && run.endedAs === 'Finished: objects')
-    .map((run) => `the ${run.agentName ?? 'Planner'}`)
-  return names.length > 1 ? `${names.slice(0, -1).join(', ')} and ${names.at(-1)}` : (names[0] ?? 'no one')
 }
 
 function PhaseEndLine({
@@ -277,11 +248,7 @@ function PhaseEndLine({
   end: PhaseEnd
   nameOf: (userId: string | null | undefined) => string
 }) {
-  const queries = useQueryClient()
-  const lookingAt = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/phases/{phase}/approval', {
-    onSuccess: () => void queries.invalidateQueries({ predicate: isAboutWorkItems }),
-  })
-  const isTheLatestOfItsPhase = workItem.phaseEnds.filter((e) => e.phase === end.phase).at(-1)?.runId === end.runId
+  const lookingAt = useApproving()
 
   return (
     <div className="flex flex-col gap-1 text-sm">
@@ -300,7 +267,7 @@ function PhaseEndLine({
       )}
       {end.comment && <p className="text-muted-foreground border-l-2 pl-3 whitespace-pre-wrap">{end.comment}</p>}
       {end.children && end.children.length > 1 && <PlannedChildren workItemKey={workItem.key} end={end} items={end.children} />}
-      {end.standing === 'Unverified' && isTheLatestOfItsPhase && (
+      {end.standing === 'Unverified' && isTheLatestOfItsPhase(workItem, end) && (
         <div>
           <Button
             variant="outline"
@@ -316,11 +283,10 @@ function PhaseEndLine({
 }
 
 function PlannedChildren({ workItemKey, end, items }: { workItemKey: string; end: PhaseEnd; items: PlannedChild[] }) {
-  const approved = end.standing === 'Approved' || end.standing === 'WentOn' || end.standing === 'Unverified' || end.standing === 'Verified'
   return (
     <div className="flex flex-col gap-2">
       <p className="text-muted-foreground">
-        {approved
+        {wasApproved(end)
           ? `${workItemKey} was split into these ${items.length} child Work Items.`
           : `Approving it splits ${workItemKey} into these ${items.length} child Work Items.`}
       </p>
@@ -330,9 +296,7 @@ function PlannedChildren({ workItemKey, end, items }: { workItemKey: string; end
             <span className="font-medium">
               {at + 1}. {child.title}
               {child.blockedBy && child.blockedBy.length > 0 && (
-                <span className="text-muted-foreground font-normal">
-                  , once {together(child.blockedBy.map(String))} {child.blockedBy.length === 1 ? 'is' : 'are'} done
-                </span>
+                <span className="text-muted-foreground font-normal">, {onceDone(child.blockedBy.map(String))}</span>
               )}
             </span>
             <Markdown>{child.covers}</Markdown>
@@ -370,18 +334,12 @@ function PartCard({ root, part }: { root: string; part: NonNullable<WorkItem['pa
           <p className="text-muted-foreground">
             {part.blockedBy.length === 0
               ? 'Nothing blocks it.'
-              : `It starts once ${together(part.blockedBy)} ${part.blockedBy.length === 1 ? 'is' : 'are'} done.`}
+              : `It starts ${onceDone(part.blockedBy)}.`}
           </p>
         </CardContent>
       </section>
     </Card>
   )
-}
-
-function waitOf(child: ChildOfAWorkItem) {
-  if (child.waiting) return child.waiting.why
-  if (child.state === 'Blocked') return `Blocked by ${together(child.blockedBy)}`
-  return workItemStates[child.state]
 }
 
 function ChildrenCard({ projectKey, items, integrationBranch }: { projectKey: string; items: ChildOfAWorkItem[]; integrationBranch?: string | null }) {
@@ -440,32 +398,6 @@ function ChildrenCard({ projectKey, items, integrationBranch }: { projectKey: st
   )
 }
 
-const settlements: Record<Settlement, string> = {
-  Fix: 'Fix',
-  FollowUp: 'Follow-up',
-  Dismiss: 'Dismissed',
-}
-
-function placeOf(finding: Finding) {
-  if (!finding.file) return null
-  const from = finding.fromLine == null ? null : Number(finding.fromLine)
-  const to = finding.toLine == null ? null : Number(finding.toLine)
-  if (from !== null && to !== null && to > from) return `${finding.file}, lines ${from} to ${to}`
-  if (from !== null) return `${finding.file}, line ${from}`
-  return finding.file
-}
-
-function settlementOf(finding: Finding) {
-  if (!finding.settledAs) return 'Not settled yet'
-  if (finding.settledAs === 'Fix') return finding.fixRound == null ? 'Fix, still open' : `Fix, made in fix round ${String(finding.fixRound)}`
-  return settlements[finding.settledAs]
-}
-
-function issueOf(url: string) {
-  const match = /^https:\/\/github\.com\/([^/]+\/[^/]+)\/issues\/(\d+)$/.exec(url)
-  return match ? `${match[1]}#${match[2]}` : url
-}
-
 function FindingsCard({ workItem, nameOf }: { workItem: WorkItem; nameOf: (userId: string | null | undefined) => string }) {
   const findings = workItem.findings ?? []
   if (findings.length === 0) return null
@@ -486,14 +418,12 @@ function FindingsCard({ workItem, nameOf }: { workItem: WorkItem; nameOf: (userI
                 {finding.blocking && <Badge variant="destructive">blocking</Badge>}
               </p>
               <span className="text-muted-foreground text-xs">
-                {[`Round ${String(finding.round)}`, `by the ${finding.reviewerName ?? 'Reviewer'}`, placeOf(finding) && `at ${placeOf(finding)}`]
-                  .filter(Boolean)
-                  .join(' · ')}
+                {whoRaised(finding)}
               </span>
               <Markdown>{finding.detail}</Markdown>
               <div className="flex flex-col gap-1 border-l-2 pl-3">
                 <span className="flex flex-wrap items-center gap-2">
-                  <Badge variant={finding.settledAs === 'Fix' && finding.fixRound == null ? 'destructive' : 'outline'}>{settlementOf(finding)}</Badge>
+                  <Badge variant={isAFixStillOpen(finding) ? 'destructive' : 'outline'}>{settlementOf(finding)}</Badge>
                   {finding.followUpUrl && (
                     <a className="underline underline-offset-4" href={finding.followUpUrl}>
                       {issueOf(finding.followUpUrl)}

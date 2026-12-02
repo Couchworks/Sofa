@@ -1,23 +1,26 @@
 import { useState } from 'react'
-import { api } from '@/api/client'
+import { FormProvider, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
-import { Page } from '@/components/SignedIn'
-import { problemOf, useWorkspace } from '@/components/workspace'
+import { Page } from '@/shell/Page'
+import { problemOf } from '@/lib/problems'
+import { useWorkspace } from '@/shell/queries'
 import { Textarea } from '@/components/Textarea'
 import { Alert, AlertAction, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
-import { Label } from '@/components/ui/label'
-import { isWaitingOnAUser, workItemPath, workItemStates } from '@/workItems/words'
-import type { Binding } from './binding'
-import { BindingFields } from './BindingFields'
-import { gates, patterns, phasePath, sandboxes } from './words'
+import { phasePath, workItemPath } from '@/lib/paths'
+import { useWorkItems } from '@/workItems/queries'
+import { isWaitingOnAUser, workItemStates } from '@/workItems/words'
+import { bindingOf } from './binding'
+import { type BindingForm, BindingFields } from './BindingFields'
+import { hostsOf } from './packageHosts'
+import { useChangingAnAgent, useChangingTheBinding, useChangingThePackageHosts, useProject, useRetryingARegistration } from './queries'
+import { castOf, settingsOf } from './flow'
 
 type Project = components['schemas']['ProjectDetails']
-type Phase = components['schemas']['PhaseDetails']
 type Agent = components['schemas']['AgentDetails']
 type AgentRole = components['schemas']['AgentRole']
 const registriesImplementAlwaysReaches = ['registry.npmjs.org', 'api.nuget.org', 'pypi.org', 'files.pythonhosted.org']
@@ -35,9 +38,7 @@ export function ProjectPage({ projectKey }: { projectKey: string }) {
 }
 
 function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: string; isAdmin: boolean; projectKey: string }) {
-  const project = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+  const project = useProject(workspaceId, projectKey)
 
   if (project.isPending) return <Badge variant="secondary">Loading…</Badge>
   if (project.isError) return <p className="text-destructive text-sm">{problemOf(project.error, 'Sofa could not find that Project.')}</p>
@@ -46,37 +47,30 @@ function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: st
     <>
       <p className="text-lg">{project.data.name}</p>
       <WorkItemsCard workspaceId={workspaceId} projectKey={project.data.key} />
-      <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
-      <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} onChanged={() => void project.refetch()} />
+      <BindingCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} />
+      <PackageHostsCard workspaceId={workspaceId} project={project.data} isAdmin={isAdmin} />
       <FlowCard project={project.data} />
       <section className="flex flex-col gap-4">
         <h2 className="font-heading text-base font-medium">Agents</h2>
         {project.data.agents.map((agent) => (
-          <AgentCard key={agent.id} workspaceId={workspaceId} projectKey={project.data.key} agent={agent} onChanged={() => void project.refetch()} />
+          <AgentCard key={agent.id} workspaceId={workspaceId} projectKey={project.data.key} agent={agent} />
         ))}
       </section>
     </>
   )
 }
 
-function BindingCard({
-  workspaceId,
-  project,
-  isAdmin,
-  onChanged,
-}: {
-  workspaceId: string
-  project: Project
-  isAdmin: boolean
-  onChanged: () => void
-}) {
-  const [editing, setEditing] = useState<Binding | null>(null)
-  const binding = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/binding', {
-    onSuccess: () => {
-      setEditing(null)
-      onChanged()
-    },
-  })
+function BindingCard({ workspaceId, project, isAdmin }: { workspaceId: string; project: Project; isAdmin: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const form = useForm<BindingForm>({ defaultValues: { binding: bindingOf(project) } })
+  const binding = useChangingTheBinding()
+  const startEditing = () => {
+    form.reset({ binding: bindingOf(project) })
+    setEditing(true)
+  }
+  const save = form.handleSubmit((values) =>
+    binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: values.binding }, { onSuccess: () => setEditing(false) }),
+  )
 
   return (
     <Card>
@@ -86,7 +80,9 @@ function BindingCard({
       </CardHeader>
       <CardContent className="flex flex-col gap-4">
         {editing ? (
-          <BindingFields workspaceId={workspaceId} binding={editing} onChange={setEditing} />
+          <FormProvider {...form}>
+            <BindingFields workspaceId={workspaceId} />
+          </FormProvider>
         ) : (
           <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-muted-foreground">Requests</dt>
@@ -109,29 +105,15 @@ function BindingCard({
         <CardFooter className="mt-4 gap-2">
           {editing ? (
             <>
-              <Button
-                disabled={binding.isPending}
-                onClick={() => binding.mutate({ params: { path: { workspaceId, key: project.key } }, body: editing })}
-              >
+              <Button disabled={binding.isPending} onClick={() => void save()}>
                 Save binding
               </Button>
-              <Button variant="outline" onClick={() => setEditing(null)}>
+              <Button variant="outline" onClick={() => setEditing(false)}>
                 Cancel
               </Button>
             </>
           ) : (
-            <Button
-              variant="outline"
-              onClick={() =>
-                setEditing({
-                  connectionId: project.requests.connectionId,
-                  requestRepository: project.requests.repository,
-                  label: project.requests.label,
-                  codeRepositories: project.code.repositories,
-                  keepsIssueState: project.requests.keepsIssueState,
-                })
-              }
-            >
+            <Button variant="outline" onClick={startEditing}>
               Change binding
             </Button>
           )}
@@ -141,25 +123,20 @@ function BindingCard({
   )
 }
 
-function PackageHostsCard({
-  workspaceId,
-  project,
-  isAdmin,
-  onChanged,
-}: {
-  workspaceId: string
-  project: Project
-  isAdmin: boolean
-  onChanged: () => void
-}) {
-  const [editing, setEditing] = useState<string | null>(null)
-  const hosts = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/package-hosts', {
-    onSuccess: () => {
-      setEditing(null)
-      onChanged()
-    },
-  })
+type PackageHostsForm = { hosts: string }
+
+function PackageHostsCard({ workspaceId, project, isAdmin }: { workspaceId: string; project: Project; isAdmin: boolean }) {
+  const [editing, setEditing] = useState(false)
+  const form = useForm<PackageHostsForm>({ defaultValues: { hosts: '' } })
+  const hosts = useChangingThePackageHosts()
   const hostsFieldId = `package-hosts-${project.key}`
+  const startEditing = () => {
+    form.reset({ hosts: project.packageHosts.join('\n') })
+    setEditing(true)
+  }
+  const save = form.handleSubmit((values) =>
+    hosts.mutate({ params: { path: { workspaceId, key: project.key } }, body: { hosts: hostsOf(values.hosts) } }, { onSuccess: () => setEditing(false) }),
+  )
 
   return (
     <section aria-label="Package hosts">
@@ -171,11 +148,10 @@ function PackageHostsCard({
           </CardDescription>
         </CardHeader>
         <CardContent className="flex flex-col gap-2">
-          {editing !== null ? (
-            <div className="flex flex-col gap-2">
-              <Label htmlFor={hostsFieldId}>Hosts, one a line</Label>
-              <Textarea id={hostsFieldId} value={editing} onChange={(event) => setEditing(event.target.value)} rows={4} />
-            </div>
+          {editing ? (
+            <Field id={hostsFieldId} label="Hosts, one a line" className="flex flex-col gap-2">
+              <Textarea rows={4} {...form.register('hosts')} />
+            </Field>
           ) : project.packageHosts.length === 0 ? (
             <p className="text-muted-foreground text-sm">No hosts of its own.</p>
           ) : (
@@ -195,25 +171,17 @@ function PackageHostsCard({
         </CardContent>
         {isAdmin && (
           <CardFooter className="mt-4 gap-2">
-            {editing !== null ? (
+            {editing ? (
               <>
-                <Button
-                  disabled={hosts.isPending}
-                  onClick={() =>
-                    hosts.mutate({
-                      params: { path: { workspaceId, key: project.key } },
-                      body: { hosts: editing.split('\n').map((host) => host.trim()).filter((host) => host !== '') },
-                    })
-                  }
-                >
+                <Button disabled={hosts.isPending} onClick={() => void save()}>
                   Save package hosts
                 </Button>
-                <Button variant="outline" onClick={() => setEditing(null)}>
+                <Button variant="outline" onClick={() => setEditing(false)}>
                   Cancel
                 </Button>
               </>
             ) : (
-              <Button variant="outline" onClick={() => setEditing(project.packageHosts.join('\n'))}>
+              <Button variant="outline" onClick={startEditing}>
                 Change package hosts
               </Button>
             )}
@@ -225,9 +193,7 @@ function PackageHostsCard({
 }
 
 function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; projectKey: string }) {
-  const workItems = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+  const workItems = useWorkItems(workspaceId, projectKey)
 
   return (
     <Card>
@@ -281,7 +247,6 @@ function WorkItemsCard({ workspaceId, projectKey }: { workspaceId: string; proje
 }
 
 function FlowCard({ project }: { project: Project }) {
-  const nameOf = (agentId: string) => project.agents.find((agent) => agent.id === agentId)?.name ?? 'an Agent no longer in the Project'
   return (
     <Card>
       <CardHeader>
@@ -296,10 +261,8 @@ function FlowCard({ project }: { project: Project }) {
                 {phase.name}
               </a>
               <span className="flex flex-col gap-1">
-                <span>{castOf(phase, nameOf)}</span>
-                <span className="text-muted-foreground">
-                  {[patterns[phase.pattern], `${gates[phase.gate]} Gate`, sandboxes[phase.sandbox], ...limitsOf(phase)].join(' · ')}
-                </span>
+                <span>{castOf(phase, project.agents)}</span>
+                <span className="text-muted-foreground">{settingsOf(phase)}</span>
               </span>
             </li>
           ))}
@@ -309,51 +272,24 @@ function FlowCard({ project }: { project: Project }) {
   )
 }
 
-function castOf(phase: Phase, nameOf: (agentId: string) => string) {
-  const panel = phase.panel.map(nameOf)
-  return phase.pattern === 'Solo' || panel.length === 0
-    ? nameOf(phase.castAgentId)
-    : `${nameOf(phase.castAgentId)}, with ${panel.slice(0, -1).join(', ')} and ${panel[panel.length - 1]}`
-}
+type AgentForm = { role: AgentRole; model: string; instructions: string }
 
-function limitsOf(phase: Phase) {
-  const rounds = (count: number, of: string) => (count === 0 ? `no ${of} rounds` : count === 1 ? `1 ${of} round` : `${count} ${of} rounds`)
-  return [
-    ...(phase.discussionRounds != null ? [rounds(Number(phase.discussionRounds), 'Discussion')] : []),
-    ...(phase.fixRounds != null ? [rounds(Number(phase.fixRounds), 'fix')] : []),
-  ]
-}
-
-function AgentCard({
-  workspaceId,
-  projectKey,
-  agent,
-  onChanged,
-}: {
-  workspaceId: string
-  projectKey: string
-  agent: Agent
-  onChanged: () => void
-}) {
-  const [role, setRole] = useState<AgentRole>(agent.role)
-  const [model, setModel] = useState(agent.model)
-  const [instructions, setInstructions] = useState(agent.instructions)
-  const changing = api.useMutation('put', '/api/workspaces/{workspaceId}/projects/{key}/agents/{agentId}', { onSuccess: onChanged })
-  const changed = role !== agent.role || model !== agent.model || instructions !== agent.instructions
+function AgentCard({ workspaceId, projectKey, agent }: { workspaceId: string; projectKey: string; agent: Agent }) {
+  const form = useForm<AgentForm>({ defaultValues: { role: agent.role, model: agent.model, instructions: agent.instructions } })
+  const values = useWatch({ control: form.control })
+  const changing = useChangingAnAgent()
+  const changed = values.role !== agent.role || values.model !== agent.model || values.instructions !== agent.instructions
   const id = `agent-${agent.id}`
+  const save = form.handleSubmit(({ role, model, instructions }) =>
+    changing.mutate({
+      params: { path: { workspaceId, key: projectKey, agentId: agent.id } },
+      body: { role, instructions, vendor: agent.vendor, model },
+    }),
+  )
 
   return (
     <Card size="sm">
-      <form
-        aria-label={`${agent.name} Agent`}
-        onSubmit={(event) => {
-          event.preventDefault()
-          changing.mutate({
-            params: { path: { workspaceId, key: projectKey, agentId: agent.id } },
-            body: { role, instructions, vendor: agent.vendor, model },
-          })
-        }}
-      >
+      <form aria-label={`${agent.name} Agent`} onSubmit={save}>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             {agent.name}
@@ -363,34 +299,35 @@ function AgentCard({
           <CardDescription>Claude Code, from {agent.vendor}</CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-3">
-          {agent.registration === 'Refused' && (
-            <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} onChanged={onChanged} />
-          )}
+          {agent.registration === 'Refused' && <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-role`}>Role</Label>
-              <NativeSelect id={`${id}-role`} value={role} onChange={(event) => setRole(event.target.value as AgentRole)}>
+            <Field id={`${id}-role`} label="Role" className="flex flex-col gap-1">
+              <NativeSelect {...form.register('role')}>
                 {roles.map((value) => (
                   <option key={value} value={value}>
                     {value}
                   </option>
                 ))}
               </NativeSelect>
-            </div>
-            <div className="flex flex-col gap-1">
-              <Label htmlFor={`${id}-model`}>Model</Label>
-              <Input id={`${id}-model`} list={`${id}-models`} value={model} onChange={(event) => setModel(event.target.value.trim())} />
-              <datalist id={`${id}-models`}>
-                {models.map((value) => (
-                  <option key={value} value={value} />
-                ))}
-              </datalist>
-            </div>
+            </Field>
+            <Field
+              id={`${id}-model`}
+              label="Model"
+              className="flex flex-col gap-1"
+              list={`${id}-models`}
+              hint={
+                <datalist id={`${id}-models`}>
+                  {models.map((value) => (
+                    <option key={value} value={value} />
+                  ))}
+                </datalist>
+              }
+              {...form.register('model', { onChange: (event) => form.setValue('model', event.target.value.trim()) })}
+            />
           </div>
-          <div className="flex flex-col gap-1">
-            <Label htmlFor={`${id}-instructions`}>Instructions</Label>
-            <Textarea id={`${id}-instructions`} value={instructions} onChange={(event) => setInstructions(event.target.value)} />
-          </div>
+          <Field id={`${id}-instructions`} label="Instructions" className="flex flex-col gap-1">
+            <Textarea {...form.register('instructions')} />
+          </Field>
           {changing.isError && (
             <p role="alert" className="text-destructive text-sm">
               {problemOf(changing.error, 'The Agent couldn’t be changed.')}
@@ -411,16 +348,12 @@ function RefusedRegistration({
   workspaceId,
   projectKey,
   agent,
-  onChanged,
 }: {
   workspaceId: string
   projectKey: string
   agent: Agent
-  onChanged: () => void
 }) {
-  const retrying = api.useMutation('post', '/api/workspaces/{workspaceId}/projects/{key}/agents/{agentId}/registration', {
-    onSuccess: onChanged,
-  })
+  const retrying = useRetryingARegistration()
 
   return (
     <Alert variant="destructive">

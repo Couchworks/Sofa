@@ -1,7 +1,7 @@
 import { HubConnectionState } from '@microsoft/signalr'
 import { useQueryClient } from '@tanstack/react-query'
 import { type ReactNode, useEffect, useState } from 'react'
-import { useWorkspace } from '@/components/workspace'
+import { useWorkspace } from '@/shell/queries'
 import { connectionTo, hearLiveUpdates } from './liveConnection'
 import { type LiveState, LiveStateContext } from './liveState'
 

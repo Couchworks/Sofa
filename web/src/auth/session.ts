@@ -1,17 +1,16 @@
 import { UserManager, WebStorageStateStore } from 'oidc-client-ts'
 import { isSetupNeeded } from './account'
 import { goTo } from '@/lib/navigation'
+import { homePath, setupPath, signedInPath } from '@/lib/paths'
 
 export const webClientId = 'sofa-web'
-export const signedInPath = '/signed-in'
-export const setupPath = '/setup'
 
 export function createUserManager(origin: string) {
   return new UserManager({
     authority: origin,
     client_id: webClientId,
     redirect_uri: origin + signedInPath,
-    post_logout_redirect_uri: origin + '/',
+    post_logout_redirect_uri: origin + homePath,
     response_type: 'code',
     scope: 'openid profile email offline_access',
     userStore: new WebStorageStateStore({ store: window.sessionStorage }),
@@ -52,7 +51,7 @@ function thePageBeingOpened() {
 
 export function aPageOfThisSiteOrHome(returnTo: unknown) {
   const isAPageOfThisSite = typeof returnTo === 'string' && returnTo.startsWith('/') && !returnTo.startsWith('//') && !returnTo.startsWith('/\\')
-  return isAPageOfThisSite && !returnTo.startsWith(signedInPath) ? returnTo : '/'
+  return isAPageOfThisSite && !returnTo.startsWith(signedInPath) ? returnTo : homePath
 }
 
 export async function signOut() {

@@ -1,39 +1,41 @@
 import { AdminArea } from '@/admin/AdminArea'
 import { ReturnFromGitHub } from '@/admin/ReturnFromGitHub'
-import { api } from '@/api/client'
 import { signOut } from '@/auth/session'
 import { Centered } from '@/components/Centered'
-import { Navigation, SignedIn } from '@/components/SignedIn'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { goTo } from '@/lib/navigation'
+import { Navigation } from './Navigation'
+import { useGatewayStatus, useLinkingGitHub, useMe } from './queries'
+import { SignedIn } from './SignedIn'
+
+type Me = ReturnType<typeof useMe>
 
 export function HomePage() {
   return (
     <SignedIn>
-      <Centered>
-        <Navigation />
-        <div className="flex w-full max-w-sm flex-col gap-4">
-          <ReturnFromGitHub />
-        </div>
-        <SignedInUser />
-        <AdministeredWorkspace />
-        <GatewayStatus />
-      </Centered>
+      <Home />
     </SignedIn>
   )
 }
 
-function AdministeredWorkspace() {
-  const me = api.useQuery('get', '/api/me')
+function Home() {
+  const me = useMe()
   const administered = me.data?.workspaces.find((workspace) => workspace.isAdmin)
-  return administered ? <AdminArea workspaceId={administered.id} /> : null
+  return (
+    <Centered>
+      <Navigation />
+      <div className="flex w-full max-w-sm flex-col gap-4">
+        <ReturnFromGitHub />
+      </div>
+      <SignedInUser me={me} />
+      {administered && <AdminArea workspaceId={administered.id} />}
+      <GatewayStatus />
+    </Centered>
+  )
 }
 
-function SignedInUser() {
-  const me = api.useQuery('get', '/api/me')
-
+function SignedInUser({ me }: { me: Me }) {
   return (
     <Card className="w-full max-w-sm">
       <CardHeader>
@@ -68,7 +70,7 @@ function SignedInUser() {
 }
 
 function GitHubAccount({ login }: { login: string | null }) {
-  const link = api.useMutation('post', '/api/me/github-link', { onSuccess: ({ authorizeUrl }) => goTo(authorizeUrl) })
+  const link = useLinkingGitHub()
 
   if (login) {
     return <p className="text-muted-foreground text-sm">Signs in with GitHub as {login}.</p>
@@ -89,7 +91,7 @@ function GitHubAccount({ login }: { login: string | null }) {
 }
 
 function GatewayStatus() {
-  const status = api.useQuery('get', '/api/status')
+  const status = useGatewayStatus()
 
   return (
     <Card className="w-full max-w-sm" size="sm">

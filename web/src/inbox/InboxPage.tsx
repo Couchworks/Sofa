@@ -1,27 +1,17 @@
-import { api } from '@/api/client'
 import type { components } from '@/api/schema'
-import { Page } from '@/components/SignedIn'
-import { problemOf, useWorkspace } from '@/components/workspace'
+import { Page } from '@/shell/Page'
+import { problemOf } from '@/lib/problems'
+import { useWorkspace } from '@/shell/queries'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { WaitActions } from '@/workItems/WaitActions'
-import { useInbox } from './useInbox'
-import { momentOf, workItemPath } from '@/workItems/words'
+import { useWorkItem } from '@/workItems/queries'
+import { useInbox } from './queries'
+import { kinds, linkTextOf } from './words'
+import { momentOf } from '@/lib/moments'
+import { workItemPath } from '@/lib/paths'
 
 type InboxItem = components['schemas']['InboxItemSummary']
-
-const kinds: Record<string, string> = {
-  Question: 'Question',
-  Approval: 'Gate to approve',
-  RunGoneWrong: 'Run gone wrong',
-  PullRequestClosedUnmerged: 'Pull request closed unmerged',
-  PullRequestConflicting: 'Pull request conflicts',
-  FixRoundsRunOut: 'Fix rounds run out',
-  MergeRefused: 'Not merged by Sofa',
-  RequestAwaitingDelegation: 'Waiting for a delegating User',
-  SubscriptionSignInEnding: 'Sign-in ending',
-  SubscriptionSignedOut: 'Signed out',
-}
 
 export function InboxPage() {
   const { workspace } = useWorkspace()
@@ -82,9 +72,7 @@ function InboxCard({ workspaceId, item }: { workspaceId: string; item: InboxItem
 }
 
 function WorkItemWait({ workspaceId, item, workItemKey }: { workspaceId: string; item: InboxItem; workItemKey: string }) {
-  const workItem = api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}', {
-    params: { path: { workspaceId, key: item.projectKey, workItemKey } },
-  })
+  const workItem = useWorkItem(workspaceId, item.projectKey, workItemKey)
 
   if (workItem.isPending) return <Badge variant="secondary">Loading {workItemKey}…</Badge>
   if (workItem.isError) return <p className="text-sm">{item.detail}</p>
@@ -96,13 +84,11 @@ function WorkItemWait({ workspaceId, item, workItemKey }: { workspaceId: string;
 }
 
 function OutsideAWorkItem({ item }: { item: InboxItem }) {
-  const linkText =
-    item.kind === 'RequestAwaitingDelegation' ? 'The issue on GitHub' : item.url === '/runners' ? 'Your Runners' : 'Open it'
   return (
     <div className="flex flex-col gap-2 text-sm">
       <p className="whitespace-pre-wrap">{item.detail}</p>
       <a className="underline underline-offset-4" href={item.url}>
-        {linkText}
+        {linkTextOf(item)}
       </a>
     </div>
   )
