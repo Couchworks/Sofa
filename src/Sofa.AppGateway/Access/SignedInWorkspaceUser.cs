@@ -14,12 +14,7 @@ public sealed record SignedInAdmin(Guid UserId, Guid WorkspaceId)
         ValueTask.FromResult(context.Features.Get<SignedInAdmin>());
 }
 
-public interface IFindSignedInWorkspaceUser
-{
-    Task<SignedInWorkspaceUser?> FindAsync(HttpContext context);
-}
-
-public sealed class WorkspaceUserInTheRoute(IdentityUsers users) : IFindSignedInWorkspaceUser
+public sealed class WorkspaceUserInTheRoute(IdentityUsers users)
 {
     public async Task<SignedInWorkspaceUser?> FindAsync(HttpContext context)
     {

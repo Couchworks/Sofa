@@ -13,7 +13,7 @@ public static class RequestEndpoints
     }
 
     private static async Task<IResult> RequestNowAsync(
-        Guid workspaceId, Guid requestId, IntakeDb db, IRequestSource source, CancellationToken cancellation)
+        Guid workspaceId, Guid requestId, IntakeDb db, GitHubIssues source, CancellationToken cancellation)
     {
         if (await db.Requests.FindAsync([requestId], cancellation) is not { } request || request.WorkspaceId != workspaceId)
         {

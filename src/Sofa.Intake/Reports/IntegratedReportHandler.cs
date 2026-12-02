@@ -9,7 +9,7 @@ public static class IntegratedReportHandler
     public static async Task Handle(
         PostIntegratedReport report,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         ILogger<PostIntegratedReport> logger,
         CancellationToken cancellation)

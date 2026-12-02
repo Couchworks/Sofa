@@ -10,7 +10,7 @@ public static class QuestionHandler
     public static async Task Handle(
         AskOnRequest asked,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         TimeProvider time,
         ILogger<AskOnRequest> logger,
@@ -46,7 +46,7 @@ public static class QuestionHandler
     public static async Task Handle(
         CloseQuestionOnRequest closing,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         ILogger<CloseQuestionOnRequest> logger,
         CancellationToken cancellation)

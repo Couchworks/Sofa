@@ -31,7 +31,7 @@ public static class WorkspaceAccess
                 return;
             }
 
-            var user = await context.RequestServices.GetRequiredService<IFindSignedInWorkspaceUser>().FindAsync(context);
+            var user = await context.RequestServices.GetRequiredService<WorkspaceUserInTheRoute>().FindAsync(context);
             var refusal = user is null ? OnlyUsersOfTheWorkspace
                 : needed.AdminsOnly && !user.IsAdmin ? OnlyAdmins
                 : null;

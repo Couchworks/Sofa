@@ -4,7 +4,7 @@ using System.Text.Json;
 
 namespace Sofa.Intake.GitHub;
 
-public sealed class GitHubIssues(HttpClient gitHub, ConnectionsTokens tokens) : IRequestSource, IRequestReporter, IRequestState
+public sealed class GitHubIssues(HttpClient gitHub, ConnectionsTokens tokens)
 {
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {

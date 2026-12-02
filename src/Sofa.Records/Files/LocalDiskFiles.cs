@@ -2,7 +2,7 @@ using Microsoft.Extensions.Options;
 
 namespace Sofa.Records.Files;
 
-public sealed class LocalDiskFiles(IOptions<FileStoreOptions> options) : IFileStore
+public sealed class LocalDiskFiles(IOptions<FileStoreOptions> options)
 {
     private string Root => Path.GetFullPath(options.Value.Root);
 

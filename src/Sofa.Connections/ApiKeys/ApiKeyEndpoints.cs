@@ -20,7 +20,7 @@ public static class ApiKeyEndpoints
         Guid workspaceId,
         ApiKeyToSave toSave,
         IDbContextOutbox<ConnectionsDb> outbox,
-        ICredentialVault vault,
+        EnvelopeEncryption vault,
         TimeProvider time,
         ILogger<ApiKeyToSave> logger,
         CancellationToken cancellation)
@@ -51,7 +51,7 @@ public static class ApiKeyEndpoints
         [FromHeader(Name = ApiKeysForRuns.ExecutionsSecretHeader)] string? secretSent,
         IOptions<ApiKeyOptions> options,
         ConnectionsDb db,
-        ICredentialVault vault,
+        EnvelopeEncryption vault,
         ILogger<ApiKeyForARun> logger,
         CancellationToken cancellation)
     {

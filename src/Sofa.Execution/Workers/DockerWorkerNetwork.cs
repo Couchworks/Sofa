@@ -4,7 +4,7 @@ using Microsoft.Extensions.Options;
 
 namespace Sofa.Execution.Workers;
 
-public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger<DockerWorkerNetwork> logger) : IWorkerNetwork
+public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger<DockerWorkerNetwork> logger)
 {
     public const string RelayLabel = "sofa.egress-relay";
 

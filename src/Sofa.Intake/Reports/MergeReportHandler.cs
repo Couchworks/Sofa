@@ -9,7 +9,7 @@ public static class MergeReportHandler
     public static async Task Handle(
         PostMergeReport report,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         ILogger<PostMergeReport> logger,
         CancellationToken cancellation)

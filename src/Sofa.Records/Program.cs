@@ -22,7 +22,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<RecordsDb>((services, options) =>
     RecordsDb.Configure(options, services.GetRequiredService<NpgsqlDataSource>()));
 builder.Services.AddOptions<FileStoreOptions>().BindConfiguration(FileStoreOptions.Section);
-builder.Services.AddSingleton<IFileStore, LocalDiskFiles>();
+builder.Services.AddSingleton<LocalDiskFiles>();
 builder.Services.Configure<FormOptions>(form => form.MultipartBodyLengthLimit = ContributionRules.LargestUpload);
 
 var app = builder.Build();

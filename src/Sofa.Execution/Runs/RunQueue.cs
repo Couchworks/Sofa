@@ -11,7 +11,7 @@ public sealed class RunQueue(
     RunsInContainers runs,
     RunChanges changes,
     RunQueueSignal signal,
-    IWorkerContainers containers,
+    DockerWorkerContainers containers,
     IOptions<WorkerOptions> options,
     ILogger<RunQueue> logger) : BackgroundService
 {

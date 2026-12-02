@@ -9,7 +9,7 @@ public static class FollowUpHandler
     public static async Task<FollowUpAnswer?> Handle(
         FileFollowUp followUp,
         IntakeDb db,
-        IRequestReporter reporter,
+        GitHubIssues reporter,
         SofaAddress sofa,
         TimeProvider time,
         ILogger<FileFollowUp> logger,

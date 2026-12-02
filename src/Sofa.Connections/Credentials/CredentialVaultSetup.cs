@@ -11,8 +11,8 @@ public static class CredentialVaultSetup
                 $"{KeyEncryptionKeyOptions.Section}:{nameof(KeyEncryptionKeyOptions.KeyEncryptionKey)} must be a secret " +
                 $"of at least {KeyEncryptionKeyOptions.MinimumSecretLength} characters.")
             .ValidateOnStart();
-        services.AddSingleton<IKeyEncryptionKeys, ConfiguredKeyEncryptionKeys>();
-        services.AddSingleton<ICredentialVault, EnvelopeEncryption>();
+        services.AddSingleton<ConfiguredKeyEncryptionKeys>();
+        services.AddSingleton<EnvelopeEncryption>();
         return services;
     }
 }
