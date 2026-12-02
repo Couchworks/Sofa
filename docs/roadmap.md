@@ -10,7 +10,7 @@ Choices that aren't ADRs but shouldn't be reopened without reason.
 - **Gateways.** YARP for both the App Gateway and the Agent Gateway; the official C# MCP SDK serves MCP on the Agent Gateway.
 - **Live updates.** SignalR on the App Gateway, with a backplane once it runs as several replicas.
 - **Observability.** OpenTelemetry in every service.
-- **Secrets.** Connections encrypts what it holds with envelope encryption behind an interface: a key from configuration on one box, a key vault later.
+- **Secrets.** Connections encrypts what it holds with envelope encryption: a key from configuration on one box, a key vault later, behind an interface once both exist (ADR 0078).
 - **First Runners.** A Sofa-hosted Worker running Claude Code on an API key, and one running Claude Code on a User's own subscription. A User's own machine, Managed Agents and other vendors come after.
 - **Frontends.** The web client comes first; desktop and mobile follow, as clients of the same API (ADR 0020).
 - **Web client libraries.** shadcn/ui with Tailwind for components, TanStack Query beside the generated API client, TanStack Table for lists, React Hook Form for forms. A diff viewer is chosen when code review's screens are.

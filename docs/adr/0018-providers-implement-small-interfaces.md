@@ -5,3 +5,7 @@ A Provider implements only the interfaces its outside system can serve, such as 
 ## Considered Options
 
 - **One interface per kind with capability flags**: fewer types, but every caller checks flags, and every new Provider stubs out what it can't do.
+
+## Consequences
+
+- Until a second Provider exists, Intake uses GitHub's issues directly: an interface with one implementation is inlined (ADR 0078), and the capability interfaces come back with the second Provider.
