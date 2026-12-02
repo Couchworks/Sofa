@@ -29,8 +29,7 @@ public static class PullRequestHandler
         MergeAnswer refused, FlowDb db, WorkItemMoves moves, ILogger<MergeAnswer> logger, CancellationToken cancellation)
     {
         var pull = refused.PullRequest;
-        if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem
-            || workItem.ProjectId != pull.ProjectId)
+        if (await WorkItemOfAsync(pull, moves, cancellation) is not { } workItem)
         {
             return [];
         }
@@ -46,8 +45,7 @@ public static class PullRequestHandler
         IPullRequestEvent heard, bool merges, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
     {
         var pull = heard.PullRequest;
-        if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem
-            || workItem.ProjectId != pull.ProjectId)
+        if (await WorkItemOfAsync(pull, moves, cancellation) is not { } workItem)
         {
             return [];
         }
@@ -59,6 +57,11 @@ public static class PullRequestHandler
         return outgoing;
     }
 
+    private static async Task<WorkItem?> WorkItemOfAsync(PullRequestOfWorkItem pull, WorkItemMoves moves, CancellationToken cancellation) =>
+        await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is { } workItem && workItem.ProjectId == pull.ProjectId
+            ? workItem
+            : null;
+
     private static WorkItemPullRequest PullRequestOf(PullRequestOfWorkItem pull) =>
         new(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch, pull.BaseBranch);
 
@@ -66,8 +69,7 @@ public static class PullRequestHandler
         IPullRequestEvent heard, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
     {
         var pull = heard.PullRequest;
-        if (await moves.FindAsync(pull.WorkspaceId, pull.ProjectKey, pull.WorkItemKey, cancellation) is not { } workItem
-            || workItem.ProjectId != pull.ProjectId)
+        if (await WorkItemOfAsync(pull, moves, cancellation) is not { } workItem)
         {
             logger.LogInformation("Flow has no Work Item {Key} for pull request {Repository}#{Number}", pull.WorkItemKey, pull.Repository, pull.Number);
             return [];

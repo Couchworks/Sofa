@@ -29,9 +29,7 @@ public static class ProjectEndpoints
 
     public static async Task<ProjectDetails?> DetailsOfAsync(FlowDb db, Guid workspaceId, string key, CancellationToken cancellation)
     {
-        var normalized = ProjectRules.NormalizeKey(key);
-        var project = await db.Projects.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.WorkspaceId == workspaceId && p.Key == normalized, cancellation);
+        var project = await db.Projects.AsNoTracking().OfKeyAsync(workspaceId, key, cancellation);
         if (project is null)
         {
             return null;

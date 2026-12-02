@@ -72,9 +72,7 @@ public static class WorkItemEndpoints
 
     private static async Task<IResult> WorkItemsOf(Guid workspaceId, string key, FlowDb db, CancellationToken cancellation)
     {
-        var normalized = ProjectRules.NormalizeKey(key);
-        var project = await db.Projects.AsNoTracking()
-            .SingleOrDefaultAsync(p => p.WorkspaceId == workspaceId && p.Key == normalized, cancellation);
+        var project = await db.Projects.AsNoTracking().OfKeyAsync(workspaceId, key, cancellation);
         if (project is null)
         {
             return Results.NotFound();

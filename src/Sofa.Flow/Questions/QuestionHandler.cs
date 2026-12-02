@@ -32,7 +32,7 @@ public static class QuestionHandler
     {
         if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } workItem)
         {
-            return (FlowAnswer.Refused(FlowRefusal.NotFound, "The Workspace has no such Work Item."), []);
+            return WorkItemMoves.NoSuchWorkItem;
         }
 
         var question = await db.Questions.SingleOrDefaultAsync(q => q.Id == command.QuestionId && q.WorkItemId == workItem.Id, cancellation);

@@ -109,13 +109,17 @@ public static class RunHandler
 
     private static RunAnswer NoSuchRun => RunAnswer.Refused(RunRefusal.NotFound, "Sofa has no such Run.");
 
+    private static Task<bool> IsOfTheWorkspaceAsync(ExecutionDb db, Guid runId, Guid workspaceId, CancellationToken cancellation) =>
+        db.Runs.AnyAsync(r => r.Id == runId && r.WorkspaceId == workspaceId, cancellation);
+
+    private static RunAnswer NoSuchRunOfTheWorkspace => RunAnswer.Refused(RunRefusal.NotFound, "The Workspace has no such Run.");
+
     public static async Task<RunAnswer> Handle(
         StopRun command, ExecutionDb db, RunChanges changes, RunsInContainers containers, CancellationToken cancellation)
     {
-        if (await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == command.RunId, cancellation) is not { } found
-            || found.WorkspaceId != command.WorkspaceId)
+        if (!await IsOfTheWorkspaceAsync(db, command.RunId, command.WorkspaceId, cancellation))
         {
-            return RunAnswer.Refused(RunRefusal.NotFound, "The Workspace has no such Run.");
+            return NoSuchRunOfTheWorkspace;
         }
 
         var (run, stopped) = await changes.ChangeAsync(command.RunId,
@@ -132,10 +136,9 @@ public static class RunHandler
     public static async Task<RunAnswer> Handle(
         RetryRun command, ExecutionDb db, RunChanges changes, ILogger<RetryRun> logger, CancellationToken cancellation)
     {
-        if (await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.Id == command.RunId, cancellation) is not { } found
-            || found.WorkspaceId != command.WorkspaceId)
+        if (!await IsOfTheWorkspaceAsync(db, command.RunId, command.WorkspaceId, cancellation))
         {
-            return RunAnswer.Refused(RunRefusal.NotFound, "The Workspace has no such Run.");
+            return NoSuchRunOfTheWorkspace;
         }
 
         var (run, retried) = await changes.RetryForAUserAsync(command.RunId, command.ByUserId, cancellation);

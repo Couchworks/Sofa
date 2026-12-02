@@ -16,10 +16,7 @@ public static class ChildWorkItemDoneHandler
             return outgoing;
         }
 
-        var children = await db.WorkItems.Include(w => w.Runs).Include(w => w.PhaseEnds).Include(w => w.Findings)
-            .Where(w => w.ParentId == root.Id)
-            .OrderBy(w => w.Number)
-            .ToListAsync(cancellation);
+        var children = await moves.ChildrenToMoveAsync(root, cancellation);
         var doneIds = children.Where(c => c.State == WorkItemState.Done).Select(c => c.Id).ToHashSet();
         var flow = await moves.FlowOfAsync(root.ProjectId, cancellation);
         foreach (var child in children)
