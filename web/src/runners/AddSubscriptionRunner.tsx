@@ -1,12 +1,12 @@
 import { useForm } from 'react-hook-form'
-import { problemOf } from '@/lib/problems'
 import { Field } from '@/components/Field'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
-import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { signInCommand } from './signIns'
 import { useAddingASubscriptionRunner } from './queries'
 import { defaultRunsAtOnce } from './runsAtOnce'
+import { RunnerNotAdded } from './RunnerNotAdded'
+import { AddRunnerFooter } from './AddRunnerFooter'
 
 type NewSubscriptionRunner = { name: string }
 
@@ -40,17 +40,9 @@ export function AddSubscriptionRunner({ workspaceId }: { workspaceId: string }) 
               </AlertDescription>
             </Alert>
           )}
-          {adding.isError && (
-            <Alert variant="destructive">
-              <AlertTitle>{problemOf(adding.error, 'The Runner couldn’t be added')}</AlertTitle>
-            </Alert>
-          )}
+          {adding.isError && <RunnerNotAdded error={adding.error} />}
         </CardContent>
-        <CardFooter className="mt-4">
-          <Button type="submit" disabled={adding.isPending}>
-            Add subscription Runner
-          </Button>
-        </CardFooter>
+        <AddRunnerFooter adding={adding.isPending}>Add subscription Runner</AddRunnerFooter>
       </form>
     </Card>
   )

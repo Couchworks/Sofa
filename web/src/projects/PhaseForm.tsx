@@ -2,8 +2,6 @@ import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
-import { Textarea } from '@/components/Textarea'
-import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { projectPath } from '@/lib/paths'
@@ -14,6 +12,8 @@ import { gates, patterns, sandboxes } from './words'
 import { PanelSlots } from './PanelSlots'
 import { AgentSelect } from './AgentSelect'
 import { RoundLimit } from './RoundLimit'
+import { InstructionsField } from './InstructionsField'
+import { Problem } from '@/components/Problem'
 
 type Project = components['schemas']['ProjectDetails']
 
@@ -94,14 +94,8 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
               </NativeSelect>
             </Field>
           </div>
-          <Field id={`${id}-instructions`} label="Instructions" className="flex flex-col gap-1">
-            <Textarea {...form.register('instructions')} />
-          </Field>
-          {changing.isError && (
-            <p role="alert" className="text-destructive text-sm">
-              {problemOf(changing.error, 'The Phase couldn’t be changed.')}
-            </p>
-          )}
+          <InstructionsField id={`${id}-instructions`} {...form.register('instructions')} />
+          {changing.isError && <Problem error={changing.error} fallback="The Phase couldn’t be changed." />}
           <p className="text-muted-foreground text-sm">
             Each Agent’s model and brief are changed on the <a className="underline underline-offset-4" href={projectPath(project.key)}>Project’s page</a>.
           </p>
