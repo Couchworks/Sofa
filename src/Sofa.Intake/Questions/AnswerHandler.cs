@@ -8,9 +8,21 @@ using Wolverine;
 
 namespace Sofa.Intake.Questions;
 
-public static class AnswersOnTheIssue
+public static class AnswerHandler
 {
-    public static async Task<OutgoingMessages> ReadAsync(
+    public static async Task<OutgoingMessages> Handle(
+        GitHubEventReceived received,
+        IntakeDb db,
+        IdentityGitHubAccounts identity,
+        TimeProvider time,
+        ILogger<GitHubEventReceived> logger,
+        CancellationToken cancellation) =>
+        received is { Name: GitHubPayloads.Commented, ConnectionId: { } connectionId, WorkspaceId: { } workspaceId }
+        && GitHubPayloads.ReadCommented(received.Payload) is { } commented
+            ? await ReadAsync(commented, workspaceId, connectionId, db, identity, time, logger, cancellation)
+            : [];
+
+    private static async Task<OutgoingMessages> ReadAsync(
         IssueCommented commented,
         Guid workspaceId,
         Guid connectionId,

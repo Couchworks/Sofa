@@ -9,9 +9,26 @@ using Wolverine;
 
 namespace Sofa.Intake.Requests;
 
-public static class RequestIntake
+public static class RequestHandler
 {
-    public static async Task<OutgoingMessages> TakeInAsync(
+    public static async Task<OutgoingMessages> Handle(
+        GitHubEventReceived received,
+        IntakeDb db,
+        IdentityGitHubAccounts identity,
+        TimeProvider time,
+        ILogger<GitHubEventReceived> logger,
+        CancellationToken cancellation)
+    {
+        logger.LogInformation(
+            "Intake read GitHub {GitHubEvent} delivery {DeliveryId} for Connection {ConnectionId} of Workspace {WorkspaceId}",
+            received.Name, received.DeliveryId, received.ConnectionId, received.WorkspaceId);
+        return received is { Name: GitHubPayloads.Labeled, ConnectionId: { } connectionId, WorkspaceId: { } workspaceId }
+            && GitHubPayloads.ReadLabeled(received.Payload) is { } labeled
+                ? await TakeInAsync(labeled, workspaceId, connectionId, db, identity, time, logger, cancellation)
+                : [];
+    }
+
+    private static async Task<OutgoingMessages> TakeInAsync(
         IssueLabeled labeled,
         Guid workspaceId,
         Guid connectionId,

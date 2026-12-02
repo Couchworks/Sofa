@@ -1,5 +1,4 @@
 using Sofa.Contracts.Flow;
-using Sofa.Intake;
 using Sofa.Intake.IssueState;
 using Sofa.Intake.Reports;
 
