@@ -6,6 +6,7 @@ namespace Sofa.Flow.Projects;
 
 public static partial class ProjectRules
 {
+    // A planted comment: the Conventions job must refuse it.
     public const int LongestKey = 10;
     public const int LongestName = 100;
     public const int LongestLabel = 50;
