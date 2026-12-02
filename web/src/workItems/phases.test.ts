@@ -83,6 +83,16 @@ test('Runs of a Solo pattern with no fix round are shown without steps', () => {
   expect(ranOnlySoloRuns([run({ step: 'Panel' })])).toBe(false)
 })
 
+test('a Run with no step is a Solo Run, as its contract’s default says', () => {
+  const unstepped = run({ step: undefined })
+
+  expect(ranOnlySoloRuns([unstepped])).toBe(true)
+  expect(stepsOf([unstepped, run({ round: 1 })]).map(({ step, round }) => [step, round])).toEqual([
+    ['Solo', 0],
+    ['Solo', 1],
+  ])
+})
+
 test('each step has a heading and a name', () => {
   expect(headingOfStep('Solo', 0)).toBe('Built')
   expect(headingOfStep('Solo', 2)).toBe('Fix round 2')
