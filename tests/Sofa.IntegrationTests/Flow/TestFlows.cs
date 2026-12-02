@@ -1,0 +1,198 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+using Npgsql;
+
+namespace Sofa.IntegrationTests.Flow;
+
+public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.DemoRepository)
+{
+    public const string TheQuestion = "Should the toggle follow the system setting by default?";
+    public const string TheAnswer = "Yes, follow the system setting.";
+
+    private static readonly TimeSpan SettlesWithin = TimeSpan.FromSeconds(120);
+    private static readonly SemaphoreSlim OneRunnerAtATime = new(1, 1);
+    private static readonly HashSet<long> HaveARunner = [];
+
+    private readonly TestRuns _runs = new(sofa);
+
+    public string Repository => repository;
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
+
+    public async Task<(WebClientSignIn User, Guid UserId)> UserWithARunnerAsync(GitHubAccountOnFake account, string runnerName, int runsAtOnce = 3)
+    {
+        var (user, userId) = await _runs.UserOfTheirOwnAsync(account);
+        await RunnerOnceAsync(user, account, runnerName, runsAtOnce);
+        return (user, userId);
+    }
+
+    private async Task RunnerOnceAsync(WebClientSignIn user, GitHubAccountOnFake account, string runnerName, int runsAtOnce)
+    {
+        await OneRunnerAtATime.WaitAsync(Cancellation);
+        try
+        {
+            if (HaveARunner.Add(account.Id))
+            {
+                await _runs.AddRunnerAsync(user, "api-key", new { name = runnerName, apiKey = $"sk-ant-api03-{account.Login}-{Guid.NewGuid():N}", runsAtOnce, forTheTeam = false });
+            }
+        }
+        finally
+        {
+            OneRunnerAtATime.Release();
+        }
+    }
+
+    public async Task<JsonElement> ProjectAsync(string key, string label, Dictionary<string, string> instructions, string? specGate = null)
+    {
+        var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
+        var project = await TestProjects.CreateAsync(sofa, key, label, keepsIssueState: true, requestRepository: repository, holdsAfterTriage: false,
+            codeRepository: repository);
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        if (specGate is not null)
+        {
+            project = await TestProjects.ChangePhaseAsync(ada, workspaceId, project, "Spec", gate: specGate);
+        }
+
+        foreach (var (phase, said) in instructions)
+        {
+            project = await TestProjects.ChangePhaseAsync(ada, workspaceId, project, phase, instructions: said);
+        }
+
+        await ProjectForRuns.RegisteredAsync(ada, workspaceId, key, Cancellation);
+        var projectId = project.GetProperty("id").GetGuid();
+        await EventuallyAsync(async () => await IntakeKnowsAsync(projectId) ? true : (bool?)null);
+        return project;
+    }
+
+    public async Task ChangeAgentAsync(JsonElement project, string name, string instructions)
+    {
+        var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
+        var key = project.GetProperty("key").GetString();
+        var agent = project.GetProperty("agents").EnumerateArray().Single(a => a.GetProperty("name").GetString() == name);
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var changed = await ada.SendAsync(HttpMethod.Put, $"/api/workspaces/{workspaceId}/projects/{key}/agents/{agent.GetProperty("id").GetGuid()}", new
+        {
+            role = agent.GetProperty("role").GetString(),
+            instructions,
+            vendor = agent.GetProperty("vendor").GetString(),
+            model = agent.GetProperty("model").GetString(),
+        }, Cancellation);
+        Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
+    }
+
+    public async Task<WorkItem> WorkItemUntilAsync(WebClientSignIn user, JsonElement project, string key, Func<WorkItem, bool> until)
+    {
+        WorkItem? last = null;
+        try
+        {
+            return await EventuallyAsync(async () =>
+            {
+                using var read = await user.GetWithTokenAsync(
+                    $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}", Cancellation);
+                last = read.StatusCode == HttpStatusCode.OK ? await read.Content.ReadFromJsonAsync<WorkItem>(Cancellation) : last;
+                return last is not null && until(last) ? last : null;
+            });
+        }
+        catch (OperationCanceledException) when (!Cancellation.IsCancellationRequested)
+        {
+            throw new TimeoutException($"{key} never got there; it was last {last?.State} in {last?.Phase}: {last?.Waiting?.Why}");
+        }
+    }
+
+    public async Task<HttpResponseMessage> DecideAsync(WebClientSignIn user, JsonElement project, string key, string decision, object body) =>
+        await user.PostAsJsonAsync(
+            $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", body, Cancellation);
+
+    public async Task<List<InboxItem>> InboxAsync(WebClientSignIn user)
+    {
+        using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/inbox", Cancellation);
+        read.EnsureSuccessStatusCode();
+        return (await read.Content.ReadFromJsonAsync<List<InboxItem>>(Cancellation))!;
+    }
+
+    public Task<T> InboxUntilAsync<T>(WebClientSignIn user, Func<List<InboxItem>, T?> until) where T : class =>
+        EventuallyAsync(async () => until(await InboxAsync(user)));
+
+    public Task<CommentOnFake> ReportOnAsync(long issue, string phase) =>
+        EventuallyAsync(() => Task.FromResult(sofa.GitHub.CommentsOn(repository, issue)
+            .SingleOrDefault(c => c.Body.StartsWith($"### {phase} · ", StringComparison.Ordinal))));
+
+    public async Task<string> BriefOfAsync(WebClientSignIn user, Guid runId)
+    {
+        using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/runs/{runId}", Cancellation);
+        return (await read.Content.ReadFromJsonAsync<RunWithItsBrief>(Cancellation))!.Brief;
+    }
+
+    public static string WorkItemReadIn(List<TestRuns.TranscriptEntry> transcript) =>
+        transcript.First(e => (e.ToolResult ?? "").Contains("## Contributions of earlier Runs", StringComparison.Ordinal)).ToolResult!;
+
+    public static async Task<T> EventuallyAsync<T>(Func<Task<T?>> find)
+    {
+        using var timeout = CancellationTokenSource.CreateLinkedTokenSource(Cancellation);
+        timeout.CancelAfter(SettlesWithin);
+        while (true)
+        {
+            if (await find() is { } found)
+            {
+                return found;
+            }
+
+            await Task.Delay(TimeSpan.FromMilliseconds(250), timeout.Token);
+        }
+    }
+
+    private async Task<bool> IntakeKnowsAsync(Guid projectId)
+    {
+        await using var database = new NpgsqlConnection(await sofa.App.GetConnectionStringAsync("sofa", Cancellation));
+        await database.OpenAsync(Cancellation);
+        await using var query = new NpgsqlCommand("select count(*) from intake.request_bindings where project_id = @id", database);
+        query.Parameters.AddWithValue("id", projectId);
+        return (long)(await query.ExecuteScalarAsync(Cancellation))! == 1;
+    }
+
+    public sealed record WorkItem(
+        Guid Id,
+        string Key,
+        string State,
+        string? Phase,
+        string? Track,
+        bool TrackChosenByAUser,
+        Wait? Waiting,
+        List<Question> Questions,
+        List<WorkItemRun> Runs,
+        List<PhaseEnd> PhaseEnds,
+        PullRequest? PullRequest,
+        List<Finding> Findings,
+        Root? Root = null,
+        Part? Part = null,
+        List<Child>? Children = null,
+        string? IntegrationBranch = null);
+
+    public sealed record Root(string Key, string Title);
+
+    public sealed record Part(int Place, string Covers, List<string> AcceptanceCriteria, List<string> BlockedBy);
+
+    public sealed record Child(string Key, string Title, string State, string? Phase, Wait? Waiting, PullRequest? PullRequest, List<string> BlockedBy);
+
+    public sealed record PlannedChild(string Title, string Covers, List<string>? AcceptanceCriteria, List<int>? BlockedBy);
+
+    public sealed record Finding(
+        int Number, int Round, string Title, string? ReviewerName, bool Blocking, string? File, string? SettledAs, string? Reason, int? FixRound, string? FollowUpUrl);
+
+    public sealed record Wait(Guid WaitId, string Kind, string Why, bool MayGoOnWithoutIt);
+
+    public sealed record Question(Guid Id, string Text, string? Answer);
+
+    public sealed record WorkItemRun(
+        Guid RunId, string Phase, string? EndedAs, Guid? RetryOf, string Step, string? AgentName, bool GoneOnWithout, int Round);
+
+    public sealed record PhaseEnd(
+        Guid RunId, string Phase, string Gate, string Standing, string? Comment, string Outcome, bool RanOutOfRounds, List<PlannedChild>? Children = null);
+
+    public sealed record PullRequest(long Number, string Url, string State);
+
+    public sealed record InboxItem(Guid Id, string Kind, string? WorkItemKey, string Title, string Detail, string Url);
+
+    private sealed record RunWithItsBrief(Guid Id, string Brief);
+}
