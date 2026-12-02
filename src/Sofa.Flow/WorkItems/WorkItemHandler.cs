@@ -14,6 +14,7 @@ public static class WorkItemHandler
     {
         if (await db.WorkItems.AnyAsync(w => w.RequestId == command.RequestId, cancellation))
         {
+            logger.LogInformation("Flow already has a Work Item for Request {RequestId}", command.RequestId);
             return [];
         }
 
