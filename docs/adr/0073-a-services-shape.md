@@ -8,7 +8,7 @@ Inside a service:
 - **`…Rules`**: a pure static class (ADR 0070).
 - **`Data/<Service>Db`**: the service's one DbContext.
 - **`…Options`**: an options class, in a file of its own, bound from its `Section`.
-- **`<Service><Thing>`**, such as `FlowBindings`: a typed client of another service. One class per name in a service.
+- **`<Service><Thing>`**, such as `FlowBindings`: a typed client of another service, or `GitHub<Thing>`, such as `GitHubIssues`, of GitHub, the one outside system a service calls itself. One class per name in a service.
 - **`…OnStart`**: a `BackgroundService` doing work once when the service starts.
 - **Diagnostics** live in `Diagnostics/`, are mapped by one `MapDiagnostics` per service, and only in Development.
 
