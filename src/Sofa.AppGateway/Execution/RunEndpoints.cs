@@ -99,7 +99,7 @@ public static class RunEndpoints
     private static async Task<Results<Ok<RunDetails>, ProblemHttpResult>> AnsweredAsync(
         object command, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
     {
-        var answer = await bus.InvokeAsync<RunAnswer>(command, cancellation, RunnerEndpoints.ExecutionAnswersWithin);
+        var answer = await bus.InvokeAsync<RunAnswer>(command, cancellation, ExecutionClient.AnswersWithin);
         return answer switch
         {
             { Refusal: RunRefusal.NotFound } => NoSuchRun,

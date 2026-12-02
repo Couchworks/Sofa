@@ -7,6 +7,8 @@ public sealed class ConnectionsClient(HttpClient http)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Connections}");
 
+    public static readonly TimeSpan AnswersWithin = TimeSpan.FromSeconds(30);
+
     public async Task<GitHubAppStatus> GitHubApp(CancellationToken cancellation) =>
         (await http.GetFromJsonAsync<GitHubAppStatus>("/github-app", cancellation))!;
 

@@ -10,8 +10,6 @@ namespace Sofa.AppGateway.Execution;
 
 public static class RunnerEndpoints
 {
-    public static readonly TimeSpan ExecutionAnswersWithin = TimeSpan.FromSeconds(30);
-
     public static RouteGroupBuilder MapRunners(this RouteGroupBuilder workspace)
     {
         workspace.MapGet("/runners", (SignedInWorkspaceUser user, ExecutionClient execution, CancellationToken cancellation) =>
@@ -75,7 +73,7 @@ public static class RunnerEndpoints
         CancellationToken cancellation)
     {
         var answer = await bus.InvokeAsync<RunnerAnswer>(
-            new LimitRunsAtOnce(user.WorkspaceId, runnerId, change.RunsAtOnce, user.UserId), cancellation, ExecutionAnswersWithin);
+            new LimitRunsAtOnce(user.WorkspaceId, runnerId, change.RunsAtOnce, user.UserId), cancellation, ExecutionClient.AnswersWithin);
         if (Refused(answer) is { } refused)
         {
             return refused;
@@ -87,7 +85,7 @@ public static class RunnerEndpoints
     private static async Task<Results<Created<RunnerDetails>, ProblemHttpResult>> CreateAsync(
         object command, Guid runnerId, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
     {
-        var answer = await bus.InvokeAsync<RunnerAnswer>(command, cancellation, ExecutionAnswersWithin);
+        var answer = await bus.InvokeAsync<RunnerAnswer>(command, cancellation, ExecutionClient.AnswersWithin);
         if (Refused(answer) is { } refused)
         {
             return refused;

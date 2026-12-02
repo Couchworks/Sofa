@@ -1,5 +1,4 @@
 using Microsoft.AspNetCore.HttpOverrides;
-using Sofa.AppGateway;
 using Sofa.AppGateway.Access;
 using Sofa.AppGateway.Code;
 using Sofa.AppGateway.Connections;
@@ -11,6 +10,7 @@ using Sofa.AppGateway.Live;
 using Sofa.AppGateway.Notices;
 using Sofa.AppGateway.Proxy;
 using Sofa.AppGateway.Records;
+using Sofa.AppGateway.Status;
 using Sofa.Contracts;
 using Sofa.Contracts.Connections;
 using Sofa.Contracts.Execution;

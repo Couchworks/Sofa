@@ -1,4 +1,4 @@
-namespace Sofa.AppGateway;
+namespace Sofa.AppGateway.Status;
 
 public static class StatusEndpoints
 {
@@ -13,5 +13,3 @@ public static class StatusEndpoints
         return api;
     }
 }
-
-public sealed record Status(string Name, string Environment, DateTimeOffset Time);

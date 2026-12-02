@@ -1,6 +1,6 @@
 using Microsoft.AspNetCore.Mvc;
 
-namespace Sofa.AppGateway;
+namespace Sofa.AppGateway.Connections;
 
 public sealed record ServiceAnswer<T>(T? Value, int Status, string? Problem)
 {
