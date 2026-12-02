@@ -8,7 +8,8 @@ type Routes = Record<string, Answer | ((request: Request) => Answer | Promise<An
 
 export function fakeGateway(routes: Routes) {
   const requests: Request[] = []
-  const fetch = vi.fn(async (request: Request) => {
+  const fetch = vi.fn(async (input: Request | string, init?: RequestInit) => {
+    const request = typeof input === 'string' ? new Request(new URL(input, window.location.origin), init) : input
     requests.push(request.clone())
     const route = routes[`${request.method} ${new URL(request.url).pathname}`]
     if (!route) return new Response(null, { status: 404 })

@@ -1,7 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { cleanup, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
 import App from './App'
+import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
 
 const session = vi.hoisted(() => ({
   signedInUser: vi.fn(),
@@ -38,33 +38,17 @@ afterEach(() => {
 })
 
 function renderAt(pathname: string, search = '') {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  render(
-    <QueryClientProvider client={queryClient}>
-      <App location={{ pathname, search }} />
-    </QueryClientProvider>,
-  )
+  renderWithQueries(<App location={{ pathname, search }} />)
 }
 
-function answering(answers: Record<string, () => Response>) {
-  const fetch = vi.fn(async (input: Request | string) => {
-    const path = new URL(typeof input === 'string' ? input : input.url, 'http://sofa.test').pathname
-    return answers[path]?.() ?? new Response(null, { status: 404 })
-  })
-  vi.stubGlobal('fetch', fetch)
-  return fetch
-}
-
-function requestTo(fetch: ReturnType<typeof answering>, path: string) {
-  return fetch.mock.calls
-    .map(([input]) => input)
-    .find((input): input is Request => typeof input !== 'string' && new URL(input.url).pathname === path)
+function requestTo(requests: Request[], path: string) {
+  return requests.find((request) => new URL(request.url).pathname === path)
 }
 
 test('shows who is signed in, asking the App Gateway with their token', async () => {
-  const fetch = answering({
-    '/api/me': () => Response.json(ada),
-    '/api/status': () => Response.json({ name: 'Sofa', environment: 'Development', time: '2026-11-27T12:00:00Z' }),
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: ada },
+    'GET /api/status': { body: { name: 'Sofa', environment: 'Development', time: '2026-11-27T12:00:00Z' } },
   })
 
   renderAt('/')
@@ -75,12 +59,12 @@ test('shows who is signed in, asking the App Gateway with their token', async ()
   expect(screen.getByText('Engines')).toBeDefined()
   expect(screen.getByText('Admin')).toBeDefined()
   expect(await screen.findByText('Up')).toBeDefined()
-  expect(requestTo(fetch, '/api/me')!.headers.get('Authorization')).toBe('Bearer adas-token')
+  expect(requestTo(requests, '/api/me')!.headers.get('Authorization')).toBe('Bearer adas-token')
 })
 
 test('starts signing in when no one is signed in', async () => {
   session.signedInUser.mockResolvedValue(null)
-  answering({})
+  fakeGateway({})
 
   renderAt('/')
 
@@ -88,7 +72,7 @@ test('starts signing in when no one is signed in', async () => {
 })
 
 test('signs out from the button', async () => {
-  answering({ '/api/me': () => Response.json(ada) })
+  fakeGateway({ 'GET /api/me': { body: ada } })
   renderAt('/')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
@@ -97,7 +81,7 @@ test('signs out from the button', async () => {
 })
 
 test('shows the App Gateway unreachable when its status fails', async () => {
-  answering({ '/api/me': () => Response.json(ada), '/api/status': () => new Response(null, { status: 502 }) })
+  fakeGateway({ 'GET /api/me': { body: ada }, 'GET /api/status': { status: 502 } })
 
   renderAt('/')
 
@@ -109,7 +93,7 @@ function fillIn(label: string, value: string) {
 }
 
 test('signing in posts the email and password, then goes back to the authorization request', async () => {
-  const fetch = answering({ '/account/sign-in': () => new Response(null, { status: 204 }) })
+  const { requests } = fakeGateway({ 'POST /account/sign-in': { status: 204 } })
   renderAt('/sign-in', '?returnUrl=%2Fconnect%2Fauthorize%3Fclient_id%3Dsofa-web')
 
   fillIn('Email', 'ada@example.com')
@@ -117,13 +101,12 @@ test('signing in posts the email and password, then goes back to the authorizati
   fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
 
   await waitFor(() => expect(navigation.goTo).toHaveBeenCalledWith('/connect/authorize?client_id=sofa-web'))
-  const [, init] = fetch.mock.calls.find(([path]) => path === '/account/sign-in') as unknown as [string, RequestInit]
-  expect(JSON.parse(init.body as string)).toEqual({ email: 'ada@example.com', password: 'a long enough password' })
+  expect(await requestTo(requests, '/account/sign-in')!.json()).toEqual({ email: 'ada@example.com', password: 'a long enough password' })
 })
 
 test('a refused sign-in says why and stays on the page', async () => {
-  answering({
-    '/account/sign-in': () => Response.json({ title: "That email and password don't match a User." }, { status: 401 }),
+  fakeGateway({
+    'POST /account/sign-in': { status: 401, body: { title: "That email and password don't match a User." } },
   })
   renderAt('/sign-in', '?returnUrl=%2Fconnect%2Fauthorize%3F')
 
@@ -136,7 +119,7 @@ test('a refused sign-in says why and stays on the page', async () => {
 })
 
 test('after signing in, a return address elsewhere is not followed', async () => {
-  answering({ '/account/sign-in': () => new Response(null, { status: 204 }) })
+  fakeGateway({ 'POST /account/sign-in': { status: 204 } })
   renderAt('/sign-in', '?returnUrl=https%3A%2F%2Fevil.example%2Fconnect%2Fauthorize%3F')
 
   fillIn('Email', 'ada@example.com')
@@ -148,7 +131,7 @@ test('after signing in, a return address elsewhere is not followed', async () =>
 
 test('a User who is no Admin sees no admin pages', async () => {
   const bea = { ...ada, workspaces: [{ ...ada.workspaces[0], isAdmin: false }] }
-  answering({ '/api/me': () => Response.json(bea) })
+  fakeGateway({ 'GET /api/me': { body: bea } })
 
   renderAt('/')
 
@@ -157,18 +140,18 @@ test('a User who is no Admin sees no admin pages', async () => {
 })
 
 test('an Admin sees the admin pages of the Workspace they administer', async () => {
-  const fetch = answering({ '/api/me': () => Response.json(ada) })
+  const { requests } = fakeGateway({ 'GET /api/me': { body: ada } })
 
   renderAt('/')
 
   expect(await screen.findByText('GitHub App')).toBeDefined()
-  await waitFor(() => expect(requestTo(fetch, `/api/workspaces/${ada.workspaces[0].id}/github-app`)).toBeDefined())
+  await waitFor(() => expect(requestTo(requests, `/api/workspaces/${ada.workspaces[0].id}/github-app`)).toBeDefined())
 })
 
 test('linking a GitHub account goes to GitHub where Sofa says', async () => {
-  answering({
-    '/api/me': () => Response.json(ada),
-    '/api/me/github-link': () => Response.json({ authorizeUrl: 'https://github.com/login/oauth/authorize?state=s' }),
+  fakeGateway({
+    'GET /api/me': { body: ada },
+    'POST /api/me/github-link': { body: { authorizeUrl: 'https://github.com/login/oauth/authorize?state=s' } },
   })
   renderAt('/')
 
@@ -178,7 +161,7 @@ test('linking a GitHub account goes to GitHub where Sofa says', async () => {
 })
 
 test('a linked GitHub account is shown instead of the link button', async () => {
-  answering({ '/api/me': () => Response.json({ ...ada, gitHubLogin: 'ada-gh' }) })
+  fakeGateway({ 'GET /api/me': { body: { ...ada, gitHubLogin: 'ada-gh' } } })
 
   renderAt('/')
 
@@ -187,7 +170,7 @@ test('a linked GitHub account is shown instead of the link button', async () => 
 })
 
 test('signing in with GitHub keeps the authorization request to come back to', async () => {
-  answering({ '/account/github': () => Response.json({ available: true }) })
+  fakeGateway({ 'GET /account/github': { body: { available: true } } })
   renderAt('/sign-in', '?returnUrl=%2Fconnect%2Fauthorize%3Fclient_id%3Dsofa-web')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Sign in with GitHub' }))
@@ -198,15 +181,15 @@ test('signing in with GitHub keeps the authorization request to come back to', a
 })
 
 test('no GitHub button until the GitHub App exists', async () => {
-  const fetch = answering({ '/account/github': () => Response.json({ available: false }) })
+  const { requests } = fakeGateway({ 'GET /account/github': { body: { available: false } } })
   renderAt('/sign-in')
 
-  await waitFor(() => expect(fetch).toHaveBeenCalled())
+  await waitFor(() => expect(requests).not.toHaveLength(0))
   expect(screen.queryByRole('button', { name: 'Sign in with GitHub' })).toBeNull()
 })
 
 test('a GitHub sign-in Sofa refused says why', async () => {
-  answering({ '/account/github': () => Response.json({ available: true }) })
+  fakeGateway({ 'GET /account/github': { body: { available: true } } })
 
   renderAt('/sign-in', '?problem=No%20User%20has%20the%20GitHub%20account%20mallory.')
 
@@ -223,20 +206,19 @@ function fillInSetup(setupCode: string) {
 }
 
 test('setting up with the logged code creates the first User and signs them in', async () => {
-  const fetch = answering({ '/account/setup': () => Response.json({}, { status: 201 }) })
+  const { requests } = fakeGateway({ 'POST /account/setup': { status: 201, body: {} } })
   renderAt('/setup')
 
   fillInSetup('sofa_setup_logged')
   fireEvent.click(screen.getByRole('button', { name: 'Set up' }))
 
   await waitFor(() => expect(session.userManager.signinRedirect).toHaveBeenCalledOnce())
-  const [, init] = fetch.mock.calls[0] as unknown as [string, RequestInit]
-  expect(JSON.parse(init.body as string)).toMatchObject({ setupCode: 'sofa_setup_logged', teamName: 'Engines' })
+  expect(await requestTo(requests, '/account/setup')!.json()).toMatchObject({ setupCode: 'sofa_setup_logged', teamName: 'Engines' })
 })
 
 test('a wrong setup code is refused with the reason', async () => {
-  answering({
-    '/account/setup': () => Response.json({ title: "That setup code is not right. Use the latest one in Identity's log." }, { status: 403 }),
+  fakeGateway({
+    'POST /account/setup': { status: 403, body: { title: "That setup code is not right. Use the latest one in Identity's log." } },
   })
   renderAt('/setup')
 
@@ -248,9 +230,8 @@ test('a wrong setup code is refused with the reason', async () => {
 })
 
 test('problems with fields are shown beside them', async () => {
-  answering({
-    '/account/setup': () =>
-      Response.json({ title: 'One or more validation errors occurred.', errors: { password: ['Choose a password of at least 10 characters.'] } }, { status: 400 }),
+  fakeGateway({
+    'POST /account/setup': { status: 400, body: { title: 'One or more validation errors occurred.', errors: { password: ['Choose a password of at least 10 characters.'] } } },
   })
   renderAt('/setup')
 
@@ -271,10 +252,10 @@ test('coming back from Identity finishes signing in and goes to the page it was 
 
 test('a Work Item’s address from a Report opens the Work Item’s page', async () => {
   const workspace = ada.workspaces[0].id
-  const fetch = answering({
-    '/api/me': () => Response.json(ada),
-    [`/api/workspaces/${workspace}/projects/DEMO/work-items/DEMO-1`]: () =>
-      Response.json({
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: ada },
+    [`GET /api/workspaces/${workspace}/projects/DEMO/work-items/DEMO-1`]: {
+      body: {
         id: 'w1',
         key: 'DEMO-1',
         title: 'Add a dark mode toggle',
@@ -293,22 +274,23 @@ test('a Work Item’s address from a Report opens the Work Item’s page', async
         phaseEnds: [],
         pullRequest: null,
         doneAt: null,
-      }),
+      },
+    },
   })
 
   renderAt('/projects/DEMO/work-items/DEMO-1')
 
   expect(await screen.findByText('Add a dark mode toggle')).toBeDefined()
   expect(screen.getByRole('heading', { name: 'DEMO-1' })).toBeDefined()
-  expect(requestTo(fetch, `/api/workspaces/${workspace}/projects/DEMO/work-items/DEMO-1`)).toBeDefined()
+  expect(requestTo(requests, `/api/workspaces/${workspace}/projects/DEMO/work-items/DEMO-1`)).toBeDefined()
 })
 
 test('a Phase’s address opens the Phase’s page of its Project', async () => {
   const workspace = ada.workspaces[0].id
-  answering({
-    '/api/me': () => Response.json(ada),
-    [`/api/workspaces/${workspace}/projects/DEMO`]: () =>
-      Response.json({
+  fakeGateway({
+    'GET /api/me': { body: ada },
+    [`GET /api/workspaces/${workspace}/projects/DEMO`]: {
+      body: {
         id: 'p1',
         key: 'DEMO',
         name: 'The demo',
@@ -322,7 +304,8 @@ test('a Phase’s address opens the Phase’s page of its Project', async () => 
         ],
         agents: [],
         packageHosts: [],
-      }),
+      },
+    },
   })
 
   renderAt('/projects/DEMO/phases/Plan')
@@ -333,9 +316,9 @@ test('a Phase’s address opens the Phase’s page of its Project', async () => 
 
 test('the Inbox has its own address', async () => {
   const workspace = ada.workspaces[0].id
-  answering({
-    '/api/me': () => Response.json(ada),
-    [`/api/workspaces/${workspace}/inbox`]: () => Response.json([]),
+  fakeGateway({
+    'GET /api/me': { body: ada },
+    [`GET /api/workspaces/${workspace}/inbox`]: { body: [] },
   })
 
   renderAt('/inbox')
@@ -345,14 +328,15 @@ test('the Inbox has its own address', async () => {
 
 test('the navigation says how much waits in the Inbox, and that the pages are live', async () => {
   const workspace = ada.workspaces[0].id
-  answering({
-    '/api/me': () => Response.json(ada),
-    '/api/status': () => Response.json({ name: 'Sofa', environment: 'Development', time: '2026-11-27T12:00:00Z' }),
-    [`/api/workspaces/${workspace}/inbox`]: () =>
-      Response.json([
+  fakeGateway({
+    'GET /api/me': { body: ada },
+    'GET /api/status': { body: { name: 'Sofa', environment: 'Development', time: '2026-11-27T12:00:00Z' } },
+    [`GET /api/workspaces/${workspace}/inbox`]: {
+      body: [
         { id: 'i1', kind: 'Question', for: 'TheUser', subjectId: 'q1', projectKey: 'DEMO', workItemKey: 'DEMO-1', title: 'DEMO-1: x', detail: '', url: '', raisedAt: '2026-11-28T09:00:00Z' },
         { id: 'i2', kind: 'Approval', for: 'TheUser', subjectId: 'r1', projectKey: 'DEMO', workItemKey: 'DEMO-2', title: 'DEMO-2: y', detail: '', url: '', raisedAt: '2026-11-28T09:00:00Z' },
-      ]),
+      ],
+    },
   })
 
   renderAt('/')

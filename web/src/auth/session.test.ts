@@ -1,4 +1,5 @@
 import { afterEach, expect, test, vi } from 'vitest'
+import { fakeGateway } from '@/test/fakeGateway'
 import { aPageOfThisSiteOrHome, finishSigningIn, startSigningIn, userManager } from './session'
 
 const navigation = vi.hoisted(() => ({ goTo: vi.fn(), replaceWith: vi.fn() }))
@@ -10,7 +11,7 @@ afterEach(() => {
 })
 
 test('a fresh installation is set up before anyone signs in', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ needed: true })))
+  fakeGateway({ 'GET /account/setup': { body: { needed: true } } })
   const signinRedirect = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
 
   await startSigningIn()
@@ -20,7 +21,7 @@ test('a fresh installation is set up before anyone signs in', async () => {
 })
 
 test('once set up, signing in goes to Identity by authorization code', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ needed: false })))
+  fakeGateway({ 'GET /account/setup': { body: { needed: false } } })
   const signinRedirect = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
 
   await startSigningIn()
@@ -29,7 +30,7 @@ test('once set up, signing in goes to Identity by authorization code', async () 
 })
 
 test('signing in remembers the page being opened and comes back to it', async () => {
-  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ needed: false })))
+  fakeGateway({ 'GET /account/setup': { body: { needed: false } } })
   window.history.replaceState(null, '', '/projects/DEMO/work-items/DEMO-4?tab=runs')
   const signinRedirect = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
   vi.spyOn(userManager, 'signinRedirectCallback').mockResolvedValue({ state: { returnTo: '/projects/DEMO/work-items/DEMO-4?tab=runs' } } as never)
