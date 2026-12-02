@@ -32,16 +32,20 @@ export function progressIn(workItem: WorkItem, phase: Phase, wentPast: boolean) 
   }
 }
 
+function stepOf(run: WorkItemRun) {
+  return run.step ?? 'Solo'
+}
+
 export function ranOnlySoloRuns(runs: WorkItemRun[]) {
-  return runs.every((run) => run.step === 'Solo' && !Number(run.round))
+  return runs.every((run) => stepOf(run) === 'Solo' && !Number(run.round))
 }
 
 export function stepsOf(runs: WorkItemRun[]) {
   const steps: { step: PatternStep; round: number; runsOfTheStep: WorkItemRun[] }[] = []
   for (const run of runs) {
     const last = steps.at(-1)
-    if (last && last.step === run.step && last.round === Number(run.round)) last.runsOfTheStep.push(run)
-    else steps.push({ step: run.step, round: Number(run.round), runsOfTheStep: [run] })
+    if (last && last.step === stepOf(run) && last.round === Number(run.round)) last.runsOfTheStep.push(run)
+    else steps.push({ step: stepOf(run), round: Number(run.round), runsOfTheStep: [run] })
   }
   return steps
 }
