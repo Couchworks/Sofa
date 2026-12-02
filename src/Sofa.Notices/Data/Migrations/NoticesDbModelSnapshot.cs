@@ -16,7 +16,7 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261128122324_WarnBeforeASignInEnds";
+    public override string LastMigrationId => "20261202094751_RememberWaitsSettledBeforeTheyAreHeard";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -27,6 +27,26 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Sofa.Notices.Inbox.HeardWait", b =>
+            {
+                b.Property<Guid>("WaitId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("wait_id");
+
+                b.Property<DateTimeOffset?>("SettledAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("settled_at");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("WaitId")
+                    .HasName("pk_heard_waits");
+
+                b.ToTable("heard_waits", "notices");
+            });
 
         modelBuilder.Entity("Sofa.Notices.Inbox.InboxItem", b =>
             {
