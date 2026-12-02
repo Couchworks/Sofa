@@ -165,7 +165,7 @@ public sealed class RunsInContainers(
     private async Task<RunSecrets?> SecretsForAsync(Run run, Runner runner, CancellationToken cancellation)
     {
         await using var scope = scopes.CreateAsyncScope();
-        var issued = await scope.ServiceProvider.GetRequiredService<RunTokenClient>().RequestAsync(run.Id, run.AgentId, cancellation);
+        var issued = await scope.ServiceProvider.GetRequiredService<IdentityRunTokens>().RequestAsync(run.Id, run.AgentId, cancellation);
         if (issued is not RunTokenOutcome.Issued { Token: var runToken })
         {
             var reason = (issued as RunTokenOutcome.Refused)?.Reason ?? "it gave no reason";

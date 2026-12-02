@@ -30,8 +30,8 @@ builder.Services.AddProblemDetails();
 builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddDbContext<ExecutionDb>((services, options) =>
     ExecutionDb.Configure(options, services.GetRequiredService<NpgsqlDataSource>()));
-builder.Services.AddOptions<RunTokenClientOptions>().BindConfiguration(RunTokenClientOptions.Section);
-builder.Services.AddHttpClient<RunTokenClient>(identity => identity.BaseAddress = RunTokenClient.IdentityAddress);
+builder.Services.AddOptions<ExecutionOptions>().BindConfiguration(ExecutionOptions.Section);
+builder.Services.AddHttpClient<IdentityRunTokens>(identity => identity.BaseAddress = IdentityRunTokens.Address);
 builder.Services.AddHttpClient<IdentityTeams>(identity => identity.BaseAddress = IdentityTeams.Address);
 builder.Services.AddHttpClient<ConnectionsApiKeys>(connections => connections.BaseAddress = ConnectionsApiKeys.Address);
 builder.Services.AddHttpClient<CodeRepositoryTokens>(code => code.BaseAddress = CodeRepositoryTokens.Address);

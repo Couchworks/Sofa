@@ -6,7 +6,7 @@ using Sofa.Execution.Runs;
 
 namespace Sofa.UnitTests.Execution;
 
-public class RunTokenClientTests
+public class IdentityRunTokensTests
 {
     private static readonly Guid RunId = Guid.NewGuid();
     private static readonly Guid AgentId = Guid.NewGuid();
@@ -38,9 +38,9 @@ public class RunTokenClientTests
         Assert.Equal(new RunTokenOutcome.Refused("Identity knows no Agent."), outcome);
     }
 
-    private static RunTokenClient ClientFor(IdentityAnswering identity) =>
-        new(new HttpClient(identity) { BaseAddress = RunTokenClient.IdentityAddress },
-            Options.Create(new RunTokenClientOptions { ClientSecret = "the-secret" }));
+    private static IdentityRunTokens ClientFor(IdentityAnswering identity) =>
+        new(new HttpClient(identity) { BaseAddress = IdentityRunTokens.Address },
+            Options.Create(new ExecutionOptions { ClientSecret = "the-secret" }));
 
     private sealed class IdentityAnswering(HttpStatusCode status, string json) : HttpMessageHandler
     {

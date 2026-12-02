@@ -1,34 +1,19 @@
 using System.Text.Json.Serialization;
+using Microsoft.Extensions.Options;
 using Sofa.Contracts;
 using Sofa.Contracts.Identity;
 
 namespace Sofa.Execution.Runs;
 
-public sealed class RunTokenClientOptions
+public sealed class IdentityRunTokens(HttpClient identity, IOptions<ExecutionOptions> options)
 {
-    public const string Section = "Execution";
-
-    public string? ClientSecret { get; set; }
-
-    public string? ConnectionsSecret { get; set; }
-}
-
-public abstract record RunTokenOutcome
-{
-    public sealed record Issued(string Token, TimeSpan ValidFor) : RunTokenOutcome;
-
-    public sealed record Refused(string Reason) : RunTokenOutcome;
-}
-
-public sealed class RunTokenClient(HttpClient identity, Microsoft.Extensions.Options.IOptions<RunTokenClientOptions> options)
-{
-    public static readonly Uri IdentityAddress = new($"http://{SofaServices.Identity}");
+    public static readonly Uri Address = new($"http://{SofaServices.Identity}");
 
     public async Task<RunTokenOutcome> RequestAsync(Guid runId, Guid agentId, CancellationToken cancellation)
     {
         var secret = options.Value.ClientSecret
             ?? throw new InvalidOperationException(
-                $"Execution needs {RunTokenClientOptions.Section}:ClientSecret to ask Identity for Run tokens.");
+                $"Execution needs {ExecutionOptions.Section}:ClientSecret to ask Identity for Run tokens.");
 
         using var request = new FormUrlEncodedContent(new Dictionary<string, string>
         {

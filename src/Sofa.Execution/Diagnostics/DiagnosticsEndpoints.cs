@@ -11,7 +11,7 @@ public static class DiagnosticsEndpoints
     }
 
     private static async Task<IResult> IssueRunTokenForAMadeUpRun(
-        RunTokenAsked asked, RunTokenClient runTokens, CancellationToken cancellation)
+        RunTokenAsked asked, IdentityRunTokens runTokens, CancellationToken cancellation)
     {
         var runId = Guid.CreateVersion7();
         return await runTokens.RequestAsync(runId, asked.AgentId, cancellation) switch
