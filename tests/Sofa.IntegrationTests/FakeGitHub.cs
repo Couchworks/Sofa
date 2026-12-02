@@ -557,23 +557,3 @@ public sealed class FakeGitHub : IAsyncDisposable
         _appKey.Dispose();
     }
 }
-
-public sealed record GitHubAccountOnFake(long Id, string Login, string Name, string VerifiedEmail);
-
-public sealed record RepositoryOnFake(string FullName, bool Private);
-
-public sealed record CommentOnFake(long Id, string Repository, long Number, string Body, int Edits);
-
-public sealed record IssueOnFake(string Title, string Body);
-
-public sealed record FiledIssueOnFake(string Repository, long Number, string Url, string Title, string Body, IReadOnlyList<string> Labels);
-
-public sealed record IssueChangeOnFake(string Repository, long Number, string Change);
-
-public sealed record RefChangeOnFake(string Repository, string Ref, string Method, string Body);
-
-public sealed record PullRequestOnFake(
-    string Title, string HeadBranch, bool Merged, bool Closed, string BaseBranch = "main", bool Mergeable = true, int NotWorkedOutFor = 0,
-    string? HeadSha = null, string? MergeCommitSha = null, long Number = 0, string Url = "", string Body = "");
-
-public sealed record MergeAskedOnFake(string Repository, long Number, string? Sha, string? MergeAction);
