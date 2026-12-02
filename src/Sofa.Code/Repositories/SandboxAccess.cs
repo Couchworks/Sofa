@@ -3,8 +3,6 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.Code.Repositories;
 
-public sealed record AccessForASandbox(RepositoryAccess Access, IReadOnlyDictionary<string, string> Permissions, bool ChecksOutItsBranch = false);
-
 public static class SandboxAccess
 {
     public static AccessForASandbox? For(Sandbox sandbox) => sandbox switch

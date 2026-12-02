@@ -4,8 +4,6 @@ using Sofa.Contracts.Records;
 
 namespace Sofa.AppGateway.Records;
 
-public sealed record AttachmentFile(Stream Content, string ContentType, string? DownloadName, HttpResponseMessage Response);
-
 public sealed class RecordsClient(HttpClient records)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Records}");

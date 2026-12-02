@@ -6,19 +6,6 @@ using Sofa.Identity.Data;
 
 namespace Sofa.Identity.GitHub;
 
-public sealed class GitHubAuthorization
-{
-    public required string StateHash { get; init; }
-
-    public Guid? LinkingUserId { get; init; }
-
-    public string? ReturnUrl { get; init; }
-
-    public required DateTimeOffset ExpiresAt { get; init; }
-}
-
-public sealed record GitHubAuthorizationStarted(string AuthorizeUrl, string State);
-
 public sealed class GitHubAuthorizations(IdentityDb db, ConnectionsGitHub connections, TimeProvider time)
 {
     private const int StateBytes = 32;

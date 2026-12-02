@@ -5,8 +5,6 @@ using Sofa.Contracts.Connections;
 
 namespace Sofa.Flow.Projects;
 
-public sealed record RepositoriesReached(IReadOnlyDictionary<Guid, IReadOnlyList<string>> ByConnection, string? Problem);
-
 public sealed class ConnectionsRepositories(HttpClient connections)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Connections}");

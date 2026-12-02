@@ -1,7 +1,5 @@
 namespace Sofa.Intake.Questions;
 
-public sealed record Answering(QuestionComment Question, bool AlreadyAnsweredByThisComment);
-
 public static class AnswerRules
 {
     public static Answering? WhatTheCommentAnswers(IReadOnlyCollection<QuestionComment> questionsOnTheIssue, long commentId)

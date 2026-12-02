@@ -5,18 +5,6 @@ using Sofa.Contracts.Code;
 
 namespace Sofa.Code.Pushes;
 
-public enum Undoing
-{
-    DeleteTheRef,
-    CreateTheRefAgain,
-    PutTheRefBack,
-}
-
-public sealed record PushVerdict(bool Allowed, IReadOnlyList<Guid> RunsThatCouldHavePushed, string? Why)
-{
-    public static PushVerdict Allow { get; } = new(true, [], null);
-}
-
 public static class PushRules
 {
     public const string Branches = "refs/heads/";

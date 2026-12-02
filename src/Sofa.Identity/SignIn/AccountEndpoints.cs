@@ -65,7 +65,3 @@ public static class AccountEndpoints
         return endpoints;
     }
 }
-
-public sealed record SetupNeeded(bool Needed);
-
-public sealed record SignInRequest(string? Email, string? Password);

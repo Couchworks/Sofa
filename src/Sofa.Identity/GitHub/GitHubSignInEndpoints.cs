@@ -1,8 +1,6 @@
 using Microsoft.AspNetCore.Authentication;
 using Sofa.Contracts.Identity;
-using Sofa.Identity.Data;
 using Sofa.Identity.SignIn;
-using Sofa.Identity.Tokens;
 
 namespace Sofa.Identity.GitHub;
 
@@ -89,5 +87,3 @@ public static class GitHubSignInEndpoints
             MaxAge = GitHubSignInState.Lifetime,
         });
 }
-
-public sealed record GitHubSignInAvailable(bool Available);

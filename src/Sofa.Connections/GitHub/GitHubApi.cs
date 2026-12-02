@@ -1,5 +1,4 @@
 using System.Net.Http.Headers;
-using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using Sofa.Contracts.Connections;
@@ -175,52 +174,3 @@ public sealed class GitHubApi(HttpClient http)
         return null;
     }
 }
-
-public sealed class GitHubRefused(Uri? request, int status, string answer)
-    : Exception($"GitHub answered {status} to {request?.AbsolutePath}: {answer}")
-{
-    public int Status { get; } = status;
-}
-
-public sealed record GitHubAccount(string Login, string Type);
-
-public sealed record ConvertedManifest(
-    long Id,
-    string Slug,
-    string Name,
-    string HtmlUrl,
-    string ClientId,
-    string ClientSecret,
-    string? WebhookSecret,
-    string Pem,
-    GitHubAccount Owner);
-
-public sealed record GitHubInstallation(long Id, GitHubAccount Account, DateTimeOffset? SuspendedAt);
-
-public sealed record UserAccessTokenAnswer(string? AccessToken, string? Error);
-
-public sealed record GitHubUser(long Id, string Login, string? Name);
-
-public sealed record GitHubAccountLookup(long Id, string Login, string Type)
-{
-    public const string PersonalAccount = "User";
-
-    public bool IsPersonal => Type == PersonalAccount;
-}
-
-public sealed record GitHubEmail(string Email, bool Primary, bool Verified);
-
-public sealed record InstallationRepositories(IReadOnlyList<InstallationRepository> Repositories);
-
-public sealed record InstallationRepository(string FullName, bool Private);
-
-public sealed record CreatedInstallationToken(string Token, DateTimeOffset ExpiresAt);
-
-public sealed record HookDelivery(
-    long Id,
-    Guid Guid,
-    DateTimeOffset DeliveredAt,
-    bool Redelivery,
-    int StatusCode,
-    string Event,
-    string? Action);

@@ -10,9 +10,3 @@ public sealed class TokenKey
 
     public DateTimeOffset CreatedAt { get; init; }
 }
-
-public enum TokenKeyUse
-{
-    Signing,
-    Encryption,
-}

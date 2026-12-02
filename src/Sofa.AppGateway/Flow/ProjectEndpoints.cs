@@ -74,28 +74,3 @@ public static class ProjectEndpoints
                 configuration.Instructions, configuration.Panel, configuration.DiscussionRounds, configuration.FixRounds),
             user.WorkspaceId, key, flow, bus, cancellation);
 }
-
-public sealed record PackageHosts(IReadOnlyList<string>? Hosts);
-
-public sealed record NewProject(string? Key, string? Name, ProjectBinding? Binding);
-
-public sealed record ProjectBinding(
-    Guid ConnectionId, string? RequestRepository, string? Label, IReadOnlyList<string>? CodeRepositories, bool? KeepsIssueState = null)
-{
-    public static RequestProviderBinding RequestsOf(ProjectBinding? binding) =>
-        new(binding?.ConnectionId ?? Guid.Empty, binding?.RequestRepository ?? "", binding?.Label ?? "", binding?.KeepsIssueState ?? false);
-
-    public static CodeProviderBinding CodeOf(ProjectBinding? binding) =>
-        new(binding?.ConnectionId ?? Guid.Empty, binding?.CodeRepositories ?? []);
-}
-
-public sealed record AgentConfiguration(AgentRole Role, string? Instructions, Vendor Vendor, string? Model);
-
-public sealed record PhaseConfiguration(
-    Guid CastAgentId,
-    Gate Gate,
-    Sandbox Sandbox,
-    string? Instructions = null,
-    IReadOnlyList<Guid>? Panel = null,
-    int? DiscussionRounds = null,
-    int? FixRounds = null);

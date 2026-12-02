@@ -104,9 +104,3 @@ public static class RunnerEndpoints
             _ => TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, title: answer.Problem),
         };
 }
-
-public sealed record NewSubscriptionRunner(string? Name, int? RunsAtOnce);
-
-public sealed record NewApiKeyRunner(string? Name, string? ApiKey, int? RunsAtOnce, bool ForTheTeam);
-
-public sealed record RunsAtOnceChange(int RunsAtOnce);

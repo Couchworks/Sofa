@@ -5,8 +5,6 @@ using Sofa.Contracts.Records;
 
 namespace Sofa.Execution.Runs;
 
-public sealed record AttachmentCopied(string Name, byte[] Content);
-
 public sealed class RecordsContributions(HttpClient records)
 {
     public static readonly Uri Address = new($"http://{SofaServices.Records}");

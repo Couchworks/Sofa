@@ -3,15 +3,6 @@ using Sofa.Contracts.Code;
 
 namespace Sofa.Code.MergeQueue;
 
-public enum MergeOutcome
-{
-    Merged,
-    HeadMoved,
-    Conflicting,
-    StillMerging,
-    NotMerged,
-}
-
 public static class MergeQueueRules
 {
     public const int MostChecks = 20;

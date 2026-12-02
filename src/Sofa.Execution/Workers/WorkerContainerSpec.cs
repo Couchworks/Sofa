@@ -8,9 +8,3 @@ public sealed record WorkerContainerSpec(
     IReadOnlyList<string> Command,
     IReadOnlyDictionary<string, string> Labels,
     WorkerNetwork Network);
-
-public sealed record WorkerVolume(string Name, string MountedAt);
-
-public sealed record WorkerExit(int ExitCode, string LastErrors);
-
-public sealed record OutputInside(int ExitCode, byte[] Output, bool CutShort);

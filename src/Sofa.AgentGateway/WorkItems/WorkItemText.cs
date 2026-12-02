@@ -6,11 +6,6 @@ using Sofa.Contracts.Records;
 
 namespace Sofa.AgentGateway.WorkItems;
 
-public sealed record RootRead(string Key, IReadOnlyList<ContributionDetails> SpecAndPlan);
-
-public sealed record WorkItemRead(
-    RunDetails Run, WorkItemDetails WorkItem, RequestRead Request, IReadOnlyList<ContributionDetails> Contributions, RootRead? Root = null);
-
 public static class WorkItemText
 {
     public static string NoWorkItem(RunDetails run) =>
