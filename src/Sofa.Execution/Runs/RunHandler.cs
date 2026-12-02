@@ -66,19 +66,8 @@ public static class RunHandler
 
         var outcome = PhaseOutcomes.Named(run.Phase, run.Step, command.Outcome)!.Name;
         await records.KeepAsync(run, outcome, command.Contribution, attachments, cancellation);
-        var settlements = command.Settlements?
-            .Select(s => s with { As = Settlements.NameOf(Settlements.Named(s.As)!.Value), Reason = s.Reason.Trim() })
-            .OrderBy(s => s.Finding)
-            .ToList();
-        var children = command.Children?
-            .Select(c => c with
-            {
-                Title = c.Title.Trim(),
-                Covers = c.Covers.Trim(),
-                AcceptanceCriteria = [.. c.Criteria.Select(criterion => criterion.Trim())],
-                BlockedBy = [.. c.Blockers.Distinct().Order()],
-            })
-            .ToList();
+        var settlements = RunRules.SettlementsOf(command);
+        var children = RunRules.ChildrenOf(command);
         var (ended, finished) = await changes.ChangeAsync(run.Id, (r, now) => r.Finish(outcome, now, command.Findings, settlements, children), cancellation);
         if (!finished)
         {
@@ -152,9 +141,7 @@ public static class RunHandler
         var (run, retried) = await changes.RetryForAUserAsync(command.RunId, command.ByUserId, cancellation);
         if (!retried)
         {
-            return RunAnswer.Refused(RunRefusal.NotNow, run!.RetriedBy is { } retriedBy
-                ? $"The Run was already retried, as Run {retriedBy}."
-                : $"Only a Run that failed, was lost, was refused or was stopped is retried; this one is {run.State}.");
+            return RunAnswer.Refused(RunRefusal.NotNow, RunRules.WhyItIsNotRetried(run!));
         }
 
         logger.LogInformation("User {UserId} retried Run {RunId} as Run {RetryId}", command.ByUserId, run!.Id, run.RetriedBy);
