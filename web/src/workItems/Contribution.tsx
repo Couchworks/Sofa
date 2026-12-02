@@ -1,7 +1,7 @@
 import { useQuery } from '@tanstack/react-query'
 import { api, fetchClient } from '@/api/client'
 import type { components } from '@/api/schema'
-import { problemOf } from '@/components/workspace'
+import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
 import { Markdown } from './Markdown'
 

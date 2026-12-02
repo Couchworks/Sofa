@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { api } from '@/api/client'
 import type { components } from '@/api/schema'
-import { problemOf } from '@/components/workspace'
+import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Contribution } from './Contribution'

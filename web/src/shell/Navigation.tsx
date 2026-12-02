@@ -1,34 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
-import { type ReactNode, useEffect } from 'react'
-import { signedInUser, startSigningIn } from '@/auth/session'
-import { Centered } from '@/components/Centered'
-import { useWorkspace } from '@/components/workspace'
 import { Badge } from '@/components/ui/badge'
-import { useInbox } from '@/inbox/useInbox'
-import { LiveUpdates } from '@/live/LiveUpdates'
+import { useInbox } from '@/inbox/queries'
 import { useLiveState } from '@/live/liveState'
 import { homePath, inboxPath, projectsPath, runnersPath, teamPath } from '@/lib/paths'
-
-export function SignedIn({ children }: { children: ReactNode }) {
-  const session = useQuery({ queryKey: ['session'], queryFn: signedInUser })
-  const signedOut = session.isSuccess && session.data === null
-
-  useEffect(() => {
-    if (signedOut) {
-      void startSigningIn()
-    }
-  }, [signedOut])
-
-  if (!session.data) {
-    return (
-      <Centered>
-        <p className="text-muted-foreground text-sm">Signing in…</p>
-      </Centered>
-    )
-  }
-
-  return <LiveUpdates>{children}</LiveUpdates>
-}
+import { useWorkspace } from './queries'
 
 const pages = [
   { href: homePath, label: 'Home' },
@@ -63,17 +37,5 @@ export function Navigation() {
         {liveStates[live]}
       </Badge>
     </nav>
-  )
-}
-
-export function Page({ title, children }: { title: string; children: ReactNode }) {
-  return (
-    <SignedIn>
-      <main className="mx-auto flex min-h-svh w-full max-w-3xl flex-col gap-6 p-4">
-        <Navigation />
-        <h1 className="font-heading text-xl font-medium">{title}</h1>
-        {children}
-      </main>
-    </SignedIn>
   )
 }
