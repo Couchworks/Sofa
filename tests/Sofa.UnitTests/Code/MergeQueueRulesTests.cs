@@ -1,5 +1,6 @@
 using Sofa.Code.GitHub;
 using Sofa.Code.MergeQueue;
+using Sofa.Contracts.Code;
 
 namespace Sofa.UnitTests.Code;
 
@@ -70,5 +71,34 @@ public class MergeQueueRulesTests
         Assert.Null(MergeQueueRules.ProblemQueueing("sofa/DEMO-1", Read()));
         Assert.Equal("It goes into main, not sofa/DEMO-1.", MergeQueueRules.ProblemQueueing("sofa/DEMO-1", Read(into: "main")));
         Assert.Equal("It is no longer open.", MergeQueueRules.ProblemQueueing("sofa/DEMO-1", Read(state: "closed")));
+    }
+
+    private static PullRequestChanged Changed(bool open = true, bool merged = false, string? head = Head, string? mergeCommit = null) =>
+        new("synchronize", "acme/demo", 7, "DEMO-7: A child", "https://github.com/acme/demo/pull/7", "sofa/DEMO-7", "sofa/DEMO-1", "main",
+            open, merged, Now, head, mergeCommit);
+
+    [Fact]
+    public void A_queued_merge_is_concluded_by_a_change_that_merges_closes_or_moves_its_pull_request()
+    {
+        var queued = Queued("sofa/DEMO-1");
+
+        Assert.Equal(new MergeConcluded(MergeOutcome.Merged, "", "6666"),
+            MergeQueueRules.WhatAChangeConcludes(queued, Changed(open: false, merged: true, mergeCommit: "6666")));
+        Assert.Equal(new MergeConcluded(MergeOutcome.NotMerged, "It was closed.", null),
+            MergeQueueRules.WhatAChangeConcludes(queued, Changed(open: false)));
+        Assert.Equal(new MergeConcluded(MergeOutcome.HeadMoved, "Its head moved from 4444444 to 5555555 after its Review.", null),
+            MergeQueueRules.WhatAChangeConcludes(queued, Changed(head: MovedHead)));
+        Assert.Null(MergeQueueRules.WhatAChangeConcludes(queued, Changed()));
+        Assert.Null(MergeQueueRules.WhatAChangeConcludes(queued, Changed(head: null)));
+    }
+
+    [Fact]
+    public void Flow_hears_of_a_merge_refused_but_not_of_one_merged_or_still_merging()
+    {
+        Assert.Null(MergeQueueRules.RefusalOf(MergeOutcome.Merged));
+        Assert.Null(MergeQueueRules.RefusalOf(MergeOutcome.StillMerging));
+        Assert.Equal(MergeRefusal.HeadMoved, MergeQueueRules.RefusalOf(MergeOutcome.HeadMoved));
+        Assert.Equal(MergeRefusal.Conflicting, MergeQueueRules.RefusalOf(MergeOutcome.Conflicting));
+        Assert.Equal(MergeRefusal.NotMerged, MergeQueueRules.RefusalOf(MergeOutcome.NotMerged));
     }
 }
