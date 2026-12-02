@@ -1,0 +1,142 @@
+using Sofa.Contracts.Flow;
+using Sofa.Intake.IssueState;
+using Sofa.Intake.Reports;
+
+namespace Sofa.UnitTests.Intake.Reports;
+
+public class CommentBodiesTests
+{
+    private static readonly Uri InSofa = new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("DEMO", "DEMO-1");
+
+    [Fact]
+    public void A_Report_is_its_summary_the_detail_collapsed_beneath_and_a_link_into_Sofa()
+    {
+        var body = CommentBodies.Report(PhaseName.Spec, "DEMO-1", " The toggle follows the system setting. ", "## Acceptance\n\n- it toggles", InSofa);
+
+        Assert.Equal("""
+            ### Spec · DEMO-1
+
+            The toggle follows the system setting.
+
+            <details>
+            <summary>Detail</summary>
+
+            ## Acceptance
+
+            - it toggles
+
+            </details>
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void The_merge_is_reported_in_a_comment_of_its_own_naming_the_pull_request()
+    {
+        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", InSofa);
+
+        Assert.Equal("""
+            ### Merged · DEMO-1
+
+            https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void A_Report_without_detail_says_so_beneath_the_summary()
+    {
+        Assert.Contains($"<summary>Detail</summary>\n\n{CommentBodies.NoDetail}\n\n</details>",
+            CommentBodies.Report(PhaseName.Plan, "DEMO-1", "Three steps.", "  ", InSofa));
+    }
+
+    [Fact]
+    public void A_Question_says_how_to_answer_it()
+    {
+        var body = CommentBodies.Question(PhaseName.Spec, "DEMO-1", "Should the toggle follow the system setting by default?", InSofa);
+
+        Assert.StartsWith("### Question from Spec · DEMO-1\n\nShould the toggle follow the system setting by default?", body);
+        Assert.Contains("Reply on this issue to answer it.", body);
+        Assert.EndsWith("[See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)", body);
+    }
+
+    [Fact]
+    public void A_Question_answered_in_Sofa_quotes_the_answer_and_says_a_reply_no_longer_answers_it()
+    {
+        var body = CommentBodies.QuestionAnsweredInSofa(PhaseName.Spec, "DEMO-1", "Should the toggle follow the system setting by default?",
+            "Yes.\n\nAnd remember the choice.", InSofa);
+
+        Assert.StartsWith("### Question from Spec · DEMO-1\n\nShould the toggle follow the system setting by default?", body);
+        Assert.Contains("**Answered in Sofa:**\n\n> Yes.\n>\n> And remember the choice.", body);
+        Assert.Contains("A reply here no longer answers it.", body);
+        Assert.DoesNotContain("Reply on this issue to answer it.", body);
+    }
+
+    [Theory]
+    [InlineData(PhaseName.Triage, "sofa: triage")]
+    [InlineData(PhaseName.Spec, "sofa: spec")]
+    [InlineData(PhaseName.Plan, "sofa: plan")]
+    [InlineData(PhaseName.Implement, "sofa: implement")]
+    public void Each_Phase_has_its_label(PhaseName phase, string label)
+    {
+        Assert.Equal(label, PhaseLabels.For(phase));
+    }
+
+    [Fact]
+    public void A_follow_up_is_the_Findings_text_then_a_link_to_the_Request_it_came_from_and_to_its_Work_Item_in_Sofa()
+    {
+        var body = CommentBodies.FollowUp(" A list item without a tag throws. ", "https://github.com/acme/demo/issues/12", "DEMO-1", InSofa);
+
+        Assert.Equal("""
+            A list item without a tag throws.
+
+            ---
+
+            A follow-up of https://github.com/acme/demo/issues/12, from the Review of DEMO-1. Sofa doesn't work on it until someone marks it for Sofa.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void The_Split_is_reported_listing_each_child_with_what_blocks_it_and_a_link_into_Sofa()
+    {
+        var body = CommentBodies.SplitReport("WEB-13",
+        [
+            new("WEB-14", "Settings page", []),
+            new("WEB-15", "Theme switch", []),
+            new("WEB-16", "Font size", ["WEB-14", "WEB-15"]),
+        ], new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+
+        Assert.Equal("""
+            ### Split · WEB-13
+
+            The plan is approved, and WEB-13 is split into 3 child Work Items, each built and reviewed on its own:
+
+            - **WEB-14** Settings page
+            - **WEB-15** Theme switch
+            - **WEB-16** Font size, once WEB-14 and WEB-15 are done
+
+            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            """, body);
+    }
+
+    [Fact]
+    public void The_roots_pull_request_is_reported_once_every_child_is_merged_into_the_Integration_branch()
+    {
+        var body = CommentBodies.IntegratedReport("WEB-13", "sofa/WEB-13", ["WEB-14", "WEB-15", "WEB-16"],
+            "https://github.com/acme/web/pull/200", new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+
+        Assert.Equal("""
+            ### Integrated · WEB-13
+
+            Every child of WEB-13 is merged into its Integration branch, sofa/WEB-13: WEB-14, WEB-15 and WEB-16. Its pull request to the main branch waits for a User to merge it on GitHub:
+
+            https://github.com/acme/web/pull/200
+
+            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            """, body);
+    }
+}
