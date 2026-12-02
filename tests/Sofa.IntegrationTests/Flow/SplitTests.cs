@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text.Json;
 using Sofa.Contracts;
 using static Sofa.IntegrationTests.Flow.TestFlows;
 
@@ -20,12 +21,7 @@ public class SplitTests(SofaApp sofa)
     {
         const long issue = 300;
         var (jun, _) = await _flows.UserWithARunnerAsync(FakeGitHub.Jun, "Jun's key", runsAtOnce: 3);
-        var project = await _flows.ProjectAsync("SPLIT", "sofa-split", new()
-        {
-            ["Triage"] = "STUB: outcome full",
-            ["Plan"] = ThreeChildren,
-        }, specGate: "Auto");
-        sofa.GitHub.Write(Demo, issue, "Add a settings page", "With a theme switch and a font-size choice.");
+        var project = await ProjectSplittingIntoThreeAsync("SPLIT", "sofa-split", issue);
 
         await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a settings page", "sofa-split", FakeGitHub.Jun);
         var planned = await _flows.WorkItemUntilAsync(jun, project, "SPLIT-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
@@ -142,12 +138,7 @@ public class SplitTests(SofaApp sofa)
     {
         const long issue = 330;
         var (mo, _) = await _flows.UserWithARunnerAsync(FakeGitHub.Mo, "Mo's key", runsAtOnce: 3);
-        var project = await _flows.ProjectAsync("MERGE", "sofa-merge", new()
-        {
-            ["Triage"] = "STUB: outcome full",
-            ["Plan"] = ThreeChildren,
-        }, specGate: "Auto");
-        sofa.GitHub.Write(Demo, issue, "Add a settings page", "With a theme switch and a font-size choice.");
+        var project = await ProjectSplittingIntoThreeAsync("MERGE", "sofa-merge", issue);
 
         await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a settings page", "sofa-merge", FakeGitHub.Mo);
         await _flows.WorkItemUntilAsync(mo, project, "MERGE-1", w => w is { State: "AwaitsApproval", Phase: "Plan" });
@@ -214,4 +205,15 @@ public class SplitTests(SofaApp sofa)
 
     private Task<long> PushesByCodeLeftAsync(string gitRef) =>
         sofa.Database.ScalarAsync<long>("select count(*) from code.pushes_by_code where ref = @ref", ("ref", gitRef));
+
+    private async Task<JsonElement> ProjectSplittingIntoThreeAsync(string key, string label, long issue)
+    {
+        var project = await _flows.ProjectAsync(key, label, new()
+        {
+            ["Triage"] = "STUB: outcome full",
+            ["Plan"] = ThreeChildren,
+        }, specGate: "Auto");
+        sofa.GitHub.Write(Demo, issue, "Add a settings page", "With a theme switch and a font-size choice.");
+        return project;
+    }
 }

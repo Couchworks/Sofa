@@ -199,21 +199,8 @@ public class GitHubAppTests(SofaApp sofa)
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.Redelivered.Contains(failedDelivery) ? true : (bool?)null));
     }
 
-    private async Task<HttpResponseMessage> DeliverWebhook(Guid deliveryId, byte[] body, string signature)
-    {
-        using var gateway = sofa.CreateHttpClient(SofaServices.AppGateway);
-        using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/github")
-        {
-            Content = new ByteArrayContent(body) { Headers = { { "Content-Type", "application/json" } } },
-            Headers =
-            {
-                { "X-GitHub-Event", "issues" },
-                { "X-GitHub-Delivery", deliveryId.ToString() },
-                { "X-Hub-Signature-256", signature },
-            },
-        };
-        return await gateway.SendAsync(request, Cancellation);
-    }
+    private Task<HttpResponseMessage> DeliverWebhook(Guid deliveryId, byte[] body, string signature) =>
+        GitHubWebhooks.SendAsync(sofa, "issues", body, deliveryId, signature);
 
 
     private async Task<string> TheAppInstalledOnce() => (await sofa.TheConnection).BackInTheWebClient;

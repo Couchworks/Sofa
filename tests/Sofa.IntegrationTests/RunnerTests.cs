@@ -2,6 +2,7 @@ using System.Net;
 using System.Net.Http.Json;
 using Sofa.Cli;
 using Sofa.Contracts;
+using Runner = Sofa.IntegrationTests.TestRuns.Runner;
 
 namespace Sofa.IntegrationTests;
 
@@ -167,19 +168,9 @@ public class RunnerTests(SofaApp sofa)
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
-    private async Task<Runner> AddAsync(WebClientSignIn user, string kind, object runner)
-    {
-        using var created = await user.PostAsJsonAsync($"{await WorkspaceApiAsync()}/runners/{kind}", runner, Cancellation);
-        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
-        return (await created.Content.ReadFromJsonAsync<Runner>(Cancellation))!;
-    }
+    private Task<Runner> AddAsync(WebClientSignIn user, string kind, object runner) => new TestRuns(sofa).AddRunnerAsync(user, kind, runner);
 
-    private async Task<List<Runner>> RunnersSeenByAsync(WebClientSignIn user)
-    {
-        using var response = await user.GetWithTokenAsync($"{await WorkspaceApiAsync()}/runners", Cancellation);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Runner>>(Cancellation))!;
-    }
+    private Task<List<Runner>> RunnersSeenByAsync(WebClientSignIn user) => new TestRuns(sofa).RunnersSeenByAsync(user);
 
     private async Task<List<string>> StoredApiKeysAsync()
     {
@@ -211,12 +202,5 @@ public class RunnerTests(SofaApp sofa)
             Task.FromResult(arguments[0] == "image" ? (0, "") : (0, status));
     }
 
-    private sealed record Runner(
-        Guid Id, string Name, string Kind, string Vendor, Owner Owner, int RunsAtOnce, bool HasApiKey, string? WorkerVolume, SignIn? SignIn);
-
-    private sealed record Owner(string Kind, Guid Id);
-
     private sealed record InboxItem(string Kind, Guid SubjectId, string Title, string Detail, string Url);
-
-    private sealed record SignIn(bool SignedIn, DateTimeOffset? EndsAt, DateTimeOffset? CheckedAt);
 }

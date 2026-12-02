@@ -14,7 +14,7 @@ public static class GitHubWebhooks
             label = new { name = label },
             issue = new { number, title, html_url = $"https://github.com/{repository}/issues/{number}" },
             repository = new { full_name = repository },
-            sender = new { id = by.Id, login = by.Login, type = "User" },
+            sender = UserOf(by),
             installation = new { id = FakeGitHub.InstallationId },
         });
 
@@ -24,9 +24,9 @@ public static class GitHubWebhooks
         {
             action = "created",
             issue = new { number },
-            comment = new { id = commentId, body, user = new { id = by.Id, login = by.Login, type = "User" } },
+            comment = new { id = commentId, body, user = UserOf(by) },
             repository = new { full_name = repository },
-            sender = new { id = by.Id, login = by.Login, type = "User" },
+            sender = UserOf(by),
             installation = new { id = FakeGitHub.InstallationId },
         });
 
@@ -72,9 +72,8 @@ public static class GitHubWebhooks
             installation = new { id = FakeGitHub.InstallationId },
         });
 
-    private static async Task<HttpResponseMessage> DeliverAsync(SofaApp sofa, string gitHubEvent, object payload)
+    public static async Task<HttpResponseMessage> SendAsync(SofaApp sofa, string gitHubEvent, byte[] body, Guid deliveryId, string signature)
     {
-        var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
         using var gateway = sofa.CreateHttpClient(SofaServices.AppGateway);
         using var request = new HttpRequestMessage(HttpMethod.Post, "/webhooks/github")
         {
@@ -82,12 +81,20 @@ public static class GitHubWebhooks
             Headers =
             {
                 { "X-GitHub-Event", gitHubEvent },
-                { "X-GitHub-Delivery", Guid.NewGuid().ToString() },
-                { "X-Hub-Signature-256", sofa.GitHub.Sign(body) },
+                { "X-GitHub-Delivery", deliveryId.ToString() },
+                { "X-Hub-Signature-256", signature },
             },
         };
-        var response = await gateway.SendAsync(request);
+        return await gateway.SendAsync(request);
+    }
+
+    private static async Task<HttpResponseMessage> DeliverAsync(SofaApp sofa, string gitHubEvent, object payload)
+    {
+        var body = Encoding.UTF8.GetBytes(JsonSerializer.Serialize(payload));
+        var response = await SendAsync(sofa, gitHubEvent, body, Guid.NewGuid(), sofa.GitHub.Sign(body));
         response.EnsureSuccessStatusCode();
         return response;
     }
+
+    private static object UserOf(GitHubAccountOnFake account) => new { id = account.Id, login = account.Login, type = "User" };
 }

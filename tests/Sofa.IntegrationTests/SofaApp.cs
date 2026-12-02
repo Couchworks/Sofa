@@ -156,12 +156,14 @@ public sealed class SofaApp : IAsyncLifetime
         _demo = new(() => TestProjects.CreateAsync(this, "DEMO"), LazyThreadSafetyMode.ExecutionAndPublication);
     }
 
-    public async Task<WebClientSignIn> AdaSignedInAsync(CancellationToken cancellation)
+    public async Task<WebClientSignIn> AdaSignedInAsync(CancellationToken cancellation) =>
+        (await TheFirstUserSignedInAsync(cancellation)).Browser;
+
+    public async Task<(WebClientSignIn Browser, Tokens Tokens)> TheFirstUserSignedInAsync(CancellationToken cancellation)
     {
         var ada = (await SetUp).FirstUser;
         var browser = new WebClientSignIn(AddressOf(SofaServices.AppGateway));
-        await browser.SignInAsync(ada.Email, ada.Password, cancellation);
-        return browser;
+        return (browser, await browser.SignInAsync(ada.Email, ada.Password, cancellation));
     }
 
     private async Task<Guid> AddBeaAsync()

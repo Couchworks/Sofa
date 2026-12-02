@@ -126,7 +126,8 @@ public sealed class TestRuns(SofaApp sofa)
         public string Everything => $"{Text} {ToolName} {ToolInput?.GetRawText()} {ToolResult}";
     }
 
-    public sealed record Runner(Guid Id, string Kind, Owner Owner, string? WorkerVolume, SignIn? SignIn);
+    public sealed record Runner(
+        Guid Id, string Name, string Kind, string Vendor, Owner Owner, int RunsAtOnce, bool HasApiKey, string? WorkerVolume, SignIn? SignIn);
 
     public sealed record Owner(string Kind, Guid Id);
 
