@@ -67,6 +67,7 @@ builder.Services.AddDbContext<FlowDb>((services, options) =>
     FlowDb.Configure(options, services.GetRequiredService<NpgsqlDataSource>()));
 builder.Services.AddHostedService<PendingRegistrationsOnStart>();
 builder.Services.AddHttpClient<ConnectionsRepositories>(connections => connections.BaseAddress = ConnectionsRepositories.Address);
+builder.Services.AddHostedService<OlderProjectsOnStart>();
 builder.Services.AddHostedService<RepublishBindingsOnStart>();
 builder.Services.AddScoped<WorkItemMoves>();
 builder.Services.AddHttpClient<IdentityTeams>(identity => identity.BaseAddress = IdentityTeams.Address);
@@ -77,8 +78,6 @@ var app = builder.Build();
 await using (var scope = app.Services.CreateAsyncScope())
 {
     await scope.ServiceProvider.GetRequiredService<FlowDb>().Database.MigrateAsync();
-    await OlderProjects.FillInWhatTheyLackAsync(scope.ServiceProvider.GetRequiredService<FlowDb>(),
-        TimeProvider.System, app.Logger, CancellationToken.None);
 }
 
 app.UseExceptionHandler();
