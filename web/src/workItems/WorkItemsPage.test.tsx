@@ -3,6 +3,7 @@ import { expect, test, vi } from 'vitest'
 import { fakeGateway } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { renderAt } from '@/test/renderAt'
+import { choose, chosenIn } from '@/test/choose'
 import { me, workspaceId } from '@/test/signedIn'
 import { demoProject } from '@/test/workItems'
 
@@ -74,8 +75,8 @@ test('a filter chosen goes into the address and asks Sofa for only those Work It
   const { router } = renderAt('/work-items')
   await screen.findByRole('table', { name: 'Work Items' })
 
-  fireEvent.change(screen.getByLabelText('State'), { target: { value: 'waiting' } })
-  fireEvent.change(screen.getByLabelText('Phase'), { target: { value: 'Plan' } })
+  await choose(screen.getByLabelText('State'), 'Waiting for a User')
+  await choose(screen.getByLabelText('Phase'), 'Plan')
 
   await waitFor(() => expect(router.state.location.search).toEqual({ state: 'waiting', phase: 'Plan' }))
   await waitFor(() => expect(queryOf(requests).getAll('phase')).toEqual(['Plan']))
@@ -91,7 +92,7 @@ test('filters in an address opened again are applied as they were', async () => 
   expect(queryOf(requests).getAll('state')).toEqual(['Done'])
   expect(queryOf(requests).getAll('project')).toEqual(['WEB'])
   expect(queryOf(requests).get('delegatingUser')).toBe('u1')
-  expect((screen.getByLabelText('State') as HTMLSelectElement).value).toBe('done')
+  expect(chosenIn(screen.getByLabelText('State'))).toBe('Done')
 })
 
 test('sorting by a column puts it in the address and orders the rows by it', async () => {

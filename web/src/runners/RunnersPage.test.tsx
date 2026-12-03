@@ -1,4 +1,5 @@
 import { renderAt } from '@/test/renderAt'
+import { choose, optionsOf } from '@/test/choose'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway } from '@/test/fakeGateway'
@@ -32,7 +33,7 @@ const teamKey = {
 
 async function toAdd(kind: string) {
   fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
-  fireEvent.change(await screen.findByLabelText('Which kind'), { target: { value: kind } })
+  await choose(await screen.findByLabelText('Which kind'), kind)
 }
 
 test('shows each Runner with its kind and owner, and how to sign a subscription in from the box', async () => {
@@ -54,7 +55,7 @@ test('an API key is sent once and gone from the page once saved', async () => {
   })
   renderAt('/runners')
 
-  await toAdd('apiKey')
+  await toAdd('Your Anthropic API key')
   const card = (await screen.findByText('Your API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Mine' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-secret' } })
@@ -76,7 +77,7 @@ test('an Admin adds the Team’s API key Runner', async () => {
   })
   renderAt('/runners')
 
-  await toAdd('teamApiKey')
+  await toAdd("The Team's Anthropic API key")
   const card = (await screen.findByText('The Team’s API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Engines’ key' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-team' } })
@@ -93,7 +94,7 @@ test('adding a subscription Runner shows the command to sign it in', async () =>
   })
   renderAt('/runners')
 
-  await toAdd('subscription')
+  await toAdd('Your Claude subscription')
   fireEvent.change(await screen.findByLabelText('Name', { selector: '#subscription-name' }), { target: { value: "Ada's Max" } })
   fireEvent.click(screen.getByRole('button', { name: 'Add subscription Runner' }))
 
@@ -137,6 +138,6 @@ test('a User who is no Admin is offered no Team API key to add', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
 
-  const kinds = within(await screen.findByLabelText('Which kind')).getAllByRole('option').map((option) => option.textContent)
+  const kinds = await optionsOf(await screen.findByLabelText('Which kind'))
   expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key'])
 })

@@ -1,4 +1,5 @@
 import { renderAt } from '@/test/renderAt'
+import { choose } from '@/test/choose'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { fakeGateway } from '@/test/fakeGateway'
@@ -20,8 +21,7 @@ test('an Admin adds a User of the Workspace to the Team and removes another', as
   })
   renderAt('/admin/teams')
 
-  await screen.findByRole('option', { name: 'Bea Kowalski (bea-gh)' })
-  fireEvent.change(screen.getByLabelText('Add to Engines'), { target: { value: bea.userId } })
+  await choose(await screen.findByLabelText('Add to Engines'), 'Bea Kowalski (bea-gh)')
   fireEvent.click(screen.getByRole('button', { name: 'Add' }))
   fireEvent.click(screen.getByRole('button', { name: 'Remove Ada Lovelace' }))
 
