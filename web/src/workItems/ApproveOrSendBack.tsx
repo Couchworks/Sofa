@@ -1,4 +1,5 @@
 import { Link } from '@tanstack/react-router'
+import { useState } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
@@ -24,6 +25,7 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, sho
   const sendingBack = useSendingBack()
   const failure = approving.error ?? sendingBack.error
   const deciding = approving.isPending || sendingBack.isPending
+  const [writingBack, setWritingBack] = useState(showsTheDocument)
   const sendBack = form.handleSubmit((values) => sendingBack.mutate({ params: { path }, body: { comment: values.comment.trim() } }))
 
   return (
@@ -38,19 +40,28 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, sho
         )
       )}
       <div className={`flex flex-col gap-2 ${showsTheDocument ? 'border-t pt-4' : ''}`}>
-        <div>
+        <div className="flex flex-wrap gap-2">
           <Button disabled={deciding} onClick={() => approving.mutate({ params: { path } })}>
             Approve the {workItem.phase}
           </Button>
+          {!writingBack && (
+            <Button variant="outline" onClick={() => setWritingBack(true)}>
+              Send back…
+            </Button>
+          )}
         </div>
-        <Field id={`send-back-${wait.waitId}`} label="Or send it back, saying what to change" className="contents">
-          <Textarea {...form.register('comment')} />
-        </Field>
-        <div>
-          <Button variant="outline" disabled={deciding || comment.trim().length === 0} onClick={() => void sendBack()}>
-            Send back
-          </Button>
-        </div>
+        {writingBack && (
+          <>
+            <Field id={`send-back-${wait.waitId}`} label="Or send it back, saying what to change" className="contents">
+              <Textarea autoFocus={!showsTheDocument} {...form.register('comment')} />
+            </Field>
+            <div>
+              <Button variant="outline" disabled={deciding || comment.trim().length === 0} onClick={() => void sendBack()}>
+                Send back
+              </Button>
+            </div>
+          </>
+        )}
         {failure && (
           <p role="alert" className="text-destructive text-sm">
             {problemOf(failure, 'The decision couldn’t be taken.')}
