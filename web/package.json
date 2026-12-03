@@ -15,7 +15,8 @@
     "lint:clones": "cd .. && node web/conventions/clones.ts src/Sofa.* tests/Sofa.* tools/Sofa.Conventions web/src",
     "typecheck": "tsc -b",
     "test": "vitest run",
-    "generate:api": "openapi-typescript openapi/app-gateway.json --output src/api/schema.d.ts"
+    "generate:api": "openapi-typescript openapi/app-gateway.json --output src/api/schema.d.ts",
+    "prototype": "vite --config vite.prototype.config.ts"
   },
   "dependencies": {
     "@base-ui/react": "1.9.0",
