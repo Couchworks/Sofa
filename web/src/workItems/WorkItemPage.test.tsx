@@ -350,3 +350,16 @@ test('a section a Work Item has no such of says so', async () => {
 
   expect(await screen.findByText('DEMO-1 has no such section.')).toBeDefined()
 })
+
+test("a Gate on the Work Item's page is approved at once, or sent back once a comment is opened and written", async () => {
+  const { requests } = gateway(awaitingTheSpec, { [`POST ${workItemApi}/phases/Spec/sending-back`]: { body: awaitingTheSpec } })
+  renderAt('/work-items/DEMO-1')
+  const waiting = await screen.findByRole('region', { name: 'What it waits for' })
+  expect(within(waiting).queryByLabelText('Or send it back, saying what to change')).toBeNull()
+
+  fireEvent.click(within(waiting).getByRole('button', { name: 'Send back…' }))
+  fireEvent.change(within(waiting).getByLabelText('Or send it back, saying what to change'), { target: { value: 'Say how it syncs.' } })
+  fireEvent.click(within(waiting).getByRole('button', { name: 'Send back' }))
+
+  expect(await bodySent(requests, 'POST')).toEqual({ comment: 'Say how it syncs.' })
+})
