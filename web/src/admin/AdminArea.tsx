@@ -1,4 +1,3 @@
-import { AddUserCard } from './AddUserCard'
 import { ConnectionsCard } from './ConnectionsCard'
 import { GitHubAppCard } from './GitHubAppCard'
 
@@ -7,7 +6,6 @@ export function AdminArea({ workspaceId }: { workspaceId: string }) {
     <section className="flex w-full flex-col gap-4">
       <GitHubAppCard workspaceId={workspaceId} />
       <ConnectionsCard workspaceId={workspaceId} />
-      <AddUserCard workspaceId={workspaceId} />
     </section>
   )
 }

@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { problemOf } from '@/lib/problems'
@@ -15,7 +16,7 @@ type Runner = components['schemas']['RunnerDetails']
 
 type RunsAtOnce = { runsAtOnce: string }
 
-export function RunnerItem({ workspaceId, runner }: { workspaceId: string; runner: Runner }) {
+export function RunnerItem({ workspaceId, runner, running }: { workspaceId: string; runner: Runner; running?: number }) {
   const form = useForm<RunsAtOnce>({ defaultValues: { runsAtOnce: String(runner.runsAtOnce) } })
   const runsAtOnce = useWatch({ control: form.control, name: 'runsAtOnce' })
   const limiting = useLimitingRunsAtOnce()
@@ -35,6 +36,12 @@ export function RunnerItem({ workspaceId, runner }: { workspaceId: string; runne
         <CardDescription>{runner.kind === 'ApiKey' ? 'Its API key is saved, and never shown again.' : <SignInState runner={runner} />}</CardDescription>
       </CardHeader>
       <CardContent className="mt-2 flex flex-col gap-3">
+        <p className="text-sm">
+          <span className="font-medium tabular-nums">{running ?? '…'}</span> of {String(runner.runsAtOnce)} Runs running now ·{' '}
+          <Link to="/runs" search={{ runner: runner.name }} className="underline underline-offset-4">
+            its Runs
+          </Link>
+        </p>
         {runner.kind === 'Subscription' && <SignInWarning runner={runner} />}
         {runner.kind === 'Subscription' && (
           <div className="flex flex-col gap-1">

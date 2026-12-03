@@ -2,7 +2,7 @@ import { LoadedProject } from './LoadedProject'
 import { BindingCard } from './BindingCard'
 import { PackageHostsCard } from './PackageHostsCard'
 import { FlowCard } from './FlowCard'
-import { AgentCard } from './AgentCard'
+import { AgentsTable } from './AgentsTable'
 
 export function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspaceId: string; isAdmin: boolean; projectKey: string }) {
   return (
@@ -13,12 +13,7 @@ export function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspac
           <BindingCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <PackageHostsCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <FlowCard project={project} />
-          <section className="flex flex-col gap-4">
-            <h2 className="font-heading text-base font-medium">Agents</h2>
-            {project.agents.map((agent) => (
-              <AgentCard key={agent.id} workspaceId={workspaceId} projectKey={project.key} agent={agent} />
-            ))}
-          </section>
+          <AgentsTable workspaceId={workspaceId} projectKey={project.key} agents={project.agents} />
         </>
       )}
     </LoadedProject>

@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, Users } from 'lucide-react'
+import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, UserRound, Users } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -29,8 +29,9 @@ const pages = [
 ] as const
 
 const adminPages = [
-  { to: '/admin/github', label: 'GitHub', icon: Plug },
+  { to: '/admin/users', label: 'Users', icon: UserRound },
   { to: '/admin/teams', label: 'Teams', icon: Users },
+  { to: '/admin/github', label: 'GitHub', icon: Plug },
 ] as const
 
 export function AppSidebar() {
