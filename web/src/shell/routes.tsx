@@ -1,12 +1,14 @@
 import { createRootRoute, createRoute, redirect } from '@tanstack/react-router'
+import { AdminGitHubPage } from '@/admin/AdminGitHubPage'
 import { SetupPage } from '@/auth/SetupPage'
 import { SignedInPage } from '@/auth/SignedInPage'
-import { InboxPage } from '@/inbox/InboxPage'
 import { ProjectsPage } from '@/projects/ProjectsPage'
 import { RunnersPage } from '@/runners/RunnersPage'
 import { TeamPage } from '@/team/TeamPage'
 import { AppShell } from './AppShell'
 import { HomePage } from './HomePage'
+import { InboxItemRoute } from './InboxItemRoute'
+import { InboxRoute } from './InboxRoute'
 import { NotFoundPage } from './NotFoundPage'
 import { PhaseRoute } from './PhaseRoute'
 import { ProjectRoute } from './ProjectRoute'
@@ -41,7 +43,11 @@ const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'shell', c
 
 const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: '/', component: HomePage })
 
-const inboxRoute = createRoute({ getParentRoute: () => shellRoute, path: '/inbox', component: InboxPage })
+const projectSearchOf = (search: Record<string, unknown>): { project?: string } => ({ project: typeof search.project === 'string' && search.project ? search.project : undefined })
+
+const inboxRoute = createRoute({ getParentRoute: () => shellRoute, path: '/inbox', validateSearch: projectSearchOf, component: InboxRoute })
+
+const inboxItemRoute = createRoute({ getParentRoute: () => shellRoute, path: '/inbox/$itemId', validateSearch: projectSearchOf, component: InboxItemRoute })
 
 const workItemsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/work-items', validateSearch: listSearchOf, component: WorkItemsRoute })
 
@@ -82,6 +88,8 @@ const runnersRoute = createRoute({ getParentRoute: () => shellRoute, path: '/run
 
 const teamsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin/teams', component: TeamPage })
 
+const gitHubRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin/github', component: AdminGitHubPage })
+
 const oldWorkItemRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$projectKey/work-items/$workItemKey',
@@ -113,5 +121,5 @@ export const routeTree = rootRoute.addChildren([
   oldWorkItemRoute,
   oldPhaseRoute,
   oldTeamRoute,
-  shellRoute.addChildren([homeRoute, inboxRoute, workItemsRoute, workItemRoute, workItemTabRoute, runsRoute, runRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
+  shellRoute.addChildren([homeRoute, inboxRoute, inboxItemRoute, workItemsRoute, workItemRoute, workItemTabRoute, runsRoute, runRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute, gitHubRoute]),
 ])

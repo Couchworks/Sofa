@@ -10,6 +10,11 @@
     "heading": "Inbox"
   },
   {
+    "name": "inbox-gate-open",
+    "path": "/inbox/01a23877-3a23-7914-87d2-0ebf63269381",
+    "heading": "Inbox"
+  },
+  {
     "name": "work-items",
     "path": "/work-items",
     "heading": "Work Items"
@@ -103,6 +108,11 @@
     "name": "teams",
     "path": "/admin/teams",
     "heading": "Team"
+  },
+  {
+    "name": "admin-github",
+    "path": "/admin/github",
+    "heading": "GitHub"
   },
   {
     "name": "not-found",

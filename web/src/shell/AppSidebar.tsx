@@ -1,5 +1,5 @@
 import { Link } from '@tanstack/react-router'
-import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Users } from 'lucide-react'
+import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, Users } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -26,6 +26,11 @@ const pages = [
   { to: '/runs', label: 'Runs', icon: Play },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/runners', label: 'Runners', icon: Bot },
+] as const
+
+const adminPages = [
+  { to: '/admin/github', label: 'GitHub', icon: Plug },
+  { to: '/admin/teams', label: 'Teams', icon: Users },
 ] as const
 
 export function AppSidebar() {
@@ -76,12 +81,14 @@ export function AppSidebar() {
               <SidebarGroupLabel>Admin</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  <SidebarMenuItem>
-                    <SidebarMenuButton render={<Link to="/admin/teams" onClick={close} activeProps={{ 'data-active': true, 'aria-current': 'page' }} />}>
-                      <Users />
-                      <span>Teams</span>
-                    </SidebarMenuButton>
-                  </SidebarMenuItem>
+                  {adminPages.map((page) => (
+                    <SidebarMenuItem key={page.to}>
+                      <SidebarMenuButton render={<Link to={page.to} onClick={close} activeProps={{ 'data-active': true, 'aria-current': 'page' }} />}>
+                        <page.icon />
+                        <span>{page.label}</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  ))}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>

@@ -11,13 +11,14 @@ import { useApproving, useSendingBack } from './queries'
 
 type SendingBack = { comment: string }
 
-type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait; showsTheDocument?: boolean }
+type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait; theDocument?: 'inFull' | 'summarised' | 'linked' }
 
 type WorkItem = components['schemas']['WorkItemDetails']
 
 type Wait = components['schemas']['WaitDetails']
 
-export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, showsTheDocument = true }: Props) {
+export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, theDocument = 'inFull' }: Props) {
+  const showsTheDocument = theDocument !== 'linked'
   const form = useForm<SendingBack>({ defaultValues: { comment: '' } })
   const comment = useWatch({ control: form.control, name: 'comment' })
   const path = { workspaceId, key: projectKey, workItemKey: workItem.key, phase: workItem.phase! }
@@ -31,7 +32,7 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, sho
   return (
     <div className="flex flex-col gap-4">
       {showsTheDocument ? (
-        <Contribution workspaceId={workspaceId} runId={wait.waitId} />
+        <Contribution workspaceId={workspaceId} runId={wait.waitId} summarised={theDocument === 'summarised'} />
       ) : (
         workItem.phase && (
           <Link to="/work-items/$workItemKey/$tab" params={{ workItemKey: workItem.key, tab: workItem.phase.toLowerCase() }} className="text-sm underline underline-offset-4">

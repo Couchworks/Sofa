@@ -44,20 +44,15 @@ function requestTo(requests: Request[], path: string) {
   return requests.find((request) => new URL(request.url).pathname === path)
 }
 
-test('shows who is signed in, asking the App Gateway with their token', async () => {
-  const { requests } = fakeGateway({
-    'GET /api/me': { body: ada },
-    'GET /api/status': { body: { name: 'Sofa', environment: 'Development', time: '2026-11-27T12:00:00Z' } },
-  })
+test('the User menu shows who is signed in, asking the App Gateway with their token', async () => {
+  const { requests } = fakeGateway({ 'GET /api/me': { body: ada } })
 
   renderAt('/')
+  fireEvent.click(await screen.findByRole('button', { name: /theme and signing out/ }))
 
-  const card = (await screen.findAllByText("Ada's Workspace")).map((text) => text.closest('[data-slot=card]')).find(Boolean) as HTMLElement
-  expect(within(card).getByText('Ada Lovelace')).toBeDefined()
-  expect(within(card).getByText('ada@example.com')).toBeDefined()
-  expect(within(card).getByText('Engines')).toBeDefined()
-  expect(within(card).getByText('Admin')).toBeDefined()
-  expect(await screen.findByText('Up')).toBeDefined()
+  const menu = await screen.findByRole('menu')
+  expect(within(menu).getByText('Ada Lovelace')).toBeDefined()
+  expect(within(menu).getByText('ada@example.com')).toBeDefined()
   expect(requestTo(requests, '/api/me')!.headers.get('Authorization')).toBe('Bearer adas-token')
 })
 
@@ -70,11 +65,12 @@ test('starts signing in when no one is signed in', async () => {
   await waitFor(() => expect(session.startSigningIn).toHaveBeenCalledOnce())
 })
 
-test('signs out from the button', async () => {
+test('signs out from the User menu', async () => {
   fakeGateway({ 'GET /api/me': { body: ada } })
   renderAt('/')
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Sign out' }))
+  fireEvent.click(await screen.findByRole('button', { name: /theme and signing out/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Sign out' }))
 
   expect(session.signOut).toHaveBeenCalledOnce()
 })
@@ -82,7 +78,7 @@ test('signs out from the button', async () => {
 test('shows the App Gateway unreachable when its status fails', async () => {
   fakeGateway({ 'GET /api/me': { body: ada }, 'GET /api/status': { status: 502 } })
 
-  renderAt('/')
+  renderAt('/admin/github')
 
   expect(await screen.findByText('Unreachable')).toBeDefined()
 })
@@ -130,43 +126,45 @@ test('after signing in, a return address elsewhere is not followed', async () =>
 })
 
 test('a User who is no Admin sees no admin pages', async () => {
-  const bea = { ...ada, workspaces: [{ ...ada.workspaces[0], isAdmin: false }] }
-  fakeGateway({ 'GET /api/me': { body: bea } })
+  fakeGateway({ 'GET /api/me': { body: { ...ada, workspaces: [{ ...ada.workspaces[0], isAdmin: false }] } } })
 
-  renderAt('/')
+  renderAt('/admin/github')
 
-  expect(await screen.findByRole('button', { name: 'Link your GitHub account' })).toBeDefined()
-  expect(screen.queryByText('GitHub App')).toBeNull()
+  expect(await screen.findByText('Only an Admin of the Workspace sees its GitHub App and Connections.')).toBeDefined()
+  expect(within(screen.getByRole('navigation', { name: 'Sofa' })).queryByRole('link', { name: 'GitHub' })).toBeNull()
 })
 
 test('an Admin sees the admin pages of the Workspace they administer', async () => {
   const { requests } = fakeGateway({ 'GET /api/me': { body: ada } })
 
-  renderAt('/')
+  renderAt('/admin/github')
 
   expect(await screen.findByText('GitHub App')).toBeDefined()
+  expect(within(screen.getByRole('navigation', { name: 'Sofa' })).getByRole('link', { name: 'GitHub' }).getAttribute('href')).toBe('/admin/github')
   await waitFor(() => expect(requestTo(requests, `/api/workspaces/${ada.workspaces[0].id}/github-app`)).toBeDefined())
 })
 
-test('linking a GitHub account goes to GitHub where Sofa says', async () => {
+test('linking a GitHub account from the User menu goes to GitHub where Sofa says', async () => {
   fakeGateway({
     'GET /api/me': { body: ada },
     'POST /api/me/github-link': { body: { authorizeUrl: 'https://github.com/login/oauth/authorize?state=s' } },
   })
   renderAt('/')
 
-  fireEvent.click(await screen.findByRole('button', { name: 'Link your GitHub account' }))
+  fireEvent.click(await screen.findByRole('button', { name: /theme and signing out/ }))
+  fireEvent.click(await screen.findByRole('menuitem', { name: 'Link your GitHub account' }))
 
   await waitFor(() => expect(navigation.goTo).toHaveBeenCalledWith('https://github.com/login/oauth/authorize?state=s'))
 })
 
-test('a linked GitHub account is shown instead of the link button', async () => {
+test('a linked GitHub account is shown instead of the link', async () => {
   fakeGateway({ 'GET /api/me': { body: { ...ada, gitHubLogin: 'ada-gh' } } })
-
   renderAt('/')
 
+  fireEvent.click(await screen.findByRole('button', { name: /theme and signing out/ }))
+
   expect(await screen.findByText('Signs in with GitHub as ada-gh.')).toBeDefined()
-  expect(screen.queryByRole('button', { name: 'Link your GitHub account' })).toBeNull()
+  expect(screen.queryByRole('menuitem', { name: 'Link your GitHub account' })).toBeNull()
 })
 
 test('signing in with GitHub keeps the authorization request to come back to', async () => {
