@@ -22,7 +22,7 @@ public static class ReportHandler
         }
 
         var body = CommentBodies.Report(report.Phase, report.WorkItemKey, report.Summary, report.Detail,
-            sofa.OfWorkItem(request.ProjectKey, report.WorkItemKey));
+            sofa.OfWorkItem(report.WorkItemKey));
         var childKey = report.OfAChild ? report.WorkItemKey : ReportComment.OfTheRoot;
         var kept = await db.ReportComments.FindAsync([request.Id, report.Phase, childKey], cancellation);
         if (kept is not null && await reporter.UpdateAsync(new CommentRef(request.Issue, kept.CommentId), body, cancellation))

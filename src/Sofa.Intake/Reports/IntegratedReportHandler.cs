@@ -21,7 +21,7 @@ public static class IntegratedReportHandler
         }
 
         var body = CommentBodies.IntegratedReport(report.WorkItemKey, report.IntegrationBranch, report.Children, report.PullRequestUrl,
-            sofa.OfWorkItem(request.ProjectKey, report.WorkItemKey));
+            sofa.OfWorkItem(report.WorkItemKey));
         if (request.IntegratedReportCommentId is { } commentId && await reporter.UpdateAsync(new CommentRef(request.Issue, commentId), body, cancellation))
         {
             logger.LogInformation("Updated {Key}'s Integrated Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);
