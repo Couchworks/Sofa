@@ -1,21 +1,26 @@
-import { AdminArea } from '@/admin/AdminArea'
 import { ReturnFromGitHub } from '@/admin/ReturnFromGitHub'
-import { GatewayStatus } from './GatewayStatus'
+import { HomeCounts } from './HomeCounts'
+import { HomeLately } from './HomeLately'
+import { HomeRunning } from './HomeRunning'
+import { HomeWaiting } from './HomeWaiting'
 import { Page } from './Page'
-import { useMe } from './queries'
-import { SignedInUser } from './SignedInUser'
+import { useWorkspace } from './queries'
 
 export function HomePage() {
-  const me = useMe()
-  const administered = me.data?.workspaces.find((workspace) => workspace.isAdmin)
+  const { workspace } = useWorkspace()
   return (
     <Page title="Home">
-      <div className="flex max-w-sm flex-col gap-4">
-        <ReturnFromGitHub />
-        <SignedInUser me={me} />
-        {administered && <AdminArea workspaceId={administered.id} />}
-        <GatewayStatus />
-      </div>
+      <ReturnFromGitHub />
+      {workspace && (
+        <>
+          <HomeCounts workspaceId={workspace.id} />
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-2">
+            <HomeWaiting workspaceId={workspace.id} />
+            <HomeRunning workspaceId={workspace.id} />
+          </div>
+          <HomeLately workspaceId={workspace.id} />
+        </>
+      )}
     </Page>
   )
 }

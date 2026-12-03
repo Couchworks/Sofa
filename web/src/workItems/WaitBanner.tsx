@@ -12,7 +12,7 @@ export function WaitBanner({ workspaceId, projectKey, item }: { workspaceId: str
         <p className="font-medium">Waiting for a User since {momentOf(item.waiting.since)}</p>
         {item.waiting.kind === 'Approval' && <p>{item.waiting.why}</p>}
       </div>
-      <WaitActions workspaceId={workspaceId} projectKey={projectKey} workItem={item} wait={item.waiting} showsTheDocument={false} />
+      <WaitActions workspaceId={workspaceId} projectKey={projectKey} workItem={item} wait={item.waiting} theDocument="linked" />
     </section>
   )
 }

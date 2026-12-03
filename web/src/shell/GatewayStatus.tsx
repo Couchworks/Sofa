@@ -6,7 +6,7 @@ export function GatewayStatus() {
   const status = useGatewayStatus()
 
   return (
-    <Card className="w-full max-w-sm" size="sm">
+    <Card size="sm">
       <CardHeader>
         <CardTitle>Sofa</CardTitle>
         <CardDescription>The App Gateway, as the web client sees it.</CardDescription>
