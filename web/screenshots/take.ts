@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, type Page } from 'playwright'
 import { preview } from 'vite'
-import installation from '../fixtures/installation.json' with { type: 'json' }
+import { installationAnswerOf } from '../fixtures/installationAnswers.ts'
 import routes from '../fixtures/routes.json' with { type: 'json' }
 
 const looks = [
@@ -13,7 +13,6 @@ const looks = [
 ] as const
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
-const answers = installation as Record<string, unknown>
 const out = join(import.meta.dirname, 'out')
 mkdirSync(out, { recursive: true })
 
@@ -26,11 +25,8 @@ for (const look of looks) {
   const context = await browser.newContext({ viewport: look.viewport, colorScheme: look.colorScheme, reducedMotion: 'reduce' })
   await context.addInitScript(signedInAs, origin)
   await context.route('**/api/**', async (route) => {
-    const path = new URL(route.request().url()).pathname
-    const answer = answers[path]
-    await (answer === undefined
-      ? route.fulfill({ status: 404, json: { title: 'The Workspace has no such Work Item.', status: 404 } })
-      : route.fulfill({ json: answer }))
+    const { status, body } = installationAnswerOf(new URL(route.request().url()))
+    await route.fulfill({ status, json: body })
   })
   const page = await context.newPage()
   for (const { name, path, heading } of routes) {

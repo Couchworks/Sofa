@@ -1,11 +1,10 @@
-import installation from '../../fixtures/installation.json'
-import { fakeGateway } from './fakeGateway'
-
-export const installationWorkspaceId = '0195e7a0-0000-7000-8000-0000000000aa'
-
-const notFound = { status: 404, body: { title: 'The Workspace has no such Work Item.', status: 404 } }
+import { vi } from 'vitest'
+import { installationAnswerOf } from '../../fixtures/installationAnswers'
 
 export function installationGateway() {
-  const answers = Object.fromEntries(Object.entries(installation).map(([path, body]) => [`GET ${path}`, { body }]))
-  return fakeGateway({ ...answers, [`GET /api/workspaces/${installationWorkspaceId}/projects/WEB/work-items/WEB-999`]: notFound })
+  vi.stubGlobal('fetch', async (input: Request | string, init?: RequestInit) => {
+    const request = typeof input === 'string' ? new Request(new URL(input, window.location.origin), init) : input
+    const { status, body } = installationAnswerOf(new URL(request.url))
+    return Response.json(body, { status })
+  })
 }

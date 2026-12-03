@@ -1,16 +1,87 @@
 [
-  { "name": "home", "path": "/", "heading": "Home" },
-  { "name": "inbox", "path": "/inbox", "heading": "Inbox" },
-  { "name": "projects", "path": "/projects", "heading": "Projects" },
-  { "name": "project-web", "path": "/projects/WEB", "heading": "Project WEB" },
-  { "name": "phase-plan", "path": "/projects/WEB/settings/phases/Plan", "heading": "Plan Phase" },
-  { "name": "work-item-at-its-gate", "path": "/work-items/WEB-11", "heading": "WEB-11" },
-  { "name": "work-item-split-root", "path": "/work-items/WEB-7", "heading": "WEB-7" },
-  { "name": "work-item-child", "path": "/work-items/WEB-8", "heading": "WEB-8" },
-  { "name": "work-item-reviewed", "path": "/work-items/WEB-5", "heading": "WEB-5" },
-  { "name": "work-item-small-track", "path": "/work-items/DOTNET-2", "heading": "DOTNET-2" },
-  { "name": "work-item-missing", "path": "/work-items/WEB-999", "heading": "WEB-999" },
-  { "name": "runners", "path": "/runners", "heading": "Runners" },
-  { "name": "teams", "path": "/admin/teams", "heading": "Team" },
-  { "name": "not-found", "path": "/no-such-page", "heading": "Not found" }
+  {
+    "name": "home",
+    "path": "/",
+    "heading": "Home"
+  },
+  {
+    "name": "inbox",
+    "path": "/inbox",
+    "heading": "Inbox"
+  },
+  {
+    "name": "work-items",
+    "path": "/work-items",
+    "heading": "Work Items"
+  },
+  {
+    "name": "work-items-every-state",
+    "path": "/work-items?state=all",
+    "heading": "Work Items"
+  },
+  {
+    "name": "projects",
+    "path": "/projects",
+    "heading": "Projects"
+  },
+  {
+    "name": "project-web",
+    "path": "/projects/WEB",
+    "heading": "Project WEB"
+  },
+  {
+    "name": "project-web-settings",
+    "path": "/projects/WEB/settings",
+    "heading": "Settings"
+  },
+  {
+    "name": "phase-plan",
+    "path": "/projects/WEB/settings/phases/Plan",
+    "heading": "Plan Phase"
+  },
+  {
+    "name": "work-item-at-its-gate",
+    "path": "/work-items/WEB-11",
+    "heading": "WEB-11"
+  },
+  {
+    "name": "work-item-split-root",
+    "path": "/work-items/WEB-7",
+    "heading": "WEB-7"
+  },
+  {
+    "name": "work-item-child",
+    "path": "/work-items/WEB-8",
+    "heading": "WEB-8"
+  },
+  {
+    "name": "work-item-reviewed",
+    "path": "/work-items/WEB-5",
+    "heading": "WEB-5"
+  },
+  {
+    "name": "work-item-small-track",
+    "path": "/work-items/DOTNET-2",
+    "heading": "DOTNET-2"
+  },
+  {
+    "name": "work-item-missing",
+    "path": "/work-items/WEB-999",
+    "heading": "WEB-999"
+  },
+  {
+    "name": "runners",
+    "path": "/runners",
+    "heading": "Runners"
+  },
+  {
+    "name": "teams",
+    "path": "/admin/teams",
+    "heading": "Team"
+  },
+  {
+    "name": "not-found",
+    "path": "/no-such-page",
+    "heading": "Not found"
+  }
 ]

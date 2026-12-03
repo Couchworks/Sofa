@@ -13,6 +13,7 @@ const inbox = queryOf('/api/workspaces/{workspaceId}/inbox')
 
 test('a Work Item’s change is about every list and page of Work Items, and not about its Project', () => {
   expect(isAboutWorkItems(workItems)).toBe(true)
+  expect(isAboutWorkItems(queryOf('/api/workspaces/{workspaceId}/work-items'))).toBe(true)
   expect(isAboutWorkItems(workItem)).toBe(true)
   expect(isAboutWorkItems(project)).toBe(false)
   expect(isAboutWorkItems(inbox)).toBe(false)
