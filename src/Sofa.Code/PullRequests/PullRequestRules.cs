@@ -59,6 +59,11 @@ public static class PullRequestRules
 
     public static void Apply(KeptPullRequest kept, SeenPullRequest seen, string workItemKey)
     {
+        if (IsOlderThanItsMerge(kept, seen))
+        {
+            return;
+        }
+
         kept.WorkItemKey = workItemKey;
         kept.Title = seen.Title;
         kept.Url = seen.Url;
@@ -69,4 +74,7 @@ public static class PullRequestRules
         kept.HeadSha = seen.HeadSha ?? kept.HeadSha;
         kept.ClosedAt = seen.State == PullRequestState.Open ? null : kept.ClosedAt ?? seen.At;
     }
+
+    private static bool IsOlderThanItsMerge(KeptPullRequest kept, SeenPullRequest seen) =>
+        kept.State == PullRequestState.Merged && seen.State != PullRequestState.Merged;
 }
