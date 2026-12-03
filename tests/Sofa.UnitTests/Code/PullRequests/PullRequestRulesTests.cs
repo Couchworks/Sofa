@@ -54,6 +54,20 @@ public class PullRequestRulesTests
     }
 
     [Theory]
+    [InlineData(PullRequestState.Open)]
+    [InlineData(PullRequestState.ClosedUnmerged)]
+    public void A_merged_pull_request_stays_merged_whatever_older_news_of_it_comes_after(PullRequestState older)
+    {
+        var pull = Kept(PullRequestState.Merged);
+        pull.ClosedAt = DateTimeOffset.UnixEpoch;
+
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1: an older title", "u", "sofa/DEMO-1", "main", "main", older, DateTimeOffset.UnixEpoch), "DEMO-1");
+
+        Assert.Equal((PullRequestState.Merged, (DateTimeOffset?)DateTimeOffset.UnixEpoch), (pull.State, pull.ClosedAt));
+        Assert.Null(PullRequestRules.EventForChange(PullRequestState.Merged, pull));
+    }
+
+    [Theory]
     [InlineData("main", "main", true)]
     [InlineData("release", "main", false)]
     [InlineData("main", "trunk", false)]

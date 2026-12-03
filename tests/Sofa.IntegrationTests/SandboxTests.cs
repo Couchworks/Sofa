@@ -102,14 +102,38 @@ public class SandboxTests(SofaApp sofa)
         var merged = await _runs.LoggedByAsync(SofaServices.Code, line => line.Contains("PullRequestMerged for DEMO-1", StringComparison.Ordinal));
         await GitHubWebhooks.PullRequestAsync(sofa, TestProjects.DemoRepository, 42, "closed", "Try another toggle", "sofa/DEMO-2");
         var closed = await _runs.LoggedByAsync(SofaServices.Code, line => line.Contains("PullRequestClosedUnmerged for DEMO-2", StringComparison.Ordinal));
-        var listed = await PullRequestsAsync(ada, pullRequests);
+        var pull = await UntilAsync(ada, pullRequests, listed => listed.State == "Merged");
 
         Assert.Contains("#41", opened);
         Assert.Contains("#41", merged);
         Assert.Contains("#42", closed);
-        var pull = Assert.Single(listed);
+        Assert.Single(await PullRequestsAsync(ada, pullRequests));
         Assert.Equal((41L, "Merged", "DEMO-1", "sofa/DEMO-1", "main"), (pull.Number, pull.State, pull.WorkItemKey, pull.HeadBranch, pull.BaseBranch));
         Assert.NotNull(pull.ClosedAt);
+    }
+
+    [Fact]
+    public async Task A_pull_requests_opening_and_merge_delivered_at_once_are_kept_as_one_pull_request_that_merged()
+    {
+        await sofa.TheDemoProject;
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        var workspace = (await sofa.SetUp).FirstUser.WorkspaceId;
+        int[] numbers = [43, 44, 45, 46, 47];
+        await UntilCodeKnowsTheProjectAsync(ada, $"/api/workspaces/{workspace}/projects/DEMO/work-items/DEMO-43/pull-requests");
+
+        await Task.WhenAll(numbers.SelectMany(number => new[]
+        {
+            GitHubWebhooks.PullRequestAsync(sofa, TestProjects.DemoRepository, number, "opened", $"DEMO-{number}: Add a sidebar", $"sofa/DEMO-{number}"),
+            GitHubWebhooks.PullRequestAsync(sofa, TestProjects.DemoRepository, number, "closed", $"DEMO-{number}: Add a sidebar", $"sofa/DEMO-{number}", merged: true),
+        }));
+
+        foreach (var number in numbers)
+        {
+            var pullRequests = $"/api/workspaces/{workspace}/projects/DEMO/work-items/DEMO-{number}/pull-requests";
+            var merged = await UntilAsync(ada, pullRequests, pull => pull.State == "Merged");
+            Assert.Single(await PullRequestsAsync(ada, pullRequests));
+            Assert.Equal(number, merged.Number);
+        }
     }
 
     [Fact]
