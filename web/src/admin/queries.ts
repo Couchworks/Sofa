@@ -1,4 +1,5 @@
 import { api } from '@/api/client'
+import { confirming } from '@/lib/confirming'
 import { goTo } from '@/lib/navigation'
 import { sendManifestToGitHub } from './sendManifestToGitHub'
 
@@ -28,5 +29,5 @@ export function useInstallingTheGitHubApp() {
 }
 
 export function useAddingAUser() {
-  return api.useMutation('post', '/api/workspaces/{workspaceId}/users')
+  return api.useMutation('post', '/api/workspaces/{workspaceId}/users', { onSuccess: confirming('User added.') })
 }

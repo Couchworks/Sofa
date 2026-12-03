@@ -1,10 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
 import { NativeSelect } from '@/components/NativeSelect'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
-import { projectPath } from '@/lib/paths'
 import { useChangingAPhase } from './queries'
 import { panelRoleOf } from './panels'
 import { changesOf, phaseChangeOf, type PhaseChanges } from './phases'
@@ -97,7 +97,7 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
           <InstructionsField id={`${id}-instructions`} {...form.register('instructions')} />
           {changing.isError && <Problem error={changing.error} fallback="The Phase couldn’t be changed." />}
           <p className="text-muted-foreground text-sm">
-            Each Agent’s model and brief are changed on the <a className="underline underline-offset-4" href={projectPath(project.key)}>Project’s page</a>.
+            Each Agent’s model and brief are changed on the <Link className="underline underline-offset-4" to="/projects/$projectKey" params={{ projectKey: project.key }}>Project’s page</Link>.
           </p>
         </CardContent>
         <CardFooter className="mt-3">

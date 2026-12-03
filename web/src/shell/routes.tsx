@@ -1,0 +1,101 @@
+import { createRootRoute, createRoute, redirect } from '@tanstack/react-router'
+import { SetupPage } from '@/auth/SetupPage'
+import { SignedInPage } from '@/auth/SignedInPage'
+import { InboxPage } from '@/inbox/InboxPage'
+import { ProjectsPage } from '@/projects/ProjectsPage'
+import { RunnersPage } from '@/runners/RunnersPage'
+import { TeamPage } from '@/team/TeamPage'
+import { AppShell } from './AppShell'
+import { HomePage } from './HomePage'
+import { NotFoundPage } from './NotFoundPage'
+import { PhaseRoute } from './PhaseRoute'
+import { ProjectRoute } from './ProjectRoute'
+import { Root } from './Root'
+import { SignInRoute } from './SignInRoute'
+import { WorkItemRoute } from './WorkItemRoute'
+
+const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage })
+
+const setupRoute = createRoute({ getParentRoute: () => rootRoute, path: '/setup', component: SetupPage })
+
+const signInRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/sign-in',
+  validateSearch: (search: Record<string, unknown>) => ({
+    returnUrl: typeof search.returnUrl === 'string' ? search.returnUrl : undefined,
+    problem: typeof search.problem === 'string' ? search.problem : undefined,
+  }),
+  component: SignInRoute,
+})
+
+const signedInRoute = createRoute({ getParentRoute: () => rootRoute, path: '/signed-in', component: SignedInPage })
+
+const shellRoute = createRoute({ getParentRoute: () => rootRoute, id: 'shell', component: AppShell })
+
+const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: '/', component: HomePage })
+
+const inboxRoute = createRoute({ getParentRoute: () => shellRoute, path: '/inbox', component: InboxPage })
+
+const workItemRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/work-items/$workItemKey',
+  component: WorkItemRoute,
+})
+
+const projectsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/projects', component: ProjectsPage })
+
+const projectRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/projects/$projectKey',
+  component: ProjectRoute,
+})
+
+const projectSettingsRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/projects/$projectKey/settings',
+  component: ProjectRoute,
+})
+
+const phaseRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/projects/$projectKey/settings/phases/$phase',
+  component: PhaseRoute,
+})
+
+const runnersRoute = createRoute({ getParentRoute: () => shellRoute, path: '/runners', component: RunnersPage })
+
+const teamsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin/teams', component: TeamPage })
+
+const oldWorkItemRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects/$projectKey/work-items/$workItemKey',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/work-items/$workItemKey', params: { workItemKey: params.workItemKey }, replace: true })
+  },
+})
+
+const oldPhaseRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/projects/$projectKey/phases/$phase',
+  beforeLoad: ({ params }) => {
+    throw redirect({ to: '/projects/$projectKey/settings/phases/$phase', params, replace: true })
+  },
+})
+
+const oldTeamRoute = createRoute({
+  getParentRoute: () => rootRoute,
+  path: '/team',
+  beforeLoad: () => {
+    throw redirect({ to: '/admin/teams', replace: true })
+  },
+})
+
+export const routeTree = rootRoute.addChildren([
+  setupRoute,
+  signInRoute,
+  signedInRoute,
+  oldWorkItemRoute,
+  oldPhaseRoute,
+  oldTeamRoute,
+  shellRoute.addChildren([homeRoute, inboxRoute, workItemRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
+])

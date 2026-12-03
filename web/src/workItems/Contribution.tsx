@@ -13,7 +13,7 @@ export function Contribution({ workspaceId, runId }: { workspaceId: string; runI
   }
 
   return (
-    <section aria-label="Contribution" className="flex flex-col gap-3">
+    <div role="group" aria-label="Contribution" className="flex flex-col gap-3">
       <Badge variant="outline">Outcome: {contribution.data.outcome}</Badge>
       <Markdown>{contribution.data.markdown}</Markdown>
       {contribution.data.attachments.length > 0 && (
@@ -25,6 +25,6 @@ export function Contribution({ workspaceId, runId }: { workspaceId: string; runI
           ))}
         </ul>
       )}
-    </section>
+    </div>
   )
 }

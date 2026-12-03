@@ -1,4 +1,6 @@
-import { problemOf } from '@/lib/problems'
+import { LoadFailed } from '@/components/LoadFailed'
+import { Loading } from '@/components/Loading'
+import { Link } from '@tanstack/react-router'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { useProject } from '@/projects/queries'
@@ -8,7 +10,6 @@ import { WaitActions } from './WaitActions'
 import { momentOf } from '@/lib/moments'
 import { hasGonePast, phasesShownFor } from './phases'
 import { isWaitingOnAUser, workItemStates } from './words'
-import { projectPath, workItemPath } from '@/lib/paths'
 import { TrackCard } from './TrackCard'
 import { PhaseSection } from './PhaseSection'
 import { PartCard } from './PartCard'
@@ -22,14 +23,8 @@ export function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspa
   const project = useProject(workspaceId, projectKey)
   const nameOf = useUserNames(workspaceId)
 
-  if (workItem.isPending) return <Badge variant="secondary">Loading…</Badge>
-  if (workItem.isError) {
-    return (
-      <p role="alert" className="text-destructive text-sm">
-        {problemOf(workItem.error, 'Sofa could not find that Work Item.')}
-      </p>
-    )
-  }
+  if (workItem.isPending) return <Loading what="the Work Item" lines={8} />
+  if (workItem.isError) return <LoadFailed error={workItem.error} couldNot="Sofa could not read that Work Item." onRetry={workItem.refetch} />
 
   const item = workItem.data
   return (
@@ -45,14 +40,14 @@ export function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspa
             {item.request.repository}#{String(item.request.number)}
           </a>
           {item.root && item.part && (
-            <a className="underline-offset-4 hover:underline" href={workItemPath(projectKey, item.root.key)}>
+            <Link className="underline-offset-4 hover:underline" to="/work-items/$workItemKey" params={{ workItemKey: item.root.key }}>
               child {String(item.part.place)} of {item.root.key}
-            </a>
+            </Link>
           )}
           <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
-          <a className="underline-offset-4 hover:underline" href={projectPath(projectKey)}>
+          <Link className="underline-offset-4 hover:underline" to="/projects/$projectKey" params={{ projectKey: projectKey }}>
             Project {projectKey}
-          </a>
+          </Link>
         </div>
       </div>
       {item.waiting && (
@@ -67,7 +62,7 @@ export function WorkItemView({ workspaceId, projectKey, workItemKey }: { workspa
         </Card>
       )}
       {item.root && item.part && <PartCard root={item.root.key} part={item.part} />}
-      {item.children && item.children.length > 0 && <ChildrenCard projectKey={projectKey} items={item.children} integrationBranch={item.integrationBranch} />}
+      {item.children && item.children.length > 0 && <ChildrenCard items={item.children} integrationBranch={item.integrationBranch} />}
       <TrackCard key={item.track ?? 'not picked'} workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
       <Card>
         <CardHeader>

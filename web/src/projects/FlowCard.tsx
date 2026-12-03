@@ -1,6 +1,6 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { phasePath } from '@/lib/paths'
 import { castOf, settingsOf } from './flow'
 
 type Project = components['schemas']['ProjectDetails']
@@ -16,9 +16,9 @@ export function FlowCard({ project }: { project: Project }) {
         <ol aria-label="Flow" className="flex flex-col divide-y">
           {project.phases.map((phase) => (
             <li key={phase.name} className="grid gap-1 py-2 text-sm sm:grid-cols-[6rem_1fr] sm:gap-4">
-              <a className="font-medium underline-offset-4 hover:underline" href={phasePath(project.key, phase.name)}>
+              <Link className="font-medium underline-offset-4 hover:underline" to="/projects/$projectKey/settings/phases/$phase" params={{ projectKey: project.key, phase: phase.name }}>
                 {phase.name}
-              </a>
+              </Link>
               <span className="flex flex-col gap-1">
                 <span>{castOf(phase, project.agents)}</span>
                 <span className="text-muted-foreground">{settingsOf(phase)}</span>
