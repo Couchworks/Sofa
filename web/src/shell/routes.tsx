@@ -10,9 +10,12 @@ import { HomePage } from './HomePage'
 import { NotFoundPage } from './NotFoundPage'
 import { PhaseRoute } from './PhaseRoute'
 import { ProjectRoute } from './ProjectRoute'
+import { ProjectSettingsRoute } from './ProjectSettingsRoute'
 import { Root } from './Root'
 import { SignInRoute } from './SignInRoute'
 import { WorkItemRoute } from './WorkItemRoute'
+import { WorkItemsRoute } from './WorkItemsRoute'
+import { listSearchOf } from '@/workItems/listSearch'
 
 const rootRoute = createRootRoute({ component: Root, notFoundComponent: NotFoundPage })
 
@@ -36,6 +39,8 @@ const homeRoute = createRoute({ getParentRoute: () => shellRoute, path: '/', com
 
 const inboxRoute = createRoute({ getParentRoute: () => shellRoute, path: '/inbox', component: InboxPage })
 
+const workItemsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/work-items', validateSearch: listSearchOf, component: WorkItemsRoute })
+
 const workItemRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/work-items/$workItemKey',
@@ -47,13 +52,14 @@ const projectsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/pr
 const projectRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/projects/$projectKey',
+  validateSearch: listSearchOf,
   component: ProjectRoute,
 })
 
 const projectSettingsRoute = createRoute({
   getParentRoute: () => shellRoute,
   path: '/projects/$projectKey/settings',
-  component: ProjectRoute,
+  component: ProjectSettingsRoute,
 })
 
 const phaseRoute = createRoute({
@@ -97,5 +103,5 @@ export const routeTree = rootRoute.addChildren([
   oldWorkItemRoute,
   oldPhaseRoute,
   oldTeamRoute,
-  shellRoute.addChildren([homeRoute, inboxRoute, workItemRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
+  shellRoute.addChildren([homeRoute, inboxRoute, workItemsRoute, workItemRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
 ])

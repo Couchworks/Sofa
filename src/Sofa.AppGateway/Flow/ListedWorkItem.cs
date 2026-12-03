@@ -2,9 +2,10 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.AppGateway.Flow;
 
-public sealed record WorkItemOfProject(
+public sealed record ListedWorkItem(
     string Key,
     string Title,
+    string ProjectKey,
     Guid RequestId,
     RequestRef Request,
     DelegatingUser? DelegatedBy,
@@ -12,4 +13,6 @@ public sealed record WorkItemOfProject(
     WorkItemState State,
     PhaseName? Phase,
     Track? Track,
-    string? RootKey);
+    string? RootKey,
+    WaitDetails? Waiting,
+    DateTimeOffset? DoneAt);

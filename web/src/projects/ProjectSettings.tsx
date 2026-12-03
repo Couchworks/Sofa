@@ -1,7 +1,6 @@
 import { LoadedProject } from './LoadedProject'
 import { BindingCard } from './BindingCard'
 import { PackageHostsCard } from './PackageHostsCard'
-import { WorkItemsCard } from './WorkItemsCard'
 import { FlowCard } from './FlowCard'
 import { AgentCard } from './AgentCard'
 
@@ -11,7 +10,6 @@ export function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspac
       {(project) => (
         <>
           <p className="text-lg">{project.name}</p>
-          <WorkItemsCard workspaceId={workspaceId} projectKey={project.key} />
           <BindingCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <PackageHostsCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <FlowCard project={project} />

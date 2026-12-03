@@ -1461,6 +1461,100 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/work-items": {
+      "get": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "The Workspace's Work Items across its Projects, newest first, filtered by any of their states, Phases and Projects and by who delegated them.",
+        "operationId": "GetWorkItemsOfTheWorkspace",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/WorkItemState"
+              }
+            }
+          },
+          {
+            "name": "phase",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/PhaseName"
+              }
+            }
+          },
+          {
+            "name": "project",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              }
+            }
+          },
+          {
+            "name": "delegatingUser",
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ListedWorkItem"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/work-items": {
       "get": {
         "tags": [
@@ -1496,7 +1590,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/WorkItemOfProject"
+                    "$ref": "#/components/schemas/ListedWorkItem"
                   }
                 }
               }
@@ -4030,6 +4124,102 @@
         }
       },
       "JsonElement": { },
+      "ListedWorkItem": {
+        "required": [
+          "key",
+          "title",
+          "projectKey",
+          "requestId",
+          "request",
+          "delegatedBy",
+          "openedAt",
+          "state",
+          "phase",
+          "track",
+          "rootKey",
+          "waiting",
+          "doneAt"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "projectKey": {
+            "type": "string"
+          },
+          "requestId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "request": {
+            "$ref": "#/components/schemas/RequestRef"
+          },
+          "delegatedBy": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/DelegatingUser"
+              }
+            ]
+          },
+          "openedAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkItemState"
+          },
+          "phase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhaseName"
+              }
+            ]
+          },
+          "track": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Track"
+              }
+            ]
+          },
+          "rootKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "waiting": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WaitDetails"
+              }
+            ]
+          },
+          "doneAt": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date-time"
+          }
+        }
+      },
       "NewApiKeyRunner": {
         "required": [
           "name",
@@ -5703,79 +5893,6 @@
             }
           },
           "integrationBranch": {
-            "type": [
-              "null",
-              "string"
-            ]
-          }
-        }
-      },
-      "WorkItemOfProject": {
-        "required": [
-          "key",
-          "title",
-          "requestId",
-          "request",
-          "delegatedBy",
-          "openedAt",
-          "state",
-          "phase",
-          "track",
-          "rootKey"
-        ],
-        "type": "object",
-        "properties": {
-          "key": {
-            "type": "string"
-          },
-          "title": {
-            "type": "string"
-          },
-          "requestId": {
-            "type": "string",
-            "format": "uuid"
-          },
-          "request": {
-            "$ref": "#/components/schemas/RequestRef"
-          },
-          "delegatedBy": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/DelegatingUser"
-              }
-            ]
-          },
-          "openedAt": {
-            "type": "string",
-            "format": "date-time"
-          },
-          "state": {
-            "$ref": "#/components/schemas/WorkItemState"
-          },
-          "phase": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/PhaseName"
-              }
-            ]
-          },
-          "track": {
-            "oneOf": [
-              {
-                "type": "null"
-              },
-              {
-                "$ref": "#/components/schemas/Track"
-              }
-            ]
-          },
-          "rootKey": {
             "type": [
               "null",
               "string"

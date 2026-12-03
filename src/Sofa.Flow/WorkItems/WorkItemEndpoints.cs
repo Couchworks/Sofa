@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Flow;
 using Sofa.Flow.Data;
@@ -9,6 +10,7 @@ public static class WorkItemEndpoints
 {
     public static IEndpointRouteBuilder MapWorkItems(this IEndpointRouteBuilder endpoints)
     {
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/work-items", WorkItemsOfTheWorkspace);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/projects/{key}/work-items", WorkItemsOf);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/projects/{key}/work-items/{workItemKey}", async (
             Guid workspaceId, string key, string workItemKey, FlowDb db, WorkItemMoves moves, CancellationToken cancellation) =>
@@ -67,9 +69,6 @@ public static class WorkItemEndpoints
     private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>
         [.. ids.Select(id => keys.GetValueOrDefault(id, "?"))];
 
-    private static string? RootKeyOf(WorkItem workItem, IReadOnlyDictionary<Guid, string> rootKeys) =>
-        workItem.ParentId is { } parentId ? rootKeys.GetValueOrDefault(parentId) : null;
-
     private static async Task<IResult> WorkItemsOf(Guid workspaceId, string key, FlowDb db, CancellationToken cancellation)
     {
         var project = await db.Projects.AsNoTracking().OfKeyAsync(workspaceId, key, cancellation);
@@ -78,14 +77,55 @@ public static class WorkItemEndpoints
             return Results.NotFound();
         }
 
-        var workItems = await db.WorkItems.AsNoTracking()
-            .Where(w => w.ProjectId == project.Id)
-            .OrderByDescending(w => w.Number)
-            .ToListAsync(cancellation);
-        var rootKeys = workItems.ToDictionary(w => w.Id, w => w.Key);
-        return Results.Ok(workItems
-            .Select(w => new WorkItemSummary(
-                w.Id, w.Key, w.Title, w.RequestId, w.Request, w.DelegatingUserId, w.OpenedAt, w.State, w.Phase, w.Track, RootKeyOf(w, rootKeys)))
-            .ToList());
+        return Results.Ok(await SummariesAsync(db, workspaceId, db.WorkItems.Where(w => w.ProjectId == project.Id), cancellation));
+    }
+
+    private static async Task<IResult> WorkItemsOfTheWorkspace(
+        Guid workspaceId,
+        [FromQuery] WorkItemState[]? state,
+        [FromQuery] PhaseName[]? phase,
+        [FromQuery] string[]? project,
+        Guid? delegatingUser,
+        FlowDb db,
+        CancellationToken cancellation)
+    {
+        var workItems = db.WorkItems.Where(w => w.WorkspaceId == workspaceId);
+        if (state is { Length: > 0 })
+        {
+            workItems = workItems.Where(w => state.Contains(w.State));
+        }
+
+        if (phase is { Length: > 0 })
+        {
+            workItems = workItems.Where(w => w.Phase != null && phase.Contains(w.Phase.Value));
+        }
+
+        if (project is { Length: > 0 })
+        {
+            var projectIds = db.Projects.Where(p => p.WorkspaceId == workspaceId && project.Contains(p.Key)).Select(p => p.Id);
+            workItems = workItems.Where(w => projectIds.Contains(w.ProjectId));
+        }
+
+        if (delegatingUser is { } userId)
+        {
+            workItems = workItems.Where(w => w.DelegatingUserId == userId);
+        }
+
+        return Results.Ok(await SummariesAsync(db, workspaceId, workItems, cancellation));
+    }
+
+    private static async Task<List<WorkItemSummary>> SummariesAsync(
+        FlowDb db, Guid workspaceId, IQueryable<WorkItem> workItems, CancellationToken cancellation)
+    {
+        var found = await workItems.AsNoTracking().OrderByDescending(w => w.OpenedAt).ThenByDescending(w => w.Number).ToListAsync(cancellation);
+        var rootIds = found.Where(w => w.ParentId is not null).Select(w => w.ParentId!.Value).Distinct().ToList();
+        var rootKeys = await db.WorkItems.AsNoTracking().Where(w => rootIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Key, cancellation);
+        var projectKeys = await db.Projects.AsNoTracking().Where(p => p.WorkspaceId == workspaceId).ToDictionaryAsync(p => p.Id, p => p.Key, cancellation);
+        return [.. found.Select(w => new WorkItemSummary(
+            w.Id, w.Key, w.Title, w.RequestId, w.Request, w.DelegatingUserId, w.OpenedAt, w.State, w.Phase, w.Track,
+            w.ParentId is { } parentId ? rootKeys.GetValueOrDefault(parentId) : null,
+            projectKeys.GetValueOrDefault(w.ProjectId, ""),
+            w.Waiting,
+            w.DoneAt))];
     }
 }

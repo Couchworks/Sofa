@@ -15,8 +15,12 @@ export function useUsers(workspaceId: string) {
   return api.useQuery('get', '/api/workspaces/{workspaceId}/users', { params: { path: { workspaceId } } })
 }
 
+export function useNamedUsers(workspaceId: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/user-names', { params: { path: { workspaceId } } })
+}
+
 export function useUserNames(workspaceId: string) {
-  const names = api.useQuery('get', '/api/workspaces/{workspaceId}/user-names', { params: { path: { workspaceId } } })
+  const names = useNamedUsers(workspaceId)
   return (userId: string | null | undefined) => (userId && names.data?.find((user) => user.userId === userId)?.name) ?? 'a User'
 }
 
