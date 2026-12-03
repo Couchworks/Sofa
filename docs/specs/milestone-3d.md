@@ -40,7 +40,7 @@ An unknown address shows a not-found page, as does a Project, Work Item or Run t
 
 Throwaway HTML mockups with the `prototype` skill, never merged: the shell with its sidebar, Home, the Work Items table, a Work Item's page with its tabs, the Inbox's list and open item, a Run's page, and a Project's settings with an Agent's edit sheet, filled with the shapes of WEB-7, WEB-11 and WEB-5 from the test installation, in light and dark and at 390 px. Their screenshots go in the pull request of slice 1, and the slices build to them.
 
-**Shown when:** the User approves the mockups.
+**Shown when:** the User approves the mockups. *Done*: approved on 3 December 2026, a Work Item's page in tabs and the Inbox as a list grouped by kind with the chosen item beside it (variant A of each, over a single page with a section rail, an activity timeline, rows opening in place and one item at a time), every other screen as drawn. The mockups, their captured data and the verdict are on the branch `chore/prototype-milestone-3d-ui`, never merged; `npm run prototype` in `web/` serves them.
 
 ### 1. The shell and the router
 
