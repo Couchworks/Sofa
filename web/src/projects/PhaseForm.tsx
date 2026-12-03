@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChangingAPhase } from './queries'
@@ -25,6 +25,8 @@ const leadSlotOf: Record<Phase['pattern'], string> = {
   ReviewAndTriage: 'Triages the Findings',
 }
 
+const optionsOf = (labels: Record<string, string>) => Object.entries(labels).map(([value, label]) => ({ value, label }))
+
 export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string; project: Project; phase: Phase }) {
   const form = useForm<PhaseChanges>({ defaultValues: changesOf(phase) })
   const discussionRounds = useWatch({ control: form.control, name: 'discussionRounds' })
@@ -44,9 +46,15 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
           <CardDescription>{patterns[phase.pattern]}</CardDescription>
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-4">
-          <Field id={`${id}-cast`} label={leadSlotOf[phase.pattern]} className="flex flex-col gap-1">
-            <AgentSelect agents={project.agents} {...form.register('castAgentId')} />
-          </Field>
+          <Controller
+            control={form.control}
+            name="castAgentId"
+            render={({ field }) => (
+              <Field id={`${id}-cast`} label={leadSlotOf[phase.pattern]} className="flex flex-col gap-1">
+                <AgentSelect agents={project.agents} value={field.value} onValueChange={field.onChange} />
+              </Field>
+            )}
+          />
           {panelRole && (
             <Controller
               control={form.control}
@@ -63,7 +71,8 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
                   ? 'No Discussion: the plan is the Synthesis.'
                   : 'In each round the Planners comment on the plan and the Lead revises it, until they agree or the rounds run out.'
               }
-              {...form.register('discussionRounds', { setValueAs: Number })}
+              rounds={discussionRounds}
+              onRoundsChange={(rounds) => form.setValue('discussionRounds', rounds, { shouldDirty: true })}
             />
           )}
           {fixRounds !== null && (
@@ -71,28 +80,29 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
               id={`${id}-fix-rounds`}
               label="Fix rounds"
               meaning="How often the Builder fixes the Findings settled as fix before the Work Item waits for its User."
-              {...form.register('fixRounds', { setValueAs: Number })}
+              rounds={fixRounds}
+              onRoundsChange={(rounds) => form.setValue('fixRounds', rounds, { shouldDirty: true })}
             />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id={`${id}-gate`} label="Gate" className="flex flex-col gap-1">
-              <NativeSelect {...form.register('gate')}>
-                {Object.entries(gates).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
-            <Field id={`${id}-sandbox`} label="Sandbox" className="flex flex-col gap-1">
-              <NativeSelect {...form.register('sandbox')}>
-                {Object.entries(sandboxes).map(([value, label]) => (
-                  <option key={value} value={value}>
-                    {label}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
+            <Controller
+              control={form.control}
+              name="gate"
+              render={({ field }) => (
+                <Field id={`${id}-gate`} label="Gate" className="flex flex-col gap-1">
+                  <Dropdown options={optionsOf(gates)} value={field.value} onValueChange={field.onChange} />
+                </Field>
+              )}
+            />
+            <Controller
+              control={form.control}
+              name="sandbox"
+              render={({ field }) => (
+                <Field id={`${id}-sandbox`} label="Sandbox" className="flex flex-col gap-1">
+                  <Dropdown options={optionsOf(sandboxes)} value={field.value} onValueChange={field.onChange} />
+                </Field>
+              )}
+            />
           </div>
           <InstructionsField id={`${id}-instructions`} {...form.register('instructions')} />
           {changing.isError && <Problem error={changing.error} fallback="The Phase couldn’t be changed." />}

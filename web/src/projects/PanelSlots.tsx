@@ -39,7 +39,7 @@ export function PanelSlots({
                 <AgentSelect
                   agents={swappableFor(agentId, panel, agents, role)}
                   value={agentId}
-                  onChange={(event) => onChange(panel.map((member, at) => (at === place ? event.target.value : member)))}
+                  onValueChange={(chosen) => onChange(panel.map((member, at) => (at === place ? chosen : member)))}
                 />
               </Field>
               {removable && (
@@ -55,7 +55,7 @@ export function PanelSlots({
       {toAdd && mayAddTo(panel) && (
         <div className="grid items-end gap-2 sm:grid-cols-[1fr_auto]">
           <Field id={`${id}-adding`} label="Add to the Panel" className="flex flex-col gap-1">
-            <AgentSelect agents={addable} value={toAdd} onChange={(event) => setAdding(event.target.value)} />
+            <AgentSelect agents={addable} value={toAdd} onValueChange={setAdding} />
           </Field>
           <Button type="button" variant="outline" onClick={() => onChange([...panel, toAdd])}>
             Add

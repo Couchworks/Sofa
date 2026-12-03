@@ -1,17 +1,9 @@
-import { type ComponentProps } from 'react'
+import type { ComponentProps } from 'react'
 import type { components } from '@/api/schema'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
 
 type Agent = components['schemas']['AgentDetails']
 
-export function AgentSelect({ agents, ...select }: ComponentProps<typeof NativeSelect> & { agents: Agent[] }) {
-  return (
-    <NativeSelect {...select}>
-      {agents.map((agent) => (
-        <option key={agent.id} value={agent.id}>
-          {agent.name}
-        </option>
-      ))}
-    </NativeSelect>
-  )
+export function AgentSelect({ agents, ...dropdown }: Omit<ComponentProps<typeof Dropdown>, 'options'> & { agents: Agent[] }) {
+  return <Dropdown options={agents.map((agent) => ({ value: agent.id, label: agent.name }))} {...dropdown} />
 }

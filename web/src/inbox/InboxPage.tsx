@@ -3,9 +3,9 @@ import { useEffect, useRef } from 'react'
 import { EmptyState } from '@/components/EmptyState'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Loading } from '@/components/Loading'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
+import { Field } from '@/components/Field'
 import { NotFound } from '@/components/NotFound'
-import { Label } from '@/components/ui/label'
 import { Page } from '@/shell/Page'
 import { useWorkspace } from '@/shell/queries'
 import { groupsOf, inOrder, nextOpenAfter } from './grouping'
@@ -40,15 +40,13 @@ export function InboxPage({ itemId, project }: { itemId?: string; project?: stri
         <div className="grid grid-cols-1 gap-6 md:grid-cols-[20rem_1fr]">
           <div className={`flex min-w-0 flex-col gap-3 ${itemId ? 'hidden md:flex' : ''}`}>
             {projects.length > 1 && (
-              <Label className="flex flex-col items-start gap-1.5">
-                Project
-                <NativeSelect value={project ?? ''} onChange={(event) => void navigate({ to: '/inbox', search: { project: event.target.value || undefined } })}>
-                  <option value="">Every Project</option>
-                  {projects.map((key) => (
-                    <option key={key}>{key}</option>
-                  ))}
-                </NativeSelect>
-              </Label>
+              <Field id="inbox-project" label="Project">
+                <Dropdown
+                  options={[{ value: '', label: 'Every Project' }, ...projects.map((key) => ({ value: key, label: key }))]}
+                  value={project ?? ''}
+                  onValueChange={(chosen) => void navigate({ to: '/inbox', search: { project: chosen || undefined } })}
+                />
+              </Field>
             )}
             <nav aria-label="Waiting for you" className="overflow-hidden rounded-lg border">
               {groupsOf(inbox.data, project).map((group) => (

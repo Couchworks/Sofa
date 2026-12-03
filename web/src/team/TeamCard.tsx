@@ -1,7 +1,7 @@
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -52,17 +52,22 @@ export function TeamCard({ workspaceId, team }: { workspaceId: string; team: Tea
               add.mutate({ params: { path: { workspaceId, teamId: team.id } }, body: { userId } }, { onSuccess: () => form.reset() }),
             )}
           >
-            <Field id={`team-${team.id}-add`} label={`Add to ${team.name}`} className="flex flex-1 flex-col gap-1">
-              <NativeSelect {...form.register('userId')}>
-                <option value="">Choose a User…</option>
-                {outside.map((user) => (
-                  <option key={user.userId} value={user.userId}>
-                    {user.name}
-                    {user.gitHubLogin ? ` (${user.gitHubLogin})` : ''}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
+            <Controller
+              control={form.control}
+              name="userId"
+              render={({ field }) => (
+                <Field id={`team-${team.id}-add`} label={`Add to ${team.name}`} className="flex flex-1 flex-col gap-1">
+                  <Dropdown
+                    options={[
+                      { value: '', label: 'Choose a User…' },
+                      ...outside.map((user) => ({ value: user.userId, label: user.gitHubLogin ? `${user.name} (${user.gitHubLogin})` : user.name })),
+                    ]}
+                    value={field.value}
+                    onValueChange={field.onChange}
+                  />
+                </Field>
+              )}
+            />
             <Button type="submit" disabled={adding === '' || add.isPending}>
               Add
             </Button>
