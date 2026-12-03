@@ -1,27 +1,38 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
+import { momentOf } from '@/lib/moments'
 import { runStates } from './words'
-import { RunActions } from './RunActions'
 
-type Run = components['schemas']['RunDetails']
+type NamedRun = components['schemas']['NamedRun']
 
-export function RunFacts({ workspaceId, run }: { workspaceId: string; run: Run }) {
+export function RunFacts({ named }: { named: NamedRun }) {
+  const { run } = named
+  const facts: [string, React.ReactNode][] = [
+    ['State', runStates[run.state]],
+    ...(run.why ? [['Why', run.why] as [string, React.ReactNode]] : []),
+    ['Model', run.model],
+    ['Sandbox', run.sandbox],
+    ['Runner', named.runnerName ?? (run.runnerId ? 'a Runner you can’t see' : 'none yet')],
+    ['Attempt', `${String(run.attempt)}, ${String(run.retriesLeft)} retries left`],
+    ['Priority', run.priority],
+    ['Queued', momentOf(run.queuedAt)],
+    ...(run.startedAt ? [['Started', momentOf(run.startedAt)] as [string, React.ReactNode]] : []),
+    ...(run.endedAt ? [['Ended', momentOf(run.endedAt)] as [string, React.ReactNode]] : []),
+    ...(run.retryOf
+      ? [['Retries', <Link key="of" className="underline underline-offset-4" to="/runs/$runId" params={{ runId: run.retryOf }}>an earlier Run</Link>] as [string, React.ReactNode]]
+      : []),
+    ...(run.retriedBy
+      ? [['Retried by', <Link key="by" className="underline underline-offset-4" to="/runs/$runId" params={{ runId: run.retriedBy }}>a later Run</Link>] as [string, React.ReactNode]]
+      : []),
+  ]
   return (
-    <div className="flex flex-col gap-2 text-sm">
-      <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-        <dt className="text-muted-foreground">State</dt>
-        <dd>{runStates[run.state]}</dd>
-        {run.why && (
-          <>
-            <dt className="text-muted-foreground">Why</dt>
-            <dd>{run.why}</dd>
-          </>
-        )}
-        <dt className="text-muted-foreground">Model</dt>
-        <dd>{run.model}</dd>
-        <dt className="text-muted-foreground">Attempt</dt>
-        <dd>{String(run.attempt)}</dd>
-      </dl>
-      <RunActions workspaceId={workspaceId} run={run} />
-    </div>
+    <dl aria-label="About the Run" className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1.5 text-sm">
+      {facts.map(([term, value]) => (
+        <div key={term} className="contents">
+          <dt className="text-muted-foreground">{term}</dt>
+          <dd>{value}</dd>
+        </div>
+      ))}
+    </dl>
   )
 }

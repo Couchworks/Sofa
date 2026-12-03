@@ -1,7 +1,8 @@
 import { functionalUpdate, useTable, type SortingState } from '@tanstack/react-table'
 import { ArrowDown, ArrowUp } from 'lucide-react'
 import { useMemo } from 'react'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { TableRows } from '@/components/TableRows'
+import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { workItemColumns, workItemTableFeatures, type WorkItemRow } from './workItemColumns'
 
 const hiddenOnPhones = new Set(['projectKey', 'phase', 'delegatedBy', 'openedAt'])
@@ -59,17 +60,7 @@ export function WorkItemsTable({
             </TableRow>
           ))}
         </TableHeader>
-        <TableBody>
-          {table.getRowModel().rows.map((row) => (
-            <TableRow key={row.id}>
-              {row.getAllCells().map((cell) => (
-                <TableCell key={cell.id} className={`whitespace-normal ${hiddenOnPhones.has(cell.column.id) ? 'hidden md:table-cell' : ''}`}>
-                  <table.FlexRender cell={cell} />
-                </TableCell>
-              ))}
-            </TableRow>
-          ))}
-        </TableBody>
+        <TableRows table={table} hiddenOnPhones={hiddenOnPhones} />
       </Table>
     </div>
   )

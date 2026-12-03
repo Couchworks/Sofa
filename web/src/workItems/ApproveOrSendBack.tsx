@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
@@ -9,13 +10,13 @@ import { useApproving, useSendingBack } from './queries'
 
 type SendingBack = { comment: string }
 
-type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait }
+type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait; showsTheDocument?: boolean }
 
 type WorkItem = components['schemas']['WorkItemDetails']
 
 type Wait = components['schemas']['WaitDetails']
 
-export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: Props) {
+export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, showsTheDocument = true }: Props) {
   const form = useForm<SendingBack>({ defaultValues: { comment: '' } })
   const comment = useWatch({ control: form.control, name: 'comment' })
   const path = { workspaceId, key: projectKey, workItemKey: workItem.key, phase: workItem.phase! }
@@ -27,8 +28,16 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait }: P
 
   return (
     <div className="flex flex-col gap-4">
-      <Contribution workspaceId={workspaceId} runId={wait.waitId} />
-      <div className="flex flex-col gap-2 border-t pt-4">
+      {showsTheDocument ? (
+        <Contribution workspaceId={workspaceId} runId={wait.waitId} />
+      ) : (
+        workItem.phase && (
+          <Link to="/work-items/$workItemKey/$tab" params={{ workItemKey: workItem.key, tab: workItem.phase.toLowerCase() }} className="text-sm underline underline-offset-4">
+            Read the {workItem.phase.toLowerCase()} in full
+          </Link>
+        )
+      )}
+      <div className={`flex flex-col gap-2 ${showsTheDocument ? 'border-t pt-4' : ''}`}>
         <div>
           <Button disabled={deciding} onClick={() => approving.mutate({ params: { path } })}>
             Approve the {workItem.phase}

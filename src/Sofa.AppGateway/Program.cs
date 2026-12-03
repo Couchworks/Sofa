@@ -70,6 +70,7 @@ builder.Services.AddSingleton(TimeProvider.System);
 builder.Services.AddHttpClient<IdentityUsers>(identity => identity.BaseAddress = IdentityUsers.Address);
 builder.Services.AddScoped<WorkspaceAdmins>();
 builder.Services.AddScoped<WorkspaceUserInTheRoute>();
+builder.Services.AddScoped<RunNames>();
 builder.Services.AddHttpClient<ConnectionsClient>(http => http.BaseAddress = ConnectionsClient.Address);
 builder.Services.AddHttpClient<FlowClient>(http => http.BaseAddress = FlowClient.Address);
 builder.Services.AddHttpClient<ExecutionClient>(http => http.BaseAddress = ExecutionClient.Address);

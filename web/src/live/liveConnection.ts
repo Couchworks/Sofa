@@ -2,7 +2,7 @@ import { HubConnectionBuilder, HubConnectionState, type HubConnection } from '@m
 import type { QueryClient } from '@tanstack/react-query'
 import { accessToken } from '@/auth/session'
 import { isAboutTheInbox } from '@/inbox/queries'
-import { isAboutTheRun, isAboutWorkItemsAndTheInbox } from '@/workItems/queries'
+import { isAboutRuns, isAboutTheRun, isAboutWorkItemsAndTheInbox } from '@/workItems/queries'
 
 export type WorkItemChanged = { projectKey: string; workItemKey: string }
 export type RunChanged = { runId: string; workItemId: string; state: string }
@@ -12,7 +12,7 @@ export function hearLiveUpdates(connection: HubConnection, queries: QueryClient)
     void queries.invalidateQueries({ predicate: isAboutWorkItemsAndTheInbox })
   })
   connection.on('runChanged', ({ runId }: RunChanged) => {
-    void queries.invalidateQueries({ predicate: isAboutTheRun(runId) })
+    void queries.invalidateQueries({ predicate: (query) => isAboutRuns(query) || isAboutTheRun(runId)(query) })
   })
   connection.on('inboxChanged', () => {
     void queries.invalidateQueries({ predicate: isAboutTheInbox })

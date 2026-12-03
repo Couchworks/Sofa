@@ -1,6 +1,6 @@
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
-import { RunCard } from './RunCard'
+import { RunRow } from './RunRow'
 import { gates } from '@/projects/words'
 import { headingOfStep, nameOfStep, progressIn, ranOnlySoloRuns, stepsOf } from './phases'
 import { PhaseEndLine } from './PhaseEndLine'
@@ -43,7 +43,7 @@ export function PhaseSection({
         </p>
       )}
       {ranOnlySoloRuns(runs)
-        ? runs.map((run) => <RunCard key={run.runId} workspaceId={workspaceId} run={run} />)
+        ? runs.map((run) => <RunRow key={run.runId} run={run} />)
         : stepsOf(runs).map(({ step, round, runsOfTheStep }, position) => (
             <div key={`${step}-${position}`} className="flex flex-col gap-2">
               <h3 className="text-muted-foreground text-xs font-medium">
@@ -52,7 +52,7 @@ export function PhaseSection({
               <ul aria-label={nameOfStep(step, round)} className="flex flex-col gap-2">
                 {runsOfTheStep.map((run) => (
                   <li key={run.runId}>
-                    <RunCard workspaceId={workspaceId} run={run} />
+                    <RunRow run={run} />
                   </li>
                 ))}
               </ul>

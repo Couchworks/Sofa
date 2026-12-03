@@ -1,3 +1,4 @@
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Execution;
 using Sofa.Execution.Data;
@@ -19,12 +20,13 @@ public static class RunEndpoints
         return endpoints;
     }
 
-    private static async Task<List<RunDetails>> RunsOf(Guid workspaceId, ExecutionDb db, CancellationToken cancellation) =>
+    private static async Task<List<RunDetails>> RunsOf(
+        Guid workspaceId, [FromQuery] RunState[]? state, ExecutionDb db, CancellationToken cancellation) =>
         (await db.Runs.AsNoTracking()
-            .Where(r => r.WorkspaceId == workspaceId)
+            .Where(r => r.WorkspaceId == workspaceId && (state == null || state.Length == 0 || state.Contains(r.State)))
             .OrderByDescending(r => r.QueuedAt)
             .Take(MostRunsListed)
             .ToListAsync(cancellation))
-        .Select(run => run.Details)
+        .Select(run => run.Details with { Brief = null })
         .ToList();
 }

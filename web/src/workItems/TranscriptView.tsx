@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import { problemOf } from '@/lib/problems'
 import { Badge } from '@/components/ui/badge'
 import { useTranscript } from './queries'
@@ -5,6 +6,13 @@ import { EntryView } from './EntryView'
 
 export function TranscriptView({ workspaceId, runId, running }: { workspaceId: string; runId: string; running: boolean }) {
   const transcript = useTranscript(workspaceId, runId, running)
+  const end = useRef<HTMLLIElement>(null)
+  const lines = transcript.data?.entries.length ?? 0
+
+  useEffect(() => {
+    const atTheBottom = window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 160
+    if (running && lines > 0 && atTheBottom) end.current?.scrollIntoView?.({ block: 'end' })
+  }, [running, lines])
 
   if (transcript.isPending) return <Badge variant="secondary">Loading the Transcript…</Badge>
   if (transcript.isError) return <p className="text-destructive text-sm">{problemOf(transcript.error, 'Sofa couldn’t read the Transcript.')}</p>
@@ -19,6 +27,7 @@ export function TranscriptView({ workspaceId, runId, running }: { workspaceId: s
           <EntryView entry={entry} />
         </li>
       ))}
+      <li ref={end} aria-hidden className="h-px" />
     </ol>
   )
 }
