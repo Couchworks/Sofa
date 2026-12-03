@@ -37,7 +37,15 @@ test('shows the Project’s bindings, its Flow in order with each Phase’s cast
   expect(plan.textContent).toContain('Lead, with Simplest Planner and Robust Planner')
   expect(plan.textContent).toContain('no Discussion rounds')
   expect(within(flow).getAllByRole('listitem')[3].textContent).toContain('Pushes to its own branch')
-  expect(screen.getAllByRole('form', { name: /Agent$/ })).toHaveLength(5)
+  const agents = screen.getByRole('table', { name: 'Agents' })
+  expect(within(agents).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 3).map((cell) => cell.textContent))).toEqual([
+    ['Triager', 'Triager', 'haiku'],
+    ['Lead', 'Lead', 'opus'],
+    ['Builder', 'Builder', 'opus'],
+    ['Simplest Planner', 'Planner', 'sonnet'],
+    ['Robust Planner', 'Planner', 'opus'],
+  ])
+  expect(screen.queryByRole('form', { name: /Agent$/ })).toBeNull()
 })
 
 test('a User with Write changes the Lead’s model', async () => {
@@ -48,6 +56,7 @@ test('a User with Write changes the Lead’s model', async () => {
   })
   renderAt('/projects/DEMO/settings')
 
+  fireEvent.click(await screen.findByRole('button', { name: 'Lead' }))
   const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
   fireEvent.change(within(leadForm).getByLabelText('Model'), { target: { value: 'sonnet' } })
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Save Lead' }))
@@ -92,10 +101,12 @@ test('an Agent Identity refused shows as not registered with the reason, and Ret
   })
   renderAt('/projects/DEMO/settings')
 
+  const agents = await screen.findByRole('table', { name: 'Agents' })
+  expect(within(within(agents).getByRole('row', { name: /^Lead/ })).getByText('Not registered')).toBeDefined()
+  expect(within(within(agents).getByRole('row', { name: /^Builder/ })).queryByText('Not registered')).toBeNull()
+  fireEvent.click(within(agents).getByRole('button', { name: 'Lead' }))
   const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
-  expect(within(leadForm).getByText('Not registered')).toBeDefined()
   expect(within(leadForm).getByText('Another Agent already has that id.')).toBeDefined()
-  expect(within(screen.getByRole('form', { name: 'Builder Agent' })).queryByText('Not registered')).toBeNull()
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Retry' }))
 
   expect((await sent(requests, 'POST')).url).toContain('/projects/DEMO/agents/a2/registration')
