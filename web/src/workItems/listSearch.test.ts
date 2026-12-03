@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import { filtersOf, listSearchOf, searchSortedBy, sortingOf, stateChoices } from './listSearch'
+import { filtersOf, listSearchOf, searchSortedBy, sortingOf, stateChoices, tallyOf } from './listSearch'
 
 test('an address with no filters lists every Work Item not done yet, newest first', () => {
   const search = listSearchOf({})
@@ -35,4 +35,24 @@ test('every state is the one filter that asks for no state', () => {
 test('sorting is kept in the address, the default sort leaving it out', () => {
   expect(searchSortedBy({ project: 'WEB' }, [{ id: 'state', desc: false }])).toEqual({ project: 'WEB', sort: 'state', ascending: true })
   expect(searchSortedBy({ sort: 'state' }, [{ id: 'openedAt', desc: true }])).toEqual({ sort: undefined, ascending: undefined })
+})
+
+test('a Project’s Work Items are tallied as waiting for a User, under way or done, each once', () => {
+  const listed = (projectKey: string, state: string) => ({ projectKey, state }) as Parameters<typeof tallyOf>[0][number]
+  const workItems = [
+    listed('WEB', 'AwaitsApproval'),
+    listed('WEB', 'AwaitsDelegation'),
+    listed('WEB', 'Running'),
+    listed('WEB', 'Blocked'),
+    listed('WEB', 'QueuedToMerge'),
+    listed('WEB', 'Done'),
+    listed('DOTNET', 'Running'),
+  ]
+
+  expect(tallyOf(workItems, 'WEB')).toEqual({ waiting: 2, underWay: 3, done: 1 })
+  expect(tallyOf(workItems, 'NONE')).toEqual({ waiting: 0, underWay: 0, done: 0 })
+})
+
+test('under way is every state not done that isn’t waiting for a User', () => {
+  expect([...stateChoices.waiting.states, ...stateChoices.underWay.states].sort()).toEqual([...stateChoices.open.states].sort())
 })
