@@ -11,4 +11,7 @@ public sealed record WorkItemSummary(
     WorkItemState State,
     PhaseName? Phase,
     Track? Track,
-    string? RootKey = null);
+    string? RootKey = null,
+    string ProjectKey = "",
+    WaitDetails? Waiting = null,
+    DateTimeOffset? DoneAt = null);

@@ -37,6 +37,9 @@ public sealed class FlowClient(HttpClient flow)
         return await response.Content.ReadFromJsonAsync<List<WorkItemSummary>>(cancellation);
     }
 
+    public async Task<List<WorkItemSummary>> WorkItemsOfTheWorkspaceAsync(Guid workspaceId, QueryString filters, CancellationToken cancellation) =>
+        (await flow.GetFromJsonAsync<List<WorkItemSummary>>($"/workspaces/{workspaceId}/work-items{filters}", cancellation))!;
+
     public async Task<WorkItemDetails?> WorkItemAsync(Guid workspaceId, string key, string workItemKey, CancellationToken cancellation)
     {
         using var response = await flow.GetAsync(

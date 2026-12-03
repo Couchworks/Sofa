@@ -71,6 +71,28 @@ public class IntakeTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task The_Workspaces_Work_Items_are_listed_across_its_Projects_filtered_by_state_Project_and_who_delegated_them()
+    {
+        var delegated = await BeaLabelledIssue12Async();
+        await ProjectTakingRequestsAsync("ACROSS", "sofa-across");
+        await GitHubWebhooks.LabeledAsync(sofa, Demo, 21, "Nobody delegated this", "sofa-across", FakeGitHub.Mallory);
+        var undelegated = await EventuallyAsync(async () => (await WorkItemsOfAsync("ACROSS")).SingleOrDefault(w => w.Request.Number == 21));
+
+        var all = await WorkItemsOfTheWorkspaceAsync("");
+        Assert.Contains(all, w => w.Key == delegated.Key && w.ProjectKey == "DEMO");
+        Assert.Contains(all, w => w.Key == undelegated.Key && w.ProjectKey == "ACROSS");
+
+        Assert.All(await WorkItemsOfTheWorkspaceAsync("?project=ACROSS"), w => Assert.Equal("ACROSS", w.ProjectKey));
+        var awaitingDelegation = await WorkItemsOfTheWorkspaceAsync("?state=AwaitsDelegation&project=ACROSS&project=DEMO");
+        Assert.Contains(awaitingDelegation, w => w.Key == undelegated.Key);
+        Assert.DoesNotContain(awaitingDelegation, w => w.Key == delegated.Key);
+        var bea = await sofa.BeaAddedByHerGitHubLogin;
+        var delegatedByBea = await WorkItemsOfTheWorkspaceAsync($"?delegatingUser={bea}");
+        Assert.Contains(delegatedByBea, w => w.Key == delegated.Key);
+        Assert.All(delegatedByBea, w => Assert.Equal(bea, w.DelegatedBy?.UserId));
+    }
+
+    [Fact]
     public async Task A_Report_appears_on_the_issue_and_posting_it_again_for_its_Phase_updates_it_in_place()
     {
         await ProjectTakingRequestsAsync("REPORT", "sofa-report");
@@ -230,6 +252,14 @@ public class IntakeTests(SofaApp sofa)
         return (await response.Content.ReadFromJsonAsync<List<WorkItem>>(Cancellation))!;
     }
 
+    private async Task<List<ListedWorkItem>> WorkItemsOfTheWorkspaceAsync(string filters)
+    {
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var response = await ada.GetWithTokenAsync($"/api/workspaces/{await WorkspaceAsync()}/work-items{filters}", Cancellation);
+        response.EnsureSuccessStatusCode();
+        return (await response.Content.ReadFromJsonAsync<List<ListedWorkItem>>(Cancellation))!;
+    }
+
     private async Task<List<InboxItem>> AdminsInboxAsync()
     {
         using var notices = sofa.CreateHttpClient(SofaServices.Notices);
@@ -257,6 +287,8 @@ public class IntakeTests(SofaApp sofa)
     private async Task<Guid> WorkspaceAsync() => (await sofa.SetUp).FirstUser.WorkspaceId;
 
     private sealed record WorkItem(string Key, string Title, Guid RequestId, RequestRef Request, DelegatingUser? DelegatedBy);
+
+    private sealed record ListedWorkItem(string Key, string ProjectKey, DelegatingUser? DelegatedBy);
 
     private sealed record RequestRef(string Repository, long Number, string Url);
 

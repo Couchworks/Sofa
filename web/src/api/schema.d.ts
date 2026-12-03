@@ -329,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/work-items": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The Workspace's Work Items across its Projects, newest first, filtered by any of their states, Phases and Projects and by who delegated them. */
+        get: operations["GetWorkItemsOfTheWorkspace"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/work-items": {
         parameters: {
             query?: never;
@@ -895,6 +912,24 @@ export interface components {
             raisedAt: string;
         };
         JsonElement: unknown;
+        ListedWorkItem: {
+            key: string;
+            title: string;
+            projectKey: string;
+            /** Format: uuid */
+            requestId: string;
+            request: components["schemas"]["RequestRef"];
+            delegatedBy: null | components["schemas"]["DelegatingUser"];
+            /** Format: date-time */
+            openedAt: string;
+            state: components["schemas"]["WorkItemState"];
+            phase: null | components["schemas"]["PhaseName"];
+            track: null | components["schemas"]["Track"];
+            rootKey: null | string;
+            waiting: null | components["schemas"]["WaitDetails"];
+            /** Format: date-time */
+            doneAt: null | string;
+        };
         NewApiKeyRunner: {
             name: null | string;
             apiKey: null | string;
@@ -1304,20 +1339,6 @@ export interface components {
             part?: null | components["schemas"]["PartOfItsRoot"];
             children?: null | components["schemas"]["ChildOfAWorkItem"][];
             integrationBranch?: null | string;
-        };
-        WorkItemOfProject: {
-            key: string;
-            title: string;
-            /** Format: uuid */
-            requestId: string;
-            request: components["schemas"]["RequestRef"];
-            delegatedBy: null | components["schemas"]["DelegatingUser"];
-            /** Format: date-time */
-            openedAt: string;
-            state: components["schemas"]["WorkItemState"];
-            phase: null | components["schemas"]["PhaseName"];
-            track: null | components["schemas"]["Track"];
-            rootKey: null | string;
         };
         WorkItemPullRequest: {
             repository: string;
@@ -2466,6 +2487,52 @@ export interface operations {
             };
         };
     };
+    GetWorkItemsOfTheWorkspace: {
+        parameters: {
+            query?: {
+                state?: components["schemas"]["WorkItemState"][];
+                phase?: components["schemas"]["PhaseName"][];
+                project?: string[];
+                delegatingUser?: string;
+            };
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ListedWorkItem"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetWorkItems: {
         parameters: {
             query?: never;
@@ -2485,7 +2552,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WorkItemOfProject"][];
+                    "application/json": components["schemas"]["ListedWorkItem"][];
                 };
             };
             /** @description Unauthorized */

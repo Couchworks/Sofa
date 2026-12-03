@@ -1,11 +1,13 @@
-import { type Query, useQuery } from '@tanstack/react-query'
+import { keepPreviousData, type Query, useQuery } from '@tanstack/react-query'
 import { api, fetchClient } from '@/api/client'
 import { confirming } from '@/lib/confirming'
-import type { components } from '@/api/schema'
+import type { components, operations } from '@/api/schema'
 import { isAboutTheInbox } from '@/inbox/queries'
 import { eitherOf, pathOf, pathParametersOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
 
 type Attachment = components['schemas']['AttachmentDetails']
+
+type WorkItemFilters = NonNullable<NonNullable<operations['GetWorkItemsOfTheWorkspace']['parameters']['query']>>
 
 const workItemPath = '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}'
 const runPaths = [`${workspaceApi}/runs/{runId}`, `${workspaceApi}/runs/{runId}/transcript`, `${workspaceApi}/runs/{runId}/contribution`]
@@ -13,7 +15,8 @@ const runPaths = [`${workspaceApi}/runs/{runId}`, `${workspaceApi}/runs/{runId}/
 export const runningTranscriptRefreshesEvery = 3000
 
 export function isAboutWorkItems(query: Query) {
-  return pathOf(query).startsWith(`${workspaceApi}/projects/{key}/work-items`)
+  const path = pathOf(query)
+  return path === `${workspaceApi}/work-items` || path.startsWith(`${workspaceApi}/projects/{key}/work-items`)
 }
 
 export const isAboutWorkItemsAndTheInbox = eitherOf(isAboutWorkItems, isAboutTheInbox)
@@ -22,10 +25,8 @@ export function isAboutTheRun(runId: string) {
   return (query: Query) => runPaths.includes(pathOf(query)) && pathParametersOf(query).runId === runId
 }
 
-export function useWorkItems(workspaceId: string, projectKey: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/work-items', {
-    params: { path: { workspaceId, key: projectKey } },
-  })
+export function useWorkItemsOfTheWorkspace(workspaceId: string, filters: WorkItemFilters) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/work-items', { params: { path: { workspaceId }, query: filters } }, { placeholderData: keepPreviousData })
 }
 
 export function useWorkItem(workspaceId: string, projectKey: string, workItemKey: string) {

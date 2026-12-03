@@ -1,4 +1,5 @@
 using Microsoft.AspNetCore.Http.HttpResults;
+using Microsoft.AspNetCore.Mvc;
 using Sofa.AppGateway.Access;
 using Sofa.AppGateway.Identity;
 using Sofa.Contracts.Flow;
@@ -10,6 +11,10 @@ public static class WorkItemEndpoints
 {
     public static RouteGroupBuilder MapWorkItems(this RouteGroupBuilder workspace)
     {
+        workspace.MapGet("/work-items", WorkItemsOfTheWorkspace)
+            .WithName("GetWorkItemsOfTheWorkspace")
+            .WithSummary("The Workspace's Work Items across its Projects, newest first, filtered by any of their states, Phases and Projects and by who delegated them.");
+
         workspace.MapGet("/projects/{key}/work-items", WorkItemsOf)
             .WithName("GetWorkItems")
             .WithSummary("The Project's Work Items, newest first, each with its Request and its delegating User.")
@@ -145,7 +150,7 @@ public static class WorkItemEndpoints
         return TypedResults.Ok((await flow.WorkItemAsync(user.WorkspaceId, key, workItemKey, cancellation))!);
     }
 
-    private static async Task<Results<Ok<List<WorkItemOfProject>>, ProblemHttpResult>> WorkItemsOf(
+    private static async Task<Results<Ok<List<ListedWorkItem>>, ProblemHttpResult>> WorkItemsOf(
         string key, SignedInWorkspaceUser user, FlowClient flow, IdentityUsers identity, CancellationToken cancellation)
     {
         if (await flow.WorkItemsOfAsync(user.WorkspaceId, key, cancellation) is not { } workItems)
@@ -153,23 +158,50 @@ public static class WorkItemEndpoints
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Project.");
         }
 
+        return TypedResults.Ok(await ListedAsync(workItems, user, identity, cancellation));
+    }
+
+    private static async Task<Ok<List<ListedWorkItem>>> WorkItemsOfTheWorkspace(
+        [FromQuery] WorkItemState[]? state,
+        [FromQuery] PhaseName[]? phase,
+        [FromQuery] string[]? project,
+        [FromQuery] Guid? delegatingUser,
+        SignedInWorkspaceUser user,
+        FlowClient flow,
+        IdentityUsers identity,
+        CancellationToken cancellation)
+    {
+        var filters = QueryString.Create([
+            .. (state ?? []).Select(s => KeyValuePair.Create("state", (string?)s.ToString())),
+            .. (phase ?? []).Select(p => KeyValuePair.Create("phase", (string?)p.ToString())),
+            .. (project ?? []).Select(p => KeyValuePair.Create("project", (string?)p)),
+            .. delegatingUser is { } userId ? [KeyValuePair.Create("delegatingUser", (string?)userId.ToString())] : Array.Empty<KeyValuePair<string, string?>>(),
+        ]);
+        var workItems = await flow.WorkItemsOfTheWorkspaceAsync(user.WorkspaceId, filters, cancellation);
+        return TypedResults.Ok(await ListedAsync(workItems, user, identity, cancellation));
+    }
+
+    private static async Task<List<ListedWorkItem>> ListedAsync(
+        List<WorkItemSummary> workItems, SignedInWorkspaceUser user, IdentityUsers identity, CancellationToken cancellation)
+    {
         var users = workItems.Any(w => w.DelegatingUserId is not null)
             ? (await identity.UsersOfAsync(user.WorkspaceId, cancellation)).ToDictionary(u => u.UserId, u => u.Name)
             : [];
-        return TypedResults.Ok(workItems
-            .Select(w => new WorkItemOfProject(
-                w.Key,
-                w.Title,
-                w.RequestId,
-                w.Request,
-                w.DelegatingUserId is { } delegating
-                    ? new DelegatingUser(delegating, users.GetValueOrDefault(delegating, "a User no longer in the Workspace"))
-                    : null,
-                w.OpenedAt,
-                w.State,
-                w.Phase,
-                w.Track,
-                w.RootKey))
-            .ToList());
+        return [.. workItems.Select(w => new ListedWorkItem(
+            w.Key,
+            w.Title,
+            w.ProjectKey,
+            w.RequestId,
+            w.Request,
+            w.DelegatingUserId is { } delegating
+                ? new DelegatingUser(delegating, users.GetValueOrDefault(delegating, "a User no longer in the Workspace"))
+                : null,
+            w.OpenedAt,
+            w.State,
+            w.Phase,
+            w.Track,
+            w.RootKey,
+            w.Waiting,
+            w.DoneAt))];
     }
 }
