@@ -28,7 +28,7 @@ public static class QuestionHandler
         }
 
         var posted = await reporter.PostAsync(request.Issue,
-            CommentBodies.Question(asked.Phase, asked.WorkItemKey, asked.Question, sofa.OfWorkItem(request.ProjectKey, asked.WorkItemKey)),
+            CommentBodies.Question(asked.Phase, asked.WorkItemKey, asked.Question, sofa.OfWorkItem(asked.WorkItemKey)),
             cancellation);
         db.QuestionComments.Add(new QuestionComment
         {
@@ -67,7 +67,7 @@ public static class QuestionHandler
         question.AnsweredAt = closing.AnsweredAt;
 
         var body = CommentBodies.QuestionAnsweredInSofa(closing.Phase, closing.WorkItemKey, closing.Question, closing.Answer,
-            sofa.OfWorkItem(request.ProjectKey, closing.WorkItemKey));
+            sofa.OfWorkItem(closing.WorkItemKey));
         var edited = await reporter.UpdateAsync(new CommentRef(request.Issue, question.CommentId), body, cancellation);
         logger.LogInformation("Question {QuestionId} of {Key} was answered in Sofa, so a reply on {Repository}#{Number} no longer answers it{Edited}",
             question.QuestionId, closing.WorkItemKey, request.Repository, request.Number, edited ? "; its comment says so" : "");

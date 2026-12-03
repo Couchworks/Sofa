@@ -1,14 +1,16 @@
-import { Badge } from '@/components/ui/badge'
+import { LoadFailed } from '@/components/LoadFailed'
+import { Loading } from '@/components/Loading'
+import { EmptyState } from '@/components/EmptyState'
 import { useRunners } from './queries'
 import { RunnerItem } from './RunnerItem'
 
 export function RunnerList({ workspaceId }: { workspaceId: string }) {
   const runners = useRunners(workspaceId)
 
-  if (runners.isPending) return <Badge variant="secondary">Loading…</Badge>
-  if (runners.isError) return <Badge variant="destructive">Unreachable</Badge>
+  if (runners.isPending) return <Loading what="your Runners" />
+  if (runners.isError) return <LoadFailed error={runners.error} couldNot="Sofa could not list your Runners." onRetry={runners.refetch} />
   if (runners.data.length === 0) {
-    return <p className="text-muted-foreground text-sm">No Runners yet: add one below to start Runs on.</p>
+    return <EmptyState title="No Runners yet.">Add one below to start Runs on.</EmptyState>
   }
 
   return (

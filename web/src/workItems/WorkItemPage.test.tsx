@@ -1,3 +1,4 @@
+import { renderAt } from '@/test/renderAt'
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
@@ -26,7 +27,6 @@ import {
 } from '@/test/workItems'
 import { RunActions } from './RunActions'
 import type { components } from '@/api/schema'
-import { WorkItemPage } from './WorkItemPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -43,7 +43,7 @@ function gateway(workItem: unknown, more: Parameters<typeof fakeGateway>[0] = {}
 test('shows the Work Item’s state, Request, delegating User, Track and each Phase with its Runs', async () => {
   gateway(awaitingTheSpec)
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   expect(await screen.findByText('Add a dark mode toggle')).toBeDefined()
   expect(screen.getAllByText('Waiting for approval').length).toBeGreaterThan(0)
@@ -58,7 +58,7 @@ test('shows the Work Item’s state, Request, delegating User, Track and each Ph
 
 async function stepsOfThePlan(workItem: Parameters<typeof gateway>[0]) {
   gateway(workItem)
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const plan = await screen.findByRole('region', { name: 'Plan Phase' })
   return { plan, steps: within(plan).getAllByRole('list') }
 }
@@ -108,7 +108,7 @@ test('opening a Run shows its Brief, its Contribution with its screenshot as an 
       },
     },
   })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const spec = await screen.findByRole('region', { name: 'Spec Phase' })
   const run = within(spec).getAllByRole('group').at(-1)!
 
@@ -117,7 +117,7 @@ test('opening a Run shows its Brief, its Contribution with its screenshot as an 
   fireEvent(run, new Event('toggle'))
 
   expect(await within(run).findByText('Write the spec of DEMO-1.', { exact: false })).toBeDefined()
-  const contributions = await within(screen.getByRole('main')).findAllByRole('region', { name: 'Contribution' })
+  const contributions = await within(screen.getByRole('main')).findAllByRole('group', { name: 'Contribution' })
   expect(contributions.length).toBeGreaterThan(0)
   expect(within(run).getByRole('heading', { name: 'The spec' })).toBeDefined()
   expect((await within(run).findByRole('img', { name: 'mock-up.png' })).getAttribute('src')).toMatch(/^data:image\/png;base64,/)
@@ -129,7 +129,7 @@ test('a User with Write changes the Track from the page', async () => {
   const { requests } = gateway(asking, {
     [`PUT ${workItemApi}/track`]: { body: { ...asking, track: 'Small', trackChosenByAUser: true } },
   })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const track = await screen.findByRole('form', { name: 'Track' })
   fireEvent.change(within(track).getByLabelText('Track'), { target: { value: 'Small' } })
@@ -140,7 +140,7 @@ test('a User with Write changes the Track from the page', async () => {
 
 test('a done Work Item’s Track can’t be changed, and the page says why', async () => {
   gateway({ ...asking, state: 'Done', waiting: null, doneAt: '2026-11-28T10:00:00Z' })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const track = await screen.findByRole('form', { name: 'Track' })
 
@@ -153,7 +153,7 @@ test('its Question is answered from the page, and its answers say who gave them'
   const { requests } = gateway(asking, {
     [`POST ${workItemApi}/questions/q1/answer`]: { body: awaitingTheSpec },
   })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const form = await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
   answer(form, 'Yes, follow it.')
@@ -164,7 +164,7 @@ test('its Question is answered from the page, and its answers say who gave them'
 
 test('an answered Question says who answered it', async () => {
   gateway(awaitingTheSpec, { [`GET ${api}/runs/run-spec-2/contribution`]: { body: { ...theSpec, attachments: [] } } })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const questions = await screen.findByRole('list', { name: 'Questions' })
 
@@ -186,7 +186,7 @@ test('a Plan left Unverified is marked as looked at', async () => {
     pullRequest: { repository: 'acme/demo', number: 7, url: 'https://github.com/acme/demo/pull/7', state: 'Open' },
   }
   const { requests } = gateway(unverified, { [`POST ${workItemApi}/phases/Plan/approval`]: { body: unverified } })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Mark the Plan as looked at' }))
 
@@ -210,7 +210,7 @@ test('a Spec its Work Item went past before the Track changed to Full shows as s
     phaseEnds: [],
   })
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const spec = await screen.findByRole('region', { name: 'Spec Phase' })
   expect(within(spec).getByText('skipped')).toBeDefined()
@@ -225,7 +225,7 @@ test('the page changes as its Work Item does, over the live connection', async (
       return { body: reads === 1 ? asking : { ...asking, state: 'Running', waiting: null } }
     },
   })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
 
   act(() => liveServer.say('workItemChanged', { projectKey: 'DEMO', workItemKey: 'DEMO-1' }))
@@ -254,7 +254,7 @@ test('a Run a User stopped offers Retry, as one that failed does, and a finished
 test('a Question and its answer are shown as Markdown, as GitHub shows them', async () => {
   const inMarkdown = { ...question, text: 'Should it **sync** across devices, or stay on the device? Reply `device` or `sync`.' }
   gateway({ ...asking, questions: [inMarkdown] })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const form = await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
   const questions = screen.getByRole('list', { name: 'Questions' })
@@ -269,7 +269,7 @@ test('a Question and its answer are shown as Markdown, as GitHub shows them', as
 test('every Finding of its Reviews shows with its Reviewer, its place and how it was settled, and a fix round as a step of Implement', async () => {
   gateway(outOfFixRounds, { [`GET ${project}`]: { body: reviewedProject } })
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const findings = await screen.findByRole('list', { name: 'Findings' })
   const each = within(findings).getAllByRole('listitem')
 
@@ -294,7 +294,7 @@ test('a Review past its fix round limit gives it one more round or leaves its fi
     [`POST ${workItemApi}/review/one-more-round`]: { body: outOfFixRounds },
     [`POST ${workItemApi}/review/leaving-as-is`]: { body: outOfFixRounds },
   })
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
 
   const waiting = await screen.findByLabelText('What it waits for')
   expect(within(waiting).getByText(outOfFixRounds.waiting.why)).toBeDefined()
@@ -307,7 +307,7 @@ test('a Review past its fix round limit gives it one more round or leaves its fi
 test('a plan waiting at its Gate shows the children it splits the work into, each with what blocks it', async () => {
   gateway(awaitingASplitPlan)
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const plan = await screen.findByRole('region', { name: 'Plan Phase' })
   const children = within(plan).getByRole('list', { name: 'Children of the plan' })
 
@@ -322,7 +322,7 @@ test('a plan waiting at its Gate shows the children it splits the work into, eac
 test('a split Work Item lists its children with their Phase, what each waits for and its pull request, and names its Integration branch', async () => {
   gateway(split)
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const children = await screen.findByRole('table', { name: 'Children' })
   const rows = within(children).getAllByRole('row').slice(1)
 
@@ -332,17 +332,17 @@ test('a split Work Item lists its children with their Phase, what each waits for
     ['DEMO-3', 'Theme switch', 'Implement', 'Its Implement Run ended Lost.', '—'],
     ['DEMO-4', 'Font size', '—', 'Blocked by DEMO-2 and DEMO-3', '—'],
   ])
-  expect(within(rows[0]).getByRole('link', { name: 'DEMO-2' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-2')
+  expect(within(rows[0]).getByRole('link', { name: 'DEMO-2' }).getAttribute('href')).toBe('/work-items/DEMO-2')
   expect(screen.getByText('sofa/DEMO-1')).toBeDefined()
 })
 
 test('a child shows its root, its part of the plan and the Phases after Plan only', async () => {
   gateway(aChild, { [`GET ${project}/work-items/DEMO-4`]: { body: aChild } })
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-4" />)
+  renderAt('/work-items/DEMO-4')
   const part = await screen.findByRole('region', { name: 'Its part of DEMO-1' })
 
-  expect(screen.getByRole('link', { name: 'child 3 of DEMO-1' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-1')
+  expect(screen.getByRole('link', { name: 'child 3 of DEMO-1' }).getAttribute('href')).toBe('/work-items/DEMO-1')
   expect(within(part).getByText('The choice of font size.')).toBeDefined()
   expect(within(part).getByText('The font size applies everywhere.')).toBeDefined()
   expect(within(part).getByText('It starts once DEMO-2 and DEMO-3 are done.')).toBeDefined()
@@ -362,7 +362,7 @@ test('an Integrate Phase without a Run says the Integrator runs only when a pull
     },
   })
 
-  renderWithQueries(<WorkItemPage projectKey="DEMO" workItemKey="DEMO-1" />)
+  renderAt('/work-items/DEMO-1')
   const integrate = await screen.findByRole('region', { name: 'Integrate Phase' })
 
   expect(within(integrate).getByText('No Run: the Integrator runs only when a pull request no longer merges.')).toBeDefined()

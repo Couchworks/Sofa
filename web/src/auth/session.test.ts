@@ -30,15 +30,15 @@ test('once set up, signing in goes to Identity by authorization code', async () 
 
 test('signing in remembers the page being opened and comes back to it', async () => {
   fakeGateway({ 'GET /account/setup': { body: { needed: false } } })
-  window.history.replaceState(null, '', '/projects/DEMO/work-items/DEMO-4?tab=runs')
+  window.history.replaceState(null, '', '/work-items/DEMO-4?tab=runs')
   const signinRedirect = vi.spyOn(userManager, 'signinRedirect').mockResolvedValue()
-  vi.spyOn(userManager, 'signinRedirectCallback').mockResolvedValue({ state: { returnTo: '/projects/DEMO/work-items/DEMO-4?tab=runs' } } as never)
+  vi.spyOn(userManager, 'signinRedirectCallback').mockResolvedValue({ state: { returnTo: '/work-items/DEMO-4?tab=runs' } } as never)
 
   await startSigningIn()
   const page = await finishSigningIn()
 
-  expect(signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/projects/DEMO/work-items/DEMO-4?tab=runs' } })
-  expect(page).toBe('/projects/DEMO/work-items/DEMO-4?tab=runs')
+  expect(signinRedirect).toHaveBeenCalledWith({ state: { returnTo: '/work-items/DEMO-4?tab=runs' } })
+  expect(page).toBe('/work-items/DEMO-4?tab=runs')
   window.history.replaceState(null, '', '/')
 })
 

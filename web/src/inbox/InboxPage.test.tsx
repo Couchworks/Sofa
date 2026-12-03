@@ -1,10 +1,10 @@
+import { renderAt } from '@/test/renderAt'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
+import { bodySent, fakeGateway, sent } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me } from '@/test/signedIn'
 import { answer, aPlannerGoneWrong, api, asking, awaitingTheSpec, theSpec, workItemApi } from '@/test/workItems'
-import { InboxPage } from './InboxPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -29,7 +29,7 @@ function item(kind: string, overrides: Record<string, unknown> = {}) {
 test('an empty Inbox says what would come to it', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${inbox}`]: { body: [] } })
 
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByText(/Nothing waits for you/)).toBeDefined()
 })
@@ -41,10 +41,10 @@ test('a Question is answered from the Inbox', async () => {
     [`GET ${workItemApi}`]: { body: asking },
     [`POST ${workItemApi}/questions/q1/answer`]: { body: awaitingTheSpec },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   const card = await screen.findByLabelText('DEMO-1: Add a dark mode toggle')
-  expect(within(card).getByRole('link', { name: 'DEMO-1: Add a dark mode toggle' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-1')
+  expect(within(card).getByRole('link', { name: 'DEMO-1: Add a dark mode toggle' }).getAttribute('href')).toBe('/work-items/DEMO-1')
   const form = await within(card).findByRole('form', { name: "Answer DEMO-1's Question" })
   expect(within(form).getByText('Should the toggle follow the system setting by default?')).toBeDefined()
   answer(form, 'Yes, follow it.')
@@ -61,7 +61,7 @@ test('a Gate shows the spec in full, with its screenshot, and is approved', asyn
     [`GET ${api}/runs/run-spec-2/contribution/attachments/att1`]: { body: 'png' },
     [`POST ${workItemApi}/phases/Spec/approval`]: { body: { ...awaitingTheSpec, state: 'Running', waiting: null } },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByRole('heading', { name: 'The spec' })).toBeDefined()
   expect(screen.getByText('It follows the system setting')).toBeDefined()
@@ -69,6 +69,7 @@ test('a Gate shows the spec in full, with its screenshot, and is approved', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Approve the Spec' }))
 
   expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${workItemApi}/phases/Spec/approval`)
+  expect(await screen.findByText('Approved.')).toBeDefined()
 })
 
 test('a Gate is sent back with a comment', async () => {
@@ -79,7 +80,7 @@ test('a Gate is sent back with a comment', async () => {
     [`GET ${api}/runs/run-spec-2/contribution`]: { body: { ...theSpec, attachments: [] } },
     [`POST ${workItemApi}/phases/Spec/sending-back`]: { body: awaitingTheSpec },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   const sendBack = await screen.findByRole('button', { name: 'Send back' })
   expect((sendBack as HTMLButtonElement).disabled).toBe(true)
@@ -101,7 +102,7 @@ test('a Run gone wrong is retried from the Inbox', async () => {
     [`GET ${workItemApi}`]: { body: goneWrong },
     [`POST ${api}/runs/run-spec-1/retry`]: { body: {} },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByText('Its Spec Run ended Refused: Sign in again.')).toBeDefined()
   fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
@@ -116,7 +117,7 @@ test('a Panel’s Run gone wrong is gone on without from the Inbox, beside Retry
     [`GET ${workItemApi}`]: { body: aPlannerGoneWrong },
     [`POST ${workItemApi}/runs/run-robust/going-on-without`]: { body: aPlannerGoneWrong },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined()
   expect(screen.getByText(/the Lead synthesises the plans that finished without it/)).toBeDefined()
@@ -133,7 +134,7 @@ test('a Run gone wrong that isn’t a Panel’s offers Retry only', async () => 
       body: { ...asking, state: 'AwaitsUser', waiting: { waitId: 'run-spec-1', kind: 'RunGoneWrong', why: 'Its Spec Run ended Lost.', since: '2026-11-28T09:03:00Z', mayGoOnWithoutIt: false } },
     },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByRole('button', { name: 'Retry' })).toBeDefined()
   expect(screen.queryByRole('button', { name: 'Go on without it' })).toBeNull()
@@ -151,7 +152,7 @@ test('a pull request closed unmerged links to it', async () => {
     [`GET ${inbox}`]: { body: [item('PullRequestClosedUnmerged', { subjectId: 'w-pr' })] },
     [`GET ${workItemApi}`]: { body: closed },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect((await screen.findByRole('link', { name: 'acme/demo#7' })).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
 })
@@ -175,7 +176,7 @@ test('a pull request that conflicts is resolved from the Inbox, which starts a R
     [`GET ${workItemApi}`]: { body: conflicting },
     [`POST ${workItemApi}/pull-request/resolution`]: { body: { ...conflicting, state: 'Running', waiting: null } },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByText('Pull request conflicts')).toBeDefined()
   expect((await screen.findByRole('link', { name: 'acme/demo#7' })).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
@@ -206,7 +207,7 @@ test('a Request waiting for a delegating User and a sign-in ending say what to d
       ],
     },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect((await screen.findByRole('link', { name: 'The issue on GitHub' })).getAttribute('href')).toBe('https://github.com/acme/demo/issues/20')
   expect(screen.getByText("Ada's Max's sign-in ends soon")).toBeDefined()
@@ -219,7 +220,7 @@ test('an item whose Work Item no longer waits for it says so', async () => {
     [`GET ${inbox}`]: { body: [item('Question')] },
     [`GET ${workItemApi}`]: { body: { ...asking, state: 'Running', waiting: null } },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
 
   expect(await screen.findByText(/It no longer waits for this/)).toBeDefined()
 })
@@ -234,7 +235,7 @@ test('the Inbox changes as its items do, over the live connection', async () => 
     },
     [`GET ${workItemApi}`]: { body: asking },
   })
-  renderWithQueries(<InboxPage />)
+  renderAt('/inbox')
   await screen.findByText(/Nothing waits for you/)
 
   act(() => liveServer.say('inboxChanged'))

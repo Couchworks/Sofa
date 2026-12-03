@@ -20,7 +20,7 @@ public static class MergeReportHandler
             return;
         }
 
-        var body = CommentBodies.MergeReport(report.WorkItemKey, report.PullRequestUrl, sofa.OfWorkItem(request.ProjectKey, report.WorkItemKey));
+        var body = CommentBodies.MergeReport(report.WorkItemKey, report.PullRequestUrl, sofa.OfWorkItem(report.WorkItemKey));
         if (request.MergeReportCommentId is { } commentId && await reporter.UpdateAsync(new CommentRef(request.Issue, commentId), body, cancellation))
         {
             logger.LogInformation("Updated {Key}'s merge Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);

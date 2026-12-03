@@ -1,5 +1,6 @@
 import type { Query } from '@tanstack/react-query'
 import { api } from '@/api/client'
+import { confirming } from '@/lib/confirming'
 import { pathOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
 
 export function isAboutTeams(query: Query) {
@@ -21,10 +22,10 @@ export function useUserNames(workspaceId: string) {
 
 export function useAddingToATeam() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', '/api/workspaces/{workspaceId}/teams/{teamId}/users', { onSuccess: () => invalidate(isAboutTeams) })
+  return api.useMutation('post', '/api/workspaces/{workspaceId}/teams/{teamId}/users', { onSuccess: confirming('Added to the Team.', () => invalidate(isAboutTeams)) })
 }
 
 export function useRemovingFromATeam() {
   const invalidate = useInvalidation()
-  return api.useMutation('delete', '/api/workspaces/{workspaceId}/teams/{teamId}/users/{userId}', { onSuccess: () => invalidate(isAboutTeams) })
+  return api.useMutation('delete', '/api/workspaces/{workspaceId}/teams/{teamId}/users/{userId}', { onSuccess: confirming('Removed from the Team.', () => invalidate(isAboutTeams)) })
 }

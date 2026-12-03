@@ -6,7 +6,7 @@ namespace Sofa.UnitTests.Intake.Reports;
 
 public class CommentBodiesTests
 {
-    private static readonly Uri InSofa = new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("DEMO", "DEMO-1");
+    private static readonly Uri InSofa = new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("DEMO-1");
 
     [Fact]
     public void A_Report_is_its_summary_the_detail_collapsed_beneath_and_a_link_into_Sofa()
@@ -27,7 +27,7 @@ public class CommentBodiesTests
 
             </details>
 
-            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
             """, body);
     }
 
@@ -41,7 +41,7 @@ public class CommentBodiesTests
 
             https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.
 
-            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
             """, body);
     }
 
@@ -59,7 +59,7 @@ public class CommentBodiesTests
 
         Assert.StartsWith("### Question from Spec · DEMO-1\n\nShould the toggle follow the system setting by default?", body);
         Assert.Contains("Reply on this issue to answer it.", body);
-        Assert.EndsWith("[See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)", body);
+        Assert.EndsWith("[See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)", body);
     }
 
     [Fact]
@@ -96,7 +96,7 @@ public class CommentBodiesTests
 
             A follow-up of https://github.com/acme/demo/issues/12, from the Review of DEMO-1. Sofa doesn't work on it until someone marks it for Sofa.
 
-            [See DEMO-1 in Sofa](https://sofa.example.com/projects/DEMO/work-items/DEMO-1)
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
             """, body);
     }
 
@@ -108,7 +108,7 @@ public class CommentBodiesTests
             new("WEB-14", "Settings page", []),
             new("WEB-15", "Theme switch", []),
             new("WEB-16", "Font size", ["WEB-14", "WEB-15"]),
-        ], new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+        ], new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB-13"));
 
         Assert.Equal("""
             ### Split · WEB-13
@@ -119,7 +119,7 @@ public class CommentBodiesTests
             - **WEB-15** Theme switch
             - **WEB-16** Font size, once WEB-14 and WEB-15 are done
 
-            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            [See WEB-13 in Sofa](https://sofa.example.com/work-items/WEB-13)
             """, body);
     }
 
@@ -127,7 +127,7 @@ public class CommentBodiesTests
     public void The_roots_pull_request_is_reported_once_every_child_is_merged_into_the_Integration_branch()
     {
         var body = CommentBodies.IntegratedReport("WEB-13", "sofa/WEB-13", ["WEB-14", "WEB-15", "WEB-16"],
-            "https://github.com/acme/web/pull/200", new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB", "WEB-13"));
+            "https://github.com/acme/web/pull/200", new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB-13"));
 
         Assert.Equal("""
             ### Integrated · WEB-13
@@ -136,7 +136,7 @@ public class CommentBodiesTests
 
             https://github.com/acme/web/pull/200
 
-            [See WEB-13 in Sofa](https://sofa.example.com/projects/WEB/work-items/WEB-13)
+            [See WEB-13 in Sofa](https://sofa.example.com/work-items/WEB-13)
             """, body);
     }
 }

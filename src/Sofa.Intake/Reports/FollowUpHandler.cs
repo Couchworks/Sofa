@@ -27,7 +27,7 @@ public static class FollowUpHandler
             return null;
         }
 
-        var body = CommentBodies.FollowUp(followUp.Body, request.Url, followUp.WorkItemKey, sofa.OfWorkItem(request.ProjectKey, followUp.WorkItemKey));
+        var body = CommentBodies.FollowUp(followUp.Body, request.Url, followUp.WorkItemKey, sofa.OfWorkItem(followUp.WorkItemKey));
         var filed = await reporter.FileAsync(request.ConnectionId, request.Repository, followUp.Title, body, cancellation);
         db.FollowUpIssues.Add(new FollowUpIssue
         {

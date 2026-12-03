@@ -19,6 +19,12 @@ module.exports = {
       },
     },
     {
+      name: 'only-the-entry-reaches-the-route-tree',
+      severity: 'error',
+      from: { path: checked, pathNot: ['^src/main\\.tsx$', '^src/shell/', '^src/test/'] },
+      to: { path: '^src/shell/(routes|router)\\.tsx?$' },
+    },
+    {
       name: 'components-reach-no-feature',
       severity: 'error',
       from: { path: `${checked}components/` },

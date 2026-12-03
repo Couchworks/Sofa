@@ -20,7 +20,7 @@ public static class SplitReportHandler
             return;
         }
 
-        var body = CommentBodies.SplitReport(report.WorkItemKey, report.Children, sofa.OfWorkItem(request.ProjectKey, report.WorkItemKey));
+        var body = CommentBodies.SplitReport(report.WorkItemKey, report.Children, sofa.OfWorkItem(report.WorkItemKey));
         if (request.SplitReportCommentId is { } commentId && await reporter.UpdateAsync(new CommentRef(request.Issue, commentId), body, cancellation))
         {
             logger.LogInformation("Updated {Key}'s Split Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);

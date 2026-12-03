@@ -54,7 +54,7 @@ public class ReviewTests(SofaApp sofa)
         Assert.Contains("## Findings of earlier rounds", secondRoundBrief);
         Assert.Equal(("Rename the helper", 0), (followUp.Title, followUp.Labels.Count));
         Assert.Contains("A follow-up of https://github.com/acme/demo/issues/220, from the Review of REVIEW-1.", followUp.Body);
-        Assert.Contains("/projects/REVIEW/work-items/REVIEW-1", followUp.Body);
+        Assert.Contains("/work-items/REVIEW-1", followUp.Body);
         Assert.StartsWith("### Review · REVIEW-1", reviewReport.Body);
         Assert.Contains("Review made 1 Finding a follow-up", reviewReport.Body);
         Assert.Single(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Implement · ", StringComparison.Ordinal));

@@ -1,21 +1,16 @@
-import { problemOf } from '@/lib/problems'
-import { Badge } from '@/components/ui/badge'
+import { LoadFailed } from '@/components/LoadFailed'
+import { Loading } from '@/components/Loading'
+import { EmptyState } from '@/components/EmptyState'
 import { useInbox } from './queries'
 import { InboxCard } from './InboxCard'
 
 export function InboxList({ workspaceId }: { workspaceId: string }) {
   const inbox = useInbox(workspaceId)
 
-  if (inbox.isPending) return <Badge variant="secondary">Loading…</Badge>
-  if (inbox.isError) {
-    return (
-      <p role="alert" className="text-destructive text-sm">
-        {problemOf(inbox.error, 'Sofa could not read your Inbox.')}
-      </p>
-    )
-  }
+  if (inbox.isPending) return <Loading what="your Inbox" />
+  if (inbox.isError) return <LoadFailed error={inbox.error} couldNot="Sofa could not read your Inbox." onRetry={inbox.refetch} />
   if (inbox.data.length === 0) {
-    return <p className="text-muted-foreground text-sm">Nothing waits for you. Sofa puts Questions, Gates and anything gone wrong here.</p>
+    return <EmptyState title="Nothing waits for you.">Sofa puts Questions, Gates and anything gone wrong here.</EmptyState>
   }
 
   return (

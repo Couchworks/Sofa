@@ -1,5 +1,6 @@
 import { type Query, useQuery } from '@tanstack/react-query'
 import { api, fetchClient } from '@/api/client'
+import { confirming } from '@/lib/confirming'
 import type { components } from '@/api/schema'
 import { isAboutTheInbox } from '@/inbox/queries'
 import { eitherOf, pathOf, pathParametersOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
@@ -78,54 +79,54 @@ export function useAttachmentAddress(workspaceId: string, runId: string, attachm
 
 export function useChangingTheTrack() {
   const invalidate = useInvalidation()
-  return api.useMutation('put', `${workItemPath}/track`, { onSuccess: () => invalidate(isAboutWorkItems) })
+  return api.useMutation('put', `${workItemPath}/track`, { onSuccess: confirming('Track changed.', () => invalidate(isAboutWorkItems)) })
 }
 
 export function useApproving() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/phases/{phase}/approval`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/phases/{phase}/approval`, { onSuccess: confirming('Approved.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useSendingBack() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/phases/{phase}/sending-back`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/phases/{phase}/sending-back`, { onSuccess: confirming('Sent back.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useAnswering() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/questions/{questionId}/answer`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/questions/{questionId}/answer`, { onSuccess: confirming('Answer sent.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useResolving() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/pull-request/resolution`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/pull-request/resolution`, { onSuccess: confirming('A Run will resolve the conflict.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useOneMoreRound() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/review/one-more-round`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/review/one-more-round`, { onSuccess: confirming('One more round started.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useLeavingAsIs() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/review/leaving-as-is`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/review/leaving-as-is`, { onSuccess: confirming('Left as is: the fixes still open become follow-ups.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useGoingOnWithout() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/runs/{runId}/going-on-without`, { onSuccess: () => invalidate(isAboutWorkItemsAndTheInbox) })
+  return api.useMutation('post', `${workItemPath}/runs/{runId}/going-on-without`, { onSuccess: confirming('Going on without it.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
 export function useRetrying() {
   const invalidate = useInvalidation()
   return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry', {
-    onSuccess: (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId))),
+    onSuccess: confirming('Retry started.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId)))),
   })
 }
 
 export function useStopping() {
   const invalidate = useInvalidation()
   return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/stop', {
-    onSuccess: (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId))),
+    onSuccess: confirming('Stopped.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId)))),
   })
 }

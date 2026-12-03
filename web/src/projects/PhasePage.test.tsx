@@ -1,8 +1,8 @@
+import { renderAt } from '@/test/renderAt'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { bodySent, fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { bodySent, fakeGateway } from '@/test/fakeGateway'
 import { me, workspaceId } from '@/test/signedIn'
-import { PhasePage } from './PhasePage'
 import { theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
@@ -47,7 +47,7 @@ async function thePlanForm() {
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/phases/Plan`]: { body: demo },
   })
-  renderWithQueries(<PhasePage projectKey="DEMO" phase="Plan" />)
+  renderAt('/projects/DEMO/settings/phases/Plan')
   return { plan: await screen.findByRole('form', { name: 'Plan Phase' }), requests }
 }
 
@@ -57,7 +57,7 @@ test('shows Plan’s cast as slots: the Lead synthesising, each Planner of its P
   expect(slotNames(plan)).toEqual(['Simplest Planner', 'Robust Planner', 'Experience Planner'])
   expect((within(plan).getByLabelText('Discussion rounds') as HTMLSelectElement).value).toBe('2')
   expect(within(plan).queryByLabelText('Fix rounds')).toBeNull()
-  expect(screen.getByRole('link', { name: 'Project DEMO' }).getAttribute('href')).toBe('/projects/DEMO')
+  expect(within(screen.getByRole('navigation', { name: 'breadcrumb' })).getByRole('link', { name: 'DEMO' }).getAttribute('href')).toBe('/projects/DEMO')
 })
 
 test('a User lowers Plan’s Planners to two and its Discussion rounds to none', async () => {
@@ -102,7 +102,7 @@ test('a User adds the Security Reviewer to Review’s Panel and gives it three f
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/phases/Review`]: { body: demo },
   })
-  renderWithQueries(<PhasePage projectKey="DEMO" phase="Review" />)
+  renderAt('/projects/DEMO/settings/phases/Review')
 
   const review = await screen.findByRole('form', { name: 'Review Phase' })
   expect((within(review).getByLabelText('Triages the Findings') as HTMLSelectElement).value).toBe('a2')
@@ -124,7 +124,7 @@ test('a User recasts a Solo Phase and changes its Gate', async () => {
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/phases/Spec`]: { body: demo },
   })
-  renderWithQueries(<PhasePage projectKey="DEMO" phase="Spec" />)
+  renderAt('/projects/DEMO/settings/phases/Spec')
 
   const spec = await screen.findByRole('form', { name: 'Spec Phase' })
   expect(within(spec).queryByRole('list', { name: 'Panel' })).toBeNull()
@@ -144,7 +144,7 @@ test('a change Sofa refuses shows why', async () => {
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/phases/Plan`]: { status: 400, body: { title: 'A Panel keeps at least two Agents.' } },
   })
-  renderWithQueries(<PhasePage projectKey="DEMO" phase="Plan" />)
+  renderAt('/projects/DEMO/settings/phases/Plan')
 
   const plan = await screen.findByRole('form', { name: 'Plan Phase' })
   fireEvent.change(within(plan).getByLabelText('Discussion rounds'), { target: { value: '1' } })
@@ -155,7 +155,7 @@ test('a change Sofa refuses shows why', async () => {
 
 test('a Phase the Project hasn’t says so', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo } })
-  renderWithQueries(<PhasePage projectKey="DEMO" phase="Integrate" />)
+  renderAt('/projects/DEMO/settings/phases/Integrate')
 
   expect(await screen.findByText('Project DEMO’s Flow has no Integrate Phase.')).toBeDefined()
 })

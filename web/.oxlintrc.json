@@ -1,6 +1,6 @@
 {
   "$schema": "./node_modules/oxlint/configuration_schema.json",
-  "ignorePatterns": ["src/components/ui/**", "src/api/schema.d.ts"],
+  "ignorePatterns": ["src/components/ui/**", "src/hooks/**", "src/api/schema.d.ts"],
   "plugins": ["react", "typescript", "oxc"],
   "rules": {
     "react/rules-of-hooks": "error",

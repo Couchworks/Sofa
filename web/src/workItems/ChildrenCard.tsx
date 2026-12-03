@@ -1,12 +1,12 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { waitOf } from './children'
 import { isWaitingOnAUser } from './words'
-import { workItemPath } from '@/lib/paths'
 
 type ChildOfAWorkItem = components['schemas']['ChildOfAWorkItem']
 
-export function ChildrenCard({ projectKey, items, integrationBranch }: { projectKey: string; items: ChildOfAWorkItem[]; integrationBranch?: string | null }) {
+export function ChildrenCard({ items, integrationBranch }: { items: ChildOfAWorkItem[]; integrationBranch?: string | null }) {
   return (
     <Card>
       <CardHeader>
@@ -37,9 +37,9 @@ export function ChildrenCard({ projectKey, items, integrationBranch }: { project
             {items.map((child) => (
               <tr key={child.id}>
                 <td className="py-2 pr-2 font-mono">
-                  <a className="underline-offset-4 hover:underline" href={workItemPath(projectKey, child.key)}>
+                  <Link className="underline-offset-4 hover:underline" to="/work-items/$workItemKey" params={{ workItemKey: child.key }}>
                     {child.key}
-                  </a>
+                  </Link>
                 </td>
                 <td className="py-2 pr-2">{child.title}</td>
                 <td className="py-2 pr-2">{child.phase ?? '—'}</td>
