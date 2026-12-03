@@ -1,5 +1,6 @@
 import { Link } from '@tanstack/react-router'
-import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, UserRound, Users } from 'lucide-react'
+import { useState } from 'react'
+import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, Plus, UserRound, Users } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -15,6 +16,7 @@ import {
   useSidebar,
 } from '@/components/ui/sidebar'
 import { useInbox } from '@/inbox/queries'
+import { NewProjectDialog } from '@/projects/NewProjectDialog'
 import { LiveBadge } from './LiveBadge'
 import { useWorkspace } from './queries'
 import { UserMenu } from './UserMenu'
@@ -39,67 +41,84 @@ export function AppSidebar() {
   const inbox = useInbox(workspace?.id)
   const { setOpenMobile } = useSidebar()
   const waiting = inbox.data?.length ?? 0
+  const [creatingAProject, setCreatingAProject] = useState(false)
   const close = () => setOpenMobile(false)
 
   return (
-    <Sidebar>
-      <nav aria-label="Sofa" className="contents">
-        <SidebarHeader>
-          <span className="flex items-center gap-2 px-2 py-1 font-medium">
-            <span aria-hidden className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-md text-xs font-bold">
-              S
+    <>
+      <Sidebar>
+        <nav aria-label="Sofa" className="contents">
+          <SidebarHeader>
+            <span className="flex items-center gap-2 px-2 py-1 font-medium">
+              <span aria-hidden className="bg-primary text-primary-foreground grid size-6 place-items-center rounded-md text-xs font-bold">
+                S
+              </span>
+              {workspace?.name ?? 'Sofa'}
             </span>
-            {workspace?.name ?? 'Sofa'}
-          </span>
-        </SidebarHeader>
-        <SidebarContent>
-          <SidebarGroup>
-            <SidebarGroupContent>
-              <SidebarMenu>
-                {pages.map((page) => (
-                  <SidebarMenuItem key={page.to}>
-                    <SidebarMenuButton
-                      render={
-                        <Link
-                          to={page.to}
-                          onClick={close}
-                          activeOptions={{ exact: 'exact' in page }}
-                          activeProps={{ 'data-active': true, 'aria-current': 'page' }}
-                        />
-                      }
-                    >
-                      <page.icon />
-                      <span>{page.label}</span>
-                    </SidebarMenuButton>
-                    {page.to === '/inbox' && waiting > 0 && <SidebarMenuBadge aria-label={`${waiting} waiting`}>{waiting}</SidebarMenuBadge>}
-                  </SidebarMenuItem>
-                ))}
-              </SidebarMenu>
-            </SidebarGroupContent>
-          </SidebarGroup>
-          {workspace?.isAdmin && (
+          </SidebarHeader>
+          <SidebarContent>
             <SidebarGroup>
-              <SidebarGroupLabel>Admin</SidebarGroupLabel>
               <SidebarGroupContent>
                 <SidebarMenu>
-                  {adminPages.map((page) => (
+                  {pages.map((page) => (
                     <SidebarMenuItem key={page.to}>
-                      <SidebarMenuButton render={<Link to={page.to} onClick={close} activeProps={{ 'data-active': true, 'aria-current': 'page' }} />}>
+                      <SidebarMenuButton
+                        render={
+                          <Link
+                            to={page.to}
+                            onClick={close}
+                            activeOptions={{ exact: 'exact' in page }}
+                            activeProps={{ 'data-active': true, 'aria-current': 'page' }}
+                          />
+                        }
+                      >
                         <page.icon />
                         <span>{page.label}</span>
                       </SidebarMenuButton>
+                      {page.to === '/inbox' && waiting > 0 && <SidebarMenuBadge aria-label={`${waiting} waiting`}>{waiting}</SidebarMenuBadge>}
                     </SidebarMenuItem>
                   ))}
+                  {workspace?.isAdmin && (
+                    <SidebarMenuItem>
+                      <SidebarMenuButton
+                        onClick={() => {
+                          close()
+                          setCreatingAProject(true)
+                        }}
+                      >
+                        <Plus />
+                        <span>New Project</span>
+                      </SidebarMenuButton>
+                    </SidebarMenuItem>
+                  )}
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
-          )}
-        </SidebarContent>
-        <SidebarFooter>
-          <LiveBadge />
-          <UserMenu />
-        </SidebarFooter>
-      </nav>
-    </Sidebar>
+            {workspace?.isAdmin && (
+              <SidebarGroup>
+                <SidebarGroupLabel>Admin</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {adminPages.map((page) => (
+                      <SidebarMenuItem key={page.to}>
+                        <SidebarMenuButton render={<Link to={page.to} onClick={close} activeProps={{ 'data-active': true, 'aria-current': 'page' }} />}>
+                          <page.icon />
+                          <span>{page.label}</span>
+                        </SidebarMenuButton>
+                      </SidebarMenuItem>
+                    ))}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            )}
+          </SidebarContent>
+          <SidebarFooter>
+            <LiveBadge />
+            <UserMenu />
+          </SidebarFooter>
+        </nav>
+      </Sidebar>
+      {workspace?.isAdmin && <NewProjectDialog workspaceId={workspace.id} open={creatingAProject} onOpenChange={setCreatingAProject} />}
+    </>
   )
 }

@@ -1,8 +1,9 @@
-import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { fakeGateway } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { renderAt } from '@/test/renderAt'
+import { choose } from '@/test/choose'
 import { me } from '@/test/signedIn'
 import { api, runDetails } from '@/test/workItems'
 
@@ -41,11 +42,11 @@ test('a state chosen goes into the address and asks for only those Runs; a Proje
   const { router } = renderAt('/runs')
   await screen.findByRole('table', { name: 'Runs' })
 
-  fireEvent.change(screen.getByLabelText('State'), { target: { value: 'underWay' } })
+  await choose(screen.getByLabelText('State'), 'Waiting or running')
   await waitFor(() => expect(router.state.location.search).toEqual({ state: 'underWay' }))
   await waitFor(() => expect(statesAskedFor(requests)).toEqual(['Waiting', 'Running']))
 
-  fireEvent.change(screen.getByLabelText('Project'), { target: { value: 'DOTNET' } })
+  await choose(screen.getByLabelText('Project'), 'DOTNET')
   await waitFor(() => expect(within(screen.getByRole('table', { name: 'Runs' })).getAllByRole('row')).toHaveLength(2))
   expect(screen.getByRole('link', { name: 'DOTNET-2' })).toBeDefined()
 })

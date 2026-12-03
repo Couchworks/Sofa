@@ -1,5 +1,7 @@
 import type { components } from '@/api/schema'
 
+type Listed = Pick<components['schemas']['ListedWorkItem'], 'projectKey' | 'state'>
+
 type WorkItemState = components['schemas']['WorkItemState']
 type PhaseName = components['schemas']['PhaseName']
 
@@ -17,9 +19,12 @@ const everyState: WorkItemState[] = [
   'QueuedToMerge',
 ]
 
+const waitingForAUser: WorkItemState[] = ['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser']
+
 export const stateChoices = {
   open: { label: 'Not done', states: everyState.filter((state) => state !== 'Done') },
-  waiting: { label: 'Waiting for a User', states: ['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser'] as WorkItemState[] },
+  waiting: { label: 'Waiting for a User', states: waitingForAUser },
+  underWay: { label: 'Under way', states: everyState.filter((state) => state !== 'Done' && !waitingForAUser.includes(state)) },
   done: { label: 'Done', states: ['Done'] as WorkItemState[] },
   all: { label: 'Every state', states: [] as WorkItemState[] },
 }
@@ -71,4 +76,12 @@ export function searchSortedBy(search: WorkItemListSearch, sorting: { id: string
   const [first] = sorting
   const sort = oneOf(sortableColumns, first?.id)
   return { ...search, sort: sort === 'openedAt' ? undefined : sort, ascending: first && !first.desc ? true : undefined }
+}
+
+export const tallied = ['waiting', 'underWay', 'done'] as const
+
+export function tallyOf(workItems: Listed[], projectKey: string) {
+  const ofTheProject = workItems.filter((workItem) => workItem.projectKey === projectKey)
+  const countOf = (choice: (typeof tallied)[number]) => ofTheProject.filter((workItem) => stateChoices[choice].states.includes(workItem.state)).length
+  return { waiting: countOf('waiting'), underWay: countOf('underWay'), done: countOf('done') }
 }

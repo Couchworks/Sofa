@@ -12,6 +12,9 @@ const looks = [
   { name: 'phone', viewport: { width: 390, height: 844 }, colorScheme: 'light' },
 ] as const
 
+type Opener = { role: 'button' | 'combobox'; name: string }
+type Route = { name: string; path: string; heading: string; opens?: Opener }
+
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const out = join(import.meta.dirname, 'out')
 mkdirSync(out, { recursive: true })
@@ -29,10 +32,11 @@ for (const look of looks) {
     await route.fulfill({ status, json: body })
   })
   const page = await context.newPage()
-  for (const { name, path, heading } of routes) {
+  for (const { name, path, heading, opens } of routes as Route[]) {
     await page.goto(origin + path)
     await page.getByRole('heading', { level: 1, name: heading }).waitFor()
     await page.waitForFunction(() => !document.querySelector('[data-slot=skeleton]'))
+    if (opens) await open(page, opens)
     const height = await page.evaluate(() => document.documentElement.scrollHeight)
     await page.setViewportSize({ width: look.viewport.width, height: Math.max(height, look.viewport.height) })
     await page.screenshot({ path: join(out, `${name}-${look.name}.png`), timeout: 120_000 })
@@ -41,7 +45,7 @@ for (const look of looks) {
     if (look.name === 'phone') continue
     const { violations } = await new AxeBuilder({ page }).withTags(wcag).analyze()
     for (const violation of violations) problems.push(`${path} (${look.name}): ${violation.id}, ${violation.nodes.map((node) => node.target.join(' ')).join(', ')}`)
-    if (look.name === 'light') problems.push(...(await keyboardProblemsOf(page, path)))
+    if (look.name === 'light' && !opens) problems.push(...(await keyboardProblemsOf(page, path)))
   }
   await context.close()
 }
@@ -53,6 +57,14 @@ console.log(`Screenshots of ${routes.length} pages in ${looks.length} looks are 
 if (problems.length > 0) {
   console.error(problems.join('\n'))
   process.exit(1)
+}
+
+async function open(page: Page, { role, name }: Opener) {
+  const opener = page.getByRole(role, { name, exact: true })
+  if (!(await opener.isVisible())) await page.getByRole('button', { name: 'Show or hide the navigation' }).click()
+  await opener.click()
+  await page.locator('[role=dialog], [role=listbox]').last().waitFor()
+  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'))
 }
 
 function signedInAs(address: string) {

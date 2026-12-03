@@ -1,7 +1,7 @@
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
@@ -12,7 +12,7 @@ import { Problem } from '@/components/Problem'
 
 type Agent = components['schemas']['AgentDetails']
 
-const roles: AgentRole[] = ['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer', 'Integrator']
+const roles = (['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer', 'Integrator'] satisfies AgentRole[]).map((role) => ({ value: role, label: role }))
 
 const models = ['opus', 'sonnet', 'haiku']
 
@@ -47,15 +47,15 @@ export function AgentCard({ workspaceId, projectKey, agent }: { workspaceId: str
         <CardContent className="mt-3 flex flex-col gap-3">
           {agent.registration === 'Refused' && <RefusedRegistration workspaceId={workspaceId} projectKey={projectKey} agent={agent} />}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Field id={`${id}-role`} label="Role" className="flex flex-col gap-1">
-              <NativeSelect {...form.register('role')}>
-                {roles.map((value) => (
-                  <option key={value} value={value}>
-                    {value}
-                  </option>
-                ))}
-              </NativeSelect>
-            </Field>
+            <Controller
+              control={form.control}
+              name="role"
+              render={({ field }) => (
+                <Field id={`${id}-role`} label="Role" className="flex flex-col gap-1">
+                  <Dropdown options={roles} value={field.value} onValueChange={field.onChange} />
+                </Field>
+              )}
+            />
             <Field
               id={`${id}-model`}
               label="Model"

@@ -1,7 +1,7 @@
 import { Controller, useFormContext, useWatch } from 'react-hook-form'
 import { useConnections, useRepositories } from '@/admin/queries'
 import { Field } from '@/components/Field'
-import { NativeSelect } from '@/components/NativeSelect'
+import { Dropdown } from '@/components/Dropdown'
 import type { Binding } from './binding'
 
 export type BindingForm = { binding: Binding }
@@ -29,21 +29,18 @@ export function BindingFields({ workspaceId }: { workspaceId: string }) {
               )
             }
           >
-            <NativeSelect
-              {...field}
-              onChange={(event) => {
-                field.onChange(event)
+            <Dropdown
+              options={[
+                { value: '', label: 'Choose a Connection…' },
+                ...(connections.data ?? []).map((connection) => ({ value: connection.id, label: `${connection.system} ${connection.account}` })),
+              ]}
+              value={field.value}
+              onValueChange={(chosen) => {
+                field.onChange(chosen)
                 setValue('binding.requestRepository', '')
                 setValue('binding.codeRepositories', [])
               }}
-            >
-              <option value="">Choose a Connection…</option>
-              {connections.data?.map((connection) => (
-                <option key={connection.id} value={connection.id}>
-                  {connection.system} {connection.account}
-                </option>
-              ))}
-            </NativeSelect>
+            />
           </Field>
         )}
       />
@@ -59,14 +56,11 @@ export function BindingFields({ workspaceId }: { workspaceId: string }) {
             name="binding.requestRepository"
             render={({ field }) => (
               <Field id="binding-request-repository" label="Requests come from issues in" className="flex flex-col gap-2">
-                <NativeSelect {...field}>
-                  <option value="">Choose a Repository…</option>
-                  {reached.map((repository) => (
-                    <option key={repository.fullName} value={repository.fullName}>
-                      {repository.fullName}
-                    </option>
-                  ))}
-                </NativeSelect>
+                <Dropdown
+                  options={[{ value: '', label: 'Choose a Repository…' }, ...reached.map((repository) => ({ value: repository.fullName, label: repository.fullName }))]}
+                  value={field.value}
+                  onValueChange={field.onChange}
+                />
               </Field>
             )}
           />

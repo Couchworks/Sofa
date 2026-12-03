@@ -3,6 +3,7 @@ import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway } from '@/test/fakeGateway'
 import { me, workspaceId } from '@/test/signedIn'
+import { choose, chosenIn, optionsOf } from '@/test/choose'
 import { theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
@@ -38,7 +39,7 @@ const project = `/api/workspaces/${workspaceId}/projects/DEMO`
 function slotNames(form: HTMLElement) {
   return within(within(form).getByRole('list', { name: 'Panel' }))
     .getAllByRole('combobox')
-    .map((slot) => (slot as HTMLSelectElement).selectedOptions[0].textContent)
+    .map(chosenIn)
 }
 
 async function thePlanForm() {
@@ -53,9 +54,9 @@ async function thePlanForm() {
 
 test('shows Plan’s cast as slots: the Lead synthesising, each Planner of its Panel, and its Discussion rounds', async () => {
   const { plan } = await thePlanForm()
-  expect((within(plan).getByLabelText('Synthesises and revises the plan') as HTMLSelectElement).value).toBe('a2')
+  expect(chosenIn(within(plan).getByLabelText('Synthesises and revises the plan'))).toBe('Lead')
   expect(slotNames(plan)).toEqual(['Simplest Planner', 'Robust Planner', 'Experience Planner'])
-  expect((within(plan).getByLabelText('Discussion rounds') as HTMLSelectElement).value).toBe('2')
+  expect(chosenIn(within(plan).getByLabelText('Discussion rounds'))).toBe('2')
   expect(within(plan).queryByLabelText('Fix rounds')).toBeNull()
   expect(within(screen.getByRole('navigation', { name: 'breadcrumb' })).getByRole('link', { name: 'DEMO' }).getAttribute('href')).toBe('/projects/DEMO')
 })
@@ -63,7 +64,7 @@ test('shows Plan’s cast as slots: the Lead synthesising, each Planner of its P
 test('a User lowers Plan’s Planners to two and its Discussion rounds to none', async () => {
   const { plan, requests } = await thePlanForm()
   fireEvent.click(within(plan).getByRole('button', { name: 'Remove Experience Planner' }))
-  fireEvent.change(within(plan).getByLabelText('Discussion rounds'), { target: { value: '0' } })
+  await choose(within(plan).getByLabelText('Discussion rounds'), '0')
   fireEvent.click(within(plan).getByRole('button', { name: 'Save Plan' }))
 
   expect(await bodySent(requests, 'PUT')).toEqual({
@@ -73,7 +74,7 @@ test('a User lowers Plan’s Planners to two and its Discussion rounds to none',
 
 test('at no Discussion rounds the page says the plan is the Synthesis', async () => {
   const { plan } = await thePlanForm()
-  fireEvent.change(within(plan).getByLabelText('Discussion rounds'), { target: { value: '0' } })
+  await choose(within(plan).getByLabelText('Discussion rounds'), '0')
 
   expect(within(plan).getByText('No Discussion: the plan is the Synthesis.')).toBeDefined()
 })
@@ -90,7 +91,7 @@ test('a Panel keeps at least two Agents, so its last two can’t be removed', as
 test('a User swaps a Planner for another of the Project’s Agents', async () => {
   const { plan, requests } = await thePlanForm()
   fireEvent.click(within(plan).getByRole('button', { name: 'Remove Experience Planner' }))
-  fireEvent.change(within(plan).getByLabelText('Planner 2'), { target: { value: 'p3' } })
+  await choose(within(plan).getByLabelText('Planner 2'), 'Experience Planner')
   fireEvent.click(within(plan).getByRole('button', { name: 'Save Plan' }))
 
   expect((await bodySent(requests, 'PUT')).panel).toEqual(['p1', 'p3'])
@@ -105,12 +106,11 @@ test('a User adds the Security Reviewer to Review’s Panel and gives it three f
   renderAt('/projects/DEMO/settings/phases/Review')
 
   const review = await screen.findByRole('form', { name: 'Review Phase' })
-  expect((within(review).getByLabelText('Triages the Findings') as HTMLSelectElement).value).toBe('a2')
+  expect(chosenIn(within(review).getByLabelText('Triages the Findings'))).toBe('Lead')
   expect(within(review).queryByLabelText('Discussion rounds')).toBeNull()
-  const adding = within(review).getByLabelText('Add to the Panel') as HTMLSelectElement
-  expect(Array.from(adding.options).map((option) => option.textContent)).toEqual(['Security Reviewer'])
+  expect(await optionsOf(within(review).getByLabelText('Add to the Panel'))).toEqual(['Security Reviewer'])
   fireEvent.click(within(review).getByRole('button', { name: 'Add' }))
-  fireEvent.change(within(review).getByLabelText('Fix rounds'), { target: { value: '3' } })
+  await choose(within(review).getByLabelText('Fix rounds'), '3')
   fireEvent.click(within(review).getByRole('button', { name: 'Save Review' }))
 
   expect(await bodySent(requests, 'PUT')).toEqual({
@@ -128,8 +128,8 @@ test('a User recasts a Solo Phase and changes its Gate', async () => {
 
   const spec = await screen.findByRole('form', { name: 'Spec Phase' })
   expect(within(spec).queryByRole('list', { name: 'Panel' })).toBeNull()
-  fireEvent.change(within(spec).getByLabelText('Agent'), { target: { value: 'a3' } })
-  fireEvent.change(within(spec).getByLabelText('Gate'), { target: { value: 'ReviewAfterwards' } })
+  await choose(within(spec).getByLabelText('Agent'), 'Builder')
+  await choose(within(spec).getByLabelText('Gate'), 'Review afterwards')
   fireEvent.change(within(spec).getByLabelText('Instructions'), { target: { value: 'Write the spec, with a mock-up.' } })
   fireEvent.click(within(spec).getByRole('button', { name: 'Save Spec' }))
 
@@ -147,7 +147,7 @@ test('a change Sofa refuses shows why', async () => {
   renderAt('/projects/DEMO/settings/phases/Plan')
 
   const plan = await screen.findByRole('form', { name: 'Plan Phase' })
-  fireEvent.change(within(plan).getByLabelText('Discussion rounds'), { target: { value: '1' } })
+  await choose(within(plan).getByLabelText('Discussion rounds'), '1')
   fireEvent.click(within(plan).getByRole('button', { name: 'Save Plan' }))
 
   expect((await within(plan).findByRole('alert')).textContent).toBe('A Panel keeps at least two Agents.')

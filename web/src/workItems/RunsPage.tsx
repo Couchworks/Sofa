@@ -2,13 +2,17 @@ import { useMemo } from 'react'
 import { EmptyState } from '@/components/EmptyState'
 import { LoadFailed } from '@/components/LoadFailed'
 import { Loading } from '@/components/Loading'
-import { NativeSelect } from '@/components/NativeSelect'
-import { Label } from '@/components/ui/label'
+import { Dropdown } from '@/components/Dropdown'
+import { Field } from '@/components/Field'
 import { Page } from '@/shell/Page'
 import { useWorkspace } from '@/shell/queries'
 import { useRuns } from './queries'
 import { runsMatching, runStateChoices, runStatesOf, type RunListSearch } from './runListSearch'
 import { RunsTable } from './RunsTable'
+
+const filter = 'grid gap-1.5 sm:min-w-44'
+
+const sameNamed = (value: string) => ({ value, label: value })
 
 export function RunsPage({ search, onSearchChange }: { search: RunListSearch; onSearchChange: (change: RunListSearch) => void }) {
   const { workspace } = useWorkspace()
@@ -21,34 +25,19 @@ export function RunsPage({ search, onSearchChange }: { search: RunListSearch; on
     <Page title="Runs">
       <p className="text-muted-foreground -mt-4 text-sm">The Workspace's latest hundred Runs, newest first.</p>
       <div role="group" aria-label="Filters" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-        <Label className="flex flex-col items-start gap-1.5">
-          State
-          <NativeSelect value={search.state ?? 'all'} onChange={(event) => onSearchChange({ state: event.target.value === 'all' ? undefined : (event.target.value as RunListSearch['state']) })}>
-            {Object.entries(runStateChoices).map(([value, choice]) => (
-              <option key={value} value={value}>
-                {choice.label}
-              </option>
-            ))}
-          </NativeSelect>
-        </Label>
-        <Label className="flex flex-col items-start gap-1.5">
-          Project
-          <NativeSelect value={search.project ?? ''} onChange={(event) => onSearchChange({ project: event.target.value || undefined })}>
-            <option value="">Every Project</option>
-            {projects.map((project) => (
-              <option key={project}>{project}</option>
-            ))}
-          </NativeSelect>
-        </Label>
-        <Label className="flex flex-col items-start gap-1.5">
-          Runner
-          <NativeSelect value={search.runner ?? ''} onChange={(event) => onSearchChange({ runner: event.target.value || undefined })}>
-            <option value="">Every Runner</option>
-            {runners.map((runner) => (
-              <option key={runner}>{runner}</option>
-            ))}
-          </NativeSelect>
-        </Label>
+        <Field id="runs-state" label="State" className={filter}>
+          <Dropdown
+            options={Object.entries(runStateChoices).map(([value, choice]) => ({ value, label: choice.label }))}
+            value={search.state ?? 'all'}
+            onValueChange={(chosen) => onSearchChange({ state: chosen === 'all' ? undefined : (chosen as RunListSearch['state']) })}
+          />
+        </Field>
+        <Field id="runs-project" label="Project" className={filter}>
+          <Dropdown options={[{ value: '', label: 'Every Project' }, ...projects.map(sameNamed)]} value={search.project ?? ''} onValueChange={(chosen) => onSearchChange({ project: chosen || undefined })} />
+        </Field>
+        <Field id="runs-runner" label="Runner" className={filter}>
+          <Dropdown options={[{ value: '', label: 'Every Runner' }, ...runners.map(sameNamed)]} value={search.runner ?? ''} onValueChange={(chosen) => onSearchChange({ runner: chosen || undefined })} />
+        </Field>
       </div>
       {runs.isPending && <Loading what="the Runs" lines={6} />}
       {runs.isError && <LoadFailed error={runs.error} couldNot="Sofa could not list the Runs." onRetry={runs.refetch} />}

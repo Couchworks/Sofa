@@ -21,8 +21,12 @@ export function useProject(workspaceId: string, projectKey: string) {
 
 export function useCreatingAProject() {
   const navigate = useNavigate()
+  const invalidate = useInvalidation()
   return api.useMutation('post', '/api/workspaces/{workspaceId}/projects', {
-    onSuccess: confirming('Project created.', (project: { key: string }) => navigate({ to: '/projects/$projectKey', params: { projectKey: project.key } })),
+    onSuccess: confirming('Project created.', (project: { key: string }) => {
+      invalidate(isAboutProjects)
+      return navigate({ to: '/projects/$projectKey', params: { projectKey: project.key } })
+    }),
   })
 }
 

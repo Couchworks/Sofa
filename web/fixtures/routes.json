@@ -20,6 +20,15 @@
     "heading": "Work Items"
   },
   {
+    "name": "work-items-state-dropdown",
+    "path": "/work-items",
+    "heading": "Work Items",
+    "opens": {
+      "role": "combobox",
+      "name": "State"
+    }
+  },
+  {
     "name": "work-items-every-state",
     "path": "/work-items?state=all",
     "heading": "Work Items"
@@ -28,6 +37,15 @@
     "name": "projects",
     "path": "/projects",
     "heading": "Projects"
+  },
+  {
+    "name": "new-project-dialog",
+    "path": "/projects",
+    "heading": "Projects",
+    "opens": {
+      "role": "button",
+      "name": "New Project"
+    }
   },
   {
     "name": "project-web",

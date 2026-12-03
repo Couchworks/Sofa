@@ -1,4 +1,5 @@
 import { renderAt } from '@/test/renderAt'
+import { choose } from '@/test/choose'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway, sent } from '@/test/fakeGateway'
@@ -63,6 +64,22 @@ test('a User with Write changes the Lead’s model', async () => {
 
   const put = (await sent(requests, 'PUT'))
   expect(await put.json()).toEqual({ role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'sonnet' })
+})
+
+test('a User with Write changes the Lead’s role from its sheet', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${project}`]: { body: demo },
+    [`PUT ${project}/agents/a2`]: { body: demo },
+  })
+  renderAt('/projects/DEMO/settings')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Lead' }))
+  const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
+  await choose(within(leadForm).getByLabelText('Role'), 'Planner')
+  fireEvent.click(within(leadForm).getByRole('button', { name: 'Save Lead' }))
+
+  expect(await (await sent(requests, 'PUT')).json()).toEqual({ role: 'Planner', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'opus' })
 })
 
 test('only an Admin is offered to change the binding', async () => {

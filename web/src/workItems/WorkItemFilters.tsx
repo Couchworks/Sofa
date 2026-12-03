@@ -1,8 +1,10 @@
-import { NativeSelect } from '@/components/NativeSelect'
-import { Label } from '@/components/ui/label'
+import { Dropdown } from '@/components/Dropdown'
+import { Field } from '@/components/Field'
 import { useProjects } from '@/projects/queries'
 import { useNamedUsers } from '@/team/queries'
 import { phases, stateChoices, type WorkItemListSearch } from './listSearch'
+
+const filter = 'grid gap-1.5 sm:min-w-44'
 
 export function WorkItemFilters({
   workspaceId,
@@ -20,49 +22,36 @@ export function WorkItemFilters({
 
   return (
     <div role="group" aria-label="Filters" className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-end">
-      <Label className="flex flex-col items-start gap-1.5">
-        State
-        <NativeSelect value={search.state ?? 'open'} onChange={(event) => onSearchChange({ state: event.target.value as WorkItemListSearch['state'] })}>
-          {Object.entries(stateChoices).map(([value, choice]) => (
-            <option key={value} value={value}>
-              {choice.label}
-            </option>
-          ))}
-        </NativeSelect>
-      </Label>
-      <Label className="flex flex-col items-start gap-1.5">
-        Phase
-        <NativeSelect value={search.phase ?? ''} onChange={(event) => onSearchChange({ phase: (event.target.value || undefined) as WorkItemListSearch['phase'] })}>
-          <option value="">Any Phase</option>
-          {phases.map((phase) => (
-            <option key={phase}>{phase}</option>
-          ))}
-        </NativeSelect>
-      </Label>
+      <Field id="work-items-state" label="State" className={filter}>
+        <Dropdown
+          options={Object.entries(stateChoices).map(([value, choice]) => ({ value, label: choice.label }))}
+          value={search.state ?? 'open'}
+          onValueChange={(chosen) => onSearchChange({ state: chosen as WorkItemListSearch['state'] })}
+        />
+      </Field>
+      <Field id="work-items-phase" label="Phase" className={filter}>
+        <Dropdown
+          options={[{ value: '', label: 'Any Phase' }, ...phases.map((phase) => ({ value: phase, label: phase }))]}
+          value={search.phase ?? ''}
+          onValueChange={(chosen) => onSearchChange({ phase: (chosen || undefined) as WorkItemListSearch['phase'] })}
+        />
+      </Field>
       {showsProject && (
-        <Label className="flex flex-col items-start gap-1.5">
-          Project
-          <NativeSelect value={search.project ?? ''} onChange={(event) => onSearchChange({ project: event.target.value || undefined })}>
-            <option value="">Every Project</option>
-            {projects.data?.map((project) => (
-              <option key={project.key} value={project.key}>
-                {project.key}
-              </option>
-            ))}
-          </NativeSelect>
-        </Label>
+        <Field id="work-items-project" label="Project" className={filter}>
+          <Dropdown
+            options={[{ value: '', label: 'Every Project' }, ...(projects.data ?? []).map((project) => ({ value: project.key, label: project.key }))]}
+            value={search.project ?? ''}
+            onValueChange={(chosen) => onSearchChange({ project: chosen || undefined })}
+          />
+        </Field>
       )}
-      <Label className="flex flex-col items-start gap-1.5">
-        Delegated by
-        <NativeSelect value={search.delegatedBy ?? ''} onChange={(event) => onSearchChange({ delegatedBy: event.target.value || undefined })}>
-          <option value="">Anyone</option>
-          {users.data?.map((user) => (
-            <option key={user.userId} value={user.userId}>
-              {user.name}
-            </option>
-          ))}
-        </NativeSelect>
-      </Label>
+      <Field id="work-items-delegated-by" label="Delegated by" className={filter}>
+        <Dropdown
+          options={[{ value: '', label: 'Anyone' }, ...(users.data ?? []).map((user) => ({ value: user.userId, label: user.name }))]}
+          value={search.delegatedBy ?? ''}
+          onValueChange={(chosen) => onSearchChange({ delegatedBy: chosen || undefined })}
+        />
+      </Field>
     </div>
   )
 }
