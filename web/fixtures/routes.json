@@ -105,9 +105,14 @@
     "heading": "Runners"
   },
   {
+    "name": "admin-users",
+    "path": "/admin/users",
+    "heading": "Users"
+  },
+  {
     "name": "teams",
     "path": "/admin/teams",
-    "heading": "Team"
+    "heading": "Teams"
   },
   {
     "name": "admin-github",

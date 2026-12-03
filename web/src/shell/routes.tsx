@@ -1,5 +1,6 @@
 import { createRootRoute, createRoute, redirect } from '@tanstack/react-router'
 import { AdminGitHubPage } from '@/admin/AdminGitHubPage'
+import { AdminUsersPage } from '@/admin/AdminUsersPage'
 import { SetupPage } from '@/auth/SetupPage'
 import { SignedInPage } from '@/auth/SignedInPage'
 import { ProjectsPage } from '@/projects/ProjectsPage'
@@ -90,6 +91,16 @@ const teamsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin
 
 const gitHubRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin/github', component: AdminGitHubPage })
 
+const usersRoute = createRoute({ getParentRoute: () => shellRoute, path: '/admin/users', component: AdminUsersPage })
+
+const adminRoute = createRoute({
+  getParentRoute: () => shellRoute,
+  path: '/admin',
+  beforeLoad: () => {
+    throw redirect({ to: '/admin/users', replace: true })
+  },
+})
+
 const oldWorkItemRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: '/projects/$projectKey/work-items/$workItemKey',
@@ -121,5 +132,5 @@ export const routeTree = rootRoute.addChildren([
   oldWorkItemRoute,
   oldPhaseRoute,
   oldTeamRoute,
-  shellRoute.addChildren([homeRoute, inboxRoute, inboxItemRoute, workItemsRoute, workItemRoute, workItemTabRoute, runsRoute, runRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute, gitHubRoute]),
+  shellRoute.addChildren([homeRoute, inboxRoute, inboxItemRoute, workItemsRoute, workItemRoute, workItemTabRoute, runsRoute, runRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute, gitHubRoute, usersRoute, adminRoute]),
 ])

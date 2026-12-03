@@ -30,6 +30,11 @@ const teamKey = {
   signIn: null,
 }
 
+async function toAdd(kind: string) {
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
+  fireEvent.change(await screen.findByLabelText('Which kind'), { target: { value: kind } })
+}
+
 test('shows each Runner with its kind and owner, and how to sign a subscription in from the box', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [subscription, teamKey] } })
 
@@ -49,6 +54,7 @@ test('an API key is sent once and gone from the page once saved', async () => {
   })
   renderAt('/runners')
 
+  await toAdd('apiKey')
   const card = (await screen.findByText('Your API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Mine' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-secret' } })
@@ -70,6 +76,7 @@ test('an Admin adds the Team’s API key Runner', async () => {
   })
   renderAt('/runners')
 
+  await toAdd('teamApiKey')
   const card = (await screen.findByText('The Team’s API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Engines’ key' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-team' } })
@@ -86,6 +93,7 @@ test('adding a subscription Runner shows the command to sign it in', async () =>
   })
   renderAt('/runners')
 
+  await toAdd('subscription')
   fireEvent.change(await screen.findByLabelText('Name', { selector: '#subscription-name' }), { target: { value: "Ada's Max" } })
   fireEvent.click(screen.getByRole('button', { name: 'Add subscription Runner' }))
 
@@ -109,4 +117,26 @@ test('a subscription signed in for longer shows no warning', async () => {
 
   await screen.findByText(/Signed in until/)
   expect(screen.queryByText('Its sign-in ends soon')).toBeNull()
+})
+
+test("each Runner says how many of its Runs at once run now, linking to its Runs", async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${runners}`]: { body: [subscription] },
+    [`GET /api/workspaces/${workspaceId}/runs`]: { body: [{ run: { id: 'r1', runnerId: subscription.id, state: 'Running' }, workItemKey: null, projectKey: null, agentName: null, runnerName: subscription.name }] },
+  })
+  renderAt('/runners')
+
+  expect(await screen.findByText(`of ${String(subscription.runsAtOnce)} Runs running now`, { exact: false })).toBeDefined()
+  expect(screen.getByRole('link', { name: 'its Runs' }).getAttribute('href')).toContain('/runs?runner=')
+})
+
+test('a User who is no Admin is offered no Team API key to add', async () => {
+  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [] } })
+  renderAt('/runners')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
+
+  const kinds = within(await screen.findByLabelText('Which kind')).getAllByRole('option').map((option) => option.textContent)
+  expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key'])
 })

@@ -8,11 +8,11 @@ export function isAboutTeams(query: Query) {
 }
 
 export function useTeams(workspaceId: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/teams', { params: { path: { workspaceId } } })
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/teams', { params: { path: { workspaceId } } }, { enabled: Boolean(workspaceId) })
 }
 
 export function useUsers(workspaceId: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/users', { params: { path: { workspaceId } } })
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/users', { params: { path: { workspaceId } } }, { enabled: Boolean(workspaceId) })
 }
 
 export function useNamedUsers(workspaceId: string) {
