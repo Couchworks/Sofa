@@ -16,7 +16,7 @@ export function ProjectCard({ workspaceId, project }: { workspaceId: string; pro
     <Card role="article" aria-label={projectKey} className="h-full">
       <CardHeader>
         <CardTitle className="text-base">
-          <Link to="/projects/$projectKey" params={{ projectKey }} className="flex flex-wrap items-baseline gap-x-2 hover:underline">
+          <Link to="/projects/$projectKey" params={{ projectKey }} className="flex flex-wrap items-baseline gap-x-3 hover:underline">
             <span className="font-mono">{projectKey}</span> <span className="text-muted-foreground font-normal">{project.name}</span>
           </Link>
         </CardTitle>

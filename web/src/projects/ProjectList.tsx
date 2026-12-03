@@ -18,7 +18,7 @@ export function ProjectList({ workspaceId }: { workspaceId: string }) {
   }
 
   return (
-    <ul className="grid gap-4 md:grid-cols-2">
+    <ul className="grid grid-cols-[repeat(auto-fill,minmax(min(100%,20rem),1fr))] gap-4">
       {projects.data.map((project) => (
         <li key={project.id}>
           <ProjectCard workspaceId={workspaceId} project={project} />
