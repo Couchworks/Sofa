@@ -49,10 +49,10 @@ test('shows the Work Item’s state, Request, delegating User, Track and each Ph
   expect(screen.getAllByText('Waiting for approval').length).toBeGreaterThan(0)
   expect(screen.getByRole('link', { name: 'acme/demo#12' }).getAttribute('href')).toBe('https://github.com/acme/demo/issues/12')
   expect(await screen.findByText('delegated by Ada Lovelace')).toBeDefined()
-  expect((within(screen.getByRole('form', { name: 'Track' })).getByLabelText('Track') as HTMLSelectElement).value).toBe('Full')
+  expect(screen.getByRole('button', { name: /Full Track/ })).toBeDefined()
   const phases = await screen.findAllByRole('region', { name: /Phase$/ })
   expect(phases.map((phase) => phase.getAttribute('aria-label'))).toEqual(['Triage Phase', 'Spec Phase', 'Plan Phase', 'Implement Phase'])
-  expect(within(phases[1]).getAllByRole('group')).toHaveLength(2)
+  expect(within(phases[1]).getAllByRole('link').map((run) => run.getAttribute('href'))).toEqual(['/runs/run-spec-1', '/runs/run-spec-2'])
   expect(within(phases[2]).getByText('No Run yet.')).toBeDefined()
 })
 
@@ -67,14 +67,10 @@ test('a Panel’s Phase shows each step of its Pattern with its Runs, each named
   const { steps } = await stepsOfThePlan(planning)
 
   expect(steps.map((step) => step.getAttribute('aria-label'))).toEqual(['Panel', 'Synthesis'])
-  expect(within(steps[0]).getAllByRole('group').map((run) => run.getAttribute('aria-label'))).toEqual([
-    'Plan Run of the Simplest Planner',
-    'Plan Run of the Robust Planner',
-    'Plan Run of the Experience Planner',
-  ])
+  expect(within(steps[0]).getAllByRole('link').map((run) => run.textContent?.split('Run of')[0])).toEqual(['Simplest Planner', 'Robust Planner', 'Experience Planner'])
   expect(within(steps[0]).getByText('Lost')).toBeDefined()
   expect(within(steps[1]).getByText('Under way')).toBeDefined()
-  expect(within(steps[1]).getByRole('group').getAttribute('aria-label')).toBe('Plan Run of the Lead')
+  expect(within(steps[1]).getByRole('link').getAttribute('href')).toBe('/runs/run-synthesis')
 })
 
 test('a discussed plan shows each round’s comments and revision after the Synthesis, and that its Discussion ran out of rounds with the objections open', async () => {
@@ -92,68 +88,31 @@ test('a discussed plan shows each round’s comments and revision after the Synt
   expect(within(plan).getByText('Its Discussion ran out of rounds; still objecting: the Experience Planner.')).toBeDefined()
 })
 
-test('opening a Run shows its Brief, its Contribution with its screenshot as an image, and its Transcript', async () => {
-  gateway(awaitingTheSpec, {
-    [`GET ${api}/runs/${specRun.runId}`]: { body: runDetails(specRun.runId) },
-    [`GET ${api}/runs/${specRun.runId}/contribution`]: { body: theSpec },
-    [`GET ${api}/runs/${specRun.runId}/contribution/attachments/att1`]: { body: 'png' },
-    [`GET ${api}/runs/${specRun.runId}/transcript`]: {
-      body: {
-        runId: specRun.runId,
-        readUpToLine: 3,
-        entries: [
-          { line: 1, part: 1, role: 'System', text: 'Claude Code started on opus. Tools allowed: Read.', toolName: null, toolInput: null, toolInputCut: false, toolResult: null, toolResultCut: false, toolResultLine: null, at: '2026-11-28T09:10:00Z' },
-          { line: 2, part: 1, role: 'Assistant', text: null, toolName: 'mcp__sofa__read_work_item', toolInput: { key: 'DEMO-1' }, toolInputCut: false, toolResult: 'DEMO-1: Add a dark mode toggle', toolResultCut: false, toolResultLine: 3, at: '2026-11-28T09:10:01Z' },
-        ],
-      },
-    },
-  })
-  renderAt('/work-items/DEMO-1')
-  const spec = await screen.findByRole('region', { name: 'Spec Phase' })
-  const run = within(spec).getAllByRole('group').at(-1)!
-
-  fireEvent.click(within(run).getByText(/^Run of/))
-  ;(run as HTMLDetailsElement).open = true
-  fireEvent(run, new Event('toggle'))
-
-  expect(await within(run).findByText('Write the spec of DEMO-1.', { exact: false })).toBeDefined()
-  const contributions = await within(screen.getByRole('main')).findAllByRole('group', { name: 'Contribution' })
-  expect(contributions.length).toBeGreaterThan(0)
-  expect(within(run).getByRole('heading', { name: 'The spec' })).toBeDefined()
-  expect((await within(run).findByRole('img', { name: 'mock-up.png' })).getAttribute('src')).toMatch(/^data:image\/png;base64,/)
-  expect(await within(run).findByText('mcp__sofa__read_work_item')).toBeDefined()
-  expect(within(run).getByText(/Tools allowed: Read/)).toBeDefined()
-})
-
 test('a User with Write changes the Track from the page', async () => {
   const { requests } = gateway(asking, {
     [`PUT ${workItemApi}/track`]: { body: { ...asking, track: 'Small', trackChosenByAUser: true } },
   })
   renderAt('/work-items/DEMO-1')
 
-  const track = await screen.findByRole('form', { name: 'Track' })
-  fireEvent.change(within(track).getByLabelText('Track'), { target: { value: 'Small' } })
-  fireEvent.click(within(track).getByRole('button', { name: 'Change the Track' }))
+  fireEvent.click(await screen.findByRole('button', { name: /change the Track/ }))
+  fireEvent.click(await screen.findByRole('menuitemradio', { name: /^Small/ }))
 
   expect(await bodySent(requests, 'PUT')).toEqual({ track: 'Small' })
 })
 
-test('a done Work Item’s Track can’t be changed, and the page says why', async () => {
+test('a done Work Item’s Track can’t be changed', async () => {
   gateway({ ...asking, state: 'Done', waiting: null, doneAt: '2026-11-28T10:00:00Z' })
   renderAt('/work-items/DEMO-1')
 
-  const track = await screen.findByRole('form', { name: 'Track' })
-
-  expect((within(track).getByLabelText('Track') as HTMLSelectElement).disabled).toBe(true)
-  expect(within(track).getByText(/It is done, so its Track no longer changes anything\./)).toBeDefined()
-  expect(within(track).queryByText(/Phases still ahead/)).toBeNull()
+  expect(await screen.findByText('Full Track')).toBeDefined()
+  expect(screen.queryByRole('button', { name: /change the Track/ })).toBeNull()
 })
 
 test('its Question is answered from the page, and its answers say who gave them', async () => {
   const { requests } = gateway(asking, {
     [`POST ${workItemApi}/questions/q1/answer`]: { body: awaitingTheSpec },
   })
-  renderAt('/work-items/DEMO-1')
+  renderAt('/work-items/DEMO-1/questions')
 
   const form = await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
   answer(form, 'Yes, follow it.')
@@ -164,7 +123,7 @@ test('its Question is answered from the page, and its answers say who gave them'
 
 test('an answered Question says who answered it', async () => {
   gateway(awaitingTheSpec, { [`GET ${api}/runs/run-spec-2/contribution`]: { body: { ...theSpec, attachments: [] } } })
-  renderAt('/work-items/DEMO-1')
+  renderAt('/work-items/DEMO-1/questions')
 
   const questions = await screen.findByRole('list', { name: 'Questions' })
 
@@ -191,8 +150,8 @@ test('a Plan left Unverified is marked as looked at', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Mark the Plan as looked at' }))
 
   await sent(requests, 'POST')
-  expect(screen.getByRole('link', { name: 'acme/demo#7' }).getAttribute('href')).toBe('https://github.com/acme/demo/pull/7')
   expect(screen.getByText('skipped on the Small Track')).toBeDefined()
+  expect(screen.getByRole('link', { name: 'Pull request' }).getAttribute('href')).toBe('/work-items/DEMO-1/pull-request')
 })
 
 test('a Spec its Work Item went past before the Track changed to Full shows as skipped, not as waiting for a Run', async () => {
@@ -254,7 +213,7 @@ test('a Run a User stopped offers Retry, as one that failed does, and a finished
 test('a Question and its answer are shown as Markdown, as GitHub shows them', async () => {
   const inMarkdown = { ...question, text: 'Should it **sync** across devices, or stay on the device? Reply `device` or `sync`.' }
   gateway({ ...asking, questions: [inMarkdown] })
-  renderAt('/work-items/DEMO-1')
+  renderAt('/work-items/DEMO-1/questions')
 
   const form = await screen.findByRole('form', { name: "Answer DEMO-1's Question" })
   const questions = screen.getByRole('list', { name: 'Questions' })
@@ -269,7 +228,7 @@ test('a Question and its answer are shown as Markdown, as GitHub shows them', as
 test('every Finding of its Reviews shows with its Reviewer, its place and how it was settled, and a fix round as a step of Implement', async () => {
   gateway(outOfFixRounds, { [`GET ${project}`]: { body: reviewedProject } })
 
-  renderAt('/work-items/DEMO-1')
+  const { router } = renderAt('/work-items/DEMO-1/findings')
   const findings = await screen.findByRole('list', { name: 'Findings' })
   const each = within(findings).getAllByRole('listitem')
 
@@ -282,7 +241,8 @@ test('every Finding of its Reviews shows with its Reviewer, its place and how it
   expect(within(each[1]).getByRole('link', { name: 'acme/demo#40' }).getAttribute('href')).toBe('https://github.com/acme/demo/issues/40')
   expect(within(each[2]).getByText('Dismissed')).toBeDefined()
   expect(within(each[3]).getByText('Fix, still open')).toBeDefined()
-  const implement = screen.getByRole('region', { name: 'Implement Phase' })
+  await router.navigate({ to: '/work-items/$workItemKey', params: { workItemKey: 'DEMO-1' } })
+  const implement = await screen.findByRole('region', { name: 'Implement Phase' })
   expect(within(implement).getByRole('list', { name: 'Fix round 1' })).toBeDefined()
   const review = screen.getByRole('region', { name: 'Review Phase' })
   expect(within(review).getAllByRole('list').map((step) => step.getAttribute('aria-label'))).toEqual(['Panel of round 1', 'Triage of round 1'])
@@ -305,10 +265,10 @@ test('a Review past its fix round limit gives it one more round or leaves its fi
 })
 
 test('a plan waiting at its Gate shows the children it splits the work into, each with what blocks it', async () => {
-  gateway(awaitingASplitPlan)
+  gateway(awaitingASplitPlan, { [`GET ${api}/runs/run-synthesis/contribution`]: { body: { ...theSpec, attachments: [] } } })
 
-  renderAt('/work-items/DEMO-1')
-  const plan = await screen.findByRole('region', { name: 'Plan Phase' })
+  renderAt('/work-items/DEMO-1/plan')
+  const plan = await screen.findByRole('region', { name: 'The plan' })
   const children = within(plan).getByRole('list', { name: 'Children of the plan' })
 
   expect(Array.from(children.children).map((child) => child.textContent)).toEqual([
@@ -322,7 +282,7 @@ test('a plan waiting at its Gate shows the children it splits the work into, eac
 test('a split Work Item lists its children with their Phase, what each waits for and its pull request, and names its Integration branch', async () => {
   gateway(split)
 
-  renderAt('/work-items/DEMO-1')
+  renderAt('/work-items/DEMO-1/children')
   const children = await screen.findByRole('table', { name: 'Children' })
   const rows = within(children).getAllByRole('row').slice(1)
 
@@ -346,7 +306,7 @@ test('a child shows its root, its part of the plan and the Phases after Plan onl
   expect(within(part).getByText('The choice of font size.')).toBeDefined()
   expect(within(part).getByText('The font size applies everywhere.')).toBeDefined()
   expect(within(part).getByText('It starts once DEMO-2 and DEMO-3 are done.')).toBeDefined()
-  expect(screen.getAllByRole('region', { name: /Phase$/ }).map((phase) => phase.getAttribute('aria-label'))).toEqual(['Implement Phase'])
+  expect((await screen.findAllByRole('region', { name: /Phase$/ })).map((phase) => phase.getAttribute('aria-label'))).toEqual(['Implement Phase'])
 })
 
 test('an Integrate Phase without a Run says the Integrator runs only when a pull request no longer merges', async () => {
@@ -366,4 +326,27 @@ test('an Integrate Phase without a Run says the Integrator runs only when a pull
   const integrate = await screen.findByRole('region', { name: 'Integrate Phase' })
 
   expect(within(integrate).getByText('No Run: the Integrator runs only when a pull request no longer merges.')).toBeDefined()
+})
+
+test('a Work Item shows a tab only for what it has, and its spec once, in its own tab, not beside its Gate', async () => {
+  gateway(awaitingTheSpec, { [`GET ${api}/runs/run-spec-2/contribution`]: { body: { ...theSpec, attachments: [] } } })
+  const { router } = renderAt('/work-items/DEMO-1')
+
+  const sections = await screen.findByRole('navigation', { name: 'Sections' })
+  expect(within(sections).getAllByRole('link').map((tab) => tab.textContent)).toEqual(['Overview', 'Spec', 'Questions1'])
+  const waiting = screen.getByRole('region', { name: 'What it waits for' })
+  expect(within(waiting).queryByRole('heading', { name: 'The spec' })).toBeNull()
+
+  fireEvent.click(within(waiting).getByRole('link', { name: 'Read the spec in full' }))
+
+  await waitFor(() => expect(router.state.location.pathname).toBe('/work-items/DEMO-1/spec'))
+  expect(await screen.findAllByRole('heading', { name: 'The spec' })).toHaveLength(1)
+})
+
+test('a section a Work Item has no such of says so', async () => {
+  gateway(awaitingTheSpec)
+
+  renderAt('/work-items/DEMO-1/transcripts')
+
+  expect(await screen.findByText('DEMO-1 has no such section.')).toBeDefined()
 })

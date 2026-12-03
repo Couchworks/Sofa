@@ -120,7 +120,7 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
     public async Task<string> BriefOfAsync(WebClientSignIn user, Guid runId)
     {
         using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/runs/{runId}", Cancellation);
-        return (await read.Content.ReadFromJsonAsync<RunWithItsBrief>(Cancellation))!.Brief;
+        return (await read.Content.ReadFromJsonAsync<NamedRun<RunWithItsBrief>>(Cancellation))!.Run.Brief;
     }
 
     public static string WorkItemReadIn(List<TestRuns.TranscriptEntry> transcript) =>

@@ -44,7 +44,7 @@ public sealed class TestRuns(SofaApp sofa)
                     return null;
                 }
 
-                last = (await read.Content.ReadFromJsonAsync<Run>(Cancellation))!;
+                last = (await read.Content.ReadFromJsonAsync<NamedRun<Run>>(Cancellation))!.Run;
                 return until(last) ? last : null;
             },
             () => $"Run {runId} never got there; it was last {last?.State}: {last?.Why}");

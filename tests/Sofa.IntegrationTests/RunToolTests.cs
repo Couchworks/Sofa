@@ -162,7 +162,7 @@ public class RunToolTests(SofaApp sofa)
             return await EventuallyAsync(async () =>
             {
                 using var read = await user.GetWithTokenAsync($"{await WorkspaceApiAsync()}/runs/{runId}", Cancellation);
-                last = read.StatusCode == HttpStatusCode.OK ? await read.Content.ReadFromJsonAsync<Run>(Cancellation) : last;
+                last = read.StatusCode == HttpStatusCode.OK ? (await read.Content.ReadFromJsonAsync<NamedRun<Run>>(Cancellation))!.Run : last;
                 return last is not null && until(last) ? last : null;
             });
         }
