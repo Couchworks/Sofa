@@ -7,6 +7,8 @@ import { eitherOf, pathOf, pathParametersOf, useInvalidation, workspaceApi } fro
 
 type Attachment = components['schemas']['AttachmentDetails']
 
+type RunState = components['schemas']['RunState']
+
 type WorkItemFilters = NonNullable<NonNullable<operations['GetWorkItemsOfTheWorkspace']['parameters']['query']>>
 
 const workItemPath = '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}'
@@ -21,6 +23,10 @@ export function isAboutWorkItems(query: Query) {
 
 export const isAboutWorkItemsAndTheInbox = eitherOf(isAboutWorkItems, isAboutTheInbox)
 
+export function isAboutRuns(query: Query) {
+  return pathOf(query) === `${workspaceApi}/runs`
+}
+
 export function isAboutTheRun(runId: string) {
   return (query: Query) => runPaths.includes(pathOf(query)) && pathParametersOf(query).runId === runId
 }
@@ -33,8 +39,12 @@ export function useWorkItem(workspaceId: string, projectKey: string, workItemKey
   return api.useQuery('get', workItemPath, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
 }
 
+export function useRuns(workspaceId: string, state: RunState[]) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs', { params: { path: { workspaceId }, query: { state } } }, { placeholderData: keepPreviousData })
+}
+
 export function useRun(workspaceId: string, runId: string) {
-  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}', { params: { path: { workspaceId, runId } } })
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}', { params: { path: { workspaceId, runId } } }, { enabled: Boolean(workspaceId) })
 }
 
 export function useTranscript(workspaceId: string, runId: string, running: boolean) {
@@ -121,13 +131,13 @@ export function useGoingOnWithout() {
 export function useRetrying() {
   const invalidate = useInvalidation()
   return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/retry', {
-    onSuccess: confirming('Retry started.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId)))),
+    onSuccess: confirming('Retry started.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutRuns, isAboutTheRun(params.path.runId)))),
   })
 }
 
 export function useStopping() {
   const invalidate = useInvalidation()
   return api.useMutation('post', '/api/workspaces/{workspaceId}/runs/{runId}/stop', {
-    onSuccess: confirming('Stopped.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutTheRun(params.path.runId)))),
+    onSuccess: confirming('Stopped.', (_, { params }) => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutRuns, isAboutTheRun(params.path.runId)))),
   })
 }

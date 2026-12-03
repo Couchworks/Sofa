@@ -8,7 +8,7 @@ import { RetryTheRun } from './RetryTheRun'
 type WorkItem = components['schemas']['WorkItemDetails']
 type Wait = components['schemas']['WaitDetails']
 
-type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait }
+type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait; showsTheDocument?: boolean }
 
 export function WaitActions(props: Props) {
   switch (props.wait.kind) {

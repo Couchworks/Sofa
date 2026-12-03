@@ -14,6 +14,10 @@ import { ProjectSettingsRoute } from './ProjectSettingsRoute'
 import { Root } from './Root'
 import { SignInRoute } from './SignInRoute'
 import { WorkItemRoute } from './WorkItemRoute'
+import { WorkItemTabRoute } from './WorkItemTabRoute'
+import { RunRoute } from './RunRoute'
+import { RunsRoute } from './RunsRoute'
+import { runListSearchOf } from '@/workItems/runListSearch'
 import { WorkItemsRoute } from './WorkItemsRoute'
 import { listSearchOf } from '@/workItems/listSearch'
 
@@ -46,6 +50,12 @@ const workItemRoute = createRoute({
   path: '/work-items/$workItemKey',
   component: WorkItemRoute,
 })
+
+const workItemTabRoute = createRoute({ getParentRoute: () => shellRoute, path: '/work-items/$workItemKey/$tab', component: WorkItemTabRoute })
+
+const runsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/runs', validateSearch: runListSearchOf, component: RunsRoute })
+
+const runRoute = createRoute({ getParentRoute: () => shellRoute, path: '/runs/$runId', component: RunRoute })
 
 const projectsRoute = createRoute({ getParentRoute: () => shellRoute, path: '/projects', component: ProjectsPage })
 
@@ -103,5 +113,5 @@ export const routeTree = rootRoute.addChildren([
   oldWorkItemRoute,
   oldPhaseRoute,
   oldTeamRoute,
-  shellRoute.addChildren([homeRoute, inboxRoute, workItemsRoute, workItemRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
+  shellRoute.addChildren([homeRoute, inboxRoute, workItemsRoute, workItemRoute, workItemTabRoute, runsRoute, runRoute, projectsRoute, projectRoute, projectSettingsRoute, phaseRoute, runnersRoute, teamsRoute]),
 ])

@@ -5,7 +5,6 @@ import { useApproving } from './queries'
 import { momentOf } from '@/lib/moments'
 import { isTheLatestOfItsPhase, stillObjecting } from './phases'
 import { standings } from './words'
-import { PlannedChildren } from './PlannedChildren'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 
@@ -42,7 +41,6 @@ export function PhaseEndLine({
         <p className="text-destructive">Its Discussion ran out of rounds; still objecting: {stillObjecting(workItem, end)}.</p>
       )}
       {end.comment && <p className="text-muted-foreground border-l-2 pl-3 whitespace-pre-wrap">{end.comment}</p>}
-      {end.children && end.children.length > 1 && <PlannedChildren workItemKey={workItem.key} end={end} items={end.children} />}
       {end.standing === 'Unverified' && isTheLatestOfItsPhase(workItem, end) && (
         <div>
           <Button

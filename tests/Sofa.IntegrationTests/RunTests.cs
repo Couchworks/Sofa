@@ -169,7 +169,7 @@ public class RunTests(SofaApp sofa)
     }
 
     [Fact]
-    public async Task A_Run_of_a_delegating_User_with_no_Runner_and_no_Team_waits_saying_why()
+    public async Task A_Run_of_a_delegating_User_with_no_Runner_and_no_Team_waits_saying_why_and_is_listed_among_the_waiting_Runs()
     {
         var (lu, luId) = await UserOfTheirOwnAsync(FakeGitHub.Lu);
         var team = (await sofa.SetUp).FirstUser.TeamId;
@@ -182,6 +182,10 @@ public class RunTests(SofaApp sofa)
 
         Assert.Equal("Waiting", waiting.State);
         Assert.Contains("no Anthropic Runner of their own", waiting.Why);
+        Assert.Contains(await RunsListedAsync(lu, "?state=Waiting&state=Running"), named => named.Run.Id == runId && named.Run.Brief is null);
+        var finished = await RunsListedAsync(lu, "?state=Finished");
+        Assert.DoesNotContain(finished, named => named.Run.Id == runId);
+        Assert.All(finished, named => Assert.Equal("Finished", named.Run.State));
     }
 
     [Fact]
@@ -218,6 +222,13 @@ public class RunTests(SofaApp sofa)
 
     private Task<(WebClientSignIn User, Guid UserId)> UserOfTheirOwnAsync(GitHubAccountOnFake account) => _runs.UserOfTheirOwnAsync(account);
 
+    private async Task<List<NamedRun<ListedRun>>> RunsListedAsync(WebClientSignIn user, string states)
+    {
+        using var read = await user.GetWithTokenAsync($"{await WorkspaceApiAsync()}/runs{states}", Cancellation);
+        read.EnsureSuccessStatusCode();
+        return (await read.Content.ReadFromJsonAsync<List<NamedRun<ListedRun>>>(Cancellation))!;
+    }
+
     private Task<Guid> StartTestRunAsync(Guid delegatingUserId, string phase, string? task = null, int? retryLimit = null, string? projectKey = null) =>
         _runs.StartAsync(delegatingUserId, phase, task, retryLimit, projectKey);
 
@@ -240,4 +251,6 @@ public class RunTests(SofaApp sofa)
         Assert.Equal(1, await sofa.Database.ExecuteAsync("delete from identity.agents where id = @id", ("id", agentId)));
 
     private Task<string> WorkspaceApiAsync() => _runs.WorkspaceApiAsync();
+
+    private sealed record ListedRun(Guid Id, string State, string? Brief);
 }

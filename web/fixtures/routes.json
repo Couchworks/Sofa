@@ -50,6 +50,31 @@
     "heading": "WEB-7"
   },
   {
+    "name": "work-item-at-its-gate-plan",
+    "path": "/work-items/WEB-11/plan",
+    "heading": "WEB-11"
+  },
+  {
+    "name": "work-item-split-root-children",
+    "path": "/work-items/WEB-7/children",
+    "heading": "WEB-7"
+  },
+  {
+    "name": "work-item-reviewed-findings",
+    "path": "/work-items/WEB-5/findings",
+    "heading": "WEB-5"
+  },
+  {
+    "name": "runs",
+    "path": "/runs",
+    "heading": "Runs"
+  },
+  {
+    "name": "run-synthesis",
+    "path": "/runs/01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+    "heading": "Lead Run in Plan"
+  },
+  {
     "name": "work-item-child",
     "path": "/work-items/WEB-8",
     "heading": "WEB-8"

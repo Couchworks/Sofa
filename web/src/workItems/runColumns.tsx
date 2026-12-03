@@ -1,0 +1,55 @@
+import { Link } from '@tanstack/react-router'
+import { createColumnHelper, tableFeatures } from '@tanstack/react-table'
+import type { components } from '@/api/schema'
+import { Badge } from '@/components/ui/badge'
+import { momentOf } from '@/lib/moments'
+import { runStates } from './words'
+
+type NamedRun = components['schemas']['NamedRun']
+
+export const runTableFeatures = tableFeatures({})
+
+const column = createColumnHelper<typeof runTableFeatures, NamedRun>()
+
+export const runColumns = column.columns([
+  column.display({
+    id: 'run',
+    header: 'Run',
+    cell: ({ row }) => (
+      <Link to="/runs/$runId" params={{ runId: row.original.run.id }} className="font-medium underline-offset-4 hover:underline">
+        {row.original.agentName ?? 'A Run'} in {row.original.run.phase}
+      </Link>
+    ),
+  }),
+  column.display({
+    id: 'workItem',
+    header: 'Work Item',
+    cell: ({ row }) =>
+      row.original.workItemKey ? (
+        <Link to="/work-items/$workItemKey" params={{ workItemKey: row.original.workItemKey }} className="font-mono underline-offset-4 hover:underline">
+          {row.original.workItemKey}
+        </Link>
+      ) : (
+        <span className="text-muted-foreground">a test Run</span>
+      ),
+  }),
+  column.display({
+    id: 'state',
+    header: 'State',
+    cell: ({ row }) => (
+      <span className="flex flex-col items-start gap-1">
+        <Badge variant={row.original.run.state === 'Finished' ? 'secondary' : ['Waiting', 'Running'].includes(row.original.run.state) ? 'default' : 'destructive'}>
+          {runStates[row.original.run.state]}
+          {row.original.run.outcome ? `: ${row.original.run.outcome}` : ''}
+        </Badge>
+        {row.original.run.why && <span className="text-muted-foreground text-xs">{row.original.run.why}</span>}
+      </span>
+    ),
+  }),
+  column.display({ id: 'runner', header: 'Runner', cell: ({ row }) => row.original.runnerName ?? '—' }),
+  column.display({
+    id: 'when',
+    header: 'Started',
+    cell: ({ row }) => <span className="whitespace-nowrap">{momentOf(row.original.run.startedAt ?? row.original.run.queuedAt)}</span>,
+  }),
+])

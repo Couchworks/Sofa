@@ -2863,9 +2863,9 @@
     "/api/workspaces/{workspaceId}/runs": {
       "get": {
         "tags": [
-          "Sofa.AppGateway"
+          "RunEndpoints"
         ],
-        "summary": "The Workspace's latest Runs, newest first.",
+        "summary": "The Workspace's latest Runs, newest first, in any of the states asked for, each with its Work Item, Agent and Runner named and without its Brief.",
         "operationId": "GetRuns",
         "parameters": [
           {
@@ -2877,6 +2877,16 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          {
+            "name": "state",
+            "in": "query",
+            "schema": {
+              "type": "array",
+              "items": {
+                "$ref": "#/components/schemas/RunState"
+              }
+            }
           }
         ],
         "responses": {
@@ -2887,7 +2897,7 @@
                 "schema": {
                   "type": "array",
                   "items": {
-                    "$ref": "#/components/schemas/RunDetails"
+                    "$ref": "#/components/schemas/NamedRun"
                   }
                 }
               }
@@ -2921,7 +2931,7 @@
         "tags": [
           "RunEndpoints"
         ],
-        "summary": "A Run: its state and why, its Runner, and the Runs it retries or is retried by.",
+        "summary": "A Run: its state and why, its Runner, and the Runs it retries or is retried by, with its Work Item, Agent and Runner named.",
         "operationId": "GetRun",
         "parameters": [
           {
@@ -2950,7 +2960,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/RunDetails"
+                  "$ref": "#/components/schemas/NamedRun"
                 }
               }
             }
@@ -4217,6 +4227,45 @@
               "string"
             ],
             "format": "date-time"
+          }
+        }
+      },
+      "NamedRun": {
+        "required": [
+          "run",
+          "workItemKey",
+          "projectKey",
+          "agentName",
+          "runnerName"
+        ],
+        "type": "object",
+        "properties": {
+          "run": {
+            "$ref": "#/components/schemas/RunDetails"
+          },
+          "workItemKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "projectKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "agentName": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "runnerName": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

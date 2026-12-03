@@ -608,7 +608,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** The Workspace's latest Runs, newest first. */
+        /** The Workspace's latest Runs, newest first, in any of the states asked for, each with its Work Item, Agent and Runner named and without its Brief. */
         get: operations["GetRuns"];
         put?: never;
         post?: never;
@@ -625,7 +625,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** A Run: its state and why, its Runner, and the Runs it retries or is retried by. */
+        /** A Run: its state and why, its Runner, and the Runs it retries or is retried by, with its Work Item, Agent and Runner named. */
         get: operations["GetRun"];
         put?: never;
         post?: never;
@@ -929,6 +929,13 @@ export interface components {
             waiting: null | components["schemas"]["WaitDetails"];
             /** Format: date-time */
             doneAt: null | string;
+        };
+        NamedRun: {
+            run: components["schemas"]["RunDetails"];
+            workItemKey: null | string;
+            projectKey: null | string;
+            agentName: null | string;
+            runnerName: null | string;
         };
         NewApiKeyRunner: {
             name: null | string;
@@ -3407,7 +3414,9 @@ export interface operations {
     };
     GetRuns: {
         parameters: {
-            query?: never;
+            query?: {
+                state?: components["schemas"]["RunState"][];
+            };
             header?: never;
             path: {
                 /** @description A Workspace the signed-in User belongs to. */
@@ -3423,7 +3432,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunDetails"][];
+                    "application/json": components["schemas"]["NamedRun"][];
                 };
             };
             /** @description Unauthorized */
@@ -3465,7 +3474,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["RunDetails"];
+                    "application/json": components["schemas"]["NamedRun"];
                 };
             };
             /** @description Unauthorized */

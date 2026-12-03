@@ -12,14 +12,13 @@ public static class RunEndpoints
 {
     public static RouteGroupBuilder MapRuns(this RouteGroupBuilder workspace)
     {
-        workspace.MapGet("/runs", (SignedInWorkspaceUser user, ExecutionClient execution, CancellationToken cancellation) =>
-                execution.RunsOf(user.WorkspaceId, cancellation))
+        workspace.MapGet("/runs", GetRuns)
             .WithName("GetRuns")
-            .WithSummary("The Workspace's latest Runs, newest first.");
+            .WithSummary("The Workspace's latest Runs, newest first, in any of the states asked for, each with its Work Item, Agent and Runner named and without its Brief.");
 
         workspace.MapGet("/runs/{runId:guid}", GetRun)
             .WithName("GetRun")
-            .WithSummary("A Run: its state and why, its Runner, and the Runs it retries or is retried by.")
+            .WithSummary("A Run: its state and why, its Runner, and the Runs it retries or is retried by, with its Work Item, Agent and Runner named.")
             .ProducesProblem(StatusCodes.Status404NotFound);
 
         workspace.MapGet("/runs/{runId:guid}/transcript", GetTranscript)
@@ -53,9 +52,18 @@ public static class RunEndpoints
         return workspace;
     }
 
-    private static async Task<Results<Ok<RunDetails>, ProblemHttpResult>> GetRun(
-        Guid runId, SignedInWorkspaceUser user, ExecutionClient execution, CancellationToken cancellation) =>
-        await execution.RunAsync(user.WorkspaceId, runId, cancellation) is { } run ? TypedResults.Ok(run) : NoSuchRun;
+    private static async Task<Ok<List<NamedRun>>> GetRuns(
+        [FromQuery] RunState[]? state, SignedInWorkspaceUser user, ExecutionClient execution, RunNames names, CancellationToken cancellation)
+    {
+        var states = QueryString.Create((state ?? []).Select(s => KeyValuePair.Create("state", (string?)s.ToString())));
+        return TypedResults.Ok(await names.NameAsync(await execution.RunsOf(user.WorkspaceId, states, cancellation), user, cancellation));
+    }
+
+    private static async Task<Results<Ok<NamedRun>, ProblemHttpResult>> GetRun(
+        Guid runId, SignedInWorkspaceUser user, ExecutionClient execution, RunNames names, CancellationToken cancellation) =>
+        await execution.RunAsync(user.WorkspaceId, runId, cancellation) is { } run
+            ? TypedResults.Ok((await names.NameAsync([run], user, cancellation)).Single())
+            : NoSuchRun;
 
     private static async Task<Results<Ok<Transcript>, ProblemHttpResult>> GetTranscript(
         Guid runId,
