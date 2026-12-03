@@ -88,7 +88,7 @@ public class IntakeTests(SofaApp sofa)
         Assert.StartsWith("### Spec · REPORT-1", spec.Body);
         Assert.Contains("remembers a choice", spec.Body);
         Assert.Contains("<details>\n<summary>Detail</summary>\n\nAcceptance criteria: agreed.\n\n</details>", spec.Body);
-        Assert.Matches(@"\[See REPORT-1 in Sofa\]\(https?://[^)/]+/projects/REPORT/work-items/REPORT-1\)", spec.Body);
+        Assert.Matches(@"\[See REPORT-1 in Sofa\]\(https?://[^)/]+/work-items/REPORT-1\)", spec.Body);
         Assert.StartsWith("### Plan · REPORT-1", comments.Single(c => c.Id != posted.Id).Body);
     }
 
