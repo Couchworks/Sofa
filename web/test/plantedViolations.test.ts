@@ -24,10 +24,11 @@ test('each rule of lint:deps reports exactly its planted violation', () => {
         from: 'test/planted/inbox/InboxReadingAnotherFeaturesInternals.tsx',
         to: 'src/workItems/children.ts',
       },
+      { rule: 'only-the-entry-reaches-the-route-tree', from: 'test/planted/runners/PageReadingTheRouteTree.tsx', to: 'src/shell/router.ts' },
       { rule: 'components-reach-no-feature', from: 'test/planted/components/CardReadingAFeature.tsx', to: 'src/projects/words.ts' },
     ]),
   )
-  expect(planted).toHaveLength(3)
+  expect(planted).toHaveLength(4)
 })
 
 test('every rule of lint:deps has a planted violation', () => {

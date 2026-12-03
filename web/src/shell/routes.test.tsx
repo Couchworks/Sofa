@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import App from './App'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { fakeGateway } from '@/test/fakeGateway'
+import { renderAt as renderThePage } from '@/test/renderAt'
 import { solo, theDemo } from '@/test/projects'
 
 const session = vi.hoisted(() => ({
@@ -14,7 +14,7 @@ const session = vi.hoisted(() => ({
 }))
 vi.mock('@/auth/session', () => session)
 
-const navigation = vi.hoisted(() => ({ goTo: vi.fn(), replaceWith: vi.fn() }))
+const navigation = vi.hoisted(() => ({ goTo: vi.fn() }))
 vi.mock('@/lib/navigation', () => navigation)
 
 const ada = {
@@ -37,7 +37,7 @@ afterEach(() => {
 })
 
 function renderAt(pathname: string, search = '') {
-  renderWithQueries(<App location={{ pathname, search }} />)
+  return renderThePage(pathname + search)
 }
 
 function requestTo(requests: Request[], path: string) {
@@ -52,11 +52,11 @@ test('shows who is signed in, asking the App Gateway with their token', async ()
 
   renderAt('/')
 
-  expect(await screen.findByText('Ada Lovelace')).toBeDefined()
-  expect(screen.getByText('ada@example.com')).toBeDefined()
-  expect(screen.getByText("Ada's Workspace")).toBeDefined()
-  expect(screen.getByText('Engines')).toBeDefined()
-  expect(screen.getByText('Admin')).toBeDefined()
+  const card = (await screen.findAllByText("Ada's Workspace")).map((text) => text.closest('[data-slot=card]')).find(Boolean) as HTMLElement
+  expect(within(card).getByText('Ada Lovelace')).toBeDefined()
+  expect(within(card).getByText('ada@example.com')).toBeDefined()
+  expect(within(card).getByText('Engines')).toBeDefined()
+  expect(within(card).getByText('Admin')).toBeDefined()
   expect(await screen.findByText('Up')).toBeDefined()
   expect(requestTo(requests, '/api/me')!.headers.get('Authorization')).toBe('Bearer adas-token')
 })
@@ -91,13 +91,18 @@ function fillIn(label: string, value: string) {
   fireEvent.change(screen.getByLabelText(label), { target: { value } })
 }
 
+async function signInWith(password: string) {
+  await screen.findByLabelText('Email')
+  fillIn('Email', 'ada@example.com')
+  fillIn('Password', password)
+  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+}
+
 test('signing in posts the email and password, then goes back to the authorization request', async () => {
   const { requests } = fakeGateway({ 'POST /account/sign-in': { status: 204 } })
   renderAt('/sign-in', '?returnUrl=%2Fconnect%2Fauthorize%3Fclient_id%3Dsofa-web')
 
-  fillIn('Email', 'ada@example.com')
-  fillIn('Password', 'a long enough password')
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await signInWith('a long enough password')
 
   await waitFor(() => expect(navigation.goTo).toHaveBeenCalledWith('/connect/authorize?client_id=sofa-web'))
   expect(await requestTo(requests, '/account/sign-in')!.json()).toEqual({ email: 'ada@example.com', password: 'a long enough password' })
@@ -109,9 +114,7 @@ test('a refused sign-in says why and stays on the page', async () => {
   })
   renderAt('/sign-in', '?returnUrl=%2Fconnect%2Fauthorize%3F')
 
-  fillIn('Email', 'ada@example.com')
-  fillIn('Password', 'wrong')
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await signInWith('wrong')
 
   expect((await screen.findByRole('alert')).textContent).toBe("That email and password don't match a User.")
   expect(navigation.goTo).not.toHaveBeenCalled()
@@ -121,9 +124,7 @@ test('after signing in, a return address elsewhere is not followed', async () =>
   fakeGateway({ 'POST /account/sign-in': { status: 204 } })
   renderAt('/sign-in', '?returnUrl=https%3A%2F%2Fevil.example%2Fconnect%2Fauthorize%3F')
 
-  fillIn('Email', 'ada@example.com')
-  fillIn('Password', 'a long enough password')
-  fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+  await signInWith('a long enough password')
 
   await waitFor(() => expect(navigation.goTo).toHaveBeenCalledWith('/'))
 })
@@ -195,7 +196,8 @@ test('a GitHub sign-in Sofa refused says why', async () => {
   expect((await screen.findByRole('alert')).textContent).toBe('No User has the GitHub account mallory.')
 })
 
-function fillInSetup(setupCode: string) {
+async function fillInSetup(setupCode: string) {
+  await screen.findByLabelText('Setup code')
   fillIn('Setup code', setupCode)
   fillIn('Your name', 'Ada Lovelace')
   fillIn('Email', 'ada@example.com')
@@ -208,7 +210,7 @@ test('setting up with the logged code creates the first User and signs them in',
   const { requests } = fakeGateway({ 'POST /account/setup': { status: 201, body: {} } })
   renderAt('/setup')
 
-  fillInSetup('sofa_setup_logged')
+  await fillInSetup('sofa_setup_logged')
   fireEvent.click(screen.getByRole('button', { name: 'Set up' }))
 
   await waitFor(() => expect(session.userManager.signinRedirect).toHaveBeenCalledOnce())
@@ -221,7 +223,7 @@ test('a wrong setup code is refused with the reason', async () => {
   })
   renderAt('/setup')
 
-  fillInSetup('sofa_setup_guessed')
+  await fillInSetup('sofa_setup_guessed')
   fireEvent.click(screen.getByRole('button', { name: 'Set up' }))
 
   expect((await screen.findByRole('alert')).textContent).toContain('setup code is not right')
@@ -234,7 +236,7 @@ test('problems with fields are shown beside them', async () => {
   })
   renderAt('/setup')
 
-  fillInSetup('sofa_setup_logged')
+  await fillInSetup('sofa_setup_logged')
   fireEvent.click(screen.getByRole('button', { name: 'Set up' }))
 
   expect(await screen.findByText('Choose a password of at least 10 characters.')).toBeDefined()
@@ -242,11 +244,12 @@ test('problems with fields are shown beside them', async () => {
 })
 
 test('coming back from Identity finishes signing in and goes to the page it was opened on', async () => {
-  session.finishSigningIn.mockResolvedValue('/projects/DEMO/work-items/DEMO-4')
+  session.finishSigningIn.mockResolvedValue('/work-items/DEMO-4')
 
-  renderAt('/signed-in')
+  fakeGateway({ 'GET /api/me': { body: ada } })
+  const { router } = renderAt('/signed-in')
 
-  await waitFor(() => expect(navigation.replaceWith).toHaveBeenCalledWith('/projects/DEMO/work-items/DEMO-4'))
+  await waitFor(() => expect(router.state.location.pathname).toBe('/work-items/DEMO-4'))
 })
 
 test('a Work Item’s address from a Report opens the Work Item’s page', async () => {
@@ -277,7 +280,7 @@ test('a Work Item’s address from a Report opens the Work Item’s page', async
     },
   })
 
-  renderAt('/projects/DEMO/work-items/DEMO-1')
+  renderAt('/work-items/DEMO-1')
 
   expect(await screen.findByText('Add a dark mode toggle')).toBeDefined()
   expect(screen.getByRole('heading', { name: 'DEMO-1' })).toBeDefined()
@@ -299,7 +302,7 @@ test('a Phase’s address opens the Phase’s page of its Project', async () => 
     },
   })
 
-  renderAt('/projects/DEMO/phases/Plan')
+  renderAt('/projects/DEMO/settings/phases/Plan')
 
   expect(await screen.findByRole('form', { name: 'Plan Phase' })).toBeDefined()
   expect(screen.getByRole('heading', { name: 'Plan Phase' })).toBeDefined()
@@ -335,5 +338,5 @@ test('the navigation says how much waits in the Inbox, and that the pages are li
   const navigation = await screen.findByRole('navigation', { name: 'Sofa' })
   expect(await within(navigation).findByLabelText('2 waiting')).toBeDefined()
   expect(within(navigation).getByRole('link', { name: /Inbox/ }).getAttribute('href')).toBe('/inbox')
-  expect(await within(navigation).findByText('Live')).toBeDefined()
+  expect(await screen.findByText('Live')).toBeDefined()
 })

@@ -1,9 +1,9 @@
+import { renderAt } from '@/test/renderAt'
 import { act, fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { bodySent, fakeGateway, renderWithQueries, sent } from '@/test/fakeGateway'
+import { bodySent, fakeGateway, sent } from '@/test/fakeGateway'
 import { liveServer } from '@/test/liveServer'
 import { me, workspaceId } from '@/test/signedIn'
-import { ProjectPage } from './ProjectPage'
 import { aConnectionReaching, theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
@@ -26,14 +26,14 @@ const project = `/api/workspaces/${workspaceId}/projects/DEMO`
 test('shows the Project’s bindings, its Flow in order with each Phase’s cast and limits, linking to its page, and its Agents', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo } })
 
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   expect(await screen.findByText('The demo')).toBeDefined()
   expect(screen.getByText(/issues in acme\/demo labelled/)).toBeDefined()
   const flow = screen.getByRole('list', { name: 'Flow' })
   const phases = within(flow).getAllByRole('link')
   expect(phases.map((phase) => phase.textContent)).toEqual(['Triage', 'Spec', 'Plan', 'Implement'])
-  expect(phases[2].getAttribute('href')).toBe('/projects/DEMO/phases/Plan')
+  expect(phases[2].getAttribute('href')).toBe('/projects/DEMO/settings/phases/Plan')
   const plan = within(flow).getAllByRole('listitem')[2]
   expect(plan.textContent).toContain('Lead, with Simplest Planner and Robust Planner')
   expect(plan.textContent).toContain('no Discussion rounds')
@@ -47,7 +47,7 @@ test('a User with Write changes the Lead’s model', async () => {
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/agents/a2`]: { body: { ...demo, agents: [triager, { ...lead, model: 'sonnet' }, builder] } },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
   fireEvent.change(within(leadForm).getByLabelText('Model'), { target: { value: 'sonnet' } })
@@ -59,7 +59,7 @@ test('a User with Write changes the Lead’s model', async () => {
 
 test('only an Admin is offered to change the binding', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo } })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   await screen.findByText('The demo')
 
@@ -73,7 +73,7 @@ test('an Admin changes the binding to more Repositories the Connection reaches',
     ...aConnectionReaching('acme/demo', 'acme/web'),
     [`PUT ${project}/binding`]: { body: demo },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Change binding' }))
   fireEvent.click(await screen.findByLabelText('acme/web'))
@@ -91,7 +91,7 @@ test('an Agent Identity refused shows as not registered with the reason, and Ret
     [`GET ${project}`]: { body: { ...demo, agents: [triager, refusedLead, builder] } },
     [`POST ${project}/agents/a2/registration`]: { body: { ...demo, agents: [triager, { ...lead, registration: 'Pending' }, builder] } },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
   expect(within(leadForm).getByText('Not registered')).toBeDefined()
@@ -109,7 +109,7 @@ test('an Admin turns on keeping the issue’s state', async () => {
     ...aConnectionReaching('acme/demo'),
     [`PUT ${project}/binding`]: { body: { ...demo, requests: { ...demo.requests, keepsIssueState: true } } },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   expect(await screen.findByText('left alone')).toBeDefined()
   fireEvent.click(await screen.findByRole('button', { name: 'Change binding' }))
@@ -125,7 +125,7 @@ test('an Admin lists the hosts Implement may download packages from beside npm�
     [`GET ${project}`]: { body: demo },
     [`PUT ${project}/package-hosts`]: { body: { ...demo, packageHosts: ['npm.pkg.github.com', 'pkgs.example.com'] } },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   const card = await screen.findByRole('region', { name: 'Package hosts' })
   expect(within(card).getByText(/registry\.npmjs\.org/)).toBeDefined()
@@ -138,7 +138,7 @@ test('an Admin lists the hosts Implement may download packages from beside npm�
 
 test('a User who is no Admin sees the package hosts but can’t change them', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: { ...demo, packageHosts: ['pkgs.example.com'] } } })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   const card = await screen.findByRole('region', { name: 'Package hosts' })
   expect(within(card).getByText('pkgs.example.com')).toBeDefined()
@@ -176,7 +176,7 @@ test('lists the Project’s Work Items with their key, title, state, Request and
     [`GET ${project}`]: { body: demo },
     [`GET ${project}/work-items`]: { body: workItems },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
   const list = await screen.findByRole('list', { name: 'Work Items' })
   const [outside, demo1] = within(list).getAllByRole('listitem')
@@ -186,7 +186,7 @@ test('lists the Project’s Work Items with their key, title, state, Request and
   expect(within(demo1).getByText('delegated by Ada Lovelace')).toBeDefined()
   expect(within(demo1).getByText('Waiting for approval')).toBeDefined()
   expect(within(demo1).getByText('Spec')).toBeDefined()
-  expect(within(demo1).getByRole('link', { name: 'DEMO-1' }).getAttribute('href')).toBe('/projects/DEMO/work-items/DEMO-1')
+  expect(within(demo1).getByRole('link', { name: 'DEMO-1' }).getAttribute('href')).toBe('/work-items/DEMO-1')
   expect(within(outside).getByText('Waiting for a delegating User')).toBeDefined()
 })
 
@@ -200,7 +200,7 @@ test('a Work Item changing shows in the list as it happens', async () => {
       return { body: reads === 1 ? workItems : [workItems[0], { ...workItems[1], state: 'Running', phase: 'Plan' }] }
     },
   })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
   await screen.findByText('Waiting for approval')
 
   act(() => liveServer.say('workItemChanged', { projectKey: 'DEMO', workItemKey: 'DEMO-1' }))
@@ -210,7 +210,7 @@ test('a Work Item changing shows in the list as it happens', async () => {
 
 test('a Project with no Work Items says how to bring one in', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo }, [`GET ${project}/work-items`]: { body: [] } })
-  renderWithQueries(<ProjectPage projectKey="DEMO" />)
+  renderAt('/projects/DEMO')
 
-  expect(await screen.findByText(/label an issue to bring a Request in/)).toBeDefined()
+  expect(await screen.findByText(/Label an issue for Sofa to bring a Request in/)).toBeDefined()
 })

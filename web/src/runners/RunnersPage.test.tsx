@@ -1,8 +1,8 @@
+import { renderAt } from '@/test/renderAt'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { bodySent, fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { bodySent, fakeGateway } from '@/test/fakeGateway'
 import { me, teamId, workspaceId } from '@/test/signedIn'
-import { RunnersPage } from './RunnersPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -33,7 +33,7 @@ const teamKey = {
 test('shows each Runner with its kind and owner, and how to sign a subscription in from the box', async () => {
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [subscription, teamKey] } })
 
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   expect(await screen.findByText(`sofa runner login ${subscription.id}`)).toBeDefined()
   expect(screen.getByText(/Signed in until/)).toBeDefined()
@@ -47,7 +47,7 @@ test('an API key is sent once and gone from the page once saved', async () => {
     [`GET ${runners}`]: { body: [] },
     [`POST ${runners}/api-key`]: { status: 201, body: { ...teamKey, name: 'Mine', owner: { kind: 'User', id: me(false).id } } },
   })
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   const card = (await screen.findByText('Your API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Mine' } })
@@ -68,7 +68,7 @@ test('an Admin adds the Team’s API key Runner', async () => {
     [`GET ${runners}`]: { body: [] },
     [`POST ${runners}/api-key`]: { status: 201, body: teamKey },
   })
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   const card = (await screen.findByText('The Team’s API key')).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Engines’ key' } })
@@ -84,7 +84,7 @@ test('adding a subscription Runner shows the command to sign it in', async () =>
     [`GET ${runners}`]: { body: [] },
     [`POST ${runners}/subscription`]: { status: 201, body: { ...subscription, signIn: { signedIn: false, endsAt: null, checkedAt: null } } },
   })
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   fireEvent.change(await screen.findByLabelText('Name', { selector: '#subscription-name' }), { target: { value: "Ada's Max" } })
   fireEvent.click(screen.getByRole('button', { name: 'Add subscription Runner' }))
@@ -96,7 +96,7 @@ test('a subscription whose sign-in ends within three days warns to sign it in ag
   const endingSoon = { ...subscription, signIn: { ...subscription.signIn, endsAt: new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() } }
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [endingSoon, teamKey] } })
 
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   expect(await screen.findByText('Its sign-in ends soon')).toBeDefined()
 })
@@ -105,7 +105,7 @@ test('a subscription signed in for longer shows no warning', async () => {
   const later = { ...subscription, signIn: { ...subscription.signIn, endsAt: new Date(Date.now() + 20 * 24 * 60 * 60 * 1000).toISOString() } }
   fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [later] } })
 
-  renderWithQueries(<RunnersPage />)
+  renderAt('/runners')
 
   await screen.findByText(/Signed in until/)
   expect(screen.queryByText('Its sign-in ends soon')).toBeNull()

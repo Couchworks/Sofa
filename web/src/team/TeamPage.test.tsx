@@ -1,8 +1,8 @@
+import { renderAt } from '@/test/renderAt'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { fakeGateway, renderWithQueries } from '@/test/fakeGateway'
+import { fakeGateway } from '@/test/fakeGateway'
 import { me, teamId, workspaceId } from '@/test/signedIn'
-import { TeamPage } from './TeamPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -18,7 +18,7 @@ test('an Admin adds a User of the Workspace to the Team and removes another', as
     [`POST ${api}/teams/${teamId}/users`]: { status: 204 },
     [`DELETE ${api}/teams/${teamId}/users/${ada.userId}`]: { status: 204 },
   })
-  renderWithQueries(<TeamPage />)
+  renderAt('/admin/teams')
 
   await screen.findByRole('option', { name: 'Bea Kowalski (bea-gh)' })
   fireEvent.change(screen.getByLabelText('Add to Engines'), { target: { value: bea.userId } })
@@ -33,7 +33,7 @@ test('an Admin adds a User of the Workspace to the Team and removes another', as
 test('a User who is no Admin is told only an Admin changes the Team', async () => {
   const { requests } = fakeGateway({ 'GET /api/me': { body: me(false) } })
 
-  renderWithQueries(<TeamPage />)
+  renderAt('/admin/teams')
 
   expect(await screen.findByText('Only an Admin changes who is in the Team.')).toBeDefined()
   expect(requests.some((request) => new URL(request.url).pathname.endsWith('/teams'))).toBe(false)
