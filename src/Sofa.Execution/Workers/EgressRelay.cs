@@ -77,7 +77,7 @@ public static class EgressRelay
             each.Value.Select(host => $"\"{each.Key} {host}\" {host}:{TlsPort};\n")));
 
     public static WorkerPlacement PlacementBehind(
-        string network, string relayAddress, IReadOnlyList<string> hosts, IReadOnlyList<string> registries) =>
-        new(new WorkerNetwork(network, hosts.Concat(registries).Distinct().ToDictionary(host => host, _ => relayAddress)),
+        string network, string relayAddress, IReadOnlyList<string> hosts, IReadOnlyList<string> beyondTheDefaults) =>
+        new(new WorkerNetwork(network, hosts.Concat(beyondTheDefaults).Distinct().ToDictionary(host => host, _ => relayAddress)),
             new Uri($"http://{relayAddress}:{AgentGatewayPort}/"));
 }

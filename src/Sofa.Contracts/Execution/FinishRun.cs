@@ -10,4 +10,5 @@ public sealed record FinishRun(
     IReadOnlyList<string> AttachmentPaths,
     IReadOnlyList<RaisedFinding>? Findings = null,
     IReadOnlyList<SettlementOfAFinding>? Settlements = null,
-    IReadOnlyList<PlannedChild>? Children = null);
+    IReadOnlyList<PlannedChild>? Children = null,
+    IReadOnlyList<ShowcaseCheck>? Checks = null);

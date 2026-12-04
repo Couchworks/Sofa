@@ -73,6 +73,13 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Ines = new(5046, "ines-gh", "Ines", "ines@example.com");
     public static readonly GitHubAccountOnFake Jai = new(5047, "jai-gh", "Jai", "jai@example.com");
     public static readonly GitHubAccountOnFake Kit = new(5048, "kit-gh", "Kit", "kit@example.com");
+    public static readonly GitHubAccountOnFake Lia = new(5049, "lia-gh", "Lia", "lia@example.com");
+    public static readonly GitHubAccountOnFake Ned = new(5050, "ned-gh", "Ned", "ned@example.com");
+    public static readonly GitHubAccountOnFake Ora = new(5051, "ora-gh", "Ora", "ora@example.com");
+    public static readonly GitHubAccountOnFake Pax = new(5052, "pax-gh", "Pax", "pax@example.com");
+    public static readonly GitHubAccountOnFake Rex = new(5053, "rex-gh", "Rex", "rex@example.com");
+    public static readonly GitHubAccountOnFake Sol = new(5054, "sol-gh", "Sol", "sol@example.com");
+    public static readonly GitHubAccountOnFake Tam = new(5055, "tam-gh", "Tam", "tam@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -84,7 +91,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;

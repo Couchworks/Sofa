@@ -19,6 +19,7 @@ public abstract class TestWorkItems
     public static readonly Guid CorrectnessReviewer = Guid.NewGuid();
     public static readonly Guid StandardsReviewer = Guid.NewGuid();
     public static readonly Guid Integrator = Guid.NewGuid();
+    public static readonly Guid Showcaser = Guid.NewGuid();
 
     public const string IntegrationBranch = "sofa/WEB-13";
 
@@ -49,6 +50,14 @@ public abstract class TestWorkItems
         .. WithAReview.Phases,
         new PhaseInFlow(PhaseName.Integrate, 5, Gate.Auto, Integrator),
     ]);
+
+    public static readonly FlowOfAProject WithAShowcase = new(
+    [
+        .. WithAnIntegrate.Phases,
+        new PhaseInFlow(PhaseName.Showcase, 6, Gate.Auto, Showcaser),
+    ], PreviewEnvironment: "preview");
+
+    public static readonly FlowOfAProject WithAShowcaseButNoPreviews = WithAShowcase with { PreviewEnvironment = null };
 
     public static readonly PlannedChild SettingsPage = new("Settings page", "The page and its route.", ["A settings page opens from the header."]);
     public static readonly PlannedChild ThemeSwitch = new("Theme switch", "The switch between light and dark.", ["The theme switches at once."]);

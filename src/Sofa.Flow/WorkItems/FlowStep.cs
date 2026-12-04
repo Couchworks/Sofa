@@ -32,5 +32,7 @@ public abstract record FlowStep
 
     public sealed record OpenRootPullRequest : FlowStep;
 
+    public sealed record WaitForThePreview(DateTimeOffset Since) : FlowStep;
+
     public sealed record ReportRootPullRequest(WorkItemPullRequest PullRequest) : FlowStep;
 }

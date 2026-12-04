@@ -16,6 +16,6 @@ The Showcaser hands `finish` its guide: a summary of what changed, and a check p
 
 ## Consequences
 
-- The Worker image gains Playwright's MCP server beside the browser it already has.
+- The Worker image gains Playwright's MCP server. It drives a Chromium of its own Playwright's build, not the headless shell `playwright screenshot` uses, so the image grows by about 400 MB (checked when milestone 4a's Showcase was built, with `@playwright/mcp` 0.0.86).
 - A Preview that needs a sign-in can't be shown, and a Preview's own scripts run in the browser as on any visitor's.
 - A Project may adjust Showcase's Sandbox like any other, but not to allow the code-running tools.

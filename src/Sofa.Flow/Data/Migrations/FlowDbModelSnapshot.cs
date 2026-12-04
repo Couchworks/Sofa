@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204122333_KeepPreviewsAndAProjectsPreviewEnvironment";
+    public override string LastMigrationId => "20261204133547_KeepTheHeadAndTheShowcase";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -474,6 +474,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnName("acceptance_criteria")
                     .HasDefaultValueSql("'{}'::text[]");
 
+                b.Property<DateTimeOffset?>("AwaitingPreviewSince")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("awaiting_preview_since");
+
                 b.Property<List<Guid>>("BlockedBy")
                     .IsRequired()
                     .ValueGeneratedOnAdd()
@@ -505,6 +509,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasDefaultValue(0)
                     .HasColumnName("fix_rounds_granted");
+
+                b.Property<string>("Head")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("head");
 
                 b.Property<string>("IntegrationBranch")
                     .HasMaxLength(255)
@@ -619,6 +628,16 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("run_ends_heard");
 
+                b.Property<string>("ShowcasingAddress")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("showcasing_address");
+
+                b.Property<string>("ShowcasingCommit")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("showcasing_commit");
+
                 b.Property<string>("State")
                     .IsRequired()
                     .HasMaxLength(30)
@@ -705,6 +724,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("asked_question_id");
 
+                b.Property<string>("Checks")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("checks");
+
                 b.Property<string>("Children")
                     .HasColumnType("jsonb")
                     .HasColumnName("children");
@@ -757,6 +780,16 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<int>("Round")
                     .HasColumnType("integer")
                     .HasColumnName("round");
+
+                b.Property<string>("ShowcasedAddress")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("showcased_address");
+
+                b.Property<string>("ShowcasedCommit")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("showcased_commit");
 
                 b.Property<DateTimeOffset>("StartedAt")
                     .HasColumnType("timestamp with time zone")

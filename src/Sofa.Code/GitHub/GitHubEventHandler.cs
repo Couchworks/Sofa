@@ -77,6 +77,11 @@ public static class GitHubEventHandler
 
             foreach (var kept in db.PullRequests.Local.Where(p => p.ProjectId == binding.ProjectId && p.Repository == changed.Repository && p.Number == changed.Number))
             {
+                if (mayNowMergeOrNot && PreviewRules.HeadSeen(kept) is { } headSeen)
+                {
+                    outgoing.Add(headSeen);
+                }
+
                 outgoing.AddRange(await previews.HeadSeenAsync(kept, binding, cancellation));
             }
         }

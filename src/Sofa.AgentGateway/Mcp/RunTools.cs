@@ -61,7 +61,7 @@ public sealed class RunTools(
     }
 
     [McpServerTool(Name = SofaTools.FinishName, Destructive = false, Idempotent = false)]
-    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, the Review's triage its settlements, and a Run writing the plan the child Work Items it splits the work into. Call it once, last, then stop.")]
+    [Description("Ends this Run with one of its Phase's Outcomes, named in the Brief, and your Contribution in Markdown, with files from your working directory attached, such as screenshots. A Reviewer passes its Findings, the Review's triage its settlements, a Run writing the plan the child Work Items it splits the work into, and a Showcase its checks. Call it once, last, then stop.")]
     public async Task<string> Finish(
         [Description("One of this Phase's Outcomes, as the Brief names them.")] string outcome,
         [Description("Your Contribution, in Markdown: what you made, and the reasoning later Runs need.")] string contribution,
@@ -69,11 +69,12 @@ public sealed class RunTools(
         CancellationToken cancellation,
         [Description("Only for a Reviewer in the Review Phase: each issue you found, or none.")] RaisedFinding[]? findings = null,
         [Description("Only for the Review's triage: every Finding of the round settled by its number as `fix`, `follow-up` or `dismiss`, with its reason.")] SettlementOfAFinding[]? settlements = null,
-        [Description("Only for a Run writing the plan in the Plan Phase: the child Work Items the work splits into, in order, each with the children blocking it by their place in this list; none, or one, to build the Work Item as it is.")] PlannedChild[]? children = null)
+        [Description("Only for a Run writing the plan in the Plan Phase: the child Work Items the work splits into, in order, each with the children blocking it by their place in this list; none, or one, to build the Work Item as it is.")] PlannedChild[]? children = null,
+        [Description("Only for a Showcase: one check per acceptance criterion, each with its criterion, where to look in the Preview, its steps and its screenshot's path, which you attach too.")] ShowcaseCheck[]? checks = null)
     {
         var run = Run;
         var answer = await bus.InvokeAsync<RunAnswer>(
-            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? [], findings, settlements, children), cancellation,
+            new FinishRun(run.Id, run.AgentId, outcome, contribution, attachments ?? [], findings, settlements, children, checks), cancellation,
             ExecutionKeepsTheContributionWithin);
         return answer.Refusal is null
             ? "Your Contribution is kept and the Run has finished. Stop now."

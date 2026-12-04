@@ -18,9 +18,28 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration)}{SplittingTheWork(phase.Name, step)}
+            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
             """;
     }
+
+    private static string ThePreviewToShow(PhaseName phase, WorkItems.WorkItem workItem) => (phase, workItem.ShowcasingAddress) switch
+    {
+        (not PhaseName.Showcase, _) => "",
+        (_, { } address) => $"""
+
+            ## The Preview to show
+
+            The Preview of {CommitOf(workItem.ShowcasingCommit)} is at {address}: the Project's software with this Work Item's change, deployed from its Integration branch. Open it with the browser's tools: navigate, click, type, press a key, wait, read the page with a snapshot, and take a screenshot, giving each screenshot a filename in your working directory. The browser reaches the Preview and nothing else beyond what every Run reaches, and nothing runs code in the page or on your container. For each check, take the steps a User would take to see its criterion met, and screenshot what they show. List every check in finish's `checks`, each with its criterion, the address its steps start from, the steps, and the path of its screenshot, which you also attach. When the Preview doesn't show what the plan says it should, it isn't yours to fix: ask a User with Sofa's ask tool, saying what you saw and where.
+            """,
+        _ => $"""
+
+            ## No Preview to show
+
+            No Preview of {CommitOf(workItem.ShowcasingCommit)} came, and a User chose to go on without one. Show the change from its code alone: list in finish's `checks` each criterion with the address and steps a User would take once a Preview exists, and no screenshots. Start your Contribution by saying that no Preview was seen.
+            """,
+    };
+
+    private static string CommitOf(string? commit) => commit is { Length: > 7 } ? $"commit {commit[..7]}" : "the Integration branch's head";
 
     private static string PartOf(PartOfASplit? part) =>
         part is null

@@ -2,7 +2,7 @@ using Sofa.Contracts.Flow;
 
 namespace Sofa.Flow.WorkItems;
 
-public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases)
+public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases, string? PreviewEnvironment = null)
 {
     public const int SmallestPanel = 2;
 
@@ -21,7 +21,9 @@ public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases)
     public PhaseName? After(PhaseName phase, Track? track) =>
         InOrder.SkipWhile(p => p.Name != phase).Skip(1).FirstOrDefault(p => !SkippedOn(track, p.Name) && !EnteredOnlyWhenItsWorkComes(p.Name))?.Name;
 
-    public static bool EnteredOnlyWhenItsWorkComes(PhaseName phase) => phase == PhaseName.Integrate;
+    public static bool EnteredOnlyWhenItsWorkComes(PhaseName phase) => phase is PhaseName.Integrate or PhaseName.Showcase;
+
+    public bool Showcases => Has(PhaseName.Showcase) && !string.IsNullOrWhiteSpace(PreviewEnvironment);
 
     public Gate GateOf(PhaseName phase, Track? track)
     {

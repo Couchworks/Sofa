@@ -18,7 +18,7 @@ public class PreviewTests(SofaApp sofa)
     {
         var olderCommit = new string('3', 40);
         var head = new string('4', 40);
-        var (ines, project) = await RootAwaitingItsPullRequestAsync(FakeGitHub.Ines, "PREV", "sofa-prev", 910);
+        var (ines, project) = await RootAwaitingItsPreviewAsync(FakeGitHub.Ines, "PREV", "sofa-prev", 910);
         var olderFollowed = CodeFollowsAsync(olderCommit);
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 911, "opened", "PREV-1: Add a theme switch", "sofa/PREV-1", headSha: olderCommit);
         await olderFollowed;
@@ -47,7 +47,7 @@ public class PreviewTests(SofaApp sofa)
     public async Task A_failure_for_the_head_is_told_to_Flow_with_its_description_and_log()
     {
         var head = new string('5', 40);
-        var (jai, project) = await RootAwaitingItsPullRequestAsync(FakeGitHub.Jai, "PREVF", "sofa-prevf", 920);
+        var (jai, project) = await RootAwaitingItsPreviewAsync(FakeGitHub.Jai, "PREVF", "sofa-prevf", 920);
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 921, "opened", "PREVF-1: Add a theme switch", "sofa/PREVF-1", headSha: head);
         await _flows.WorkItemUntilAsync(jai, project, "PREVF-1", w => w.PullRequest?.State == "Open");
 
@@ -64,7 +64,7 @@ public class PreviewTests(SofaApp sofa)
     public async Task A_Preview_deployed_before_Sofa_followed_its_head_is_read_from_GitHub_once()
     {
         var head = new string('6', 40);
-        var (kit, project) = await RootAwaitingItsPullRequestAsync(FakeGitHub.Kit, "PREVR", "sofa-prevr", 930);
+        var (kit, project) = await RootAwaitingItsPreviewAsync(FakeGitHub.Kit, "PREVR", "sofa-prevr", 930);
         sofa.GitHub.Deployments.Deploy(Demo, head, "success", "https://6666.sofa-trial.pages.dev");
 
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 931, "opened", "PREVR-1: Add a theme switch", "sofa/PREVR-1", headSha: head);
@@ -76,14 +76,14 @@ public class PreviewTests(SofaApp sofa)
         Assert.Single(sofa.GitHub.Deployments.Read, read => read == (Demo, head));
     }
 
-    private async Task<(WebClientSignIn User, JsonElement Project)> RootAwaitingItsPullRequestAsync(
+    private async Task<(WebClientSignIn User, JsonElement Project)> RootAwaitingItsPreviewAsync(
         GitHubAccountOnFake account, string key, string label, long issue)
     {
         var (user, _) = await _flows.UserWithARunnerAsync(account, $"{account.Name}'s key");
-        var project = await _flows.ProjectAsync(key, label, new() { ["Triage"] = "STUB: outcome small" });
+        var project = await _flows.ProjectAsync(key, label, new() { ["Triage"] = "STUB: outcome small" }, previewEnvironment: "preview");
         sofa.GitHub.Write(Demo, issue, "Add a theme switch", "A switch between light and dark.");
         await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Add a theme switch", label, account);
-        await _flows.WorkItemUntilAsync(user, project, $"{key}-1", w => w.State == "AwaitsPullRequest");
+        await _flows.WorkItemUntilAsync(user, project, $"{key}-1", w => w.State == "AwaitsPreview");
         return (user, project);
     }
 

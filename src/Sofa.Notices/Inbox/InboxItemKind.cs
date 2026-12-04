@@ -12,4 +12,5 @@ public enum InboxItemKind
     PullRequestConflicting,
     FixRoundsRunOut,
     MergeRefused,
+    PreviewNotReady,
 }

@@ -13,4 +13,5 @@ public enum WaitKind
     PullRequestConflicting,
     FixRoundsRunOut,
     MergeRefused,
+    PreviewNotReady,
 }

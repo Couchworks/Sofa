@@ -9,10 +9,10 @@ type PhaseEndStanding = components['schemas']['PhaseEndStanding']
 type WorkItemRun = components['schemas']['WorkItemRunDetails']
 type PatternStep = components['schemas']['PatternStep']
 
-const phasesOfAChild = new Set(['Triage', 'Spec', 'Plan'])
+const phasesAChildNeverEnters = new Set(['Triage', 'Spec', 'Plan', 'Showcase'])
 
 export function phasesShownFor(workItem: WorkItem, phases: Phase[]) {
-  return phases.filter((phase) => !workItem.root || !phasesOfAChild.has(phase.name))
+  return phases.filter((phase) => !workItem.root || !phasesAChildNeverEnters.has(phase.name))
 }
 
 export function hasGonePast(workItem: WorkItem, phases: Phase[], position: number) {

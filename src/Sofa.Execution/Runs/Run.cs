@@ -28,6 +28,10 @@ public sealed class Run
 
     public List<PlannedChild>? Children { get; private set; }
 
+    public List<ShowcaseCheck>? Checks { get; private set; }
+
+    public string? PreviewAddress { get; init; }
+
     public required Guid AgentId { get; init; }
 
     public required Vendor Vendor { get; init; }
@@ -110,6 +114,7 @@ public sealed class Run
         PackageHosts = [.. start.PackageHosts ?? []],
         StartsFrom = start.StartsFrom,
         AlsoPushes = [.. start.AlsoPushes ?? []],
+        PreviewAddress = start.PreviewAddress,
         RetryLimit = start.RetryLimit,
         RetriesLeft = start.RetryLimit,
         QueuedAt = now,
@@ -147,7 +152,8 @@ public sealed class Run
         DateTimeOffset now,
         IReadOnlyList<RaisedFinding>? findings = null,
         IReadOnlyList<SettlementOfAFinding>? settlements = null,
-        IReadOnlyList<PlannedChild>? children = null)
+        IReadOnlyList<PlannedChild>? children = null,
+        IReadOnlyList<ShowcaseCheck>? checks = null)
     {
         if (!EndWhileRunning(RunState.Finished, why: null, now))
         {
@@ -158,6 +164,7 @@ public sealed class Run
         Findings = findings is { Count: > 0 } ? [.. findings] : null;
         Settlements = settlements is { Count: > 0 } ? [.. settlements] : null;
         Children = children is { Count: > 0 } ? [.. children] : null;
+        Checks = checks is { Count: > 0 } ? [.. checks] : null;
         return true;
     }
 
@@ -211,7 +218,7 @@ public sealed class Run
     public Run? RetryForAUser(Guid retryId, DateTimeOffset now) =>
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
-    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children);
+    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children, Checks);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 
@@ -256,6 +263,7 @@ public sealed class Run
             Brief = Brief,
             PackageHosts = [.. PackageHosts],
             StartsFrom = StartsFrom,
+            PreviewAddress = PreviewAddress,
             RetryLimit = RetryLimit,
             RetriesLeft = retriesLeft,
             Attempt = Attempt + 1,

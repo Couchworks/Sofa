@@ -89,6 +89,14 @@ public sealed class WorkItem
 
     public string? PreviewLogUrl { get; private set; }
 
+    public string? Head { get; internal set; }
+
+    public string? ShowcasingCommit { get; internal set; }
+
+    public string? ShowcasingAddress { get; internal set; }
+
+    public DateTimeOffset? AwaitingPreviewSince { get; internal set; }
+
     public DateTimeOffset? DoneAt { get; internal set; }
 
     public uint Version { get; private set; }
@@ -144,6 +152,8 @@ public sealed class WorkItem
     public WorkItemDiscussion Discussion => new(this);
 
     public WorkItemMerge Merge => new(this);
+
+    public WorkItemShowcase Showcase => new(this);
 
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
@@ -201,6 +211,7 @@ public sealed class WorkItem
             run.Outcome = outcome.Name;
             run.Children = ended.Children is { Count: > 0 } children ? [.. children] : null;
             Review.KeepTheFindingsOf(run, ended, now);
+            Showcase.KeepTheGuideOf(run, ended);
         }
         else
         {
@@ -492,6 +503,11 @@ public sealed class WorkItem
         if (flow.After(phase, Track) is { } next)
         {
             return Enter(next, flow, now);
+        }
+
+        if (Showcase.ComesAfter(phase, flow))
+        {
+            return Showcase.Enter(flow, now);
         }
 
         return PullRequest switch

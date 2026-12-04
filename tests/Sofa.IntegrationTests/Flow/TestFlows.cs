@@ -42,7 +42,8 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         }
     }
 
-    public async Task<JsonElement> ProjectAsync(string key, string label, Dictionary<string, string> instructions, string? specGate = null)
+    public async Task<JsonElement> ProjectAsync(
+        string key, string label, Dictionary<string, string> instructions, string? specGate = null, string? previewEnvironment = null)
     {
         var workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId;
         var project = await TestProjects.CreateAsync(sofa, key, label, keepsIssueState: true, requestRepository: repository, holdsAfterTriage: false,
@@ -57,6 +58,8 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         {
             project = await TestProjects.ChangePhaseAsync(ada, workspaceId, project, phase, instructions: said);
         }
+
+        project = await TestProjects.ChangePreviewEnvironmentAsync(ada, workspaceId, project, previewEnvironment);
 
         await ProjectForRuns.RegisteredAsync(ada, workspaceId, key, Cancellation);
         var projectId = project.GetProperty("id").GetGuid();
@@ -146,7 +149,12 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         Part? Part = null,
         List<Child>? Children = null,
         string? IntegrationBranch = null,
-        Preview? Preview = null);
+        Preview? Preview = null,
+        Guide? Guide = null);
+
+    public sealed record Guide(Guid RunId, string? Commit, string? PreviewAddress, List<Check> Checks);
+
+    public sealed record Check(string Criterion, string? Address, List<string> Steps, string? Screenshot);
 
     public sealed record Preview(string State, string Commit, string? Address, string? Description, string? LogUrl);
 

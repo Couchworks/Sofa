@@ -79,6 +79,9 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.PreviewAddress).HasMaxLength(2048);
             workItem.Property(w => w.PreviewDescription).HasMaxLength(500);
             workItem.Property(w => w.PreviewLogUrl).HasMaxLength(2048);
+            workItem.Property(w => w.Head).HasMaxLength(40);
+            workItem.Property(w => w.ShowcasingCommit).HasMaxLength(40);
+            workItem.Property(w => w.ShowcasingAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             workItem.Property(w => w.Step).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);
@@ -95,6 +98,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Ignore(w => w.Review);
             workItem.Ignore(w => w.Discussion);
             workItem.Ignore(w => w.Merge);
+            workItem.Ignore(w => w.Showcase);
         });
 
         model.Entity<WorkItemRun>(run =>
@@ -109,6 +113,10 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             run.Property(r => r.NeedsAUserBecause).HasMaxLength(WorkItemRules.LongestWhy);
             run.Property(r => r.Children).HasColumnType("jsonb")
                 .HasConversion(KeptAsJson.Converter<List<PlannedChild>>(), KeptAsJson.Comparer<List<PlannedChild>>());
+            run.Property(r => r.Checks).HasColumnType("jsonb")
+                .HasConversion(KeptAsJson.Converter<List<ShowcaseCheck>>(), KeptAsJson.Comparer<List<ShowcaseCheck>>());
+            run.Property(r => r.ShowcasedCommit).HasMaxLength(40);
+            run.Property(r => r.ShowcasedAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             run.Ignore(r => r.IsUnderWay);
             run.Ignore(r => r.HasGoneWrong);
         });

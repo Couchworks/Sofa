@@ -40,6 +40,12 @@ public sealed class WorkItemRun
 
     public List<PlannedChild>? Children { get; set; }
 
+    public List<ShowcaseCheck>? Checks { get; set; }
+
+    public string? ShowcasedCommit { get; set; }
+
+    public string? ShowcasedAddress { get; set; }
+
     public bool IsUnderWay => InStep && EndedAt is null;
 
     public bool HasGoneWrong => NeedsAUserBecause is not null && AskedQuestionId is null;

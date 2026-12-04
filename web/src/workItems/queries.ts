@@ -113,6 +113,16 @@ export function useResolving() {
   return api.useMutation('post', `${workItemPath}/pull-request/resolution`, { onSuccess: confirming('A Run will resolve the conflict.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
+export function useRetryingThePreview() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/preview/retry`, { onSuccess: confirming('Waiting for the Preview again.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+}
+
+export function useGoingOnWithoutAPreview() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/preview/going-on-without`, { onSuccess: confirming('The Showcaser will show the code alone.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+}
+
 export function useOneMoreRound() {
   const invalidate = useInvalidation()
   return api.useMutation('post', `${workItemPath}/review/one-more-round`, { onSuccess: confirming('One more round started.', () => invalidate(isAboutWorkItemsAndTheInbox)) })

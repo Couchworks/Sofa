@@ -13,6 +13,6 @@ The Flow ends with two new Phases after Integrate: Showcase (ADR 0084) and Valid
 ## Consequences
 
 - Showcase comes with milestone 4a and Validate with 4b; in between, the root waits after Showcase for a User's merge on GitHub, as it waits for one now.
-- Existing Projects get Showcase, with the Showcaser, and Validate when Flow starts, as milestone 3b's got Integrate; Showcase's Gate is Auto.
+- Existing Projects get Showcase, with the Showcaser, when Flow starts, as milestone 3b's got Integrate; Showcase's Gate is Auto. Validate joins a Project's Flow with milestone 4b, when it first does something (ADR 0091).
 - A root waits in Showcase for its Preview, and in Validate for its Validation, so both show on its page and in the Inbox.
 - A split root no longer waits for its pull request in Integrate but in Showcase or Validate.

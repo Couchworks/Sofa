@@ -302,6 +302,40 @@ public class WorkerCommandTests
     }
 
     [Fact]
+    public void A_Showcase_drives_the_Preview_through_Playwrights_MCP_server_with_only_the_tools_that_run_no_code()
+    {
+        var showcasing = SandboxTools.AllowedIn(Sandbox.Showcase);
+        string[] browsing =
+        [
+            "mcp__playwright__browser_navigate", "mcp__playwright__browser_click", "mcp__playwright__browser_type", "mcp__playwright__browser_press_key",
+            "mcp__playwright__browser_wait_for", "mcp__playwright__browser_snapshot", "mcp__playwright__browser_take_screenshot",
+        ];
+
+        Assert.All(browsing, tool => Assert.Contains(tool, showcasing));
+        Assert.Contains("Bash(gh pr diff:*)", showcasing);
+        Assert.All(["Edit", "Write", "Bash(node:*)", "Bash(npm run:*)", "Bash(npx:*)", "Bash(playwright screenshot:*)", "Bash(git push:*)"],
+            tool => Assert.DoesNotContain(tool, showcasing));
+        Assert.DoesNotContain(showcasing, tool => tool.Contains("evaluate", StringComparison.Ordinal) || tool.Contains("run_code", StringComparison.Ordinal));
+        Assert.All(["mcp__playwright__browser_evaluate", "mcp__playwright__browser_run_code_unsafe", "mcp__playwright__browser_file_upload"],
+            tool => Assert.Contains(tool, WorkerCommand.NeverReachable));
+        Assert.All(browsing, tool => Assert.DoesNotContain(tool, SandboxTools.AllowedIn(Sandbox.OwnBranch)));
+    }
+
+    [Fact]
+    public void Only_a_Showcase_gets_the_browser_headless_saving_into_its_working_directory()
+    {
+        var showcasing = SpecOf(RunIn(Sandbox.Showcase), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey));
+        var implementing = SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
+
+        Assert.Equal("yes", showcasing.Environment["SOFA_BROWSER"]);
+        Assert.DoesNotContain("SOFA_BROWSER", implementing.Environment.Keys);
+        Assert.Contains("\"playwright\":{\"type\":\"stdio\",\"command\":\"playwright-mcp\"", WorkerCommand.Script);
+        Assert.Contains("\"--headless\"", WorkerCommand.Script);
+        Assert.Contains("\"--isolated\"", WorkerCommand.Script);
+        Assert.Contains("\"--output-dir\",\"/work\"", WorkerCommand.Script);
+    }
+
+    [Fact]
     public void An_Integrator_may_merge_commit_and_push_install_build_and_run_the_tests_but_not_screenshot()
     {
         var integrating = SandboxTools.AllowedIn(Sandbox.IntegrationBranch);

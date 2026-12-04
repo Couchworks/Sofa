@@ -13,7 +13,7 @@ public static class SandboxAccess
             ["contents"] = "read",
             ["pull_requests"] = "read",
         }),
-        Sandbox.ReadOnlyOnItsBranch => new(RepositoryAccess.Read, new Dictionary<string, string>
+        Sandbox.ReadOnlyOnItsBranch or Sandbox.Showcase => new(RepositoryAccess.Read, new Dictionary<string, string>
         {
             ["metadata"] = "read",
             ["contents"] = "read",

@@ -54,6 +54,11 @@ public sealed class WorkItemSplit(WorkItem workItem)
             return [];
         }
 
+        if (workItem.IntegrationBranch is not null && flow.Showcases)
+        {
+            return [new OpenRootPullRequest(), .. workItem.Showcase.Enter(flow, now)];
+        }
+
         if (workItem.IntegrationBranch is not null && flow.Has(PhaseName.Integrate))
         {
             workItem.State = WorkItemState.AwaitsPullRequest;

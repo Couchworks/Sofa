@@ -15,6 +15,7 @@ export const sandboxes: Record<Sandbox, string> = {
   OwnBranch: 'Pushes to its own branch',
   IntegrationBranch: 'Pushes to the Integration branch',
   ReadOnlyOnItsBranch: 'Read-only, on the Work Item’s branch',
+  Showcase: 'Read-only, with a browser on the Preview',
 }
 
 export const patterns: Record<Pattern, string> = {

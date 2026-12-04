@@ -14,7 +14,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
 
     private readonly SemaphoreSlim _placing = new(1, 1);
 
-    private readonly ConcurrentDictionary<string, (string Address, IReadOnlyList<string> Registries)> _letThrough = new();
+    private readonly ConcurrentDictionary<string, (string Address, IReadOnlyList<string> BeyondTheDefaults)> _letThrough = new();
 
     private bool _relayHoldsWhatIsLetThrough;
 
@@ -24,7 +24,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
 
     private string Relay => $"{Workers}-relay";
 
-    public async Task<WorkerPlacement> PlaceAsync(IReadOnlyList<string> registries, CancellationToken cancellation)
+    public async Task<WorkerPlacement> PlaceAsync(IReadOnlyList<string> beyondTheDefaults, CancellationToken cancellation)
     {
         var agentGateway = new Uri(options.Value.AgentGatewayAddress
             ?? throw new InvalidOperationException($"Execution needs {WorkerOptions.Section}:AgentGatewayAddress, where the egress relay reaches the Agent Gateway."));
@@ -50,7 +50,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
                 throw new InvalidOperationException($"The egress relay {Relay} has no address on {Workers}.");
             }
 
-            return EgressRelay.PlacementBehind(Workers, address, hosts, registries);
+            return EgressRelay.PlacementBehind(Workers, address, hosts, beyondTheDefaults);
         }
         finally
         {
@@ -58,7 +58,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
         }
     }
 
-    public async Task LetThroughAsync(string container, IReadOnlyList<string> registries, CancellationToken cancellation)
+    public async Task LetThroughAsync(string container, IReadOnlyList<string> beyondTheDefaults, CancellationToken cancellation)
     {
         var address = await AddressOfAsync(container, cancellation);
         await _placing.WaitAsync(cancellation);
@@ -70,20 +70,20 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
                 _letThrough.TryRemove(left, out _);
             }
 
-            if (registries.Count > 0)
+            if (beyondTheDefaults.Count > 0)
             {
-                _letThrough[container] = (address, registries);
+                _letThrough[container] = (address, beyondTheDefaults);
             }
 
-            if (leftByAnotherRun.Count > 0 || registries.Count > 0)
+            if (leftByAnotherRun.Count > 0 || beyondTheDefaults.Count > 0)
             {
                 await WriteWhatIsLetThroughAsync(cancellation);
             }
 
-            if (registries.Count > 0)
+            if (beyondTheDefaults.Count > 0)
             {
-                logger.LogInformation("The egress relay lets {Container} at {Address} through to {Registries}",
-                    container, address, string.Join(", ", registries));
+                logger.LogInformation("The egress relay lets {Container} at {Address} through to {BeyondTheDefaults}",
+                    container, address, string.Join(", ", beyondTheDefaults));
             }
         }
         finally
@@ -137,7 +137,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
 
     private async Task WriteWhatIsLetThroughAsync(CancellationToken cancellation)
     {
-        var entries = EgressRelay.RunsEntries(_letThrough.Values.ToDictionary(each => each.Address, each => each.Registries));
+        var entries = EgressRelay.RunsEntries(_letThrough.Values.ToDictionary(each => each.Address, each => each.BeyondTheDefaults));
         var written = (ExitCode: -1, Output: "");
         for (var attempt = 1; attempt <= TriesWhileTheRelayStarts && written.ExitCode != 0; attempt++)
         {

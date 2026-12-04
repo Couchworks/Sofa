@@ -9,4 +9,5 @@ public enum Sandbox
     OwnBranch,
     IntegrationBranch,
     ReadOnlyOnItsBranch,
+    Showcase,
 }
