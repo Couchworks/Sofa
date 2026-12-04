@@ -11,5 +11,6 @@ The Validation guide lives in the Working Record and shows in full on the root W
 ## Consequences
 
 - The endpoint is GitHub's own and undocumented, and `gh`'s source says it accepts tokens from only some GitHub Apps; whether it takes Sofa's installation token is checked on the trial Repositories in milestone 4a's first slice, and if it doesn't, Reports carry no images and that is a Known gap.
+- Checked on 2026-12-04, before milestone 4a's first slice was built: the endpoint refuses the Sofa Couchworks installation's token. `POST uploads.github.com/user-attachments/assets` of a PNG against `Couchworks/sofa-trial-web`'s id answered 404 Not Found, with the token sent as `Bearer` and as `token`, while the same token, holding Contents, Issues and Pull requests: write, read the Repository. A 404 is how the endpoint refuses a token it won't take, as `gh`'s source says. So Showcase's Reports carry no images and name each screenshot as seen in Sofa, a Known gap until GitHub opens the endpoint to Apps.
 - An uploaded image is visible to whoever can see the Repository's issues, as one a User pasted would be.
 - Intake gains a GitHub call per screenshot on each Showcase.
