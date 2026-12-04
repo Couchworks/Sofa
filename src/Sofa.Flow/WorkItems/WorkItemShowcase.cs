@@ -110,8 +110,9 @@ public sealed class WorkItemShowcase(WorkItem workItem)
 
         workItem.State = WorkItemState.AwaitsPreview;
         workItem.Step = null;
-        workItem.AwaitingPreviewSince = now;
-        return [new WaitForThePreview(now)];
+        var since = OnTheMicrosecondPostgresKeeps(now);
+        workItem.AwaitingPreviewSince = since;
+        return [new WaitForThePreview(since)];
     }
 
     private List<FlowStep> StartTheShowcaser(string? address, FlowOfAProject flow, DateTimeOffset now)
@@ -128,6 +129,9 @@ public sealed class WorkItemShowcase(WorkItem workItem)
         workItem.AwaitingPreviewSince = null;
         return [workItem.Await(Guid.CreateVersion7(), WaitKind.PreviewNotReady, why, url, now)];
     }
+
+    private static DateTimeOffset OnTheMicrosecondPostgresKeeps(DateTimeOffset moment) =>
+        moment.AddTicks(-(moment.Ticks % TimeSpan.TicksPerMicrosecond));
 
     private static string Lasting(TimeSpan waited) =>
         waited.TotalMinutes >= 1 ? $"{(int)Math.Round(waited.TotalMinutes)} minutes" : $"{(int)Math.Round(waited.TotalSeconds)} seconds";
