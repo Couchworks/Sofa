@@ -316,6 +316,30 @@ public class ShowcaseFlowTests : TestWorkItems
     }
 
     [Fact]
+    public void A_showcased_roots_conflict_resolved_on_GitHub_sends_it_back_to_Showcase_for_the_head_its_resolution_moved_to()
+    {
+        var root = Showcased();
+        root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAShowcase);
+        root.Showcase.HearHead(NewHead, WithAShowcase, Now);
+
+        var merging = root.Merge.HearWhetherItMerges(OpenPullRequest, merges: true, Later, WithAShowcase);
+
+        Assert.Contains(new EnterPhase(PhaseName.Showcase), merging);
+        Assert.Equal((WorkItemState.AwaitsPreview, (WaitDetails?)null), (root.State, root.Waiting));
+    }
+
+    [Fact]
+    public void A_root_whose_conflict_is_resolved_on_GitHub_without_its_head_moving_awaits_its_pull_request_again()
+    {
+        var root = Showcased();
+        root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAShowcase);
+
+        root.Merge.HearWhetherItMerges(OpenPullRequest, merges: true, Later, WithAShowcase);
+
+        Assert.Equal((WorkItemState.AwaitsPullRequest, PhaseName.Showcase), (root.State, root.Phase));
+    }
+
+    [Fact]
     public void A_split_roots_last_child_done_opens_its_pull_request_and_enters_Showcase()
     {
         var (root, _) = Split(WithAShowcase, SettingsPage, ThemeSwitch);
