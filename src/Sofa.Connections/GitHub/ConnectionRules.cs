@@ -26,6 +26,7 @@ public static class ConnectionRules
     public static List<string> MissingGrants(IReadOnlyDictionary<string, string> permissions, IReadOnlyList<string> events) =>
     [
         .. SofasGitHubGrants.Permissions
+            .Where(asked => !SofasGitHubGrants.AccountPermissionsNoInstallationLists.Contains(asked.Key))
             .Where(asked => !Grants(permissions.GetValueOrDefault(asked.Key), asked.Value))
             .Select(asked => $"{Named(asked.Key)}: {asked.Value}"),
         .. SofasGitHubGrants.Events.Except(events).Select(e => $"the {e} event"),

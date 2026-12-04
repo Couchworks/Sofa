@@ -12,5 +12,7 @@ public static class SofasGitHubGrants
         ["emails"] = "read",
     };
 
+    public static readonly IReadOnlyList<string> AccountPermissionsNoInstallationLists = ["emails"];
+
     public static readonly IReadOnlyList<string> Events = ["issues", "issue_comment", "pull_request", "push", "deployment_status"];
 }
