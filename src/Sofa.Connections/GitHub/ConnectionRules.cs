@@ -23,6 +23,18 @@ public static class ConnectionRules
         : app is null ? NoGitHubAppYet
         : null;
 
+    public static List<string> MissingGrants(IReadOnlyDictionary<string, string> permissions, IReadOnlyList<string> events) =>
+    [
+        .. SofasGitHubGrants.Permissions
+            .Where(asked => !Grants(permissions.GetValueOrDefault(asked.Key), asked.Value))
+            .Select(asked => $"{Named(asked.Key)}: {asked.Value}"),
+        .. SofasGitHubGrants.Events.Except(events).Select(e => $"the {e} event"),
+    ];
+
+    private static bool Grants(string? granted, string asked) => granted == asked || granted == "write" && asked == "read";
+
+    private static string Named(string permission) => char.ToUpperInvariant(permission[0]) + permission[1..].Replace('_', ' ');
+
     public static List<ConnectionRepository> RepositoriesOf(IEnumerable<InstallationRepository> repositories) =>
         repositories
             .OrderBy(repository => repository.FullName, StringComparer.OrdinalIgnoreCase)

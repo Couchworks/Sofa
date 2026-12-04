@@ -53,12 +53,44 @@ public static class ConnectionEndpoints
             : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: ConnectionRules.NoGitHubAppYet);
 
     private static async Task<List<ConnectionSummary>> ConnectionsOf(
-        Guid workspaceId, ConnectionsDb db, CancellationToken cancellation) =>
-        await db.Connections
-            .Where(c => c.WorkspaceId == workspaceId)
-            .OrderBy(c => c.AddedAt)
-            .Select(c => new ConnectionSummary(c.Id, c.System, c.Account, c.AccountType, c.AddedAt, c.SuspendedAt != null))
-            .ToListAsync(cancellation);
+        Guid workspaceId,
+        ConnectionsDb db,
+        GitHubAppAccess access,
+        GitHubApi gitHub,
+        ILogger<ConnectionSummary> logger,
+        CancellationToken cancellation)
+    {
+        var connections = await db.Connections.Where(c => c.WorkspaceId == workspaceId).OrderBy(c => c.AddedAt).ToListAsync(cancellation);
+        var app = await access.FindApp(cancellation);
+        var summaries = new List<ConnectionSummary>();
+        foreach (var connection in connections)
+        {
+            summaries.Add(new ConnectionSummary(connection.Id, connection.System, connection.Account, connection.AccountType, connection.AddedAt,
+                connection.SuspendedAt != null, await MissingGrantsAsync(connection, app, access, gitHub, logger, cancellation)));
+        }
+
+        return summaries;
+    }
+
+    private static async Task<List<string>?> MissingGrantsAsync(
+        Connection connection, GitHubApp? app, GitHubAppAccess access, GitHubApi gitHub, ILogger logger, CancellationToken cancellation)
+    {
+        if (ConnectionRules.ProblemIssuingATokenFor(connection, app) is not null)
+        {
+            return null;
+        }
+
+        try
+        {
+            var installation = await gitHub.Installation(await access.AppJwt(app!, cancellation), connection.GitHubInstallationId, cancellation);
+            return ConnectionRules.MissingGrants(installation.Permissions ?? [], installation.Events ?? []);
+        }
+        catch (Exception unread) when (unread is GitHubRefused or HttpRequestException)
+        {
+            logger.LogWarning(unread, "Connections couldn't read what installation {InstallationId} grants", connection.GitHubInstallationId);
+            return null;
+        }
+    }
 
     private static async Task<IResult> IssueInstallationToken(
         Guid connectionId,

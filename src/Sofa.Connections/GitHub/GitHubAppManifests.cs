@@ -10,8 +10,6 @@ public sealed partial class GitHubAppManifests(IOptions<GitHubOptions> github, P
 {
     public const int LongestAppName = 34;
 
-    private static readonly string[] EventsSofaReads = ["issues", "issue_comment", "pull_request", "push"];
-
     public static bool IsAccountLogin(string login) => AccountLogin().IsMatch(login);
 
     public Uri FormAction(string state, string? organisation)
@@ -43,15 +41,8 @@ public sealed partial class GitHubAppManifests(IOptions<GitHubOptions> github, P
             ["callback_urls"] = new JsonArray(SignInCallback.ToString()),
             ["request_oauth_on_install"] = false,
             ["public"] = false,
-            ["default_permissions"] = new JsonObject
-            {
-                ["metadata"] = "read",
-                ["issues"] = "write",
-                ["contents"] = "write",
-                ["pull_requests"] = "write",
-                ["emails"] = "read",
-            },
-            ["default_events"] = new JsonArray(EventsSofaReads.Select(e => (JsonNode)e).ToArray()),
+            ["default_permissions"] = new JsonObject(SofasGitHubGrants.Permissions.Select(p => KeyValuePair.Create(p.Key, (JsonNode?)p.Value))),
+            ["default_events"] = new JsonArray(SofasGitHubGrants.Events.Select(e => (JsonNode)e).ToArray()),
         };
         return manifest.ToJsonString(new JsonSerializerOptions { WriteIndented = false });
     }
