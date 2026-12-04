@@ -175,6 +175,18 @@ public class ShowcaseFlowTests : TestWorkItems
     }
 
     [Fact]
+    public void A_wait_begun_between_two_microseconds_starts_on_the_microsecond_Postgres_keeps_so_its_end_is_still_heard()
+    {
+        var root = AwaitingItsPreview();
+
+        var waiting = root.Showcase.HearHead(NewHead, WithAShowcase, Now.AddTicks(7));
+
+        Assert.Equal([new WaitForThePreview(Now)], waiting);
+        Assert.Equal(Now, root.AwaitingPreviewSince);
+        Assert.Single(root.Showcase.HearTheWaitRanOut(Now, TimeSpan.FromMinutes(30), Later));
+    }
+
+    [Fact]
     public void Retry_waits_for_the_Preview_again()
     {
         var root = AwaitingAUserForItsPreview();
