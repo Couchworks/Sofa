@@ -23,9 +23,12 @@ public sealed class WorkItemMerge(WorkItem workItem)
             return [];
         }
 
-        return workItem.MergesIntoAnIntegrationBranch && flow is not null
-            ? [.. workItem.StopAwaiting(), .. workItem.Enter(PhaseName.Review, flow, now)]
-            : [.. workItem.StopAwaiting(), .. AwaitThePullRequest()];
+        return (workItem.MergesIntoAnIntegrationBranch, flow) switch
+        {
+            (true, { } itsFlow) => [.. workItem.StopAwaiting(), .. workItem.Enter(PhaseName.Review, itsFlow, now)],
+            (false, { } itsFlow) when workItem.Showcase.ComesAfter(PhaseName.Showcase, itsFlow) => [.. workItem.StopAwaiting(), .. workItem.Showcase.Enter(itsFlow, now)],
+            _ => [.. workItem.StopAwaiting(), .. AwaitThePullRequest()],
+        };
     }
 
     public IReadOnlyList<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, FlowOfAProject flow, DateTimeOffset now)
