@@ -33,7 +33,7 @@ Sofa's own unit of work, named by its Project's key and a number, such as `WEB-1
 _Avoid_: Ticket, task, job, internal ticket
 
 **Flow**:
-The ordered Phases a Project's Work Items go through, such as Spec, Plan, Implement, Review, Integrate and Validate.
+The ordered Phases a Project's Work Items go through, such as Spec, Plan, Implement, Review, Integrate, Showcase and Validate.
 _Avoid_: Pipeline, workflow, board
 
 **Phase**:
@@ -65,7 +65,7 @@ What a Phase does when it ends: **Auto** (go straight on), **Approve** (wait for
 _Avoid_: Checkpoint, approval step, blocker
 
 **Validation**:
-A User's judgement on finished work in its Preview, with the code that made it: **Accepted**, or not, in which case they file a Correction. Accepting a Request accepts every Request of its Stack not yet accepted, which then reach the main branch in order; accepting one lower in a Stack leaves those above it waiting. Validation never re-runs finished work.
+A User's judgement on finished work in its Preview, with the code that made it: **Accepted**, or not, in which case they file a Correction. An Accept stands for the code it was given for, and can be withdrawn until its merge starts. Accepting a Request accepts every Request of its Stack not yet accepted, which reach the main branch together in its one merge; accepting one lower in a Stack leaves those above it waiting. Validation never re-runs finished work.
 _Avoid_: Approval, sign-off, QA, verification
 
 **Blocks**:
@@ -77,15 +77,15 @@ A Request together with every Request that blocks it, directly or through others
 _Avoid_: Chain, train, batch
 
 **Correction**:
-A Request a User files after not accepting work, saying what to change. It is blocked by the Request it corrects, so it builds on that work rather than redoing it.
+A Request a User files after not accepting work, saying what to change, delegated by them as they file it. It is blocked by the Request it corrects, so it builds on that work rather than redoing it.
 _Avoid_: Fix, rework, reopen
 
 **Validation mode**:
-How a Project's finished work reaches its main branch: **Autonomous** (it merges when its Flow ends, and waits Unverified for Validation afterwards) or **Gated** (it waits on its Integration branch until a User Accepts it). A Request may override its Project's mode.
+How a Project's finished work reaches its main branch: **Autonomous** (it merges when its Flow ends, and waits Unverified for Validation afterwards) or **Gated** (it waits on its Integration branch until a User Accepts it). A Request may override its Project's mode, on its page or with a label.
 _Avoid_: Autonomy level, auto mode
 
 **Integration branch**:
-The branch where a Request's Work Items come together before they reach the main branch, with a Preview of its own.
+The branch where a Request's Work Items come together before they reach the main branch, with a Preview of its own: its root Work Item's branch, whether or not it split.
 _Avoid_: Feature branch, staging branch
 
 **Question**:
