@@ -6,7 +6,7 @@ ADR 0061 has an Integrator resolve conflicts on Integration branches. The Integr
 - **The root's conflict.** When the root's pull request no longer merges into the main branch, the root enters Integrate again with an Integrator Run, which merges the main branch into the Integration branch; the root then awaits its pull request again.
 - **The root's last child done.** The root enters Integrate with no Run once every child is done, and Code opens its pull request from there, so a split root no longer waits for its pull request in Plan.
 
-A Work Item whose pull request still conflicts after its Integrator resolved it three times in a row, counted since its last Review, waits for a User's Resolve instead, as an unsplit Work Item's conflict does. A Project whose Flow has no Integrate leaves every conflict to a User.
+A Work Item whose pull request still conflicts after its Integrator resolved it three times in a row, counted since its last Review, waits for a User's Resolve instead. A Project whose Flow has no Integrate leaves every conflict to a User.
 
 The Integrator's Run pushes its own branch, `sofa/<key>`, which is the child's branch on a child and the Integration branch on the root, and the branches beyond it that ADR 0061 allows: the Integration branch and every child's branch of its Request. Flow names those on the Run it starts (`StartRun.AlsoPushes`), Execution passes them when it asks Code for the Run's token, and Code keeps them on the Run's grant, refusing them for any Sandbox but the Integration branch's. Its Sandbox installs, builds and tests as Implement's does, reaching the package registries, without screenshots.
 
