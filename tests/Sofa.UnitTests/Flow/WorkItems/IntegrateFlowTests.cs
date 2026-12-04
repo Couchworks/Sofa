@@ -50,6 +50,22 @@ public class IntegrateFlowTests : TestWorkItems
     }
 
     [Fact]
+    public void An_unsplit_roots_pull_request_that_conflicts_with_the_main_branch_starts_a_Run_of_the_Integrator_and_then_awaits_its_merge_again()
+    {
+        var root = InImplementOnTheSmallTrack(Opened(Ada), WithAnIntegrate);
+        Reviewed(root);
+        root.Merge.HearPullRequest(OpenPullRequest, Now);
+
+        var conflicting = root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAnIntegrate);
+        var integratorRun = UnderWay(root);
+        var integrated = root.HearRunEnded(Finishing(root, "integrated"), WithAnIntegrate, Now);
+
+        Assert.Equal([new EnterPhase(PhaseName.Integrate), new StartRunOf(PhaseName.Integrate, integratorRun, Integrator)], conflicting);
+        Assert.Empty(integrated);
+        Assert.Equal((WorkItemState.AwaitsPullRequest, (WaitDetails?)null), (root.State, root.Waiting));
+    }
+
+    [Fact]
     public void A_queued_child_refused_a_merge_by_GitHub_conflicting_also_starts_a_Run_of_the_Integrator()
     {
         var child = Queued();
@@ -220,20 +236,6 @@ public class IntegrateFlowTests : TestWorkItems
         Assert.Empty(mergeable);
         Assert.Equal(WorkItemState.Done, root.State);
         Assert.Contains(new ReachMainBranch(), merging);
-    }
-
-    [Fact]
-    public void An_unsplit_Work_Items_conflict_still_waits_for_a_Users_Resolve()
-    {
-        var workItem = InImplementOnTheSmallTrack(OpenedInWeb(), WithAnIntegrate);
-        var pullRequest = new WorkItemPullRequest("acme/web", 150, "https://github.com/acme/web/pull/150", PullRequestState.Open, true, "main");
-        workItem.Merge.HearPullRequest(pullRequest, Now);
-        Reviewed(workItem);
-
-        var conflicting = workItem.Merge.HearWhetherItMerges(pullRequest, merges: false, Now, WithAnIntegrate);
-
-        Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PullRequestConflicting), (workItem.State, workItem.WaitingFor));
-        Assert.DoesNotContain(conflicting, step => step is StartRunOf);
     }
 
     [Fact]
