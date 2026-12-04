@@ -85,7 +85,8 @@ public static class DiagnosticsEndpoints
             toStart.Priority ?? Priority.None,
             TestBriefs.Of(agent, project.Key, phase.Name, workItem?.Key, toStart.Task ?? DefaultTask),
             toStart.RetryLimit ?? RunLimits.DefaultRetryLimit,
-            PackageHosts: project.PackageHosts);
+            PackageHosts: project.PackageHosts,
+            PreviewAddress: toStart.PreviewAddress);
         await outbox.SendAsync(run);
         await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         return Results.Accepted($"/runs/{run.RunId}",

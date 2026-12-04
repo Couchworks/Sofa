@@ -58,15 +58,14 @@ public sealed class WorkItemShowcase(WorkItem workItem)
         return preview.Commit == workItem.Head ? AwaitThePreview(flow, now, failedCounts: true) : [];
     }
 
-    public IReadOnlyList<FlowStep> HearTheWaitRanOut(DateTimeOffset since, DateTimeOffset now)
+    public IReadOnlyList<FlowStep> HearTheWaitRanOut(DateTimeOffset since, TimeSpan waitedAtMost, DateTimeOffset now)
     {
         if (workItem.State != WorkItemState.AwaitsPreview || workItem.AwaitingPreviewSince != since)
         {
             return [];
         }
 
-        var minutes = (int)Math.Round((now - since).TotalMinutes);
-        return AwaitAUser($"No Preview of {Named(workItem.Head)} came within {minutes} minutes. Retry to wait for it again, or go on without a Preview.",
+        return AwaitAUser($"No Preview of {Named(workItem.Head)} came within {Lasting(waitedAtMost)}. Retry to wait for it again, or go on without a Preview.",
             workItem.PullRequestUrl ?? workItem.RequestUrl, now);
     }
 
@@ -129,6 +128,9 @@ public sealed class WorkItemShowcase(WorkItem workItem)
         workItem.AwaitingPreviewSince = null;
         return [workItem.Await(Guid.CreateVersion7(), WaitKind.PreviewNotReady, why, url, now)];
     }
+
+    private static string Lasting(TimeSpan waited) =>
+        waited.TotalMinutes >= 1 ? $"{(int)Math.Round(waited.TotalMinutes)} minutes" : $"{(int)Math.Round(waited.TotalSeconds)} seconds";
 
     private static string Named(string? commit) => commit is { Length: > ShortCommit } ? commit[..ShortCommit] : commit ?? "its head";
 }

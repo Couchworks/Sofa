@@ -1,3 +1,4 @@
+using Microsoft.Extensions.Options;
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Flow;
 using Wolverine;
@@ -23,19 +24,19 @@ public static class PreviewHandler
         }
 
         var steps = workItem.Showcase.HearHead(moved.Commit, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
-        logger.LogInformation("Flow heard {Key}'s head is now {Commit}", workItem.Key, moved.Commit);
+        logger.LogInformation("Flow heard the head of {Key}'s pull request: {Commit}", workItem.Key, moved.Commit);
         return await moves.MessagesForAsync(workItem, steps, cancellation);
     }
 
     public static async Task<OutgoingMessages> Handle(
-        PreviewWaitRanOut ranOut, WorkItemMoves moves, ILogger<PreviewWaitRanOut> logger, CancellationToken cancellation)
+        PreviewWaitRanOut ranOut, WorkItemMoves moves, IOptions<PreviewOptions> previews, ILogger<PreviewWaitRanOut> logger, CancellationToken cancellation)
     {
         if (await moves.FindAsync(ranOut.WorkspaceId, ranOut.WorkItemId, cancellation) is not { } workItem)
         {
             return [];
         }
 
-        var steps = workItem.Showcase.HearTheWaitRanOut(ranOut.Since, moves.Now);
+        var steps = workItem.Showcase.HearTheWaitRanOut(ranOut.Since, previews.Value.WaitAtMost, moves.Now);
         if (steps.Count == 0)
         {
             return [];

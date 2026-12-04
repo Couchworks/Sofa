@@ -10,4 +10,5 @@ public sealed record TestRunToStart(
     Priority? Priority,
     string? Task,
     int? RetryLimit,
-    string? WorkItemKey);
+    string? WorkItemKey,
+    string? PreviewAddress = null);
