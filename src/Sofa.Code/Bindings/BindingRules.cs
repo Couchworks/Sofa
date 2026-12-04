@@ -11,6 +11,7 @@ public static class BindingRules
         var binding = kept ?? new CodeBinding { ProjectId = bound.ProjectId, WorkspaceId = bound.WorkspaceId, ProjectKey = bound.Key };
         binding.Version = bound.Version;
         binding.Removed = bound.Code is null;
+        binding.PreviewEnvironment = bound.PreviewEnvironment;
         if (bound.Code is { } code)
         {
             binding.ConnectionId = code.ConnectionId;

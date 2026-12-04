@@ -79,6 +79,16 @@ public sealed class WorkItem
 
     public string? IntegrationBranch { get; internal set; }
 
+    public PreviewState? PreviewState { get; private set; }
+
+    public string? PreviewCommit { get; private set; }
+
+    public string? PreviewAddress { get; private set; }
+
+    public string? PreviewDescription { get; private set; }
+
+    public string? PreviewLogUrl { get; private set; }
+
     public DateTimeOffset? DoneAt { get; internal set; }
 
     public uint Version { get; private set; }
@@ -102,6 +112,24 @@ public sealed class WorkItem
         PullRequestUrl is { } url ? new WorkItemPullRequest(PullRequestRepository!, PullRequestNumber!.Value, url, PullRequestState!.Value, PullRequestIntoDefaultBranch,
             PullRequestBaseBranch ?? "")
             : null;
+
+    public WorkItemPreview? Preview =>
+        PreviewState is { } state ? new WorkItemPreview(state, PreviewCommit!, PreviewAddress, PreviewDescription, PreviewLogUrl) : null;
+
+    public bool HearPreview(WorkItemPreview preview)
+    {
+        if (IsAChild || Preview == preview)
+        {
+            return false;
+        }
+
+        PreviewState = preview.State;
+        PreviewCommit = preview.Commit;
+        PreviewAddress = preview.State == Contracts.Flow.PreviewState.Ready ? preview.Address : null;
+        PreviewDescription = preview.Description;
+        PreviewLogUrl = preview.LogUrl;
+        return true;
+    }
 
     public static string KeyOf(string projectKey, int number) => $"{projectKey}-{number}";
 

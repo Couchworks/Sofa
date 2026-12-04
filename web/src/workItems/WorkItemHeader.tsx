@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
+import { PreviewOfTheWorkItem } from './PreviewOfTheWorkItem'
 import { TrackMenu } from './TrackMenu'
 import { isWaitingOnAUser, workItemStates } from './words'
 
@@ -33,6 +34,7 @@ export function WorkItemHeader({
           </Link>
         )}
         <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
+        {item.preview && <PreviewOfTheWorkItem preview={item.preview} />}
       </div>
     </div>
   )

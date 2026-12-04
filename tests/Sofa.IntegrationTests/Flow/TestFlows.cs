@@ -145,7 +145,10 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         Root? Root = null,
         Part? Part = null,
         List<Child>? Children = null,
-        string? IntegrationBranch = null);
+        string? IntegrationBranch = null,
+        Preview? Preview = null);
+
+    public sealed record Preview(string State, string Commit, string? Address, string? Description, string? LogUrl);
 
     public sealed record Root(string Key, string Title);
 

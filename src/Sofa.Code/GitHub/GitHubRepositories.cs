@@ -107,6 +107,24 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         return (await response.Content.ReadFromJsonAsync<PullRequestOnGitHub>(Json, cancellation))!;
     }
 
+    public async Task<IReadOnlyList<DeploymentOnGitHub>> DeploymentsAsync(
+        string token, string repository, string commit, string environment, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Get,
+            $"repos/{repository}/deployments?sha={commit}&environment={Uri.EscapeDataString(environment)}&per_page=100");
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+        return await response.Content.ReadFromJsonAsync<List<DeploymentOnGitHub>>(Json, cancellation) ?? [];
+    }
+
+    public async Task<DeploymentStatusOnGitHub?> LatestStatusAsync(string token, string repository, long deploymentId, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Get, $"repos/{repository}/deployments/{deploymentId}/statuses?per_page=1");
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+        return (await response.Content.ReadFromJsonAsync<List<DeploymentStatusOnGitHub>>(Json, cancellation))?.FirstOrDefault();
+    }
+
     private static HttpRequestMessage As(string token, HttpMethod method, string path) =>
         new(method, path) { Headers = { Authorization = new AuthenticationHeaderValue("Bearer", token) } };
 

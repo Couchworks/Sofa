@@ -40,6 +40,8 @@ public sealed class KeptPullRequest
 
     public string? HeadSha { get; set; }
 
+    public string? DeploymentsReadOfCommit { get; set; }
+
     public PullRequestOfWorkItem AsRead => new(
         WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch,
         IntoDefaultBranch: DefaultBranch != "" && BaseBranch == DefaultBranch, State, OpenedAt, ClosedAt);

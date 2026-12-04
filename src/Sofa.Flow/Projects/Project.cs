@@ -26,6 +26,8 @@ public sealed class Project
 
     public List<string> PackageHosts { get; set; } = [];
 
+    public string? PreviewEnvironment { get; set; }
+
     public long BindingVersion { get; set; } = 1;
 
     public int LastWorkItemNumber { get; set; }
@@ -36,7 +38,7 @@ public sealed class Project
 
     public CodeProviderBinding Code => new(CodeConnectionId, CodeRepositories);
 
-    public ProjectBound Bound => new(Id, WorkspaceId, Key, Requests, Code, BindingVersion);
+    public ProjectBound Bound => new(Id, WorkspaceId, Key, Requests, Code, BindingVersion, PreviewEnvironment);
 
     public void BindTo(RequestProviderBinding requests, CodeProviderBinding code)
     {
@@ -46,6 +48,12 @@ public sealed class Project
         KeepsIssueState = requests.KeepsIssueState;
         CodeConnectionId = code.ConnectionId;
         CodeRepositories = [.. code.Repositories];
+        BindingVersion++;
+    }
+
+    public void PreviewIn(string? environment)
+    {
+        PreviewEnvironment = environment;
         BindingVersion++;
     }
 }

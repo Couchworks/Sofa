@@ -44,6 +44,15 @@ public class GitHubAppManifestsTests
     }
 
     [Fact]
+    public void Asks_to_read_deployments_and_hear_their_statuses_to_learn_where_Previews_are()
+    {
+        var manifest = Parse(ManifestsAt(Tunnel).Manifest("acme", name: null));
+
+        Assert.Equal("read", manifest.GetProperty("default_permissions").GetProperty("deployments").GetString());
+        Assert.Contains("deployment_status", manifest.GetProperty("default_events").EnumerateArray().Select(e => e.GetString()));
+    }
+
+    [Fact]
     public void Leaves_webhooks_off_where_GitHub_cannot_reach_Sofa()
     {
         var manifest = Parse(ManifestsAt(new PublicAddress(new Uri("http://localhost:5176/"))).Manifest(null, null));

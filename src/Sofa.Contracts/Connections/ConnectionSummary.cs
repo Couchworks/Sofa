@@ -6,4 +6,5 @@ public sealed record ConnectionSummary(
     string Account,
     string AccountType,
     DateTimeOffset AddedAt,
-    bool Suspended);
+    bool Suspended,
+    IReadOnlyList<string>? MissingGrants = null);

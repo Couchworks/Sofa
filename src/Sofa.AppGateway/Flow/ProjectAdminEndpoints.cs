@@ -27,6 +27,12 @@ public static class ProjectAdminEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPut("/projects/{key}/preview-environment", SetPreviewEnvironment)
+            .WithName("SetPreviewEnvironment")
+            .WithSummary("Names the GitHub environment the Project's Previews deploy to, or none for a Project without Previews.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         return workspace;
     }
 
@@ -57,6 +63,11 @@ public static class ProjectAdminEndpoints
     private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> SetPackageHosts(
         string key, PackageHosts hosts, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         await ProjectChanges.ChangeAsync(new SetPackageHosts(admin.WorkspaceId, key, hosts.Hosts ?? []), admin.WorkspaceId, key, flow, bus, cancellation);
+
+    private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> SetPreviewEnvironment(
+        string key, PreviewEnvironment preview, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        await ProjectChanges.ChangeAsync(new SetPreviewEnvironment(admin.WorkspaceId, key, preview.Environment), admin.WorkspaceId, key, flow, bus,
+            cancellation);
 
     private static string ProjectKey(string? key) => (key ?? "").Trim().ToUpperInvariant();
 }

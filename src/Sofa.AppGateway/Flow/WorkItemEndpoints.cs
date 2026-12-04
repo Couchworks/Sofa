@@ -202,6 +202,7 @@ public static class WorkItemEndpoints
             w.Track,
             w.RootKey,
             w.Waiting,
-            w.DoneAt))];
+            w.DoneAt,
+            w.PreviewAddress))];
     }
 }

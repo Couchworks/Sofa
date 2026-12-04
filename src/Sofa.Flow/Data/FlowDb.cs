@@ -43,6 +43,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             project.Property(p => p.Name).HasMaxLength(ProjectRules.LongestName);
             project.Property(p => p.RequestRepository).HasMaxLength(ProjectRules.LongestRepository);
             project.Property(p => p.RequestLabel).HasMaxLength(ProjectRules.LongestLabel);
+            project.Property(p => p.PreviewEnvironment).HasMaxLength(ProjectRules.LongestEnvironment);
             project.HasIndex(p => new { p.WorkspaceId, p.Key }).IsUnique();
             project.Ignore(p => p.Requests);
             project.Ignore(p => p.Code);
@@ -73,6 +74,11 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.PullRequestState).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.PullRequestBaseBranch).HasMaxLength(255);
             workItem.Property(w => w.IntegrationBranch).HasMaxLength(255);
+            workItem.Property(w => w.PreviewState).HasConversion<string>().HasMaxLength(10);
+            workItem.Property(w => w.PreviewCommit).HasMaxLength(40);
+            workItem.Property(w => w.PreviewAddress).HasMaxLength(2048);
+            workItem.Property(w => w.PreviewDescription).HasMaxLength(500);
+            workItem.Property(w => w.PreviewLogUrl).HasMaxLength(2048);
             workItem.Property(w => w.Step).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);

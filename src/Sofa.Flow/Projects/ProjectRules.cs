@@ -13,6 +13,8 @@ public static partial class ProjectRules
     public const int LongestInstructions = 20_000;
     public const int MostPackageHosts = 20;
     public const int LongestHostName = 253;
+    public const int LongestEnvironment = 255;
+    public const string NewProjectsPreviewEnvironment = "preview";
     public const int LargestPanel = 5;
     public const int MostDiscussionRounds = 3;
     public const int MostFixRounds = 3;
@@ -31,6 +33,14 @@ public static partial class ProjectRules
             ? ([], $"'{wrong}' is no host name: a package host is named exactly, such as npm.pkg.github.com, with no wildcard, port, scheme or address.")
             : (normalized, null);
     }
+
+    public static (string? Environment, string? Problem) PreviewEnvironmentOf(string? environment) =>
+        environment?.Trim() switch
+        {
+            null or "" => (null, null),
+            { Length: > LongestEnvironment } => (null, $"A Preview environment is named in at most {LongestEnvironment} characters, as on GitHub."),
+            var named => (named, null),
+        };
 
     private static bool IsHostName(string host) =>
         host.Length <= LongestHostName && HostName().IsMatch(host) && !host.Split('.')[^1].All(char.IsAsciiDigit);
