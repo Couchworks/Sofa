@@ -137,4 +137,26 @@ public class ProjectRulesTests
     {
         Assert.NotNull(ProjectRules.PackageHostsOf(Enumerable.Range(1, 21).Select(n => $"registry{n}.example.com").ToList()).Problem);
     }
+
+    [Theory]
+    [InlineData(" preview ", "preview")]
+    [InlineData("Preview", "Preview")]
+    [InlineData("pr-previews", "pr-previews")]
+    [InlineData("", null)]
+    [InlineData("   ", null)]
+    [InlineData(null, null)]
+    public void A_Preview_environment_is_named_as_on_GitHub_trimmed_and_none_when_left_empty(string? given, string? environment)
+    {
+        var (named, problem) = ProjectRules.PreviewEnvironmentOf(given);
+
+        Assert.Null(problem);
+        Assert.Equal(environment, named);
+    }
+
+    [Fact]
+    public void A_Preview_environment_is_at_most_as_long_as_GitHub_allows()
+    {
+        Assert.NotNull(ProjectRules.PreviewEnvironmentOf(new string('p', 256)).Problem);
+        Assert.Null(ProjectRules.PreviewEnvironmentOf(new string('p', 255)).Problem);
+    }
 }

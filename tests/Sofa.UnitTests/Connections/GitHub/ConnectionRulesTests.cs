@@ -52,4 +52,27 @@ public class ConnectionRulesTests
 
         Assert.Equal(["couchworks/api", "Couchworks/web"], repositories.Select(repository => repository.FullName));
     }
+
+    [Fact]
+    public void An_installation_granting_everything_Sofa_asks_for_lacks_nothing()
+    {
+        Assert.Empty(ConnectionRules.MissingGrants(SofasGitHubGrants.Permissions, SofasGitHubGrants.Events));
+    }
+
+    [Fact]
+    public void An_installation_from_before_Previews_lacks_Deployments_read_and_the_deployment_status_event()
+    {
+        var granted = SofasGitHubGrants.Permissions.Where(p => p.Key != "deployments").ToDictionary();
+        var events = SofasGitHubGrants.Events.Where(e => e != "deployment_status").ToList();
+
+        Assert.Equal(["Deployments: read", "the deployment_status event"], ConnectionRules.MissingGrants(granted, events));
+    }
+
+    [Fact]
+    public void A_permission_granted_only_to_read_where_Sofa_asks_to_write_is_missing_and_one_granted_to_write_where_it_reads_is_not()
+    {
+        var granted = new Dictionary<string, string>(SofasGitHubGrants.Permissions) { ["contents"] = "read", ["deployments"] = "write" };
+
+        Assert.Equal(["Contents: write"], ConnectionRules.MissingGrants(granted, SofasGitHubGrants.Events));
+    }
 }
