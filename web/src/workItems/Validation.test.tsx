@@ -1,9 +1,7 @@
-import { renderAt } from '@/test/renderAt'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { fakeGateway } from '@/test/fakeGateway'
-import { me } from '@/test/signedIn'
-import { api, awaitingTheSpec, demoProject, project, userNames, workItemApi } from '@/test/workItems'
+import { openTheWorkItem } from '@/test/workItemPage'
+import { api, awaitingTheSpec } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -38,14 +36,7 @@ const contribution = (runId: string, markdown: string, attachments: unknown[] = 
 const darkShot = { id: 'att-dark', name: 'dark.png', contentType: 'image/png', size: 3 }
 
 function validationOf(workItem: Record<string, unknown>, more: Record<string, { body: unknown }> = {}, at = '/work-items/DEMO-1/validation') {
-  fakeGateway({
-    'GET /api/me': { body: me(false) },
-    [`GET ${project}`]: { body: demoProject },
-    [`GET ${api}/user-names`]: { body: userNames },
-    [`GET ${workItemApi}`]: { body: { ...awaitingTheSpec, phase: 'Showcase', waiting: null, pullRequest, ...workItem } },
-    ...more,
-  })
-  return renderAt(at)
+  openTheWorkItem({ phase: 'Showcase', waiting: null, pullRequest, ...workItem }, { at, more })
 }
 
 const showcased = { state: 'AwaitsPullRequest', runs: [...awaitingTheSpec.runs, showcaseRun('run-showcase', '2026-12-04T09:44:00Z')], guide }

@@ -1,9 +1,8 @@
-import { renderAt } from '@/test/renderAt'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { fakeGateway, sent } from '@/test/fakeGateway'
-import { me } from '@/test/signedIn'
-import { api, awaitingTheSpec, demoProject, project, userNames, workItemApi } from '@/test/workItems'
+import { sent } from '@/test/fakeGateway'
+import { openTheWorkItem } from '@/test/workItemPage'
+import { awaitingTheSpec, demoProject, workItemApi } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -26,15 +25,7 @@ const showcaseRun = {
 }
 
 function showing(workItem: Record<string, unknown>, more: Record<string, { body: unknown }> = {}) {
-  const gateway = fakeGateway({
-    'GET /api/me': { body: me(false) },
-    [`GET ${project}`]: { body: showcasingProject },
-    [`GET ${api}/user-names`]: { body: userNames },
-    [`GET ${workItemApi}`]: { body: { ...awaitingTheSpec, phase: 'Showcase', ...workItem } },
-    ...more,
-  })
-  renderAt('/work-items/DEMO-1')
-  return gateway
+  return openTheWorkItem({ phase: 'Showcase', ...workItem }, { ofProject: showcasingProject, more })
 }
 
 test('a root waiting for its Preview says so, and that the Showcaser starts once it is ready', async () => {
