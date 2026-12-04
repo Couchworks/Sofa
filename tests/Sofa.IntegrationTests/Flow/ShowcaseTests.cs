@@ -34,6 +34,7 @@ public class ShowcaseTests(SofaApp sofa)
         var brief = await _flows.BriefOfAsync(lia, showcaser.RunId);
         var refused = (await _runs.WholeTranscriptAsync(lia, showcaser.RunId))
             .Single(e => e.Role == "System" && e.Text?.StartsWith("stub_finish_refused: ", StringComparison.Ordinal) == true).Text!;
+        var report = await _flows.ReportOnAsync(issue, "Showcase");
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, pullRequest, "closed", "SHOW-1: Add a theme switch", "sofa/SHOW-1", merged: true, headSha: head);
         var done = await _flows.WorkItemUntilAsync(lia, project, "SHOW-1", w => w.State == "Done");
 
@@ -49,6 +50,10 @@ public class ShowcaseTests(SofaApp sofa)
             ],
             showcased.Guide!.Checks.Select(c => (c.Criterion, c.Address, c.Screenshot)));
         Assert.Equal(["Open the Preview.", "Look at criterion 1."], showcased.Guide.Checks[0].Steps);
+        Assert.StartsWith("### Showcase · SHOW-1\n\nIt played back a recorded Run.\n\nShown in the Preview of 5b0a000 at https://7777.sofa-trial.pages.dev.\n\n"
+            + "1. **The stub's first criterion is met.**\n   Its screenshot, check-1.png, is seen in Sofa.\n"
+            + "2. **The stub's second criterion is met.**\n   Its screenshot, check-2.png, is seen in Sofa.\n\n", report.Body);
+        Assert.EndsWith("/work-items/SHOW-1/validation)", report.Body);
         Assert.Equal("Done", done.State);
     }
 
@@ -123,11 +128,15 @@ public class ShowcaseTests(SofaApp sofa)
         var waitingForTheNewHeads = await _flows.WorkItemUntilAsync(pax, project, "SHOWM-1", w => w.State == "AwaitsPreview");
         await GitHubWebhooks.DeploymentStatusAsync(sofa, sofa.GitHub.Deployments.Deploy(Demo, movedHead, "success", "https://6666.sofa-trial.pages.dev"));
         var again = await ShowcasedAsync(pax, project, "SHOWM-1", runs: 2);
+        var report = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.CommentsOn(Demo, issue)
+            .SingleOrDefault(c => c.Body.StartsWith("### Showcase · SHOWM-1", StringComparison.Ordinal) && c.Body.Contains("https://6666.sofa-trial.pages.dev", StringComparison.Ordinal))));
 
         Assert.Equal(head, first.Guide!.Commit);
         Assert.Equal("Showcase", waitingForTheNewHeads.Phase);
         Assert.NotEqual(first.Guide.RunId, again.Guide!.RunId);
         Assert.Equal((movedHead, "https://6666.sofa-trial.pages.dev"), (again.Guide.Commit, again.Guide.PreviewAddress));
+        Assert.Equal([(first.Guide.RunId, head)], again.EarlierGuides!.Select(g => (g.RunId, g.Commit)));
+        Assert.Equal(1, report.Edits);
     }
 
     [Fact]

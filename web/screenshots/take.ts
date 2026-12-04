@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { AxeBuilder } from '@axe-core/playwright'
 import { chromium, type Page } from 'playwright'
 import { preview } from 'vite'
-import { installationAnswerOf } from '../fixtures/installationAnswers.ts'
+import { fixtureFileOf, installationAnswerOf } from '../fixtures/installationAnswers.ts'
 import routes from '../fixtures/routes.json' with { type: 'json' }
 
 const looks = [
@@ -17,6 +17,7 @@ type Route = { name: string; path: string; heading: string; opens?: Opener }
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const out = join(import.meta.dirname, 'out')
+const attachments = join(import.meta.dirname, '..', 'fixtures', 'attachments')
 mkdirSync(out, { recursive: true })
 
 const server = await preview({ preview: { port: 4179, strictPort: true } })
@@ -29,7 +30,8 @@ for (const look of looks) {
   await context.addInitScript(signedInAs, origin)
   await context.route('**/api/**', async (route) => {
     const { status, body } = installationAnswerOf(new URL(route.request().url()))
-    await route.fulfill({ status, json: body })
+    const file = fixtureFileOf(body)
+    await (file ? route.fulfill({ status, path: join(attachments, file) }) : route.fulfill({ status, json: body }))
   })
   const page = await context.newPage()
   for (const { name, path, heading, opens } of routes as Route[]) {

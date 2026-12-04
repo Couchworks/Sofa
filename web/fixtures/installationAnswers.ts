@@ -11,6 +11,12 @@ type Run = { id: string; state: string; runnerId: string | null }
 type Detailed = { key: string; runs: { runId: string; agentName: string | null }[] }
 const notFound = { status: 404, body: { title: 'The Workspace has no such Work Item.', status: 404 } }
 
+type FixtureFile = { file: string }
+
+export function fixtureFileOf(body: unknown) {
+  return typeof body === 'object' && body !== null && 'file' in body ? (body as FixtureFile).file : undefined
+}
+
 export function installationAnswerOf(url: URL): { status: number; body: unknown } {
   if (workItemsOfTheWorkspace.test(url.pathname)) return { status: 200, body: workItemsMatching(url) }
   if (runsOfTheWorkspace.test(url.pathname)) {

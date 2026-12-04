@@ -1260,6 +1260,27 @@
    "track": null,
    "rootKey": null,
    "previewAddress": null
+  },
+  {
+   "key": "WEB-15",
+   "title": "Sort the reading list by author",
+   "requestId": "01a23901-0070-7000-8000-000000000070",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 26,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/26"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-04T09:00:00+00:00",
+   "state": "AwaitsPullRequest",
+   "phase": "Showcase",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": null,
+   "id": "01a23901-f00c-7000-8000-00000000000c"
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET": {
@@ -4949,8 +4970,21 @@
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050c-7000-8000-000000000050c/contribution": {
   "runId": "01a23901-050c-7000-8000-000000000050c",
   "outcome": "showcased",
-  "markdown": "The header now has a switch between a light and a dark theme, following the system setting until it is used. Open the Preview and try it on the reading list.",
-  "attachments": []
+  "markdown": "The Settings at the foot of the reading list now have a Theme switch between Light and Dark. Both checks were shown in the Preview of 7c3e1a9.",
+  "attachments": [
+   {
+    "id": "01a23901-0a01-7000-8000-000000000a01",
+    "name": "check-1.png",
+    "contentType": "image/png",
+    "size": 43000
+   },
+   {
+    "id": "01a23901-0a02-7000-8000-000000000a02",
+    "name": "check-2.png",
+    "contentType": "image/png",
+    "size": 43000
+   }
+  ]
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-12": {
   "id": "01a23901-000c-7000-8000-00000000000c",
@@ -5036,6 +5070,19 @@
     "agentName": "Standards Reviewer",
     "goneOnWithout": false,
     "round": 1
+   },
+   {
+    "runId": "01a23901-050b-7000-8000-000000000050b",
+    "phase": "Showcase",
+    "startedAt": "2026-12-04T09:20:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: showcased",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Solo",
+    "agentId": "01a23900-0000-7000-8000-00000000c0de",
+    "agentName": "Showcaser",
+    "goneOnWithout": false,
+    "round": 0
    },
    {
     "runId": "01a23901-050c-7000-8000-000000000050c",
@@ -5149,20 +5196,39 @@
      "address": "https://7c3e1a9b.sofa-trial-web.pages.dev",
      "steps": [
       "Open the reading list.",
-      "Click the theme switch in the header."
+      "Choose Dark in the Theme setting."
      ],
-     "screenshot": null
+     "screenshot": "check-1.png"
     },
     {
-     "criterion": "The page follows the system setting until the switch is used.",
+     "criterion": "Choosing Light turns the page back to light.",
      "address": "https://7c3e1a9b.sofa-trial-web.pages.dev",
      "steps": [
-      "Open the reading list with the system set to dark."
+      "Open the reading list with Dark chosen.",
+      "Choose Light in the Theme setting."
      ],
-     "screenshot": null
+     "screenshot": "check-2.png"
     }
    ]
-  }
+  },
+  "earlierGuides": [
+   {
+    "runId": "01a23901-050b-7000-8000-000000000050b",
+    "commit": "3b5d7f91a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1",
+    "previewAddress": "https://3b5d7f91.sofa-trial-web.pages.dev",
+    "checks": [
+     {
+      "criterion": "A switch in the header turns the page between light and dark.",
+      "address": "https://3b5d7f91.sofa-trial-web.pages.dev",
+      "steps": [
+       "Open the reading list.",
+       "Choose Dark in the Theme setting."
+      ],
+      "screenshot": null
+     }
+    ]
+   }
+  ]
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-13": {
   "id": "01a23901-000d-7000-8000-00000000000d",
@@ -5489,5 +5555,222 @@
    "logUrl": "https://github.com/Couchworks/sofa-trial-web/actions/runs/31"
   },
   "guide": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050c-7000-8000-000000000050c/contribution/attachments/01a23901-0a01-7000-8000-000000000a01": {
+  "file": "web-12-check-1.png"
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050c-7000-8000-000000000050c/contribution/attachments/01a23901-0a02-7000-8000-000000000a02": {
+  "file": "web-12-check-2.png"
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050b-7000-8000-000000000050b/contribution": {
+  "runId": "01a23901-050b-7000-8000-000000000050b",
+  "outcome": "showcased",
+  "markdown": "The Theme switch, shown before main was merged in.",
+  "attachments": []
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-15": {
+  "id": "01a23901-f00c-7000-8000-00000000000c",
+  "key": "WEB-15",
+  "title": "Sort the reading list by author",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-f070-7000-8000-000000000070",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 26,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/26"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-04T09:00:00+00:00",
+  "questions": [],
+  "state": "AwaitsPullRequest",
+  "phase": "Showcase",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": null,
+  "runs": [
+   {
+    "runId": "01a23901-f4a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "startedAt": "2026-12-04T09:10:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-04T09:12:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-f4a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "startedAt": "2026-12-04T09:13:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: planned",
+    "endedAt": "2026-12-04T09:15:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-f4aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "startedAt": "2026-12-04T09:16:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: implemented",
+    "endedAt": "2026-12-04T09:18:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-784d-b036-03d7ce12d608",
+    "agentName": "Builder",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-f4ab-7000-8000-00000000004ab",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:19:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:21:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7df6-ad4d-5bb797b24e22",
+    "agentName": "Correctness Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-f4ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:22:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7e31-ad7c-61bd3ad22905",
+    "agentName": "Standards Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-f50c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "startedAt": "2026-12-04T09:40:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: showcased",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "step": "Solo",
+    "agentId": "01a23900-0000-7000-8000-00000000c0de",
+    "agentName": "Showcaser",
+    "goneOnWithout": false,
+    "round": 0
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-f4a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-f4a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "outcome": "planned",
+    "gate": "ReviewAfterwards",
+    "standing": "Unverified",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-f4aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "outcome": "implemented",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-f4ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "outcome": "reviewed",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-f50c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "outcome": "showcased",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 27,
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/27",
+   "state": "Open",
+   "intoDefaultBranch": true,
+   "baseBranch": "main"
+  },
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": null,
+  "preview": null,
+  "guide": {
+   "runId": "01a23901-f50c-7000-8000-000000000050c",
+   "commit": "5e7a9c1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c",
+   "previewAddress": null,
+   "checks": [
+    {
+     "criterion": "Sort by author orders the books by their author's surname.",
+     "address": null,
+     "steps": [
+      "Open the reading list.",
+      "Choose Author in Sort."
+     ],
+     "screenshot": null
+    }
+   ]
+  },
+  "earlierGuides": []
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-f50c-7000-8000-000000000050c/contribution": {
+  "runId": "01a23901-f50c-7000-8000-000000000050c",
+  "outcome": "showcased",
+  "markdown": "Sort now offers Author, ordering the books by their author's surname. No Preview of its head was seen, so the check is shown from the code alone.",
+  "attachments": []
  }
 }

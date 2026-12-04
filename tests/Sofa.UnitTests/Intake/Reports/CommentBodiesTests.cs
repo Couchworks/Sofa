@@ -139,4 +139,56 @@ public class CommentBodiesTests
             [See WEB-13 in Sofa](https://sofa.example.com/work-items/WEB-13)
             """, body);
     }
+
+    private static readonly Uri Guide = new SofaAddress(new Uri("https://sofa.example.com/")).OfValidationGuide("DEMO-1");
+
+    [Fact]
+    public void Showcases_Report_is_the_summary_the_Preview_each_check_with_its_screenshot_named_as_seen_in_Sofa_and_a_link_to_the_guide()
+    {
+        var guide = new ValidationGuide(Guid.NewGuid(), "7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c", "https://7c3e1a9b.web.pages.dev",
+        [
+            new ShowcaseCheck("A switch in the header turns the page dark.", "https://7c3e1a9b.web.pages.dev", ["Click the switch."], "check-1.png"),
+            new ShowcaseCheck("The page follows the system setting.", "https://7c3e1a9b.web.pages.dev", ["Set the system to dark."], "check-2.png"),
+        ]);
+
+        var body = CommentBodies.ShowcaseReport("DEMO-1", " The header has a theme switch. ", guide, new Dictionary<string, Uri>(), Guide);
+
+        Assert.Equal("""
+            ### Showcase · DEMO-1
+
+            The header has a theme switch.
+
+            Shown in the Preview of 7c3e1a9 at https://7c3e1a9b.web.pages.dev.
+
+            1. **A switch in the header turns the page dark.**
+               Its screenshot, check-1.png, is seen in Sofa.
+            2. **The page follows the system setting.**
+               Its screenshot, check-2.png, is seen in Sofa.
+
+            [See DEMO-1's Validation guide in Sofa](https://sofa.example.com/work-items/DEMO-1/validation)
+            """, body);
+    }
+
+    [Fact]
+    public void A_screenshot_uploaded_to_GitHub_shows_inline_in_Showcases_Report()
+    {
+        var guide = new ValidationGuide(Guid.NewGuid(), null, "https://7c3e1a9b.web.pages.dev",
+            [new ShowcaseCheck("The page turns dark.", null, ["Click the switch."], "dark.png")]);
+
+        var body = CommentBodies.ShowcaseReport("DEMO-1", "A theme switch.", guide,
+            new Dictionary<string, Uri> { ["dark.png"] = new("https://github.com/user-attachments/assets/1") }, Guide);
+
+        Assert.Contains("1. **The page turns dark.**\n   ![dark.png](https://github.com/user-attachments/assets/1)\n", body);
+    }
+
+    [Fact]
+    public void Showcases_Report_without_a_Preview_says_its_checks_come_from_the_code_alone()
+    {
+        var guide = new ValidationGuide(Guid.NewGuid(), "7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c", null,
+            [new ShowcaseCheck("The page turns dark.", null, ["Read src/theme.ts."])]);
+
+        var body = CommentBodies.ShowcaseReport("DEMO-1", "A theme switch.", guide, new Dictionary<string, Uri>(), Guide);
+
+        Assert.Contains("A theme switch.\n\nNo Preview of 7c3e1a9 was seen, so the checks are shown from the code alone.\n\n1. **The page turns dark.**\n\n[See", body);
+    }
 }

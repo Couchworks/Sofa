@@ -150,7 +150,8 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         List<Child>? Children = null,
         string? IntegrationBranch = null,
         Preview? Preview = null,
-        Guide? Guide = null);
+        Guide? Guide = null,
+        List<Guide>? EarlierGuides = null);
 
     public sealed record Guide(Guid RunId, string? Commit, string? PreviewAddress, List<Check> Checks);
 

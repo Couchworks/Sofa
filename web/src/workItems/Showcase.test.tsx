@@ -66,39 +66,9 @@ test.each([
   expect(new URL((await sent(requests, 'POST')).url).pathname).toBe(`${workItemApi}/${decision}`)
 })
 
-test('a showcased root shows its guide’s checks under Showcase, each with its steps and where to look in the Preview', async () => {
-  const address = 'https://7c3e1a9b.sofa-trial-web.pages.dev'
-  showing(
-    {
-      state: 'AwaitsPullRequest',
-      runs: [...awaitingTheSpec.runs, showcaseRun],
-      guide: {
-        runId: 'run-showcase',
-        commit: '7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c',
-        previewAddress: address,
-        checks: [{ criterion: 'A switch in the header turns the page dark.', address, steps: ['Open the reading list.', 'Click the switch.'], screenshot: null }],
-      },
-    },
-    { [`GET ${api}/runs/run-showcase/contribution`]: { body: { runId: 'run-showcase', outcome: 'showcased', markdown: 'The switch, shown.', attachments: [] } } },
-  )
+test('a showcased root’s Showcase Phase links to its Validation guide', async () => {
+  showing({ state: 'AwaitsPullRequest', runs: [...awaitingTheSpec.runs, showcaseRun], guide: { runId: 'run-showcase', commit: 'abc', previewAddress: null, checks: [] } })
 
-  const guide = await screen.findByRole('group', { name: 'Validation guide' })
-  expect(within(guide).getByRole('link', { name: address }).getAttribute('href')).toBe(address)
-  expect(within(guide).getByText(/Shown in the Preview of 7c3e1a9/)).toBeDefined()
-  const checks = within(guide).getByRole('list', { name: 'Checks' })
-  expect(within(checks).getByText('A switch in the header turns the page dark.')).toBeDefined()
-  expect(within(checks).getByText('Click the switch.')).toBeDefined()
-})
-
-test('a guide written without a Preview says none was seen', async () => {
-  showing(
-    {
-      state: 'AwaitsPullRequest',
-      runs: [...awaitingTheSpec.runs, showcaseRun],
-      guide: { runId: 'run-showcase', commit: '9999999abcdef', previewAddress: null, checks: [{ criterion: 'The page turns dark.', address: null, steps: ['Click the switch.'], screenshot: null }] },
-    },
-    { [`GET ${api}/runs/run-showcase/contribution`]: { body: { runId: 'run-showcase', outcome: 'showcased', markdown: 'No Preview was seen.', attachments: [] } } },
-  )
-
-  expect(await screen.findByText('No Preview was seen of 9999999: shown from the code alone.')).toBeDefined()
+  const showcase = await screen.findByRole('region', { name: 'Showcase Phase' })
+  expect(within(showcase).getByRole('link', { name: 'See the Validation guide' }).getAttribute('href')).toBe('/work-items/DEMO-1/validation')
 })
