@@ -24,6 +24,7 @@ const listed = (key: string, overrides: Record<string, unknown> = {}) => ({
   rootKey: null,
   waiting: null,
   doneAt: null,
+  previewAddress: null,
   ...overrides,
 })
 
@@ -57,6 +58,18 @@ test('lists the Work Items of every Project not done yet, newest first, each chi
   expect(within(web7).getByRole('link', { name: 'WEB-7' }).getAttribute('href')).toBe('/work-items/WEB-7')
   expect(screen.getByRole('row', { name: /WEB-8/ }).textContent).toContain('The Settings panel')
   expect(screen.getByRole('row', { name: /DOTNET-2/ }).textContent).toContain('Waiting for a User')
+})
+
+test('a root with a Preview links to it from the list', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${list}`]: { body: [listed('WEB-11', { previewAddress: 'https://sofa-web-11.web.pages.dev' }), listed('DOTNET-2')] },
+  })
+  renderAt('/work-items')
+
+  const web11 = await screen.findByRole('row', { name: /WEB-11/ })
+  expect(within(web11).getByRole('link', { name: 'Preview of WEB-11' }).getAttribute('href')).toBe('https://sofa-web-11.web.pages.dev')
+  expect(within(screen.getByRole('row', { name: /DOTNET-2/ })).queryByRole('link', { name: /Preview/ })).toBeNull()
 })
 
 test("a split root's children fold away and back", async () => {

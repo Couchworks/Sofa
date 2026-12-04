@@ -38,7 +38,11 @@
    "account": "Couchworks",
    "accountType": "Organization",
    "addedAt": "2026-11-28T16:29:14.69105+00:00",
-   "suspended": false
+   "suspended": false,
+   "missingGrants": [
+    "Deployments: read",
+    "the deployment_status event"
+   ]
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/inbox": [
@@ -230,7 +234,8 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-4": {
   "id": "01a22cb7-5dc7-7b2e-8e4d-2c5f9b91e64b",
@@ -306,7 +311,8 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-11": {
   "id": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
@@ -649,7 +655,8 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-1": {
   "id": "01a222ff-14e4-7dfe-ad01-e0300d265ffc",
@@ -698,7 +705,8 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a22ce5-ee30-78fa-ade6-dba04b7923db/contribution": {
   "runId": "01a22ce5-ee30-78fa-ade6-dba04b7923db",
@@ -935,7 +943,8 @@
     "registrationRefusedBecause": null
    }
   ],
-  "packageHosts": []
+  "packageHosts": [],
+  "previewEnvironment": "preview"
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items": [
   {
@@ -955,7 +964,8 @@
    "state": "AwaitsApproval",
    "phase": "Plan",
    "track": "Full",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-10",
@@ -974,7 +984,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Full",
-   "rootKey": "WEB-7"
+   "rootKey": "WEB-7",
+   "previewAddress": null
   },
   {
    "key": "WEB-9",
@@ -993,7 +1004,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Full",
-   "rootKey": "WEB-7"
+   "rootKey": "WEB-7",
+   "previewAddress": null
   },
   {
    "key": "WEB-8",
@@ -1012,7 +1024,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Full",
-   "rootKey": "WEB-7"
+   "rootKey": "WEB-7",
+   "previewAddress": null
   },
   {
    "key": "WEB-7",
@@ -1031,7 +1044,8 @@
    "state": "Done",
    "phase": "Integrate",
    "track": "Full",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": "https://sofa-web-7.sofa-trial-web.pages.dev"
   },
   {
    "key": "WEB-6",
@@ -1050,7 +1064,8 @@
    "state": "AwaitsApproval",
    "phase": "Plan",
    "track": "Full",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-5",
@@ -1069,7 +1084,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Full",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-4",
@@ -1088,7 +1104,8 @@
    "state": "AwaitsUser",
    "phase": "Plan",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-3",
@@ -1107,7 +1124,8 @@
    "state": "Done",
    "phase": "Implement",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-2",
@@ -1126,7 +1144,8 @@
    "state": "Done",
    "phase": "Implement",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "WEB-1",
@@ -1145,7 +1164,8 @@
    "state": "AwaitsUser",
    "phase": "Triage",
    "track": null,
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET": {
@@ -1347,7 +1367,8 @@
     "registrationRefusedBecause": null
    }
   ],
-  "packageHosts": []
+  "packageHosts": [],
+  "previewEnvironment": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/work-items": [
   {
@@ -1367,7 +1388,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "DOTNET-2",
@@ -1386,7 +1408,8 @@
    "state": "Done",
    "phase": "Review",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   },
   {
    "key": "DOTNET-1",
@@ -1405,7 +1428,8 @@
    "state": "Done",
    "phase": "Implement",
    "track": "Small",
-   "rootKey": null
+   "rootKey": null,
+   "previewAddress": null
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runners": [
@@ -1853,7 +1877,14 @@
     ]
    }
   ],
-  "integrationBranch": "sofa/WEB-7"
+  "integrationBranch": "sofa/WEB-7",
+  "preview": {
+   "state": "Ready",
+   "commit": "9f2c4e1b7a3d5c8e0f6a2b4d6c8e0a1b3c5d7e9f",
+   "address": "https://sofa-web-7.sofa-trial-web.pages.dev",
+   "description": null,
+   "logUrl": null
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-8": {
   "id": "01a23173-062f-7618-8a34-e947d1dbce25",
@@ -2085,7 +2116,8 @@
    ]
   },
   "children": [],
-  "integrationBranch": "sofa/WEB-7"
+  "integrationBranch": "sofa/WEB-7",
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-5": {
   "id": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
@@ -2499,7 +2531,14 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": {
+   "state": "Failed",
+   "commit": "4b1d9e7c2a5f8b3e6d0c9a2f5e8b1d4c7a0f3e6b",
+   "address": null,
+   "description": "npm run build failed",
+   "logUrl": "https://github.com/Couchworks/sofa-trial-web/actions/runs/1"
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/work-items/DOTNET-2": {
   "id": "01a22ce3-8729-7b21-974f-59aff11543c5",
@@ -2654,7 +2693,8 @@
   "root": null,
   "part": null,
   "children": [],
-  "integrationBranch": null
+  "integrationBranch": null,
+  "preview": null
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2316a-042e-76eb-a90b-607bc84e14ca/contribution": {
   "runId": "01a2316a-042e-76eb-a90b-607bc84e14ca",
