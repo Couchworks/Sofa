@@ -19,7 +19,7 @@ export function RetryOrGoOnWithoutAPreview({ workspaceId, projectKey, workItem, 
   return (
     <div className="flex flex-col gap-2">
       <p className="text-sm">{wait.why}</p>
-      <p className="text-muted-foreground text-xs">
+      <p className="text-xs">
         Retry waits for the Preview of the head again, such as once its deployment is run again. Going on without a Preview has the Showcaser show the
         change from its code alone, its guide saying no Preview was seen.
       </p>
