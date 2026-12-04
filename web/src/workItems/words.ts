@@ -26,6 +26,7 @@ export const workItemStates: Record<WorkItemState, string> = {
   Done: 'Done',
   AwaitsIntegrationBranch: 'Waiting for its Integration branch',
   QueuedToMerge: 'Queued for Sofa to merge',
+  AwaitsPreview: 'Waiting for its Preview',
 }
 
 export const standings: Record<PhaseEndStanding, string> = {

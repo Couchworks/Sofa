@@ -4,6 +4,12 @@ import { RunRow } from './RunRow'
 import { gates } from '@/projects/words'
 import { headingOfStep, nameOfStep, progressIn, ranOnlySoloRuns, stepsOf } from './phases'
 import { PhaseEndLine } from './PhaseEndLine'
+import { GuideChecks } from './GuideChecks'
+
+const noRunYet: Partial<Record<Phase['name'], string>> = {
+  Integrate: 'No Run: the Integrator runs only when a pull request no longer merges.',
+  Showcase: 'No Run yet: the Showcaser starts once the Preview of the Integration branch’s head is ready.',
+}
 
 type WorkItem = components['schemas']['WorkItemDetails']
 
@@ -39,7 +45,7 @@ export function PhaseSection({
       ))}
       {runs.length === 0 && !skipped && (
         <p className="text-muted-foreground text-sm">
-          {phase.name === 'Integrate' ? 'No Run: the Integrator runs only when a pull request no longer merges.' : 'No Run yet.'}
+          {noRunYet[phase.name] ?? 'No Run yet.'}
         </p>
       )}
       {ranOnlySoloRuns(runs)
@@ -58,6 +64,7 @@ export function PhaseSection({
               </ul>
             </div>
           ))}
+      {phase.name === 'Showcase' && workItem.guide && <GuideChecks workspaceId={workspaceId} guide={workItem.guide} />}
     </section>
   )
 }

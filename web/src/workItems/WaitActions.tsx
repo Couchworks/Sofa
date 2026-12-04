@@ -4,6 +4,7 @@ import { ApproveOrSendBack } from './ApproveOrSendBack'
 import { ResolveTheConflict } from './ResolveTheConflict'
 import { OneMoreRoundOrLeaveAsIs } from './OneMoreRoundOrLeaveAsIs'
 import { RetryTheRun } from './RetryTheRun'
+import { RetryOrGoOnWithoutAPreview } from './RetryOrGoOnWithoutAPreview'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 type Wait = components['schemas']['WaitDetails']
@@ -22,6 +23,8 @@ export function WaitActions(props: Props) {
       return <ResolveTheConflict {...props} />
     case 'FixRoundsRunOut':
       return <OneMoreRoundOrLeaveAsIs {...props} />
+    case 'PreviewNotReady':
+      return <RetryOrGoOnWithoutAPreview {...props} />
     case 'MergeRefused':
       return <p className="text-sm">{props.wait.why}</p>
     case 'PullRequestClosedUnmerged':

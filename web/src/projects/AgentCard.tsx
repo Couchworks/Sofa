@@ -12,7 +12,7 @@ import { Problem } from '@/components/Problem'
 
 type Agent = components['schemas']['AgentDetails']
 
-const roles = (['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer', 'Integrator'] satisfies AgentRole[]).map((role) => ({ value: role, label: role }))
+const roles = (['Triager', 'Lead', 'Builder', 'Planner', 'Reviewer', 'Integrator', 'Showcaser'] satisfies AgentRole[]).map((role) => ({ value: role, label: role }))
 
 const models = ['opus', 'sonnet', 'haiku']
 

@@ -17,6 +17,7 @@ const everyState: WorkItemState[] = [
   'Done',
   'AwaitsIntegrationBranch',
   'QueuedToMerge',
+  'AwaitsPreview',
 ]
 
 const waitingForAUser: WorkItemState[] = ['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser']
@@ -29,7 +30,7 @@ export const stateChoices = {
   all: { label: 'Every state', states: [] as WorkItemState[] },
 }
 
-export const phases: PhaseName[] = ['Triage', 'Spec', 'Plan', 'Implement', 'Review', 'Integrate']
+export const phases: PhaseName[] = ['Triage', 'Spec', 'Plan', 'Implement', 'Review', 'Integrate', 'Showcase']
 
 export const sortableColumns = ['key', 'title', 'state', 'phase', 'openedAt'] as const
 

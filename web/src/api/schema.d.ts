@@ -448,6 +448,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Waits again for the Preview of the root's head, once its Preview failed or none came in time. */
+        post: operations["RetryThePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/going-on-without": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Runs the Showcaser on the code alone, once the root's Preview failed or none came in time; its guide says no Preview was seen. */
+        post: operations["GoOnWithoutAPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without": {
         parameters: {
             query?: never;
@@ -795,7 +829,7 @@ export interface components {
         /** @enum {unknown} */
         AgentRegistrationState: "Pending" | "Registered" | "Refused";
         /** @enum {unknown} */
-        AgentRole: "Triager" | "Lead" | "Builder" | "Planner" | "Reviewer" | "Integrator";
+        AgentRole: "Triager" | "Lead" | "Builder" | "Planner" | "Reviewer" | "Integrator" | "Showcaser";
         AnswerToQuestion: {
             answer: null | string;
         };
@@ -1047,7 +1081,7 @@ export interface components {
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
         /** @enum {unknown} */
-        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review" | "Integrate";
+        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review" | "Integrate" | "Showcase";
         PlannedChild: {
             /** @description A short title for the child Work Item, as its pull request would name it. */
             title: string;
@@ -1227,12 +1261,22 @@ export interface components {
         /** @enum {unknown} */
         RunState: "Waiting" | "Running" | "Finished" | "Failed" | "Lost" | "Stopped" | "Refused";
         /** @enum {unknown} */
-        Sandbox: "ReadOnly" | "OwnBranch" | "IntegrationBranch" | "ReadOnlyOnItsBranch";
+        Sandbox: "ReadOnly" | "OwnBranch" | "IntegrationBranch" | "ReadOnlyOnItsBranch" | "Showcase";
         SendingBack: {
             comment: null | string;
         };
         /** @enum {unknown} */
         Settlement: "Fix" | "FollowUp" | "Dismiss" | null;
+        ShowcaseCheck: {
+            /** @description The acceptance criterion this check shows, as the spec words it, or as you draw it from the plan when there is no spec. */
+            criterion: string;
+            /** @description Where to look in the Preview: the address of the page the steps start from. */
+            address: null | string;
+            /** @description The steps a User takes in the Preview to see the criterion met, in order, each one action. */
+            steps: string[];
+            /** @description The path of this check's screenshot in your working directory, which you also attach; none only when the Run has no Preview. */
+            screenshot?: null | string;
+        };
         Status: {
             name: string;
             environment: string;
@@ -1327,6 +1371,13 @@ export interface components {
             isAdmin: boolean;
             teams: components["schemas"]["UserTeam"][];
         };
+        ValidationGuide: {
+            /** Format: uuid */
+            runId: string;
+            commit: null | string;
+            previewAddress: null | string;
+            checks: components["schemas"]["ShowcaseCheck"][];
+        };
         /** @enum {unknown} */
         Vendor: "Anthropic";
         WaitDetails: {
@@ -1340,7 +1391,7 @@ export interface components {
             mayGoOnWithoutIt: boolean;
         };
         /** @enum {unknown} */
-        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut" | "MergeRefused";
+        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut" | "MergeRefused" | "PreviewNotReady";
         WorkItemDetails: {
             /** Format: uuid */
             id: string;
@@ -1372,6 +1423,7 @@ export interface components {
             children?: null | components["schemas"]["ChildOfAWorkItem"][];
             integrationBranch?: null | string;
             preview?: null | components["schemas"]["WorkItemPreview"];
+            guide?: null | components["schemas"]["ValidationGuide"];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];
@@ -1420,7 +1472,7 @@ export interface components {
             round: number | string;
         };
         /** @enum {unknown} */
-        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge";
+        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge" | "AwaitsPreview";
         WorkspaceTeam: {
             /** Format: uuid */
             id: string;
@@ -2869,6 +2921,128 @@ export interface operations {
         };
     };
     ResolveConflict: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RetryThePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GoOnWithoutAPreview: {
         parameters: {
             query?: never;
             header?: never;
