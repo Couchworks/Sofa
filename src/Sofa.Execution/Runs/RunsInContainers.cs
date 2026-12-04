@@ -92,8 +92,8 @@ public sealed class RunsInContainers(
                 return;
             }
 
-            var registries = WorkerCommand.RegistriesOf(run);
-            var placement = await network.PlaceAsync(registries, cancellation);
+            var beyondTheDefaults = WorkerCommand.HostsBeyondTheDefaultsOf(run);
+            var placement = await network.PlaceAsync(beyondTheDefaults, cancellation);
             var spec = WorkerCommand.For(run, runner, secrets, placement, options.Value);
             await using var container = await containers.StartAsync(spec, cancellation);
             watched.Container = container;
@@ -102,7 +102,7 @@ public sealed class RunsInContainers(
                 await container.StopAsync(cancellation);
             }
 
-            await network.LetThroughAsync(spec.Name, registries, cancellation);
+            await network.LetThroughAsync(spec.Name, beyondTheDefaults, cancellation);
             if (runner.Kind != RunnerKind.Subscription)
             {
                 await container.TellAsync(WorkerCommand.GoAhead, cancellation);
@@ -151,7 +151,7 @@ public sealed class RunsInContainers(
         }
         catch (InvalidOperationException failed)
         {
-            logger.LogError(failed, "The egress relay may still let Run {RunId}'s address through to its registries", run.Id);
+            logger.LogError(failed, "The egress relay may still let Run {RunId}'s address through to the hosts beyond the defaults", run.Id);
         }
     }
 

@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201102226_KeepTheBranchesAnIntegratorAlsoPushes";
+    public override string LastMigrationId => "20261204133548_KeepAShowcasesPreviewAndChecks";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -142,6 +142,10 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(100000)")
                     .HasColumnName("brief");
 
+                b.Property<string>("Checks")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("checks");
+
                 b.Property<string>("Children")
                     .HasColumnType("jsonb")
                     .HasColumnName("children");
@@ -186,6 +190,11 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
+
+                b.Property<string>("PreviewAddress")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("preview_address");
 
                 b.Property<string>("Priority")
                     .IsRequired()

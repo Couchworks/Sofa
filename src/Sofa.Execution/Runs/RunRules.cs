@@ -23,7 +23,7 @@ public static partial class RunRules
     private static partial Regex WorkItemKey();
 
     public static string? ProblemWith(
-        FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo, IReadOnlyList<int>? findingsToSettle = null) =>
+        FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo, IReadOnlyList<int>? findingsToSettle = null, string? previewAddress = null) =>
         PhaseOutcomes.Named(phase, step, finish.Outcome) is null
             ? $"{OutcomesOf(phase, step)} are {string.Join(", ", PhaseOutcomes.Of(phase, step).Select(outcome => $"`{outcome.Name}`"))}; `{finish.Outcome}` is none of them."
         : string.IsNullOrWhiteSpace(finish.Contribution) || finish.Contribution.Length > RunLimits.LongestContribution
@@ -33,7 +33,8 @@ public static partial class RunRules
         : finish.AttachmentPaths.Select(ProblemWithAttachmentPath).FirstOrDefault(problem => problem is not null)
             ?? ProblemWithTheFindings(finish.Findings ?? [], phase, step)
             ?? ProblemWithTheSettlements(finish.Settlements ?? [], step, findingsToSettle ?? [])
-            ?? ProblemWithTheChildren(finish.Children ?? [], phase, step);
+            ?? ProblemWithTheChildren(finish.Children ?? [], phase, step)
+            ?? ShowcaseRules.ProblemWithTheChecks(finish, phase, previewAddress);
 
     public static bool WritesThePlan(PhaseName phase, PatternStep step) =>
         phase == PhaseName.Plan && step is PatternStep.Solo or PatternStep.Synthesis or PatternStep.Revision;

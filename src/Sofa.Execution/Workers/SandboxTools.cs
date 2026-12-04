@@ -35,6 +35,12 @@ public static class SandboxTools
 
     private static readonly string[] ReadingItsPullRequest = ["Bash(gh pr view:*)", "Bash(gh pr diff:*)"];
 
+    private static readonly string[] BrowsingThePreview =
+    [
+        .. new[] { "navigate", "click", "type", "press_key", "wait_for", "snapshot", "take_screenshot" }
+            .Select(tool => $"mcp__{WorkerCommand.BrowserServer}__browser_{tool}"),
+    ];
+
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
     [
         .. SofaTools.AllowedIn(sandbox).Select(tool => tool.AsClaudeCodeNamesIt),
@@ -45,6 +51,7 @@ public static class SandboxTools
             Sandbox.ReadOnlyOnItsBranch => ReadingItsPullRequest,
             Sandbox.OwnBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingAndStarting, .. Screenshotting],
             Sandbox.IntegrationBranch => [.. ChangingItsOwnBranch, .. InstallingBuildingAndStarting],
+            Sandbox.Showcase => [.. ReadingItsPullRequest, .. BrowsingThePreview],
             _ => throw new ArgumentOutOfRangeException(nameof(sandbox), sandbox, "Sofa knows no such Sandbox."),
         },
     ];

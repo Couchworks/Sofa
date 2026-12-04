@@ -35,6 +35,8 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<RegisterAgentAgain>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ApprovePhase>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ResolveConflict>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<RetryThePreview>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<GoOnWithoutAPreview>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<GoOnWithoutRun>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<GrantOneMoreFixRound>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<LeaveFixesAsIs>().ToRabbitQueue(SofaServices.Flow);

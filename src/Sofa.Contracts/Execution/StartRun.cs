@@ -21,4 +21,5 @@ public sealed record StartRun(
     PatternStep Step = PatternStep.Solo,
     IReadOnlyList<int>? FindingsToSettle = null,
     string? StartsFrom = null,
-    IReadOnlyList<string>? AlsoPushes = null);
+    IReadOnlyList<string>? AlsoPushes = null,
+    string? PreviewAddress = null);

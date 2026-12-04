@@ -22,8 +22,12 @@ public static class WhatWorkersReach
         "files.pythonhosted.org",
     ];
 
-    public static IReadOnlyList<string> RegistriesFor(Sandbox sandbox, IReadOnlyList<string> projectsOwnHosts) =>
-        sandbox is Sandbox.OwnBranch or Sandbox.IntegrationBranch ? [.. PackageRegistries.Concat(projectsOwnHosts).Distinct()] : [];
+    public static IReadOnlyList<string> HostsBeyondTheDefaultsFor(Sandbox sandbox, IReadOnlyList<string> projectsOwnHosts, string? previewAddress) => sandbox switch
+    {
+        Sandbox.OwnBranch or Sandbox.IntegrationBranch => [.. PackageRegistries.Concat(projectsOwnHosts).Distinct()],
+        Sandbox.Showcase when Uri.TryCreate(previewAddress, UriKind.Absolute, out var preview) && preview.Scheme == Uri.UriSchemeHttps => [preview.IdnHost],
+        _ => [],
+    };
 
     public static IReadOnlyList<string> ApiOf(Vendor vendor) => vendor switch
     {

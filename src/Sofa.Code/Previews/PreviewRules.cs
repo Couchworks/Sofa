@@ -12,6 +12,9 @@ public static class PreviewRules
         && pull.DefaultBranch != ""
         && pull.BaseBranch == pull.DefaultBranch;
 
+    public static PullRequestHeadSeen? HeadSeen(KeptPullRequest pull) =>
+        Follows(pull) ? new PullRequestHeadSeen(pull.WorkspaceId, pull.ProjectId, pull.ProjectKey, pull.WorkItemKey, pull.HeadSha!) : null;
+
     public static bool IsNewerThanKept(KeptPreviewStatus? kept, DeploymentStatusSeen seen) => kept is null || seen.StatusId > kept.StatusId;
 
     public static KeptPreviewStatus Keep(KeptPreviewStatus? kept, DeploymentStatusSeen seen)

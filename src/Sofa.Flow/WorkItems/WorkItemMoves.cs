@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
@@ -12,7 +13,7 @@ using static Sofa.Flow.WorkItems.FlowStep;
 
 namespace Sofa.Flow.WorkItems;
 
-public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItemMoves> logger)
+public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<PreviewOptions> previews, ILogger<WorkItemMoves> logger)
 {
     public DateTimeOffset Now => time.GetUtcNow();
 
@@ -50,8 +51,9 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
 
     public async Task<FlowOfAProject> FlowOfAsync(Guid projectId, CancellationToken cancellation) =>
         new(await db.Phases.AsNoTracking().Where(p => p.ProjectId == projectId)
-            .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds, p.DiscussionRounds, p.FixRounds))
-            .ToListAsync(cancellation));
+                .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds, p.DiscussionRounds, p.FixRounds))
+                .ToListAsync(cancellation),
+            await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.PreviewEnvironment).SingleOrDefaultAsync(cancellation));
 
     public async Task<OutgoingMessages> MessagesForAsync(WorkItem workItem, IReadOnlyList<FlowStep> steps, CancellationToken cancellation)
     {
@@ -106,6 +108,9 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
                     messages.Add(new OpenIntegrationPullRequest(workItem.WorkspaceId, workItem.ProjectId, workItem.Key,
                         WorkItemRules.TitleOf($"{workItem.Key}: {workItem.Title}"), workItem.IntegrationBranch!,
                         IntegrationPullRequests.BodyOf(workItem, await ChildrenOfAsync(workItem, cancellation))));
+                    break;
+                case WaitForThePreview waiting:
+                    messages.Add(new PreviewWaitRanOut(workItem.WorkspaceId, workItem.Id, waiting.Since).DelayedFor(previews.Value.WaitAtMost));
                     break;
                 case ReportRootPullRequest reporting:
                     messages.Add(new PostIntegratedReport(workItem.RequestId, workItem.Key, workItem.IntegrationBranch!,
@@ -221,7 +226,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, ILogger<WorkItem
             start.Step,
             start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null,
             workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch : null,
-            start.Phase == PhaseName.Integrate ? await BranchesAnIntegratorAlsoPushesAsync(workItem, cancellation) : null);
+            start.Phase == PhaseName.Integrate ? await BranchesAnIntegratorAlsoPushesAsync(workItem, cancellation) : null,
+            start.Phase == PhaseName.Showcase ? workItem.ShowcasingAddress : null);
     }
 
     private static IntegrationInBrief? IntegrationOf(WorkItem workItem, StartRunOf start) =>

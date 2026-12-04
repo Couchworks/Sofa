@@ -2092,6 +2092,184 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/retry": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Waits again for the Preview of the root's head, once its Preview failed or none came in time.",
+        "operationId": "RetryThePreview",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/going-on-without": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Runs the Showcaser on the code alone, once the root's Preview failed or none came in time; its guide says no Preview was seen.",
+        "operationId": "GoOnWithoutAPreview",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/runs/{runId}/going-on-without": {
       "post": {
         "tags": [
@@ -3684,7 +3862,8 @@
           "Builder",
           "Planner",
           "Reviewer",
-          "Integrator"
+          "Integrator",
+          "Showcaser"
         ]
       },
       "AnswerToQuestion": {
@@ -4785,7 +4964,8 @@
           "Plan",
           "Implement",
           "Review",
-          "Integrate"
+          "Integrate",
+          "Showcase"
         ]
       },
       "PlannedChild": {
@@ -5517,7 +5697,8 @@
           "ReadOnly",
           "OwnBranch",
           "IntegrationBranch",
-          "ReadOnlyOnItsBranch"
+          "ReadOnlyOnItsBranch",
+          "Showcase"
         ]
       },
       "SendingBack": {
@@ -5541,6 +5722,41 @@
           "Dismiss",
           null
         ]
+      },
+      "ShowcaseCheck": {
+        "required": [
+          "criterion",
+          "address",
+          "steps"
+        ],
+        "type": "object",
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "description": "The acceptance criterion this check shows, as the spec words it, or as you draw it from the plan when there is no spec."
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "Where to look in the Preview: the address of the page the steps start from."
+          },
+          "steps": {
+            "type": "array",
+            "items": {
+              "type": "string"
+            },
+            "description": "The steps a User takes in the Preview to see the criterion met, in order, each one action."
+          },
+          "screenshot": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "description": "The path of this check's screenshot in your working directory, which you also attach; none only when the Run has no Preview."
+          }
+        }
       },
       "Status": {
         "required": [
@@ -5865,6 +6081,39 @@
           }
         }
       },
+      "ValidationGuide": {
+        "required": [
+          "runId",
+          "commit",
+          "previewAddress",
+          "checks"
+        ],
+        "type": "object",
+        "properties": {
+          "runId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "commit": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "previewAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "checks": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/ShowcaseCheck"
+            }
+          }
+        }
+      },
       "Vendor": {
         "enum": [
           "Anthropic"
@@ -5907,7 +6156,8 @@
           "PullRequestClosedUnmerged",
           "PullRequestConflicting",
           "FixRoundsRunOut",
-          "MergeRefused"
+          "MergeRefused",
+          "PreviewNotReady"
         ]
       },
       "WorkItemDetails": {
@@ -6087,6 +6337,16 @@
               },
               {
                 "$ref": "#/components/schemas/WorkItemPreview"
+              }
+            ]
+          },
+          "guide": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidationGuide"
               }
             ]
           }
@@ -6269,7 +6529,8 @@
           "AwaitsChildren",
           "Done",
           "AwaitsIntegrationBranch",
-          "QueuedToMerge"
+          "QueuedToMerge",
+          "AwaitsPreview"
         ]
       },
       "WorkspaceTeam": {

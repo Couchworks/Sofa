@@ -11,4 +11,5 @@ public enum PhaseName
     Implement,
     Review,
     Integrate,
+    Showcase,
 }

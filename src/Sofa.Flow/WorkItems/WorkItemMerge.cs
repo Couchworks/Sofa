@@ -13,7 +13,7 @@ public sealed class WorkItemMerge(WorkItem workItem)
     public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now, FlowOfAProject? flow = null)
     {
         var conflictAwaited = workItem.State == WorkItemState.AwaitsUser && workItem.WaitingFor == WaitKind.PullRequestConflicting;
-        if (!merges && workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge)
+        if (!merges && workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge or WorkItemState.AwaitsPreview)
         {
             return ResolveTheConflict(pullRequest.Url, flow, now);
         }
@@ -105,10 +105,10 @@ public sealed class WorkItemMerge(WorkItem workItem)
             Contracts.Code.PullRequestState.Open when closedBefore => [.. workItem.StopAwaiting(), .. AwaitOrQueue(pullRequest, now)],
             Contracts.Code.PullRequestState.Open when workItem.State == WorkItemState.AwaitsPullRequest && workItem.MergesIntoAnIntegrationBranch =>
                 Queue(pullRequest, now),
-            Contracts.Code.PullRequestState.Open when workItem.State == WorkItemState.AwaitsPullRequest && OpensFromItsIntegrationBranch && !heardBefore =>
+            Contracts.Code.PullRequestState.Open when (workItem.State == WorkItemState.AwaitsPullRequest || workItem.Phase == PhaseName.Showcase) && OpensFromItsIntegrationBranch && !heardBefore =>
                 [new ReportRootPullRequest(pullRequest)],
             Contracts.Code.PullRequestState.Merged when MergedWhereItGoes(pullRequest)
-                && (workItem.Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate || OpensFromItsIntegrationBranch)
+                && (workItem.Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase || OpensFromItsIntegrationBranch)
                 && workItem.State != WorkItemState.Running =>
                 Finish(pullRequest, now),
             Contracts.Code.PullRequestState.ClosedUnmerged when workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge =>

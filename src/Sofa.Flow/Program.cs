@@ -32,6 +32,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<FileFollowUp>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<ReportPhaseOnRequest>().ToLocalQueue(ReportsQueue).UseDurableInbox();
     options.PublishMessage<ChildWorkItemDone>().ToLocalQueue(SplitsQueue).UseDurableInbox();
+    options.PublishMessage<PreviewWaitRanOut>().ToLocalQueue(PreviewsQueue).UseDurableInbox();
     options.PublishMessage<PostSplitReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostIntegratedReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<MakeIntegrationBranch>().ToRabbitQueue(SofaServices.Code);
@@ -60,6 +61,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     SofaEvents.PullRequestMergeable,
     SofaEvents.PreviewReady,
     SofaEvents.PreviewFailed,
+    SofaEvents.PullRequestHeadSeen,
 ]);
 
 builder.Services.AddProblemDetails();
@@ -72,6 +74,7 @@ builder.Services.AddHttpClient<ConnectionsRepositories>(connections => connectio
 builder.Services.AddHostedService<OlderProjectsOnStart>();
 builder.Services.AddHostedService<RepublishBindingsOnStart>();
 builder.Services.AddScoped<WorkItemMoves>();
+builder.Services.AddOptions<PreviewOptions>().BindConfiguration(PreviewOptions.Section);
 builder.Services.AddHttpClient<IdentityTeams>(identity => identity.BaseAddress = IdentityTeams.Address);
 builder.Services.AddHttpClient<RecordsContributions>(records => records.BaseAddress = RecordsContributions.Address);
 
@@ -99,4 +102,5 @@ public partial class Program
 {
     private const string ReportsQueue = "reports";
     private const string SplitsQueue = "splits";
+    private const string PreviewsQueue = "previews";
 }

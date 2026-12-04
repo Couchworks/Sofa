@@ -43,6 +43,18 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/preview/retry", RetryThePreview)
+            .WithName("RetryThePreview")
+            .WithSummary("Waits again for the Preview of the root's head, once its Preview failed or none came in time.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/preview/going-on-without", GoOnWithoutAPreview)
+            .WithName("GoOnWithoutAPreview")
+            .WithSummary("Runs the Showcaser on the code alone, once the root's Preview failed or none came in time; its guide says no Preview was seen.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPost("/projects/{key}/work-items/{workItemKey}/runs/{runId:guid}/going-on-without", GoOnWithoutRun)
             .WithName("GoOnWithoutRun")
             .WithSummary("Goes on without a Panel's Run gone wrong that the Work Item waits on, while at least two of the Panel's Runs finished.")
@@ -101,6 +113,14 @@ public static class WorkItemEndpoints
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ResolveConflict(
         string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         DecideAsync(new ResolveConflict(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> RetryThePreview(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new RetryThePreview(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutAPreview(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new GoOnWithoutAPreview(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutRun(
         string key, string workItemKey, Guid runId, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>

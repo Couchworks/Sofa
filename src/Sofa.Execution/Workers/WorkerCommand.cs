@@ -31,6 +31,9 @@ public static class WorkerCommand
         "Edit(**/.claude/**)",
         "Write(**/.claude/**)",
         "Bash(git diff --no-index:*)",
+        "mcp__playwright__browser_evaluate",
+        "mcp__playwright__browser_run_code_unsafe",
+        "mcp__playwright__browser_file_upload",
     ];
 
     public const string RepositoryTokenFile = "/tmp/sofa/github-token";
@@ -39,7 +42,7 @@ public static class WorkerCommand
 
     public static string ContainerNameOf(Guid runId) => $"{ContainerNamePrefix}{runId}";
 
-    public static IReadOnlyList<string> RegistriesOf(Run run) => WhatWorkersReach.RegistriesFor(run.Sandbox, run.PackageHosts);
+    public static IReadOnlyList<string> HostsBeyondTheDefaultsOf(Run run) => WhatWorkersReach.HostsBeyondTheDefaultsFor(run.Sandbox, run.PackageHosts, run.PreviewAddress);
 
     public static string KeepingTheRepositoryToken(string variable) =>
         $$"""
@@ -48,11 +51,18 @@ public static class WorkerCommand
         printf 'github.com:\n    oauth_token: %s\n    user: x-access-token\n    git_protocol: https\n' "${{variable}}" > {{GitHubCliConfiguration}}/hosts.yml.next && mv -f {{GitHubCliConfiguration}}/hosts.yml.next {{GitHubCliConfiguration}}/hosts.yml
         """;
 
+    public const string BrowserServer = "playwright";
+
+    private const string Browser =
+        $$""","{{BrowserServer}}":{"type":"stdio","command":"playwright-mcp","args":["--headless","--browser","chromium","--no-sandbox","--isolated","--output-dir","{{WorkingDirectory}}"]}""";
+
     public static readonly string Script = $$"""
         set -u
         umask 077
         mkdir -p /tmp/sofa
-        printf '{"mcpServers":{"{{SofaTools.Server}}":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"} } } }' "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" > /tmp/sofa/mcp.json
+        browser=''
+        [ "${SOFA_BROWSER:-}" = yes ] && browser='{{Browser}}'
+        printf '{"mcpServers":{"{{SofaTools.Server}}":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"} }%s } }' "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" "$browser" > /tmp/sofa/mcp.json
         unset SOFA_RUN_TOKEN
         {{KeepingTheRepositoryToken("GH_TOKEN")}}
         unset GH_TOKEN
@@ -114,6 +124,11 @@ public static class WorkerCommand
             ["ENABLE_TOOL_SEARCH"] = "false",
             ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1",
         };
+        if (run.Sandbox == Sandbox.Showcase)
+        {
+            environment["SOFA_BROWSER"] = "yes";
+        }
+
         if (onASubscription)
         {
             environment["SOFA_CHECK_SIGN_IN"] = "yes";

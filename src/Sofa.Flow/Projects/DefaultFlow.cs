@@ -43,6 +43,10 @@ public static class DefaultFlow
         "You resolve conflicts between changes that were each built and reviewed on their own: you keep what each of them " +
         "meant to do working together, change nothing else, and prove it with the Project's tests.";
 
+    public const string ShowcaserInstructions =
+        "You show a finished change to the Users who will validate it: you open its Preview, take the steps a User would take " +
+        "to see each acceptance criterion met, screenshot each, and write what you saw plainly, never claiming more than the Preview shows.";
+
     public const string TriageInstructions =
         "Read the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards " +
         "instead of approving first) for a small change whose intent is clear, or Full (a spec and a plan, each approved " +
@@ -93,6 +97,14 @@ public static class DefaultFlow
         "tests, commit the merge and push your own branch. Never rebase or force-push, and open no pull request. Finish with " +
         "`integrated`: a Contribution saying what conflicted, how you resolved each part and what the tests showed.";
 
+    public const string ShowcaseInstructions =
+        "Show the change in its Preview, as a guide for the User who validates it. Read the spec and the plan with read_work_item, " +
+        "and the change itself in the clone Sofa checked out on the Integration branch, with `git diff origin/HEAD...` or " +
+        "`gh pr diff`, and run nothing that changes the clone. Make one check per acceptance criterion of the spec, or, without " +
+        "a spec, per criterion you draw from the plan: where to look in the Preview, the steps that show it, and a screenshot " +
+        "of what they show. Start your Contribution with a short summary of what changed, for a User about to open the " +
+        "Preview, and finish with `showcased`, the checks in finish's `checks` and their screenshots attached.";
+
     public static string InstructionsFor(PhaseName phase) => phase switch
     {
         PhaseName.Triage => TriageInstructions,
@@ -101,6 +113,7 @@ public static class DefaultFlow
         PhaseName.Implement => ImplementInstructions,
         PhaseName.Review => ReviewInstructions,
         PhaseName.Integrate => IntegrateInstructions,
+        PhaseName.Showcase => ShowcaseInstructions,
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
@@ -114,9 +127,10 @@ public static class DefaultFlow
         var planners = agents.Planners();
         var (reviewers, securityReviewer) = agents.Reviewers();
         var integrator = agents.Integrator();
+        var showcaser = agents.Showcaser();
         var phases = new DefaultPhases(projectId);
 
-        return ([triager, lead, builder, .. planners, .. reviewers, securityReviewer, integrator],
+        return ([triager, lead, builder, .. planners, .. reviewers, securityReviewer, integrator, showcaser],
         [
             phases.For(PhaseName.Triage, triager, Gate.Auto, Sandbox.ReadOnly),
             phases.For(PhaseName.Spec, lead, Gate.Approve, Sandbox.ReadOnly),
@@ -124,6 +138,7 @@ public static class DefaultFlow
             phases.For(PhaseName.Implement, builder, Gate.Auto, Sandbox.OwnBranch),
             phases.For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers),
             phases.For(PhaseName.Integrate, integrator, Gate.Auto, Sandbox.IntegrationBranch),
+            phases.For(PhaseName.Showcase, showcaser, Gate.Auto, Sandbox.Showcase),
         ]);
     }
 
@@ -134,7 +149,8 @@ public static class DefaultFlow
         var lacksPlanners = plan is { Pattern: Pattern.Solo };
         var lacksReview = plan is not null && phases.All(p => p.Name != PhaseName.Review);
         var lacksIntegrate = plan is not null && phases.All(p => p.Name != PhaseName.Integrate);
-        if (!lacksPlanners && !lacksReview && !lacksIntegrate)
+        var lacksShowcase = plan is not null && phases.All(p => p.Name != PhaseName.Showcase);
+        if (!lacksPlanners && !lacksReview && !lacksIntegrate && !lacksShowcase)
         {
             return ([], []);
         }
@@ -166,6 +182,13 @@ public static class DefaultFlow
             addedPhases.Add(defaultPhases.For(PhaseName.Integrate, integrator, Gate.Auto, Sandbox.IntegrationBranch));
         }
 
+        if (lacksShowcase)
+        {
+            var showcaser = defaults.Showcaser();
+            added.Add(showcaser);
+            addedPhases.Add(defaultPhases.For(PhaseName.Showcase, showcaser, Gate.Auto, Sandbox.Showcase));
+        }
+
         return (added, addedPhases);
     }
 
@@ -178,6 +201,8 @@ public static class DefaultFlow
         public Agent Builder() => For(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
 
         public Agent Integrator() => For(AgentRole.Integrator, AgentModels.Sonnet, IntegratorInstructions);
+
+        public Agent Showcaser() => For(AgentRole.Showcaser, AgentModels.Sonnet, ShowcaserInstructions);
 
         public IReadOnlyList<Agent> Planners() =>
         [

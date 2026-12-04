@@ -24,4 +24,5 @@ public sealed record WorkItemDetails(
     PartOfItsRoot? Part = null,
     IReadOnlyList<ChildOfAWorkItem>? Children = null,
     string? IntegrationBranch = null,
-    WorkItemPreview? Preview = null);
+    WorkItemPreview? Preview = null,
+    ValidationGuide? Guide = null);

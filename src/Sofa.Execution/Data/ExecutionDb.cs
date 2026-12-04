@@ -60,6 +60,9 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
                 .HasConversion(KeptAsJson.Converter<List<SettlementOfAFinding>>(), KeptAsJson.Comparer<List<SettlementOfAFinding>>());
             run.Property(r => r.Children).HasColumnType("jsonb")
                 .HasConversion(KeptAsJson.Converter<List<PlannedChild>>(), KeptAsJson.Comparer<List<PlannedChild>>());
+            run.Property(r => r.Checks).HasColumnType("jsonb")
+                .HasConversion(KeptAsJson.Converter<List<ShowcaseCheck>>(), KeptAsJson.Comparer<List<ShowcaseCheck>>());
+            run.Property(r => r.PreviewAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             run.Property(r => r.Vendor).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Sandbox).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Priority).HasConversion<string>().HasMaxLength(20);

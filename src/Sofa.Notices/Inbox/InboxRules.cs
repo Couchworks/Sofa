@@ -24,6 +24,7 @@ public static class InboxRules
         WaitKind.PullRequestConflicting => InboxItemKind.PullRequestConflicting,
         WaitKind.FixRoundsRunOut => InboxItemKind.FixRoundsRunOut,
         WaitKind.MergeRefused => InboxItemKind.MergeRefused,
+        WaitKind.PreviewNotReady => InboxItemKind.PreviewNotReady,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Notices knows no such wait."),
     };
 

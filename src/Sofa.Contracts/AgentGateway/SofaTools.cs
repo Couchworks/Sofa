@@ -26,7 +26,7 @@ public static class SofaTools
 
     public static IReadOnlyList<SofaTool> AllowedIn(Sandbox sandbox) => sandbox switch
     {
-        Sandbox.ReadOnly or Sandbox.OwnBranch or Sandbox.IntegrationBranch or Sandbox.ReadOnlyOnItsBranch => [ReadWorkItem, Ask, Finish],
+        Sandbox.ReadOnly or Sandbox.OwnBranch or Sandbox.IntegrationBranch or Sandbox.ReadOnlyOnItsBranch or Sandbox.Showcase => [ReadWorkItem, Ask, Finish],
         _ => throw new ArgumentOutOfRangeException(nameof(sandbox), sandbox, "Sofa knows no such Sandbox."),
     };
 }

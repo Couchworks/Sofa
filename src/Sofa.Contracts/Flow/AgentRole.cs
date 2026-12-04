@@ -11,4 +11,5 @@ public enum AgentRole
     Planner,
     Reviewer,
     Integrator,
+    Showcaser,
 }
