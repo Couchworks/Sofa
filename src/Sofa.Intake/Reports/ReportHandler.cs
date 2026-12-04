@@ -11,6 +11,7 @@ public static class ReportHandler
         IntakeDb db,
         GitHubIssues reporter,
         SofaAddress sofa,
+        ScreenshotUploads screenshots,
         TimeProvider time,
         ILogger<PostReport> logger,
         CancellationToken cancellation)
@@ -21,8 +22,10 @@ public static class ReportHandler
             return;
         }
 
-        var body = CommentBodies.Report(report.Phase, report.WorkItemKey, report.Summary, report.Detail,
-            sofa.OfWorkItem(report.WorkItemKey));
+        var body = report.Guide is { } guide
+            ? CommentBodies.ShowcaseReport(report.WorkItemKey, report.Summary, guide,
+                await screenshots.UploadAsync(request.Issue, guide, cancellation), sofa.OfValidationGuide(report.WorkItemKey))
+            : CommentBodies.Report(report.Phase, report.WorkItemKey, report.Summary, report.Detail, sofa.OfWorkItem(report.WorkItemKey));
         var childKey = report.OfAChild ? report.WorkItemKey : ReportComment.OfTheRoot;
         var kept = await db.ReportComments.FindAsync([request.Id, report.Phase, childKey], cancellation);
         if (kept is not null && await reporter.UpdateAsync(new CommentRef(request.Issue, kept.CommentId), body, cancellation))

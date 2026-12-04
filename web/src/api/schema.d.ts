@@ -1424,6 +1424,7 @@ export interface components {
             integrationBranch?: null | string;
             preview?: null | components["schemas"]["WorkItemPreview"];
             guide?: null | components["schemas"]["ValidationGuide"];
+            earlierGuides?: null | components["schemas"]["ValidationGuide"][];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];

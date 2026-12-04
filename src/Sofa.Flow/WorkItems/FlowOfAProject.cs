@@ -45,7 +45,7 @@ public sealed record FlowOfAProject(IReadOnlyList<PhaseInFlow> Phases, string? P
 
     public static bool SkippedOn(Track? track, PhaseName phase) => track == Track.Small && phase == PhaseName.Spec;
 
-    public static bool Reports(PhaseName phase) => phase is PhaseName.Spec or PhaseName.Plan or PhaseName.Implement;
+    public static bool Reports(PhaseName phase) => phase is PhaseName.Spec or PhaseName.Plan or PhaseName.Implement or PhaseName.Showcase;
 
     public static Track? TrackOf(string outcome) =>
         outcome == PhaseOutcomes.Small.Name ? Track.Small

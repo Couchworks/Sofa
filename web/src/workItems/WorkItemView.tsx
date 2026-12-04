@@ -10,6 +10,7 @@ import { QuestionsCard } from './QuestionsCard'
 import { useWorkItem } from './queries'
 import type { Section } from './sections'
 import { SectionTabs } from './SectionTabs'
+import { ValidationSection } from './ValidationSection'
 import { WaitBanner } from './WaitBanner'
 import { WorkItemHeader } from './WorkItemHeader'
 import { WorkItemOverview } from './WorkItemOverview'
@@ -41,6 +42,7 @@ export function WorkItemView({
       {section === 'overview' && <WorkItemOverview workspaceId={workspaceId} projectKey={projectKey} item={item} nameOf={nameOf} />}
       {section === 'spec' && <PhaseDocument workspaceId={workspaceId} item={item} phase="Spec" />}
       {section === 'plan' && <PhaseDocument workspaceId={workspaceId} item={item} phase="Plan" />}
+      {section === 'validation' && <ValidationSection workspaceId={workspaceId} item={item} />}
       {section === 'children' && item.children && <ChildrenCard items={item.children} integrationBranch={item.integrationBranch} />}
       {section === 'findings' && <FindingsCard workItem={item} nameOf={nameOf} />}
       {section === 'questions' && <QuestionsCard workItem={item} nameOf={nameOf} />}

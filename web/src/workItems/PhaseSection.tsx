@@ -1,10 +1,10 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { RunRow } from './RunRow'
 import { gates } from '@/projects/words'
 import { headingOfStep, nameOfStep, progressIn, ranOnlySoloRuns, stepsOf } from './phases'
 import { PhaseEndLine } from './PhaseEndLine'
-import { GuideChecks } from './GuideChecks'
 
 const noRunYet: Partial<Record<Phase['name'], string>> = {
   Integrate: 'No Run: the Integrator runs only when a pull request no longer merges.',
@@ -64,7 +64,15 @@ export function PhaseSection({
               </ul>
             </div>
           ))}
-      {phase.name === 'Showcase' && workItem.guide && <GuideChecks workspaceId={workspaceId} guide={workItem.guide} />}
+      {phase.name === 'Showcase' && workItem.guide && (
+        <Link
+          to="/work-items/$workItemKey/$tab"
+          params={{ workItemKey: workItem.key, tab: 'validation' }}
+          className="self-start text-sm underline underline-offset-4"
+        >
+          See the Validation guide
+        </Link>
+      )}
     </section>
   )
 }

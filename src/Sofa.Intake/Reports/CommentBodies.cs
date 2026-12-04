@@ -7,6 +7,8 @@ public static class CommentBodies
 {
     public const string NoDetail = "_No detail._";
 
+    private const int ShortCommit = 7;
+
     public static string Report(PhaseName phase, string workItemKey, string summary, string detail, Uri inSofa) =>
         $"""
         ### {phase} · {workItemKey}
@@ -22,6 +24,38 @@ public static class CommentBodies
 
         [See {workItemKey} in Sofa]({inSofa})
         """;
+
+    public static string ShowcaseReport(
+        string workItemKey, string summary, ValidationGuide guide, IReadOnlyDictionary<string, Uri> uploadedScreenshots, Uri guideInSofa) =>
+        $"""
+        ### Showcase · {workItemKey}
+
+        {Trimmed(summary)}
+
+        {WhereItWasShown(guide)}
+
+        {string.Join('\n', guide.Checks.Select((check, at) => CheckLine(check, at + 1, uploadedScreenshots)))}
+
+        [See {workItemKey}'s Validation guide in Sofa]({guideInSofa})
+        """;
+
+    private static string WhereItWasShown(ValidationGuide guide) =>
+        guide.PreviewAddress is { } address
+            ? $"Shown in the Preview{OfCommit(guide.Commit)} at {address}."
+            : $"No Preview{OfCommit(guide.Commit)} was seen, so the checks are shown from the code alone.";
+
+    private static string OfCommit(string? commit) => commit is null ? "" : $" of {commit[..Math.Min(ShortCommit, commit.Length)]}";
+
+    private static string CheckLine(ShowcaseCheck check, int number, IReadOnlyDictionary<string, Uri> uploadedScreenshots)
+    {
+        var criterion = $"{number}. **{Trimmed(check.Criterion)}**";
+        return check.Screenshot switch
+        {
+            null => criterion,
+            { } screenshot when uploadedScreenshots.TryGetValue(screenshot, out var uploaded) => $"{criterion}\n   ![{screenshot}]({uploaded})",
+            { } screenshot => $"{criterion}\n   Its screenshot, {screenshot}, is seen in Sofa.",
+        };
+    }
 
     public static string MergeReport(string workItemKey, string pullRequestUrl, Uri inSofa) =>
         $"""

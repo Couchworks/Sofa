@@ -65,7 +65,8 @@ public static class WorkItemEndpoints
             [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))],
             workItem.IntegrationBranch,
             workItem.Preview,
-            workItem.Showcase.Guide));
+            workItem.Showcase.Guide,
+            workItem.Showcase.EarlierGuides));
     }
 
     private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>

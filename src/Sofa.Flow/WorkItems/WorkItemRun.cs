@@ -46,6 +46,9 @@ public sealed class WorkItemRun
 
     public string? ShowcasedAddress { get; set; }
 
+    public ValidationGuide? Guide =>
+        Phase == PhaseName.Showcase && Checks is not null ? new ValidationGuide(RunId, ShowcasedCommit, ShowcasedAddress, Checks) : null;
+
     public bool IsUnderWay => InStep && EndedAt is null;
 
     public bool HasGoneWrong => NeedsAUserBecause is not null && AskedQuestionId is null;

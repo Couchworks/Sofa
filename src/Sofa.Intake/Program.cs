@@ -45,6 +45,7 @@ builder.Services.AddOptions<PublicAddressOptions>()
     .ValidateOnStart();
 builder.Services.AddSingleton(services =>
     new SofaAddress(services.GetRequiredService<IOptions<PublicAddressOptions>>().Value.PublicAddress!));
+builder.Services.AddSingleton<ScreenshotUploads>();
 
 builder.Services.AddHttpClient<ConnectionsTokens>(connections => connections.BaseAddress = ConnectionsTokens.Address);
 builder.Services.AddHttpClient<IdentityGitHubAccounts>(identity => identity.BaseAddress = IdentityGitHubAccounts.Address);
