@@ -231,9 +231,9 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
     }
 
     private static IntegrationInBrief? IntegrationOf(WorkItem workItem, StartRunOf start) =>
-        start.Phase == PhaseName.Integrate && workItem.PullRequest is { } pullRequest && workItem.IntegrationBranch is { } integrationBranch
+        start.Phase == PhaseName.Integrate && workItem.PullRequest is { } pullRequest
             ? new IntegrationInBrief(pullRequest.Url, OwnBranches.Of(workItem.Key, start.RunId),
-                workItem.IsAChild ? integrationBranch : "HEAD", OnTheRoot: !workItem.IsAChild)
+                workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch! : "HEAD", OnTheRoot: !workItem.IsAChild)
             : null;
 
     private async Task<IReadOnlyList<string>> BranchesAnIntegratorAlsoPushesAsync(WorkItem workItem, CancellationToken cancellation)
