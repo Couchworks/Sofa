@@ -28,12 +28,15 @@ public class SandboxAccessTests
     }
 
     [Fact]
-    public void A_Review_Run_gets_a_token_that_only_reads_and_checks_out_the_Work_Items_branch()
+    public void A_Review_or_Showcase_Run_gets_a_token_that_only_reads_and_checks_out_the_Work_Items_branch()
     {
         var access = SandboxAccess.For(Sandbox.ReadOnlyOnItsBranch)!;
 
         Assert.Equal((RepositoryAccess.Read, true), (access.Access, access.ChecksOutItsBranch));
         Assert.All(access.Permissions.Values, level => Assert.Equal("read", level));
+        var showcasing = SandboxAccess.For(Sandbox.Showcase)!;
+        Assert.Equal((access.Access, true), (showcasing.Access, showcasing.ChecksOutItsBranch));
+        Assert.Equal(access.Permissions, showcasing.Permissions);
         Assert.False(SandboxAccess.For(Sandbox.ReadOnly)!.ChecksOutItsBranch);
         Assert.False(SandboxAccess.For(Sandbox.OwnBranch)!.ChecksOutItsBranch);
     }

@@ -111,6 +111,17 @@ public class PreviewRulesTests
     private static readonly Guid WorkspaceId = Guid.Parse("01234567-0000-0000-0000-000000000001");
     private static readonly Guid ProjectId = Guid.Parse("01234567-0000-0000-0000-000000000002");
 
+    [Fact]
+    public void Code_tells_Flow_the_head_of_a_followed_pull_request_and_of_no_other()
+    {
+        var followed = Followed();
+        var child = Followed();
+        child.BaseBranch = "sofa/WEB-1";
+
+        Assert.Equal(new PullRequestHeadSeen(WorkspaceId, ProjectId, "WEB", "WEB-1", Head), PreviewRules.HeadSeen(followed));
+        Assert.Null(PreviewRules.HeadSeen(child));
+    }
+
     private static KeptPullRequest Followed() => new()
     {
         Id = Guid.Parse("01234567-0000-0000-0000-000000000003"),
