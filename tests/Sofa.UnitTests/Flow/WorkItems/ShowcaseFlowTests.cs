@@ -54,7 +54,7 @@ public class ShowcaseFlowTests : TestWorkItems
     private static WorkItem AwaitingAUserForItsPreview()
     {
         var root = AwaitingItsPreview();
-        root.Showcase.HearTheWaitRanOut(Now, Later);
+        root.Showcase.HearTheWaitRanOut(Now, TimeSpan.FromMinutes(30), Later);
         return root;
     }
 
@@ -155,12 +155,12 @@ public class ShowcaseFlowTests : TestWorkItems
     {
         var root = AwaitingItsPreview();
 
-        var ranOut = root.Showcase.HearTheWaitRanOut(Now, Later);
-        var again = root.Showcase.HearTheWaitRanOut(Now, Later);
+        var ranOut = root.Showcase.HearTheWaitRanOut(Now, TimeSpan.FromMinutes(30), Later);
+        var again = root.Showcase.HearTheWaitRanOut(Now, TimeSpan.FromMinutes(30), Later);
 
         Assert.Single(ranOut, s => s is AwaitUser { Kind: WaitKind.PreviewNotReady });
         Assert.Equal((WorkItemState.AwaitsUser, WaitKind.PreviewNotReady), (root.State, root.Waiting?.Kind));
-        Assert.Contains(Head[..7], root.Waiting!.Why);
+        Assert.Equal($"No Preview of {Head[..7]} came within 30 minutes. Retry to wait for it again, or go on without a Preview.", root.Waiting!.Why);
         Assert.Empty(again);
     }
 
@@ -170,7 +170,7 @@ public class ShowcaseFlowTests : TestWorkItems
         var root = AwaitingItsPreview();
         root.Showcase.HearHead(NewHead, WithAShowcase, Now.AddMinutes(10));
 
-        Assert.Empty(root.Showcase.HearTheWaitRanOut(Now, Later));
+        Assert.Empty(root.Showcase.HearTheWaitRanOut(Now, TimeSpan.FromMinutes(30), Later));
         Assert.Equal((WorkItemState.AwaitsPreview, Now.AddMinutes(10)), (root.State, root.AwaitingPreviewSince));
     }
 

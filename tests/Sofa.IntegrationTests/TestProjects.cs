@@ -73,6 +73,19 @@ public static class TestProjects
         return await changed.Content.ReadFromJsonAsync<JsonElement>();
     }
 
+    public static async Task<JsonElement> ChangePreviewEnvironmentAsync(WebClientSignIn user, Guid workspaceId, JsonElement project, string? environment)
+    {
+        using var changed = await user.SendAsync(HttpMethod.Put,
+            $"/api/workspaces/{workspaceId}/projects/{project.GetProperty("key").GetString()}/preview-environment", new { environment = environment ?? "" },
+            CancellationToken.None);
+        if (changed.StatusCode != HttpStatusCode.OK)
+        {
+            throw new InvalidOperationException($"Changing the Preview environment answered {changed.StatusCode}: {await changed.Content.ReadAsStringAsync()}");
+        }
+
+        return await changed.Content.ReadFromJsonAsync<JsonElement>();
+    }
+
     private static Task<JsonElement> HoldAfterTriageAsync(WebClientSignIn ada, Guid workspaceId, JsonElement project) =>
         ChangePhaseAsync(ada, workspaceId, project, "Triage", gate: "Approve");
 }

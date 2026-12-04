@@ -21,6 +21,7 @@ public sealed class SofaApp : IAsyncLifetime
 
     private static readonly TimeSpan QuickDeliverySweeps = TimeSpan.FromSeconds(2);
     private static readonly TimeSpan QuickQueueLooks = TimeSpan.FromSeconds(1);
+    public static readonly TimeSpan PreviewWaitsAtMost = TimeSpan.FromSeconds(20);
     private static readonly TimeSpan RefreshedTwelveSecondsAfterTheFakesHourLongTokensAreIssued = TimeSpan.FromMinutes(60) - TimeSpan.FromSeconds(12);
     private const string EachTestRunStartsFresh = "--Sofa:FreshDatabaseEachStart=true";
     private const int ConnectionsForEveryServiceWithTestClassesRunningAtOnce = 500;
@@ -73,6 +74,9 @@ public sealed class SofaApp : IAsyncLifetime
 
         builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Code)
             .WithEnvironment("GitHub__ApiAddress", GitHub.ApiAddress.ToString());
+
+        builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Flow)
+            .WithEnvironment("Previews__WaitAtMost", PreviewWaitsAtMost.ToString());
 
         builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Records)
             .WithEnvironment("Records__Files__Root", RecordsFiles);

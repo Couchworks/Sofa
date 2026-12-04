@@ -47,6 +47,18 @@
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/inbox": [
   {
+   "id": "01a23902-0000-7000-8000-0000000000ef",
+   "kind": "PreviewNotReady",
+   "for": "TheUser",
+   "subjectId": "01a23902-0000-7000-8000-0000000000ee",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-14",
+   "title": "WEB-14: Group the reading list by author",
+   "detail": "The Preview of 2d4f6a8 failed: npm run build failed. Retry once it deploys again, or go on without a Preview.",
+   "url": "https://github.com/Couchworks/sofa-trial-web/actions/runs/31",
+   "raisedAt": "2026-12-04T09:50:00+00:00"
+  },
+  {
    "id": "01a23877-3a23-7914-87d2-0ebf63269381",
    "kind": "Approval",
    "for": "TheUser",
@@ -839,6 +851,18 @@
     "panel": [],
     "discussionRounds": null,
     "fixRounds": null
+   },
+   {
+    "name": "Showcase",
+    "position": 6,
+    "pattern": "Solo",
+    "castAgentId": "01a23900-0000-7000-8000-00000000c0de",
+    "gate": "Auto",
+    "sandbox": "Showcase",
+    "instructions": "Show the change in its Preview, as a guide for the User who validates it.",
+    "panel": [],
+    "discussionRounds": null,
+    "fixRounds": null
    }
   ],
   "agents": [
@@ -941,12 +965,82 @@
     "model": "sonnet",
     "registration": "Registered",
     "registrationRefusedBecause": null
+   },
+   {
+    "id": "01a23900-0000-7000-8000-00000000c0de",
+    "name": "Showcaser",
+    "role": "Showcaser",
+    "instructions": "You show a finished change to the Users who will validate it: you open its Preview, take the steps a User would take to see each acceptance criterion met, screenshot each, and write what you saw plainly, never claiming more than the Preview shows.",
+    "vendor": "Anthropic",
+    "model": "sonnet",
+    "registration": "Registered",
+    "registrationRefusedBecause": null
    }
   ],
   "packageHosts": [],
   "previewEnvironment": "preview"
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items": [
+  {
+   "key": "WEB-14",
+   "title": "Group the reading list by author",
+   "requestId": "01a23901-0072-7000-8000-000000000072",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 24,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/24"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-04T09:00:00+00:00",
+   "state": "AwaitsUser",
+   "phase": "Showcase",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": null
+  },
+  {
+   "key": "WEB-13",
+   "title": "Show how many books are left to read",
+   "requestId": "01a23901-0071-7000-8000-000000000071",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 22,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/22"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-04T09:00:00+00:00",
+   "state": "AwaitsPreview",
+   "phase": "Showcase",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": null
+  },
+  {
+   "key": "WEB-12",
+   "title": "Add a switch between a light and a dark theme",
+   "requestId": "01a23901-0070-7000-8000-000000000070",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 20,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/20"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-04T09:00:00+00:00",
+   "state": "AwaitsPullRequest",
+   "phase": "Showcase",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": "https://7c3e1a9b.sofa-trial-web.pages.dev"
+  },
   {
    "key": "WEB-11",
    "title": "Rate read books, keep a note on each, and filter the list by rating",
@@ -4851,5 +4945,549 @@
    }
   ],
   "readUpToLine": 54
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050c-7000-8000-000000000050c/contribution": {
+  "runId": "01a23901-050c-7000-8000-000000000050c",
+  "outcome": "showcased",
+  "markdown": "The header now has a switch between a light and a dark theme, following the system setting until it is used. Open the Preview and try it on the reading list.",
+  "attachments": []
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-12": {
+  "id": "01a23901-000c-7000-8000-00000000000c",
+  "key": "WEB-12",
+  "title": "Add a switch between a light and a dark theme",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-0070-7000-8000-000000000070",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 20,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/20"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-04T09:00:00+00:00",
+  "questions": [],
+  "state": "AwaitsPullRequest",
+  "phase": "Showcase",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": null,
+  "runs": [
+   {
+    "runId": "01a23901-04a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "startedAt": "2026-12-04T09:10:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-04T09:12:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "startedAt": "2026-12-04T09:13:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: planned",
+    "endedAt": "2026-12-04T09:15:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "startedAt": "2026-12-04T09:16:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: implemented",
+    "endedAt": "2026-12-04T09:18:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-784d-b036-03d7ce12d608",
+    "agentName": "Builder",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04ab-7000-8000-00000000004ab",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:19:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:21:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7df6-ad4d-5bb797b24e22",
+    "agentName": "Correctness Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-04ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:22:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7e31-ad7c-61bd3ad22905",
+    "agentName": "Standards Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-050c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "startedAt": "2026-12-04T09:40:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: showcased",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "step": "Solo",
+    "agentId": "01a23900-0000-7000-8000-00000000c0de",
+    "agentName": "Showcaser",
+    "goneOnWithout": false,
+    "round": 0
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-04a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "outcome": "planned",
+    "gate": "ReviewAfterwards",
+    "standing": "Unverified",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "outcome": "implemented",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "outcome": "reviewed",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-050c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "outcome": "showcased",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 21,
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/21",
+   "state": "Open",
+   "intoDefaultBranch": true,
+   "baseBranch": "main"
+  },
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": null,
+  "preview": {
+   "state": "Ready",
+   "commit": "7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c",
+   "address": "https://7c3e1a9b.sofa-trial-web.pages.dev",
+   "description": null,
+   "logUrl": null
+  },
+  "guide": {
+   "runId": "01a23901-050c-7000-8000-000000000050c",
+   "commit": "7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c",
+   "previewAddress": "https://7c3e1a9b.sofa-trial-web.pages.dev",
+   "checks": [
+    {
+     "criterion": "A switch in the header turns the page between light and dark.",
+     "address": "https://7c3e1a9b.sofa-trial-web.pages.dev",
+     "steps": [
+      "Open the reading list.",
+      "Click the theme switch in the header."
+     ],
+     "screenshot": null
+    },
+    {
+     "criterion": "The page follows the system setting until the switch is used.",
+     "address": "https://7c3e1a9b.sofa-trial-web.pages.dev",
+     "steps": [
+      "Open the reading list with the system set to dark."
+     ],
+     "screenshot": null
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-13": {
+  "id": "01a23901-000d-7000-8000-00000000000d",
+  "key": "WEB-13",
+  "title": "Show how many books are left to read",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-0071-7000-8000-000000000071",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 22,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/22"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-04T09:00:00+00:00",
+  "questions": [],
+  "state": "AwaitsPreview",
+  "phase": "Showcase",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": null,
+  "runs": [
+   {
+    "runId": "01a23901-04b8-7000-8000-00000000004b8",
+    "phase": "Triage",
+    "startedAt": "2026-12-04T09:10:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-04T09:12:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04b9-7000-8000-00000000004b9",
+    "phase": "Plan",
+    "startedAt": "2026-12-04T09:13:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: planned",
+    "endedAt": "2026-12-04T09:15:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04ba-7000-8000-00000000004ba",
+    "phase": "Implement",
+    "startedAt": "2026-12-04T09:16:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: implemented",
+    "endedAt": "2026-12-04T09:18:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-784d-b036-03d7ce12d608",
+    "agentName": "Builder",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04bb-7000-8000-00000000004bb",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:19:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:21:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7df6-ad4d-5bb797b24e22",
+    "agentName": "Correctness Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-04bc-7000-8000-00000000004bc",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:22:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7e31-ad7c-61bd3ad22905",
+    "agentName": "Standards Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-04b8-7000-8000-00000000004b8",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04b9-7000-8000-00000000004b9",
+    "phase": "Plan",
+    "outcome": "planned",
+    "gate": "ReviewAfterwards",
+    "standing": "Unverified",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04ba-7000-8000-00000000004ba",
+    "phase": "Implement",
+    "outcome": "implemented",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04bc-7000-8000-00000000004bc",
+    "phase": "Review",
+    "outcome": "reviewed",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 23,
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/23",
+   "state": "Open",
+   "intoDefaultBranch": true,
+   "baseBranch": "main"
+  },
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": null,
+  "preview": null,
+  "guide": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-14": {
+  "id": "01a23901-000e-7000-8000-00000000000e",
+  "key": "WEB-14",
+  "title": "Group the reading list by author",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-0072-7000-8000-000000000072",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 24,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/24"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-04T09:00:00+00:00",
+  "questions": [],
+  "state": "AwaitsUser",
+  "phase": "Showcase",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": {
+   "waitId": "01a23902-0000-7000-8000-0000000000ee",
+   "kind": "PreviewNotReady",
+   "why": "The Preview of 2d4f6a8 failed: npm run build failed. Retry once it deploys again, or go on without a Preview.",
+   "since": "2026-12-04T09:50:00+00:00",
+   "mayGoOnWithoutIt": false
+  },
+  "runs": [
+   {
+    "runId": "01a23901-04c8-7000-8000-00000000004c8",
+    "phase": "Triage",
+    "startedAt": "2026-12-04T09:10:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-04T09:12:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04c9-7000-8000-00000000004c9",
+    "phase": "Plan",
+    "startedAt": "2026-12-04T09:13:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: planned",
+    "endedAt": "2026-12-04T09:15:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04ca-7000-8000-00000000004ca",
+    "phase": "Implement",
+    "startedAt": "2026-12-04T09:16:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: implemented",
+    "endedAt": "2026-12-04T09:18:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-784d-b036-03d7ce12d608",
+    "agentName": "Builder",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04cb-7000-8000-00000000004cb",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:19:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:21:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7df6-ad4d-5bb797b24e22",
+    "agentName": "Correctness Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-04cc-7000-8000-00000000004cc",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:22:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7e31-ad7c-61bd3ad22905",
+    "agentName": "Standards Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-04c8-7000-8000-00000000004c8",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04c9-7000-8000-00000000004c9",
+    "phase": "Plan",
+    "outcome": "planned",
+    "gate": "ReviewAfterwards",
+    "standing": "Unverified",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04ca-7000-8000-00000000004ca",
+    "phase": "Implement",
+    "outcome": "implemented",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04cc-7000-8000-00000000004cc",
+    "phase": "Review",
+    "outcome": "reviewed",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 25,
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/25",
+   "state": "Open",
+   "intoDefaultBranch": true,
+   "baseBranch": "main"
+  },
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": null,
+  "preview": {
+   "state": "Failed",
+   "commit": "2d4f6a8c0e1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f",
+   "address": null,
+   "description": "npm run build failed",
+   "logUrl": "https://github.com/Couchworks/sofa-trial-web/actions/runs/31"
+  },
+  "guide": null
  }
 }

@@ -214,6 +214,32 @@ public class SandboxTests(SofaApp sofa)
             everyProbe);
     }
 
+    [Fact]
+    public async Task A_Showcase_reaches_its_Previews_host_through_the_relay_with_Playwrights_MCP_server_and_a_Triage_reaches_neither()
+    {
+        var (tam, tamId) = await _runs.UserOfTheirOwnAsync(FakeGitHub.Tam);
+        await _runs.AddRunnerAsync(tam, "api-key", new { name = "Tam's key", apiKey = $"sk-ant-api03-tam-{Guid.NewGuid():N}", forTheTeam = false });
+        const string preview = "https://example.com";
+        var probes = $"STUB: probe {preview} https://example.org relay:example.com";
+
+        var showcasing = await _runs.StartAsync(tamId, "Showcase",
+            $"The Preview of commit 1234567 is at {preview}: the Project's software.\n{probes}", previewAddress: preview);
+        var triaging = await _runs.StartAsync(tamId, "Triage", probes);
+        var showcased = await ProbesOfAsync(tam, showcasing);
+        var triaged = await ProbesOfAsync(tam, triaging);
+        var servers = (await _runs.WholeTranscriptAsync(tam, showcasing)).Single(e => e.Text?.StartsWith("stub_mcp_servers: ", StringComparison.Ordinal) == true).Text;
+        var triagesServers = (await _runs.WholeTranscriptAsync(tam, triaging)).Single(e => e.Text?.StartsWith("stub_mcp_servers: ", StringComparison.Ordinal) == true).Text;
+
+        var everyProbe = string.Join(", ", showcased.Select(seen => $"Showcase {seen.Key}: {seen.Value}").Concat(triaged.Select(seen => $"Triage {seen.Key}: {seen.Value}")));
+        Assert.True(
+            showcased[preview].StartsWith("reached", StringComparison.Ordinal) && showcased["relay:example.com"].StartsWith("reached", StringComparison.Ordinal)
+            && showcased["https://example.org"].StartsWith("failed", StringComparison.Ordinal)
+            && triaged.Values.All(probed => probed.StartsWith("failed", StringComparison.Ordinal)),
+            everyProbe);
+        Assert.Equal("stub_mcp_servers: sofa; playwright playwright-mcp --headless --browser chromium --no-sandbox --isolated --output-dir /work", servers);
+        Assert.Equal("stub_mcp_servers: sofa", triagesServers);
+    }
+
     private async Task<Dictionary<string, string>> ProbesOfAsync(WebClientSignIn user, Guid runId)
     {
         await _runs.UntilAsync(user, runId, r => r.State == "Finished");

@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { lookup } from "node:dns/promises";
 import { connect } from "node:net";
 import { request as httpsRequest } from "node:https";
@@ -52,7 +52,8 @@ if (args.includes("--bare")) {
 const brief = args[args.indexOf("-p") + 1];
 const model = valueOf("--model");
 const allowedTools = valuesOf("--allowedTools");
-const mcp = JSON.parse(readFileSync(valueOf("--mcp-config"), "utf8")).mcpServers.sofa;
+const mcpServers = JSON.parse(readFileSync(valueOf("--mcp-config"), "utf8")).mcpServers;
+const mcp = mcpServers.sofa;
 
 print({
   type: "system",
@@ -60,10 +61,11 @@ print({
   model,
   apiKeySource: process.env.ANTHROPIC_API_KEY ? "ANTHROPIC_API_KEY" : "none",
   tools: ["Task", "WebFetch", "WebSearch", ...allowedTools],
-  mcp_servers: [{ name: "sofa", status: "connected" }],
+  mcp_servers: Object.keys(mcpServers).map((name) => ({ name, status: "connected" })),
   stub: true,
 });
 print({ type: "system", subtype: "thinking_tokens", tokens: 0 });
+print({ type: "system", subtype: "stub_mcp_servers", content: Object.entries(mcpServers).map(([name, server]) => [name, server.command, ...(server.args ?? [])].filter(Boolean).join(" ")).join("; ") });
 print({ type: "assistant", message: { content: [{ type: "text", text: `Read the Brief (${brief.length} characters).` }] } });
 
 const said = /STUB: say (\S+)/.exec(brief);
@@ -262,15 +264,33 @@ if (!initialized.error) {
       blockedBy: child[2] ? child[2].split(",").map((place) => Number(place.trim())) : [],
     }));
   if (children.length > 0 && brief.includes("## Splitting the work into child Work Items")) finishing.children = children;
+  if (offeredOutcomes.includes("showcased")) {
+    const preview = /The Preview of .+? is at (\S+): the Project/.exec(brief)?.[1] ?? null;
+    mkdirSync("/work/shots", { recursive: true });
+    finishing.checks = ["The stub's first criterion is met.", "The stub's second criterion is met."].map((criterion, at) => {
+      const screenshot = preview ? `/work/shots/check-${at + 1}.png` : null;
+      if (screenshot) {
+        writeFileSync(screenshot, onePixelPng());
+        attachments.push(screenshot);
+      }
+      return { criterion, address: preview, steps: ["Open the Preview.", `Look at criterion ${at + 1}.`], screenshot };
+    });
+  }
 
+  const forgetting = finishing.checks && brief.includes("STUB: forget a screenshot")
+    ? { ...finishing, checks: finishing.checks.map((check, at) => (at === 0 ? { ...check, screenshot: null } : check)) }
+    : finishing;
   ended = asking
     ? await callTool("ask", { question: asking[1].trim() })
-    : await callTool("finish", finishing);
+    : await callTool("finish", forgetting);
   const refusal = /^The Run wasn't finished: (.+)$/s.exec(ended.result?.content?.[0]?.text ?? "");
   if (!asking && refusal) {
     print({ type: "system", subtype: "stub_finish_refused", content: refusal[1] });
     if (brief.includes("STUB: correct the children")) {
       ended = await callTool("finish", { ...finishing, children: children.map((child) => ({ ...child, blockedBy: [] })) });
+    }
+    if (forgetting !== finishing) {
+      ended = await callTool("finish", finishing);
     }
   }
 

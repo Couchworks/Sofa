@@ -15,7 +15,7 @@ public sealed class TestRuns(SofaApp sofa)
     }
 
     public async Task<Guid> StartAsync(
-        Guid delegatingUserId, string phase, string? task = null, int? retryLimit = null, string? projectKey = null)
+        Guid delegatingUserId, string phase, string? task = null, int? retryLimit = null, string? projectKey = null, string? previewAddress = null)
     {
         var project = projectKey ?? (await sofa.TheProjectForRuns).Key;
         using var flow = sofa.CreateHttpClient(SofaServices.Flow);
@@ -27,6 +27,7 @@ public sealed class TestRuns(SofaApp sofa)
             delegatingUserId,
             task,
             retryLimit,
+            previewAddress,
         }, Cancellation);
         Assert.Equal(HttpStatusCode.Accepted, started.StatusCode);
         return (await started.Content.ReadFromJsonAsync<TestRunStarted>(Cancellation))!.RunId;
