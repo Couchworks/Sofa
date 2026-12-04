@@ -72,6 +72,26 @@ public static class GitHubWebhooks
             installation = new { id = FakeGitHub.InstallationId },
         });
 
+    public static Task<HttpResponseMessage> DeploymentStatusAsync(SofaApp sofa, DeploymentStatusOnFake status) =>
+        DeliverAsync(sofa, "deployment_status", new
+        {
+            action = "created",
+            deployment_status = new
+            {
+                id = status.Id,
+                state = status.State,
+                environment = status.Environment,
+                environment_url = status.EnvironmentUrl ?? "",
+                log_url = status.LogUrl ?? "",
+                description = status.Description ?? "",
+                created_at = DateTimeOffset.UtcNow,
+            },
+            deployment = new { id = status.DeploymentId, sha = status.Sha, @ref = "sofa/branch", environment = status.Environment },
+            repository = new { full_name = status.Repository, default_branch = "main" },
+            sender = new { login = "github-actions[bot]", type = "Bot" },
+            installation = new { id = FakeGitHub.InstallationId },
+        });
+
     public static async Task<HttpResponseMessage> SendAsync(SofaApp sofa, string gitHubEvent, byte[] body, Guid deliveryId, string signature)
     {
         using var gateway = sofa.CreateHttpClient(SofaServices.AppGateway);

@@ -130,6 +130,7 @@ public class GitHubAppTests(SofaApp sofa)
         Assert.Equal(FakeGitHub.Organisation, connection.Account);
         Assert.Equal("Organization", connection.AccountType);
         Assert.Equal("GitHub", connection.System);
+        Assert.Equal([], connection.MissingGrants);
         Assert.Equal(await AdasWorkspace(), await WorkspaceOfConnection(connection.Id));
     }
 
@@ -244,7 +245,7 @@ public class GitHubAppTests(SofaApp sofa)
 
     private sealed record GitHubAppInstallation(string InstallUrl);
 
-    private sealed record ConnectionSummary(Guid Id, string System, string Account, string AccountType);
+    private sealed record ConnectionSummary(Guid Id, string System, string Account, string AccountType, List<string>? MissingGrants);
 
     private sealed record InstallationToken(string Token, DateTimeOffset ExpiresAt);
 }

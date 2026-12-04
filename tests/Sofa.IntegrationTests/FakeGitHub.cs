@@ -70,6 +70,9 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Ben = new(5043, "ben-gh", "Ben", "ben@example.com");
     public static readonly GitHubAccountOnFake Cal = new(5044, "cal-gh", "Cal", "cal@example.com");
     public static readonly GitHubAccountOnFake Dee = new(5045, "dee-gh", "Dee", "dee@example.com");
+    public static readonly GitHubAccountOnFake Ines = new(5046, "ines-gh", "Ines", "ines@example.com");
+    public static readonly GitHubAccountOnFake Jai = new(5047, "jai-gh", "Jai", "jai@example.com");
+    public static readonly GitHubAccountOnFake Kit = new(5048, "kit-gh", "Kit", "kit@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -81,7 +84,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -117,6 +120,8 @@ public sealed class FakeGitHub : IAsyncDisposable
     public ConcurrentQueue<PullRequestOnFake> PullRequestsOpenedBySofa { get; } = new();
 
     public ConcurrentQueue<MergeAskedOnFake> MergesAsked { get; } = new();
+
+    public DeploymentsOnFake Deployments { get; } = new();
 
     private readonly ConcurrentDictionary<(string Repository, string Branch), string> _branchHeads = new();
 
@@ -223,7 +228,14 @@ public sealed class FakeGitHub : IAsyncDisposable
         _server.MapGet("/app/installations/{id:long}", (long id, HttpRequest request) =>
             !SignedByTheApp(request) ? Results.Unauthorized()
             : id != InstallationId ? Results.NotFound()
-            : Results.Json(new { id, account = new { login = Organisation, type = "Organization" }, suspended_at = (string?)null }));
+            : Results.Json(new
+            {
+                id,
+                account = new { login = Organisation, type = "Organization" },
+                suspended_at = (string?)null,
+                permissions = new { metadata = "read", issues = "write", contents = "write", pull_requests = "write", deployments = "read", emails = "read" },
+                events = new[] { "issues", "issue_comment", "pull_request", "push", "deployment_status" },
+            }));
 
         _server.MapPost("/app/installations/{id:long}/access_tokens", async (long id, HttpRequest request) =>
         {
@@ -484,6 +496,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     {
         var gitHub = new FakeGitHub();
         gitHub.ServeRefsAndPullRequests();
+        gitHub.Deployments.Serve(gitHub._server, ByTheInstallation);
         await gitHub._server.StartAsync(cancellation);
         var address = gitHub._server.Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!.Addresses.Single();

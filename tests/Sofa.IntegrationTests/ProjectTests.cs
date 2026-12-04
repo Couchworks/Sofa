@@ -220,6 +220,27 @@ public class ProjectTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task A_new_Project_names_preview_its_Preview_environment_and_an_Admin_changes_it_or_leaves_it_empty_for_none_which_Code_hears()
+    {
+        var created = await CreateAsync("PRVENV");
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+
+        using var renamed = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/PRVENV/preview-environment",
+            new { environment = " pr-previews " }, Cancellation);
+        await CodeKeepsAsync(created.Id, "pr-previews");
+        using var cleared = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/PRVENV/preview-environment",
+            new { environment = "" }, Cancellation);
+        await CodeKeepsAsync(created.Id, "(none)");
+        using var tooLong = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/PRVENV/preview-environment",
+            new { environment = new string('p', 256) }, Cancellation);
+
+        Assert.Equal("preview", created.PreviewEnvironment);
+        Assert.Equal("pr-previews", (await renamed.Content.ReadFromJsonAsync<Project>(Cancellation))!.PreviewEnvironment);
+        Assert.Null((await cleared.Content.ReadFromJsonAsync<Project>(Cancellation))!.PreviewEnvironment);
+        Assert.Equal(HttpStatusCode.BadRequest, tooLong.StatusCode);
+    }
+
+    [Fact]
     public async Task Nobody_outside_the_Workspace_reads_its_Projects()
     {
         using var ada = await sofa.AdaSignedInAsync(Cancellation);
@@ -231,6 +252,12 @@ public class ProjectTests(SofaApp sofa)
         Assert.Equal(HttpStatusCode.Forbidden, elsewhere.StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, anonymous.StatusCode);
     }
+
+    private Task<string> CodeKeepsAsync(Guid projectId, string environment) =>
+        EventuallyAsync(async () => await sofa.Database.ScalarAsync<string>(
+            "select coalesce(preview_environment, '(none)') from code.bindings where project_id = @id", ("id", projectId)) is var kept && kept == environment
+            ? kept
+            : null);
 
     private async Task<Project> TheDemoProjectAsync() => (await sofa.TheDemoProject).Deserialize<Project>(JsonSerializerOptions.Web)!;
 
@@ -279,7 +306,9 @@ public class ProjectTests(SofaApp sofa)
     private sealed record ProjectSummary(Guid Id, string Key, string Name, string RequestRepository, string RequestLabel);
 
     private sealed record Project(
-        Guid Id, string Key, string Name, Binding Requests, CodeBinding Code, List<Phase> Phases, List<AgentOfProject> Agents);
+        Guid Id, string Key, string Name, Binding Requests, CodeBinding Code, List<Phase> Phases, List<AgentOfProject> Agents,
+        string? PreviewEnvironment = null);
+
 
     private sealed record Binding(Guid ConnectionId, string Repository, string Label);
 
