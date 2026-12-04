@@ -69,6 +69,14 @@ public class ConnectionRulesTests
     }
 
     [Fact]
+    public void An_organisations_installation_lists_no_account_permission_such_as_email_addresses_and_lacks_none_for_it()
+    {
+        var granted = SofasGitHubGrants.Permissions.Where(p => p.Key != "emails").ToDictionary();
+
+        Assert.Empty(ConnectionRules.MissingGrants(granted, SofasGitHubGrants.Events));
+    }
+
+    [Fact]
     public void A_permission_granted_only_to_read_where_Sofa_asks_to_write_is_missing_and_one_granted_to_write_where_it_reads_is_not()
     {
         var granted = new Dictionary<string, string>(SofasGitHubGrants.Permissions) { ["contents"] = "read", ["deployments"] = "write" };
