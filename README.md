@@ -106,6 +106,16 @@ A new manifest can't change an App that exists, so an App created before this ne
 
 Without the email permission, GitHub accounts still sign in when linked or added by login, but none is matched by email.
 
+#### An App created before Previews
+
+Sofa learns where a Preview is from GitHub's deployments (ADR 0083), so the App reads them and hears their statuses. An App created before needs, in the App's settings on GitHub:
+
+1. **Permissions & events → Repository permissions → Deployments**: *Read-only*.
+2. **Permissions & events → Subscribe to events → Deployment status**: checked. Save.
+3. An owner of each account the App is installed on accepts the new permission, on the account's **Settings → GitHub Apps** (for an organisation, `https://github.com/organizations/<org>/settings/installations`) → the App → **Review request**.
+
+Until then **GitHub** under Admin shows the Connection as *Needs permissions*, naming what its installation hasn't granted, which Connections reads from GitHub each time the page opens, and no Preview is ever learnt.
+
 Users added by login before Sofa kept their GitHub account id, and who never signed in, are removed when Identity next starts; add them again.
 
 Connections seals the App's private key, webhook secret and client secret with envelope encryption under a key encryption key from configuration (`Credentials:KeyEncryptionKey`). Locally Aspire generates it once and keeps it as `Parameters:connections-key-encryption-key` in `~/.aspire/secrets/<the app host's UserSecretsId>/Development.json`, not in user secrets; lose it and the App's credentials can't be opened, so the App must be created again. To rotate it, set a new key and list the old one under `Credentials:RetiredKeyEncryptionKeys`.
@@ -114,7 +124,7 @@ The pages for the GitHub App, Connections and adding Users are for a Workspace's
 
 ### Projects, Agents and the Flow
 
-**Projects** in the web client shows each of the Workspace's Projects as a card: its key and name, where its Requests come from and their label, the Repositories its code lives in, and how many of its Work Items wait for a User, are under way or are done, each linking to Work Items filtered that way. An Admin creates one from **New Project** in the sidebar, a dialog that lands on the new Project's page, with a key, such as `DEMO`, unique in the Workspace and never changed, and binds it through one of the Workspace's Connections to a Request Provider (the Repository whose issues come in, and the label that marks them for Sofa) and a Code Provider (one or more Repositories). Flow checks with Connections that the Connection is the Workspace's and reaches each Repository (ADR 0030). Only an Admin changes a binding, and the Project's **Package hosts**: the hosts its Implement Runs may download packages from beside npm's, NuGet's and PyPI's registries, named exactly, at most 20 (`PUT /api/workspaces/{workspaceId}/projects/{key}/package-hosts` with `{"hosts":[…]}`).
+**Projects** in the web client shows each of the Workspace's Projects as a card: its key and name, where its Requests come from and their label, the Repositories its code lives in, and how many of its Work Items wait for a User, are under way or are done, each linking to Work Items filtered that way. An Admin creates one from **New Project** in the sidebar, a dialog that lands on the new Project's page, with a key, such as `DEMO`, unique in the Workspace and never changed, and binds it through one of the Workspace's Connections to a Request Provider (the Repository whose issues come in, and the label that marks them for Sofa) and a Code Provider (one or more Repositories). Flow checks with Connections that the Connection is the Workspace's and reaches each Repository (ADR 0030). Only an Admin changes a binding, and the Project's **Package hosts**: the hosts its Implement Runs may download packages from beside npm's, NuGet's and PyPI's registries, named exactly, at most 20 (`PUT /api/workspaces/{workspaceId}/projects/{key}/package-hosts` with `{"hosts":[…]}`), and its **Previews**: the GitHub environment its Previews deploy to, `preview` for a new Project and none for one created before, which an Admin names or leaves empty for a Project without Previews (`PUT /api/workspaces/{workspaceId}/projects/{key}/preview-environment` with `{"environment":"preview"}` or `null`).
 
 Every new Project starts with the Flow Triage → Spec → Plan → Implement, with the Gates and Sandboxes of `docs/default-flow.md`: Plan is a Panel of three Planners and the Lead's Synthesis, every other Phase Solo. It has its own Triager (Haiku), Lead (Opus), Builder (Opus) and Planners (the Simplest Planner on Sonnet, the Robust and the Experience Planner on Opus), registered with Identity as actors owned by the Workspace's Team. A Project's page shows them; every User of the Workspace has Write in its Projects (ADR 0031), so they change an Agent's role, instructions and model (`opus`, `sonnet`, `haiku` or a full model name, passed to Claude Code's `--model`) and a Phase's cast, Gate, Sandbox and instructions: what its Agent is told to do in that Phase, which starts as `docs/default-flow.md` says (see *The Flow* below).
 
@@ -198,6 +208,12 @@ What a Run's tools may never do, and what that does and doesn't protect, is in A
 #### Pull requests
 
 Code hears GitHub's `pull_request` events and sends its own `PullRequestOpened`, `PullRequestMerged` and `PullRequestClosedUnmerged`, naming the Work Item whose key is in the pull request's title, or else its branch (ADR 0047), and whether its base is the Repository's default branch; after every push to a default branch, and whenever a pull request is opened or pushed to, Code asks GitHub whether each open pull request into it still merges, asking again every few seconds while GitHub works it out, and sends `PullRequestConflicting` or `PullRequestMergeable` when the answer changes; its log shows each, such as `Code sent PullRequestMerged for DEMO-1: pull request acme/demo#7`. Flow hears them to finish its Work Items (see *The Flow*). `GET /api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/pull-requests` lists a Work Item's pull requests, each read from GitHub again.
+
+#### Previews
+
+A Preview is built and hosted by the Project's own pipeline; Sofa learns where it is from GitHub's deployments (ADR 0083). Code hears every `deployment_status` to the environment a Project names and keeps the latest per Repository, environment and commit. It follows the head of each open pull request into the main branch, which is a root's Integration branch (ADR 0086), and when the latest status for that head is `success` it sends `PreviewReady` with the status's `environment_url`, and for `failure` or `error`, `PreviewFailed` with its description and log address; a status for any other commit, or one still under way, tells Flow nothing. When a head is first followed and Code has heard no status for it, Code reads that commit's deployments from GitHub once, in case it deployed before the pull request opened. Its log shows each, such as `Code sent PreviewReady for WEB-12: 4f1c… of Couchworks/sofa-trial-web is at https://….pages.dev`. Flow keeps the latest on the Work Item; the root's page links to its Preview, naming the commit it shows, or says it failed and links to its log, and the Work Items list links to each ready Preview.
+
+A Project's workflow makes a Preview by deploying a branch's own head on `push` and declaring a deployment in its Preview environment, as `cloudflare/wrangler-action` does with `gitHubToken` and `pages deploy dist --branch=<branch>`, or any job with `environment: { name: preview, url: … }`.
 
 #### Showing it on GitHub and with Claude
 
