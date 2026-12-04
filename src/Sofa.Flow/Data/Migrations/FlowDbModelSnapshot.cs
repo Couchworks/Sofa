@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130174430_KeepTheIntegrationBranchOfASplit";
+    public override string LastMigrationId => "20261204122333_KeepPreviewsAndAProjectsPreviewEnvironment";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -213,6 +213,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .IsRequired()
                     .HasColumnType("text[]")
                     .HasColumnName("package_hosts");
+
+                b.Property<string>("PreviewEnvironment")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("preview_environment");
 
                 b.Property<Guid>("RequestConnectionId")
                     .HasColumnType("uuid")
@@ -532,6 +537,31 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<int?>("PlaceInPlan")
                     .HasColumnType("integer")
                     .HasColumnName("place_in_plan");
+
+                b.Property<string>("PreviewAddress")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("preview_address");
+
+                b.Property<string>("PreviewCommit")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("preview_commit");
+
+                b.Property<string>("PreviewDescription")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("preview_description");
+
+                b.Property<string>("PreviewLogUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("preview_log_url");
+
+                b.Property<string>("PreviewState")
+                    .HasMaxLength(10)
+                    .HasColumnType("character varying(10)")
+                    .HasColumnName("preview_state");
 
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")

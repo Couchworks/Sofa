@@ -12,6 +12,8 @@ public sealed class CodeBinding
 
     public List<string> Repositories { get; set; } = [];
 
+    public string? PreviewEnvironment { get; set; }
+
     public bool Removed { get; set; }
 
     public long Version { get; set; }

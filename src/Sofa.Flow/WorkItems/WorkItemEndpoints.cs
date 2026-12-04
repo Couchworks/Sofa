@@ -63,7 +63,8 @@ public static class WorkItemEndpoints
                     root?.Split.RunsItsChildrenRead ?? [])
                 : null,
             [.. children.Select(c => new ChildOfAWorkItem(c.Id, c.Key, c.Title, c.State, c.Phase, c.Waiting, c.PullRequest, KeysOf(c.BlockedBy, keys)))],
-            workItem.IntegrationBranch));
+            workItem.IntegrationBranch,
+            workItem.Preview));
     }
 
     private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>
@@ -126,6 +127,7 @@ public static class WorkItemEndpoints
             w.ParentId is { } parentId ? rootKeys.GetValueOrDefault(parentId) : null,
             projectKeys.GetValueOrDefault(w.ProjectId, ""),
             w.Waiting,
-            w.DoneAt))];
+            w.DoneAt,
+            w.PreviewAddress))];
     }
 }

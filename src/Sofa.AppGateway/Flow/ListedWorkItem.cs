@@ -15,4 +15,5 @@ public sealed record ListedWorkItem(
     Track? Track,
     string? RootKey,
     WaitDetails? Waiting,
-    DateTimeOffset? DoneAt);
+    DateTimeOffset? DoneAt,
+    string? PreviewAddress);

@@ -8,4 +8,5 @@ public sealed record ProjectDetails(
     CodeProviderBinding Code,
     IReadOnlyList<PhaseDetails> Phases,
     IReadOnlyList<AgentDetails> Agents,
-    IReadOnlyList<string> PackageHosts);
+    IReadOnlyList<string> PackageHosts,
+    string? PreviewEnvironment = null);

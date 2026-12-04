@@ -68,6 +68,7 @@ public static class ProjectHandler
             KeepsIssueState = requests.KeepsIssueState,
             CodeConnectionId = code!.ConnectionId,
             CodeRepositories = [.. code.Repositories],
+            PreviewEnvironment = ProjectRules.NewProjectsPreviewEnvironment,
             CreatedAt = now,
         };
         var (agents, phases) = DefaultFlow.For(project.Id, project.WorkspaceId, team.Id, now);
@@ -147,6 +148,28 @@ public static class ProjectHandler
 
         project.PackageHosts = [.. hosts];
         return FlowAnswer.Done;
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(SetPreviewEnvironment command, FlowDb db, CancellationToken cancellation)
+    {
+        if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
+        {
+            return (NoSuchProject, []);
+        }
+
+        var (environment, problem) = ProjectRules.PreviewEnvironmentOf(command.Environment);
+        if (problem is not null)
+        {
+            return (FlowAnswer.Refused(FlowRefusal.Invalid, problem), []);
+        }
+
+        if (environment == project.PreviewEnvironment)
+        {
+            return (FlowAnswer.Done, []);
+        }
+
+        project.PreviewIn(environment);
+        return (FlowAnswer.Done, [project.Bound]);
     }
 
     public static async Task<FlowAnswer> Handle(ConfigurePhase command, FlowDb db, CancellationToken cancellation)

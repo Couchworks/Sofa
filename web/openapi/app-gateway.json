@@ -1111,6 +1111,97 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/preview-environment": {
+      "put": {
+        "tags": [
+          "ProjectAdminEndpoints"
+        ],
+        "summary": "Names the GitHub environment the Project's Previews deploy to, or none for a Project without Previews.",
+        "operationId": "SetPreviewEnvironment",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewEnvironment"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}": {
       "get": {
         "tags": [
@@ -3783,6 +3874,15 @@
           },
           "suspended": {
             "type": "boolean"
+          },
+          "missingGrants": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "type": "string"
+            }
           }
         }
       },
@@ -4148,7 +4248,8 @@
           "track",
           "rootKey",
           "waiting",
-          "doneAt"
+          "doneAt",
+          "previewAddress"
         ],
         "type": "object",
         "properties": {
@@ -4227,6 +4328,12 @@
               "string"
             ],
             "format": "date-time"
+          },
+          "previewAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -4740,6 +4847,26 @@
           }
         }
       },
+      "PreviewEnvironment": {
+        "required": [
+          "environment"
+        ],
+        "type": "object",
+        "properties": {
+          "environment": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "PreviewState": {
+        "enum": [
+          "Ready",
+          "Failed"
+        ]
+      },
       "Priority": {
         "enum": [
           "Urgent",
@@ -4875,6 +5002,12 @@
             "items": {
               "type": "string"
             }
+          },
+          "previewEnvironment": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -5942,6 +6075,52 @@
             }
           },
           "integrationBranch": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "preview": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/WorkItemPreview"
+              }
+            ]
+          }
+        }
+      },
+      "WorkItemPreview": {
+        "required": [
+          "state",
+          "commit",
+          "address",
+          "description",
+          "logUrl"
+        ],
+        "type": "object",
+        "properties": {
+          "state": {
+            "$ref": "#/components/schemas/PreviewState"
+          },
+          "commit": {
+            "type": "string"
+          },
+          "address": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "description": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "logUrl": {
             "type": [
               "null",
               "string"

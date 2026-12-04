@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Bindings;
 using Sofa.Code.Data;
 using Sofa.Code.MergeQueue;
+using Sofa.Code.Previews;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Contracts.Code;
@@ -45,6 +46,8 @@ public static class GitHubEventHandler
                 await PullRequestChangedAsync(changed, workspaceId, connectionId, db, time, logger, cancellation),
             GitHubPayloads.Push when GitHubPayloads.ReadPush(received.Payload) is { } pushed =>
                 await PushedAsync(pushed, workspaceId, connectionId, db, app, time, logger, cancellation),
+            GitHubPayloads.DeploymentStatus when GitHubPayloads.ReadDeploymentStatus(received.Payload) is { } seen =>
+                [.. await new CodesPreviews(db, logger).HearAsync(seen, workspaceId, connectionId, cancellation)],
             _ => [],
         };
     }
@@ -60,6 +63,7 @@ public static class GitHubEventHandler
     {
         var outgoing = new OutgoingMessages();
         var mayNowMergeOrNot = changed.Open && changed.Action is "opened" or "reopened" or "synchronize";
+        var previews = new CodesPreviews(db, logger);
         var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch, changed.DefaultBranch,
             PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At, changed.HeadSha);
         foreach (var binding in await KeptBindings.HoldingAsync(db, workspaceId, connectionId, changed.Repository, cancellation))
@@ -69,6 +73,11 @@ public static class GitHubEventHandler
                 outgoing.Add((object)codesEvent);
                 logger.LogInformation("Code sent {Event} for {WorkItemKey}: pull request {Repository}#{Number}",
                     codesEvent.GetType().Name, codesEvent.PullRequest.WorkItemKey, changed.Repository, changed.Number);
+            }
+
+            foreach (var kept in db.PullRequests.Local.Where(p => p.ProjectId == binding.ProjectId && p.Repository == changed.Repository && p.Number == changed.Number))
+            {
+                outgoing.AddRange(await previews.HeadSeenAsync(kept, binding, cancellation));
             }
         }
 

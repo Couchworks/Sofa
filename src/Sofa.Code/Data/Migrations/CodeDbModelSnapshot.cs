@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261201102225_KeepTheBranchesAnIntegratorAlsoPushes";
+    public override string LastMigrationId => "20261204122212_KeepDeploymentStatusesForPreviews";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -39,6 +39,11 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ConnectionId")
                     .HasColumnType("uuid")
                     .HasColumnName("connection_id");
+
+                b.Property<string>("PreviewEnvironment")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("preview_environment");
 
                 b.Property<string>("ProjectKey")
                     .IsRequired()
@@ -149,6 +154,69 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                 b.ToTable("merge_queue", "code");
             });
 
+        modelBuilder.Entity("Sofa.Code.Previews.KeptPreviewStatus", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Address")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("address");
+
+                b.Property<DateTimeOffset>("At")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("at");
+
+                b.Property<string>("Commit")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("commit");
+
+                b.Property<string>("Description")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("description");
+
+                b.Property<string>("Environment")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("environment");
+
+                b.Property<string>("LogUrl")
+                    .HasMaxLength(2048)
+                    .HasColumnType("character varying(2048)")
+                    .HasColumnName("log_url");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("repository");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.Property<long>("StatusId")
+                    .HasColumnType("bigint")
+                    .HasColumnName("status_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_preview_statuses");
+
+                b.HasIndex("Repository", "Environment", "Commit")
+                    .IsUnique()
+                    .HasDatabaseName("ix_preview_statuses_repository_environment_commit");
+
+                b.ToTable("preview_statuses", "code");
+            });
+
         modelBuilder.Entity("Sofa.Code.PullRequests.KeptPullRequest", b =>
             {
                 b.Property<Guid>("Id")
@@ -174,6 +242,11 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(255)
                     .HasColumnType("character varying(255)")
                     .HasColumnName("default_branch");
+
+                b.Property<string>("DeploymentsReadOfCommit")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("deployments_read_of_commit");
 
                 b.Property<string>("HeadBranch")
                     .IsRequired()

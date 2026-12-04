@@ -261,6 +261,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/preview-environment": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Names the GitHub environment the Project's Previews deploy to, or none for a Project without Previews. */
+        put: operations["SetPreviewEnvironment"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}": {
         parameters: {
             query?: never;
@@ -824,6 +841,7 @@ export interface components {
             /** Format: date-time */
             addedAt: string;
             suspended: boolean;
+            missingGrants?: null | string[];
         };
         ContributionDetails: {
             /** Format: uuid */
@@ -929,6 +947,7 @@ export interface components {
             waiting: null | components["schemas"]["WaitDetails"];
             /** Format: date-time */
             doneAt: null | string;
+            previewAddress: null | string;
         };
         NamedRun: {
             run: components["schemas"]["RunDetails"];
@@ -1041,6 +1060,11 @@ export interface components {
             criteria?: string[];
             blockers?: (number | string)[];
         };
+        PreviewEnvironment: {
+            environment: null | string;
+        };
+        /** @enum {unknown} */
+        PreviewState: "Ready" | "Failed";
         /** @enum {unknown} */
         Priority: "Urgent" | "High" | "Medium" | "Low" | "None";
         ProblemDetails: {
@@ -1069,6 +1093,7 @@ export interface components {
             phases: components["schemas"]["PhaseDetails"][];
             agents: components["schemas"]["AgentDetails"][];
             packageHosts: string[];
+            previewEnvironment?: null | string;
         };
         ProjectSummary: {
             /** Format: uuid */
@@ -1346,6 +1371,14 @@ export interface components {
             part?: null | components["schemas"]["PartOfItsRoot"];
             children?: null | components["schemas"]["ChildOfAWorkItem"][];
             integrationBranch?: null | string;
+            preview?: null | components["schemas"]["WorkItemPreview"];
+        };
+        WorkItemPreview: {
+            state: components["schemas"]["PreviewState"];
+            commit: string;
+            address: null | string;
+            description: null | string;
+            logUrl: null | string;
         };
         WorkItemPullRequest: {
             repository: string;
@@ -2211,6 +2244,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PackageHosts"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetPreviewEnvironment: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewEnvironment"];
             };
         };
         responses: {

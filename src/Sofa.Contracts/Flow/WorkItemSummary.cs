@@ -14,4 +14,5 @@ public sealed record WorkItemSummary(
     string? RootKey = null,
     string ProjectKey = "",
     WaitDetails? Waiting = null,
-    DateTimeOffset? DoneAt = null);
+    DateTimeOffset? DoneAt = null,
+    string? PreviewAddress = null);

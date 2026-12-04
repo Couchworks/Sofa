@@ -17,6 +17,9 @@ public sealed class ConnectionsTokens(HttpClient connections)
     private static readonly IReadOnlyDictionary<string, string> ChangesRefs =
         new Dictionary<string, string> { ["metadata"] = "read", ["contents"] = "write" };
 
+    private static readonly IReadOnlyDictionary<string, string> ReadsDeployments =
+        new Dictionary<string, string> { ["metadata"] = "read", ["deployments"] = "read" };
+
     public async Task<TokenAnswer> IssueAsync(
         Guid connectionId, IReadOnlyList<string> repositoryNames, IReadOnlyDictionary<string, string> permissions, CancellationToken cancellation)
     {
@@ -39,6 +42,9 @@ public sealed class ConnectionsTokens(HttpClient connections)
 
     public async Task<string> ToChangeRefsOfAsync(Guid connectionId, string repository, CancellationToken cancellation) =>
         await TokenOrThrowAsync(connectionId, repository, ChangesRefs, cancellation);
+
+    public async Task<string> ToReadDeploymentsOfAsync(Guid connectionId, string repository, CancellationToken cancellation) =>
+        await TokenOrThrowAsync(connectionId, repository, ReadsDeployments, cancellation);
 
     public async Task<string?> AppBotAsync(CancellationToken cancellation)
     {
