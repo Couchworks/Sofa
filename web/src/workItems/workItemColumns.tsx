@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { createColumnHelper, createExpandedRowModel, createSortedRowModel, rowExpandingFeature, rowSortingFeature, sortFn_alphanumeric, sortFn_text, tableFeatures } from '@tanstack/react-table'
-import { ChevronRight } from 'lucide-react'
+import { ChevronRight, ExternalLink } from 'lucide-react'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { momentOf } from '@/lib/moments'
@@ -67,6 +67,17 @@ export const workItemColumns = column.columns([
   }),
   column.accessor((item) => item.phase ?? '', { id: 'phase', header: 'Phase', sortFn: 'text' }),
   column.accessor((item) => item.delegatedBy?.name ?? '', { id: 'delegatedBy', header: 'Delegated by', enableSorting: false }),
+  column.accessor((item) => item.previewAddress ?? '', {
+    id: 'preview',
+    header: 'Preview',
+    enableSorting: false,
+    cell: ({ row }) =>
+      row.original.previewAddress && (
+        <a href={row.original.previewAddress} aria-label={`Preview of ${row.original.key}`} className="inline-flex underline-offset-4 hover:underline">
+          <ExternalLink aria-hidden className="size-4" />
+        </a>
+      ),
+  }),
   column.accessor('openedAt', {
     header: 'Opened',
     sortFn: 'alphanumeric',

@@ -40,6 +40,13 @@ export function useChangingThePackageHosts() {
   return api.useMutation('put', `${projectApi}/package-hosts`, { onSuccess: confirming('Package hosts saved.', () => invalidate(isAboutProjects)) })
 }
 
+export function useChangingThePreviewEnvironment() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${projectApi}/preview-environment`, {
+    onSuccess: confirming('Preview environment saved.', () => invalidate(isAboutProjects)),
+  })
+}
+
 export function useChangingAnAgent() {
   const invalidate = useInvalidation()
   return api.useMutation('put', `${projectApi}/agents/{agentId}`, { onSuccess: confirming('Agent saved.', () => invalidate(isAboutProjects)) })

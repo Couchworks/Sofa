@@ -50,3 +50,7 @@ export const runStates: Record<RunState, string> = {
 export function isWaitingOnAUser(state: WorkItemState) {
   return state === 'AwaitsAnswer' || state === 'AwaitsApproval' || state === 'AwaitsUser'
 }
+
+export function shortCommit(commit: string) {
+  return commit.slice(0, 7)
+}
