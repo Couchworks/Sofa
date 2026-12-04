@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Markdown } from './Markdown'
@@ -26,6 +27,13 @@ export function PartCard({ root, part }: { root: string; part: NonNullable<WorkI
             {part.blockedBy.length === 0
               ? 'Nothing blocks it.'
               : `It starts ${onceDone(part.blockedBy)}.`}
+          </p>
+          <p className="text-muted-foreground">
+            Its work is shown with the rest of {root}’s in{' '}
+            <Link to="/work-items/$workItemKey/$tab" params={{ workItemKey: root, tab: 'validation' }} className="text-foreground underline underline-offset-4">
+              {root}’s Validation guide
+            </Link>
+            .
           </p>
         </CardContent>
       </section>

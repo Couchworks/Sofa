@@ -1,4 +1,5 @@
 using Microsoft.EntityFrameworkCore;
+using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
 using Sofa.Flow.Data;
 
@@ -23,7 +24,10 @@ public static class ReportHandler
             return null;
         }
 
+        var guide = report.Phase == PhaseName.Showcase
+            ? (await db.WorkItemRuns.AsNoTracking().SingleOrDefaultAsync(r => r.RunId == report.RunId, cancellation))?.Guide
+            : null;
         return new PostReport(workItem.RequestId, workItem.Key, report.Phase,
-            ReportRules.SummaryOf(contribution.Markdown), ReportRules.DetailOf(contribution));
+            ReportRules.SummaryOf(contribution.Markdown), ReportRules.DetailOf(contribution), Guide: guide);
     }
 }

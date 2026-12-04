@@ -6349,6 +6349,15 @@
                 "$ref": "#/components/schemas/ValidationGuide"
               }
             ]
+          },
+          "earlierGuides": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/ValidationGuide"
+            }
           }
         }
       },

@@ -8,10 +8,12 @@ public sealed class WorkItemShowcase(WorkItem workItem)
 {
     private const int ShortCommit = 7;
 
-    public ValidationGuide? Guide =>
-        workItem.Runs.Where(r => r.Phase == PhaseName.Showcase && r.Checks is not null).OrderBy(r => r.EndedAt).LastOrDefault() is { } showcased
-            ? new ValidationGuide(showcased.RunId, showcased.ShowcasedCommit, showcased.ShowcasedAddress, showcased.Checks!)
-            : null;
+    public ValidationGuide? Guide => Guides.LastOrDefault();
+
+    public IReadOnlyList<ValidationGuide> EarlierGuides => Guides.SkipLast(1).ToList();
+
+    private IEnumerable<ValidationGuide> Guides =>
+        workItem.Runs.OrderBy(r => r.EndedAt).Select(r => r.Guide).OfType<ValidationGuide>();
 
     private bool HasBeenShowcased => workItem.Runs.Any(r => r.Phase == PhaseName.Showcase);
 

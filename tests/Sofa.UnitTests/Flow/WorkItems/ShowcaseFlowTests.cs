@@ -234,13 +234,14 @@ public class ShowcaseFlowTests : TestWorkItems
     }
 
     [Fact]
-    public void A_showcased_root_awaits_its_pull_request_in_Showcase()
+    public void A_showcased_root_reports_its_guide_and_awaits_its_pull_request_in_Showcase()
     {
         var root = Showcasing();
+        var runId = UnderWay(root);
 
         var showcased = root.HearRunEnded(Finishing(root, "showcased"), WithAShowcase, Now);
 
-        Assert.Empty(showcased);
+        Assert.Equal([new ReportPhase(PhaseName.Showcase, runId)], showcased);
         Assert.Equal((WorkItemState.AwaitsPullRequest, PhaseName.Showcase), (root.State, root.Phase));
         Assert.Equal(PhaseOutcomes.Showcased.Name, root.PhaseEnds.Last().Outcome);
     }
@@ -257,6 +258,26 @@ public class ShowcaseFlowTests : TestWorkItems
         var guide = root.Showcase.Guide!;
         Assert.Equal((runId, Head, Address), (guide.RunId, guide.Commit, guide.PreviewAddress));
         Assert.Equivalent(checks, guide.Checks, strict: true);
+    }
+
+    [Fact]
+    public void A_guide_from_before_the_head_moved_is_kept_as_an_earlier_one_beside_the_new_heads()
+    {
+        var root = Showcased();
+        var firstRunId = root.Showcase.Guide!.RunId;
+        root.Showcase.HearHead(NewHead, WithAShowcase, Later);
+        root.Showcase.HearPreview(ReadyAt(NewHead, NewAddress), WithAShowcase, Later);
+
+        root.HearRunEnded(Finishing(root, "showcased"), WithAShowcase, Later);
+
+        Assert.Equal((NewHead, NewAddress), (root.Showcase.Guide!.Commit, root.Showcase.Guide.PreviewAddress));
+        Assert.Equal([(firstRunId, Head, Address)], root.Showcase.EarlierGuides.Select(g => (g.RunId, g.Commit, g.PreviewAddress)));
+    }
+
+    [Fact]
+    public void A_root_showcased_once_has_no_earlier_guide()
+    {
+        Assert.Empty(Showcased().Showcase.EarlierGuides);
     }
 
     [Fact]

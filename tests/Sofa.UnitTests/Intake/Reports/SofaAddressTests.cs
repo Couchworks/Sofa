@@ -9,4 +9,10 @@ public sealed class SofaAddressTests
         Assert.Equal(
             new Uri("https://sofa.example.com/work-items/WEB-7"),
             new SofaAddress(new Uri("https://sofa.example.com/")).OfWorkItem("WEB-7"));
+
+    [Fact]
+    public void A_roots_Validation_guide_is_linked_by_its_section_of_the_roots_page() =>
+        Assert.Equal(
+            new Uri("https://sofa.example.com/work-items/WEB-7/validation"),
+            new SofaAddress(new Uri("https://sofa.example.com/")).OfValidationGuide("WEB-7"));
 }

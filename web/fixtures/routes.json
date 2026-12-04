@@ -123,6 +123,35 @@
     "heading": "WEB-14"
   },
   {
+    "name": "work-item-validation",
+    "path": "/work-items/WEB-12/validation",
+    "heading": "WEB-12"
+  },
+  {
+    "name": "work-item-validation-screenshot-open",
+    "path": "/work-items/WEB-12/validation",
+    "heading": "WEB-12",
+    "opens": {
+      "role": "button",
+      "name": "Open check-1.png large"
+    }
+  },
+  {
+    "name": "work-item-validation-awaiting-preview",
+    "path": "/work-items/WEB-13/validation",
+    "heading": "WEB-13"
+  },
+  {
+    "name": "work-item-validation-preview-not-ready",
+    "path": "/work-items/WEB-14/validation",
+    "heading": "WEB-14"
+  },
+  {
+    "name": "work-item-validation-without-a-preview",
+    "path": "/work-items/WEB-15/validation",
+    "heading": "WEB-15"
+  },
+  {
     "name": "work-item-small-track",
     "path": "/work-items/DOTNET-2",
     "heading": "DOTNET-2"

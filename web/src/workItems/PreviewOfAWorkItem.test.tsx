@@ -1,20 +1,11 @@
-import { renderAt } from '@/test/renderAt'
 import { screen } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
-import { fakeGateway } from '@/test/fakeGateway'
-import { me } from '@/test/signedIn'
-import { api, awaitingTheSpec, demoProject, project, userNames, workItemApi } from '@/test/workItems'
+import { openTheWorkItem } from '@/test/workItemPage'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
 function showing(preview: unknown) {
-  fakeGateway({
-    'GET /api/me': { body: me(false) },
-    [`GET ${project}`]: { body: demoProject },
-    [`GET ${api}/user-names`]: { body: userNames },
-    [`GET ${workItemApi}`]: { body: { ...awaitingTheSpec, preview } },
-  })
-  renderAt('/work-items/DEMO-1')
+  openTheWorkItem({ preview })
 }
 
 test('a root’s page links to its Preview once it is ready, naming the commit it shows', async () => {
