@@ -14,6 +14,12 @@ export function standingOf(item: WorkItem, nameOf: (userId: string | null | unde
   if (!validation) return null
   const at = validation.head ? ` at ${shortCommit(validation.head)}` : ''
   if (validation.standing === 'Unverified') return 'Merged Unverified: it waits for a User to Accept it or file a Correction.'
+  if (validation.accept?.with) {
+    const accepted = `Accepted with ${validation.accept.with} by ${acceptedBy(validation.accept, nameOf)}${at}`
+    return item.state === 'Done'
+      ? `${accepted}, merged in ${validation.accept.with}’s merge.`
+      : `${accepted}: it reaches the main branch in ${validation.accept.with}’s merge.`
+  }
   if (validation.accept && item.state === 'Done') return `Accepted by ${acceptedBy(validation.accept, nameOf)}${at}.`
   if (validation.accept) {
     return `Accepted by ${acceptedBy(validation.accept, nameOf)}${at}: ${validation.mergeStarted ? 'Sofa is merging it.' : 'Sofa merges it next.'}`

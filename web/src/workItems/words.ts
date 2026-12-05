@@ -28,6 +28,7 @@ export const workItemStates: Record<WorkItemState, string> = {
   QueuedToMerge: 'Queued for Sofa to merge',
   AwaitsPreview: 'Waiting for its Preview',
   AwaitsValidation: 'Waiting for Validation',
+  AwaitsTheStack: 'Accepted with the Request above it, merging with it',
 }
 
 type ValidationMode = components['schemas']['ValidationMode']
