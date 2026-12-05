@@ -241,7 +241,7 @@ public static class Briefs
 
             ## The conflict to resolve
 
-            Its pull request {integration.PullRequestUrl} no longer merges into the main branch, which moved since its children merged into the Integration branch. Your own branch is the Integration branch, {integration.OwnBranch}, checked out as last pushed: it carries every child's work. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, which is the main branch, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, the pull request waits for a User's merge again.
+            Its pull request {integration.PullRequestUrl} no longer merges into the main branch, which moved since the Request's work reached the Integration branch. Your own branch is the Integration branch, {integration.OwnBranch}, checked out as last pushed: it carries all of the Request's work. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, which is the main branch, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, the pull request waits for a User's merge again.
             """,
     };
 

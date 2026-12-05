@@ -8,6 +8,8 @@ public sealed class WorkItemMerge(WorkItem workItem)
 {
     public const int MostIntegrationsInARow = 3;
 
+    private bool IsARootIntoTheMainBranch => !workItem.IsAChild && workItem.State != WorkItemState.AwaitsChildren;
+
     internal bool OpensFromItsIntegrationBranch => !workItem.IsAChild && workItem.IntegrationBranch is not null && workItem.State != WorkItemState.AwaitsChildren;
 
     public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now, FlowOfAProject? flow = null)
@@ -55,7 +57,7 @@ public sealed class WorkItemMerge(WorkItem workItem)
 
     internal List<FlowStep> ResolveTheConflict(string url, FlowOfAProject? flow, DateTimeOffset now)
     {
-        if (flow is null || !flow.Has(PhaseName.Integrate) || !(workItem.MergesIntoAnIntegrationBranch || OpensFromItsIntegrationBranch))
+        if (flow is null || !flow.Has(PhaseName.Integrate) || !(workItem.MergesIntoAnIntegrationBranch || IsARootIntoTheMainBranch))
         {
             return AwaitAConflictResolved(url, now);
         }

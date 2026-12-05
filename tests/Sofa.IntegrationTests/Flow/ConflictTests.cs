@@ -1,4 +1,3 @@
-using System.Net;
 using static Sofa.IntegrationTests.Flow.TestFlows;
 
 namespace Sofa.IntegrationTests.Flow;
@@ -13,7 +12,7 @@ public class ConflictTests(SofaApp sofa)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_pull_request_left_conflicting_by_a_merge_into_main_waits_in_the_Inbox_and_Resolve_sends_it_back_to_the_Builder()
+    public async Task An_unsplit_roots_pull_request_left_conflicting_by_a_merge_into_main_is_resolved_by_the_Integrator_without_a_User()
     {
         const long issue = 150;
         const long pull = 151;
@@ -28,27 +27,26 @@ public class ConflictTests(SofaApp sofa)
         await _flows.WorkItemUntilAsync(xan, project, "CONF-1", w => w.PullRequest?.State == "Open");
         sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false, Mergeable: false, NotWorkedOutFor: 1);
         await GitHubWebhooks.PushedAsync(sofa, Demo, "refs/heads/main", new string('a', 40), new string('b', 40), FakeGitHub.Rae.Login);
-        var conflicting = await _flows.WorkItemUntilAsync(xan, project, "CONF-1", w => w.Waiting?.Kind == "PullRequestConflicting");
-        var inTheInbox = await _flows.InboxUntilAsync(xan, items => items.SingleOrDefault(i => i.Kind == "PullRequestConflicting"));
-
-        var resolving = await _flows.DecideAsync(xan, project, "CONF-1", "pull-request/resolution", new { });
-        var resolved = await _flows.WorkItemUntilAsync(xan, project, "CONF-1",
-            w => w.State == "AwaitsPullRequest" && w.Runs.Count(r => r.Phase == "Implement") == 2);
-        var brief = await _flows.BriefOfAsync(xan, resolved.Runs.Last(r => r.Phase == "Implement").RunId);
+        var integrating = await _flows.WorkItemUntilAsync(xan, project, "CONF-1", w => w.Runs.Any(r => r.Phase == "Integrate"));
+        var integratorRun = integrating.Runs.Single(r => r.Phase == "Integrate").RunId;
+        var grant = await _branches.GrantOfAsync(integratorRun);
+        var brief = await _flows.BriefOfAsync(xan, integratorRun);
         sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
-        await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "synchronize", "CONF-1: Fix the title", "sofa/CONF-1");
+        var awaitingItsMergeAgain = await _flows.WorkItemUntilAsync(xan, project, "CONF-1",
+            w => w.State == "AwaitsPullRequest" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "closed", "CONF-1: Fix the title", "sofa/CONF-1", merged: true);
         var done = await _flows.WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "Done");
-        var inboxOnceDone = await _flows.InboxUntilAsync(xan, items => items.Any(i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal)) ? null : items);
+        var inbox = await _flows.InboxAsync(xan);
 
-        Assert.Equal(("AwaitsUser", "Review"), (conflicting.State, conflicting.Phase));
-        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", conflicting.Waiting!.Why);
-        Assert.Equal("https://github.com/acme/demo/pull/151", inTheInbox.Url);
-        Assert.Equal(HttpStatusCode.OK, resolving.StatusCode);
-        Assert.Contains("## Resolving a conflict", brief);
-        Assert.Contains("https://github.com/acme/demo/pull/151 conflicts with the main branch", brief);
+        Assert.Equal("sofa/CONF-1", grant.OwnBranch);
+        Assert.Empty(grant.AlsoPushes);
+        Assert.Contains("https://github.com/acme/demo/pull/151 no longer merges into the main branch", brief);
+        Assert.Contains("Your own branch is the Integration branch, sofa/CONF-1", brief);
+        Assert.Contains("`git merge origin/HEAD`", brief);
+        Assert.Equal("Finished: integrated", awaitingItsMergeAgain.Runs.Single(r => r.Phase == "Integrate").EndedAs);
+        Assert.Null(awaitingItsMergeAgain.Waiting);
+        Assert.DoesNotContain(inbox, i => i.WorkItemKey == "CONF-1");
         Assert.Equal(151L, done.PullRequest!.Number);
-        Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("CONF-1", StringComparison.Ordinal));
     }
 
     [Fact]

@@ -7,7 +7,7 @@ namespace Sofa.IntegrationTests.Flow;
 public class ShowcaseTests(SofaApp sofa)
 {
     private const string Demo = TestProjects.DemoRepository;
-    private const string Api = "acme/api";
+    private const string Shop = "acme/shop";
     private const string ForgetsAScreenshotFirst = "STUB: forget a screenshot";
     private const string ReviewTakesAWhile = "STUB: take 8s";
 
@@ -144,8 +144,8 @@ public class ShowcaseTests(SofaApp sofa)
     {
         const long issue = 380;
         const string head = "5b05000000000000000000000000000000000001";
-        var flows = new TestFlows(sofa, Api);
-        var branches = new TestIntegrationBranches(sofa, Api);
+        var flows = new TestFlows(sofa, Shop);
+        var branches = new TestIntegrationBranches(sofa, Shop);
         var (rex, _) = await flows.UserWithARunnerAsync(FakeGitHub.Rex, "Rex's key", runsAtOnce: 3);
         var project = await flows.ProjectAsync("SHOWS", "sofa-shows", new()
         {
@@ -162,8 +162,8 @@ public class ShowcaseTests(SofaApp sofa)
 
         var rootPullRequest = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.PullRequestsOpenedBySofa.SingleOrDefault(p => p.HeadBranch == "sofa/SHOWS-1")));
         var waiting = await flows.WorkItemUntilAsync(rex, project, "SHOWS-1", w => w is { Phase: "Showcase", State: "AwaitsPreview", PullRequest: not null });
-        await HeadFollowedAsync(Api, rootPullRequest.Number, "synchronize", rootPullRequest.Title, "sofa/SHOWS-1", head);
-        await GitHubWebhooks.DeploymentStatusAsync(sofa, sofa.GitHub.Deployments.Deploy(Api, head, "success", "https://4444.sofa-shows.pages.dev"));
+        await HeadFollowedAsync(Shop, rootPullRequest.Number, "synchronize", rootPullRequest.Title, "sofa/SHOWS-1", head);
+        await GitHubWebhooks.DeploymentStatusAsync(sofa, sofa.GitHub.Deployments.Deploy(Shop, head, "success", "https://4444.sofa-shows.pages.dev"));
         var showcased = await ShowcasedAsync(rex, project, "SHOWS-1", runs: 1, flows);
         var integratedReport = await flows.ReportOnAsync(issue, "Integrated");
 

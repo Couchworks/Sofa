@@ -88,6 +88,7 @@ public sealed class FakeGitHub : IAsyncDisposable
         new("acme/demo", Private: false),
         new("acme/web", Private: true),
         new("acme/api", Private: true),
+        new("acme/shop", Private: true),
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
