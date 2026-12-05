@@ -233,5 +233,15 @@
     "name": "inbox-validate-stack",
     "path": "/inbox/01a23910-0000-7000-8000-0000000000a3",
     "heading": "Inbox"
+  },
+  {
+    "name": "work-item-follow-ups",
+    "path": "/work-items/WEB-18",
+    "heading": "WEB-18"
+  },
+  {
+    "name": "work-item-follow-up",
+    "path": "/work-items/WEB-19",
+    "heading": "WEB-19"
   }
 ]
