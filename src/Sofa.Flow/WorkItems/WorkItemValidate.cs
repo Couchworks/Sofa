@@ -67,7 +67,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
 
         return wasAwaitingAnAccept
             ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!), AwaitTheMerge(now, acceptedWithIt ?? []), .. steps])
-            : UsersDecision.Taken(steps);
+            : UsersDecision.Taken([.. steps, .. BlockedHere ? [new CheckTheBlockers()] : Array.Empty<FlowStep>()]);
     }
 
     internal List<FlowStep> AcceptWith(string upper, Guid byUserId, DateTimeOffset now)
