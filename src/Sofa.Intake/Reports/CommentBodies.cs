@@ -73,17 +73,20 @@ public static class CommentBodies
         _ => ".",
     };
 
-    public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa, string? with = null) =>
+    public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa, string? with = null,
+        bool afterItsMerge = false) =>
         $"""
         ### {kind} · {workItemKey}
 
-        {(with is null ? WhatTheValidationDid(workItemKey, kind, head, by) : WhatTheStacksValidationDid(workItemKey, kind, head, by, with))}
+        {(with is null ? WhatTheValidationDid(workItemKey, kind, head, by, afterItsMerge) : WhatTheStacksValidationDid(workItemKey, kind, head, by, with))}
 
         [See {workItemKey}'s Validation guide in Sofa]({guideInSofa})
         """;
 
-    private static string WhatTheValidationDid(string workItemKey, ValidationReportKind kind, string head, string by) => kind switch
+    private static string WhatTheValidationDid(string workItemKey, ValidationReportKind kind, string head, string by, bool afterItsMerge) => kind switch
     {
+        ValidationReportKind.Accepted when afterItsMerge =>
+            $"{by} accepted {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]}, which had already merged into the main branch Unverified.",
         ValidationReportKind.Accepted => $"{by} accepted {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]}, so Sofa merges it into the main branch.",
         _ => $"{by} withdrew the Accept of {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]} before its merge started.",
     };

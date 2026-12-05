@@ -73,6 +73,7 @@ public class ValidateTests(SofaApp sofa)
         using var accepted = await _flows.DecideAsync(val, project, "VALA-1", "validation/accept", new { head });
         var acceptedAfterwards = await _flows.WorkItemUntilAsync(val, project, "VALA-1", w => w.Validation?.Standing == "Accepted");
         var mergedReport = await _flows.ReportOnAsync(issue, "Merged");
+        var acceptedReport = await _flows.ReportOnAsync(issue, "Accepted");
 
         Assert.Equal(head, mergeAsked.Sha);
         Assert.Equal(("Autonomous", true), (unverified.Validation!.Mode, unverified.Validation.ModeChosenForTheRequest));
@@ -80,6 +81,7 @@ public class ValidateTests(SofaApp sofa)
         Assert.True(accepted.IsSuccessStatusCode, await accepted.Content.ReadAsStringAsync(Cancellation));
         Assert.Null(acceptedAfterwards.Waiting);
         Assert.Contains("Unverified: it waits for a User to validate it in Sofa", mergedReport.Body);
+        Assert.Contains("accepted VALA-1 at 7a12000, which had already merged into the main branch Unverified.", acceptedReport.Body);
     }
 
     [Fact]

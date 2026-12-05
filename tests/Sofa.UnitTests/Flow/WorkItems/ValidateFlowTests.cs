@@ -215,7 +215,7 @@ public class ValidateFlowTests : TestWorkItems
 
         var accepted = root.Validate.AcceptAt(Head, Bo, Later);
 
-        Assert.Equal([new FlowStep.StopAwaiting(validateWait), new ReportValidation(ValidationReportKind.Accepted, Head, Bo)], accepted.Steps);
+        Assert.Equal([new FlowStep.StopAwaiting(validateWait), new ReportValidation(ValidationReportKind.Accepted, Head, Bo, AfterItsMerge: true)], accepted.Steps);
         Assert.Equal((WorkItemState.Done, ValidationStanding.Accepted), (root.State, root.Validation));
         Assert.Null(root.Waiting);
     }

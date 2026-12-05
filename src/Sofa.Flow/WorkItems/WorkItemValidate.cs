@@ -58,12 +58,13 @@ public sealed class WorkItemValidate(WorkItem workItem)
 
         var wasAwaitingAnAccept = workItem.State == WorkItemState.AwaitsValidation;
         Record(workItem.ValidatingHead ?? head.Trim(), byUserId, null, now);
-        List<FlowStep> steps = [new ReportValidation(ValidationReportKind.Accepted, workItem.AcceptedHead!, byUserId)];
         if (IsMergedUnverified)
         {
             workItem.Validation = ValidationStanding.Accepted;
-            return UsersDecision.Taken([.. workItem.StopAwaiting(), .. steps]);
+            return UsersDecision.Taken([.. workItem.StopAwaiting(), new ReportValidation(ValidationReportKind.Accepted, workItem.AcceptedHead!, byUserId, AfterItsMerge: true)]);
         }
+
+        List<FlowStep> steps = [new ReportValidation(ValidationReportKind.Accepted, workItem.AcceptedHead!, byUserId)];
 
         return wasAwaitingAnAccept
             ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!), AwaitTheMerge(now, acceptedWithIt ?? []), .. steps])
