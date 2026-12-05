@@ -1,25 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, sent } from '@/test/fakeGateway'
-import { gated, head, pullRequest } from '@/test/validation'
+import { awaitingValidation, gated, head, pullRequest } from '@/test/validation'
 import { openTheWorkItem } from '@/test/workItemPage'
 import { ada, awaitingTheSpec, workItemApi } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
-
-const awaitingValidation = {
-  phase: 'Validate',
-  state: 'AwaitsValidation',
-  pullRequest,
-  validation: gated,
-  waiting: {
-    waitId: 'w-validate',
-    kind: 'Validation',
-    why: 'Validate DEMO-1: its Validation guide and its Preview show what changed at 7c3e1a9. Accept it to merge it into the main branch, or file a Correction.',
-    since: '2026-12-05T09:00:00Z',
-  },
-}
 
 const acceptedToMerge = {
   phase: 'Validate',

@@ -59,6 +59,18 @@
    "raisedAt": "2026-12-05T09:00:00+00:00"
   },
   {
+   "id": "01a23910-0000-7000-8000-0000000000a3",
+   "kind": "Validation",
+   "for": "TheProjectsUsers",
+   "subjectId": "01a23910-0000-7000-8000-000000000003",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-17",
+   "title": "Validate WEB-17: Remember the chosen theme after a reload",
+   "detail": "Validate WEB-17: its Validation guide and its Preview show what changed at 9d4b2e7. Accept it to merge it into the main branch, or file a Correction.",
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/32",
+   "raisedAt": "2026-12-05T09:30:00+00:00"
+  },
+  {
    "id": "01a23910-0000-7000-8000-0000000000a2",
    "kind": "AcceptedToMerge",
    "for": "TheUser",
@@ -1053,6 +1065,26 @@
    "track": "Small",
    "rootKey": null,
    "previewAddress": null
+  },
+  {
+   "key": "WEB-17",
+   "title": "Remember the chosen theme after a reload",
+   "requestId": "01a23901-0077-7000-8000-000000000077",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 31,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/31"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-04T10:00:00+00:00",
+   "state": "AwaitsValidation",
+   "phase": "Validate",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": "https://9d4b2e7c.sofa-trial-web.pages.dev"
   },
   {
    "key": "WEB-14",
@@ -5338,6 +5370,34 @@
      "state": "Running",
      "phase": "Plan",
      "ofACorrection": true
+    },
+    {
+     "key": "WEB-17",
+     "title": "Remember the chosen theme after a reload",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "ofACorrection": false
+    }
+   ]
+  },
+  "stack": {
+   "below": [],
+   "above": [
+    {
+     "key": "WEB-16",
+     "title": "Correction of WEB-12: the switch should remember the choice after a reload",
+     "state": "Running",
+     "phase": "Plan",
+     "accepted": false,
+     "acceptedWith": null
+    },
+    {
+     "key": "WEB-17",
+     "title": "Remember the chosen theme after a reload",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "accepted": false,
+     "acceptedWith": null
     }
    ]
   }
@@ -6007,6 +6067,302 @@
     }
    ],
    "blocking": []
+  },
+  "stack": {
+   "below": [
+    {
+     "key": "WEB-12",
+     "title": "Add a switch between a light and a dark theme",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "accepted": false,
+     "acceptedWith": null
+    }
+   ],
+   "above": []
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-17": {
+  "id": "01a23901-000c-7000-8000-000000000f17",
+  "key": "WEB-17",
+  "title": "Remember the chosen theme after a reload",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-0077-7000-8000-000000000077",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 31,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/31"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-04T10:00:00+00:00",
+  "questions": [],
+  "state": "AwaitsValidation",
+  "phase": "Validate",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": {
+   "waitId": "01a23910-0000-7000-8000-000000000003",
+   "kind": "Validation",
+   "why": "Validate WEB-17: its Validation guide and its Preview show what changed at 9d4b2e7. Accept it to merge it into the main branch, or file a Correction.",
+   "since": "2026-12-05T09:00:00+00:00",
+   "mayGoOnWithoutIt": false
+  },
+  "runs": [
+   {
+    "runId": "01a23901-04a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "startedAt": "2026-12-04T09:10:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-04T09:12:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "startedAt": "2026-12-04T09:13:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: planned",
+    "endedAt": "2026-12-04T09:15:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "startedAt": "2026-12-04T09:16:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: implemented",
+    "endedAt": "2026-12-04T09:18:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-784d-b036-03d7ce12d608",
+    "agentName": "Builder",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-04ab-7000-8000-00000000004ab",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:19:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:21:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7df6-ad4d-5bb797b24e22",
+    "agentName": "Correctness Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-04ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "startedAt": "2026-12-04T09:22:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: reviewed",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Panel",
+    "agentId": "01a22cb5-4f89-7e31-ad7c-61bd3ad22905",
+    "agentName": "Standards Reviewer",
+    "goneOnWithout": false,
+    "round": 1
+   },
+   {
+    "runId": "01a23901-050b-7000-8000-000000000050b",
+    "phase": "Showcase",
+    "startedAt": "2026-12-04T09:20:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: showcased",
+    "endedAt": "2026-12-04T09:24:00+00:00",
+    "step": "Solo",
+    "agentId": "01a23900-0000-7000-8000-00000000c0de",
+    "agentName": "Showcaser",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-050c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "startedAt": "2026-12-04T09:40:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: showcased",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "step": "Solo",
+    "agentId": "01a23900-0000-7000-8000-00000000c0de",
+    "agentName": "Showcaser",
+    "goneOnWithout": false,
+    "round": 0
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-04a8-7000-8000-00000000004a8",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04a9-7000-8000-00000000004a9",
+    "phase": "Plan",
+    "outcome": "planned",
+    "gate": "ReviewAfterwards",
+    "standing": "Unverified",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04aa-7000-8000-00000000004aa",
+    "phase": "Implement",
+    "outcome": "implemented",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-04ac-7000-8000-00000000004ac",
+    "phase": "Review",
+    "outcome": "reviewed",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:30:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   },
+   {
+    "runId": "01a23901-050c-7000-8000-000000000050c",
+    "phase": "Showcase",
+    "outcome": "showcased",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-04T09:44:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 32,
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/32",
+   "state": "Open",
+   "intoDefaultBranch": true,
+   "baseBranch": "main"
+  },
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": "sofa/WEB-17",
+  "preview": {
+   "state": "Ready",
+   "commit": "9d4b2e7c1a3f5b7d9e0c2a4f6b8d0e1c3a5f7b9d",
+   "address": "https://9d4b2e7b.sofa-trial-web.pages.dev",
+   "description": null,
+   "logUrl": null
+  },
+  "guide": {
+   "runId": "01a23901-050c-7000-8000-000000000050c",
+   "commit": "9d4b2e7c1a3f5b7d9e0c2a4f6b8d0e1c3a5f7b9d",
+   "previewAddress": "https://9d4b2e7b.sofa-trial-web.pages.dev",
+   "checks": [
+    {
+     "criterion": "A switch in the header turns the page between light and dark.",
+     "address": "https://9d4b2e7b.sofa-trial-web.pages.dev",
+     "steps": [
+      "Open the reading list.",
+      "Choose Dark in the Theme setting."
+     ],
+     "screenshot": "check-1.png"
+    },
+    {
+     "criterion": "Choosing Light turns the page back to light.",
+     "address": "https://9d4b2e7b.sofa-trial-web.pages.dev",
+     "steps": [
+      "Open the reading list with Dark chosen.",
+      "Choose Light in the Theme setting."
+     ],
+     "screenshot": "check-2.png"
+    }
+   ]
+  },
+  "earlierGuides": [
+   {
+    "runId": "01a23901-050b-7000-8000-000000000050b",
+    "commit": "3b5d7f91a2c4e6b8d0f1a3c5e7b9d2f4a6c8e0b1",
+    "previewAddress": "https://3b5d7f91.sofa-trial-web.pages.dev",
+    "checks": [
+     {
+      "criterion": "A switch in the header turns the page between light and dark.",
+      "address": "https://3b5d7f91.sofa-trial-web.pages.dev",
+      "steps": [
+       "Open the reading list.",
+       "Choose Dark in the Theme setting."
+      ],
+      "screenshot": null
+     }
+    ]
+   }
+  ],
+  "validation": {
+   "mode": "Gated",
+   "modeChosenForTheRequest": false,
+   "head": "9d4b2e7c1a3f5b7d9e0c2a4f6b8d0e1c3a5f7b9d",
+   "standing": null,
+   "accept": null,
+   "mergeStarted": false
+  },
+  "blocks": {
+   "blockedBy": [
+    {
+     "key": "WEB-12",
+     "title": "Add a switch between a light and a dark theme",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "ofACorrection": false
+    }
+   ],
+   "blocking": []
+  },
+  "stack": {
+   "below": [
+    {
+     "key": "WEB-12",
+     "title": "Add a switch between a light and a dark theme",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "accepted": false,
+     "acceptedWith": null
+    }
+   ],
+   "above": []
   }
  }
 }
