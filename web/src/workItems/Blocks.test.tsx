@@ -16,6 +16,7 @@ const requestsOfTheProject = [
   { id: 'w-4', key: 'DEMO-4', title: 'Add a theme switch', rootKey: null, projectKey: 'DEMO' },
   { id: 'w-5', key: 'DEMO-5', title: 'Add a font-size choice', rootKey: null, projectKey: 'DEMO' },
   { id: 'w-6', key: 'DEMO-6', title: 'Settings page', rootKey: 'DEMO-5', projectKey: 'DEMO' },
+  { id: 'w-8', key: 'DEMO-8', title: 'Name the theme in its label', rootKey: null, projectKey: 'DEMO', followsUpKey: 'DEMO-4' },
 ]
 
 const listed = { [`GET ${api}/work-items`]: { body: requestsOfTheProject } }
@@ -31,7 +32,7 @@ test('a root lists the Requests blocking it and those it blocks, naming its Corr
   expect(within(blocking).getByText('Its Correction')).toBeDefined()
 })
 
-test('a User adds a Block from a picker of the Project’s Requests, which leaves out itself, its children’s and those blocking it already', async () => {
+test('a User adds a Block from a picker of the Project’s Requests, which leaves out itself, children, follow-ups and those blocking it already', async () => {
   const { requests } = openTheWorkItem(blocked, {
     more: { ...listed, [`POST ${workItemApi}/blocks`]: { body: { ...awaitingTheSpec, ...blocked } } },
   })

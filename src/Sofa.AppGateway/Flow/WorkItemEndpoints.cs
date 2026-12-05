@@ -296,6 +296,7 @@ public static class WorkItemEndpoints
             w.RootKey,
             w.Waiting,
             w.DoneAt,
-            w.PreviewAddress))];
+            w.PreviewAddress,
+            w.FollowsUpKey))];
     }
 }

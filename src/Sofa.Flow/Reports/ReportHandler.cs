@@ -28,6 +28,6 @@ public static class ReportHandler
             ? (await db.WorkItemRuns.AsNoTracking().SingleOrDefaultAsync(r => r.RunId == report.RunId, cancellation))?.Guide
             : null;
         return new PostReport(workItem.RequestId, workItem.Key, report.Phase,
-            ReportRules.SummaryOf(contribution.Markdown), ReportRules.DetailOf(contribution), Guide: guide);
+            ReportRules.SummaryOf(contribution.Markdown), ReportRules.DetailOf(contribution), Guide: guide, OfAFollowUp: workItem.IsAFollowUp);
     }
 }

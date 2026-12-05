@@ -247,6 +247,23 @@ public class BriefsTests
         Assert.DoesNotContain("## The work it builds on", BriefOf(name));
     }
 
+    [Theory]
+    [InlineData(PhaseName.Plan)]
+    [InlineData(PhaseName.Implement)]
+    [InlineData(PhaseName.Review)]
+    public void A_follow_ups_Brief_gives_the_Finding_it_follows_up_as_the_work_to_do(PhaseName name)
+    {
+        var phase = Default.Phases.Single(p => p.Name == name);
+        var followUp = new FollowUpInBrief("DEMO-1", 2, "Rename the helper", "`doIt` says nothing.", "src/list.ts, line 3", "Not this change's.");
+
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), FollowUp: followUp));
+
+        Assert.Contains("## A follow-up of DEMO-1", brief);
+        Assert.Contains("This Work Item is a follow-up of Finding 2 of DEMO-1", brief);
+        Assert.Contains("### Rename the helper\n\n`doIt` says nothing.\n\n**Where:** src/list.ts, line 3\n\n**Why it is a follow-up:** Not this change's.", brief);
+        Assert.DoesNotContain("## A follow-up of", BriefOf(name));
+    }
+
     private static readonly FindingInBrief NullCheck = new(1, 1, "Correctness Reviewer", "The filter forgets a null tag",
         "A list item without a tag throws.", Blocking: true, "src/list.ts, lines 12 to 18", null, null, null);
 

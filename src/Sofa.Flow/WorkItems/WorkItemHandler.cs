@@ -49,7 +49,7 @@ public static class WorkItemHandler
         var steps = workItem.Begin(await moves.FlowOfAsync(project.Id, cancellation), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         db.WorkItems.Add(workItem);
-        if (command.Corrects is { } correctedRequest && await moves.RootOfAsync(project.WorkspaceId, correctedRequest, cancellation) is { } corrected)
+        if (command.Corrects is { } correctedRequest && await moves.FirstRootOfAsync(project.WorkspaceId, correctedRequest, cancellation) is { } corrected)
         {
             outgoing.Add(new WorkItemChanged(corrected.WorkspaceId, corrected.ProjectId, project.Key, corrected.Id, corrected.Key));
         }

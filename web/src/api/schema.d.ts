@@ -1049,6 +1049,13 @@ export interface components {
             /** Format: int32 */
             fixRound: null | number | string;
             followUpUrl: null | string;
+            followUpKey?: null | string;
+        };
+        FollowUpOfAFinding: {
+            key: string;
+            /** Format: int32 */
+            finding: number | string;
+            title: string;
         };
         /** @enum {unknown} */
         Gate: "Auto" | "Approve" | "ReviewAfterwards";
@@ -1104,6 +1111,7 @@ export interface components {
             /** Format: date-time */
             doneAt: null | string;
             previewAddress: null | string;
+            followsUpKey?: null | string;
         };
         NamedRun: {
             run: components["schemas"]["RunDetails"];
@@ -1313,6 +1321,15 @@ export interface components {
         RequestBlocks: {
             blockedBy: components["schemas"]["RequestBlock"][];
             blocking: components["schemas"]["RequestBlock"][];
+        };
+        RequestFollowUp: {
+            key: string;
+            title: string;
+            state: components["schemas"]["WorkItemState"];
+            phase: null | components["schemas"]["PhaseName"];
+            followsUpKey: string;
+            /** Format: int32 */
+            finding: number | string;
         };
         RequestProviderBinding: {
             /** Format: uuid */
@@ -1595,6 +1612,8 @@ export interface components {
             validation?: null | components["schemas"]["ValidationDetails"];
             blocks?: null | components["schemas"]["RequestBlocks"];
             stack?: null | components["schemas"]["RequestStack"];
+            followsUp?: null | components["schemas"]["FollowUpOfAFinding"];
+            followUps?: null | components["schemas"]["RequestFollowUp"][];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];

@@ -42,6 +42,8 @@ public sealed class Finding
 
     public string? FollowUpUrl { get; set; }
 
+    public string? FollowUpKey { get; set; }
+
     public string? Place => File switch
     {
         null => null,
@@ -70,5 +72,5 @@ public sealed class Finding
 
     public FindingDetails DetailsNaming(string? reviewerName) =>
         new(Number, Round, RaisedByRunId, ReviewerId, reviewerName, Title, Detail, Blocking, File, FromLine, ToLine, RaisedAt,
-            SettledAs, Reason, SettledByRunId, SettledByUserId, SettledAt, FixRound, FollowUpUrl);
+            SettledAs, Reason, SettledByRunId, SettledByUserId, SettledAt, FixRound, FollowUpUrl, FollowUpKey);
 }

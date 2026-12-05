@@ -19,4 +19,5 @@ public sealed record FindingDetails(
     Guid? SettledByUserId,
     DateTimeOffset? SettledAt,
     int? FixRound,
-    string? FollowUpUrl);
+    string? FollowUpUrl,
+    string? FollowUpKey = null);

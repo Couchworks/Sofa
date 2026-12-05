@@ -29,4 +29,6 @@ public sealed record WorkItemDetails(
     IReadOnlyList<ValidationGuide>? EarlierGuides = null,
     ValidationDetails? Validation = null,
     RequestBlocks? Blocks = null,
-    RequestStack? Stack = null);
+    RequestStack? Stack = null,
+    FollowUpOfAFinding? FollowsUp = null,
+    IReadOnlyList<RequestFollowUp>? FollowUps = null);

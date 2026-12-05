@@ -150,6 +150,7 @@ public sealed class WorkItemBlocks(WorkItem workItem)
 
     private string? Unchangeable() =>
         workItem.IsAChild ? $"{workItem.Key} is a child; Blocks between Requests are kept on their roots."
+        : workItem.IsAFollowUp ? $"{workItem.Key} is a follow-up: it waits for the root it follows up to merge, and takes no Blocks of its own."
         : workItem.State == WorkItemState.Done ? $"{workItem.Key} is done; its Blocks no longer change anything."
         : null;
 

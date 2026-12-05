@@ -63,15 +63,16 @@ public static class ValidationHandler
     public static async Task<OutgoingMessages> Handle(
         ValidationModeLabelled labelled, WorkItemMoves moves, ILogger<ValidationModeLabelled> logger, CancellationToken cancellation)
     {
-        if (await moves.RootOfAsync(labelled.WorkspaceId, labelled.RequestId, cancellation) is not { } root)
+        var outgoing = new OutgoingMessages();
+        foreach (var root in await moves.RootsOfAsync(labelled.WorkspaceId, labelled.RequestId, cancellation))
         {
-            return [];
+            var steps = root.Validate.HearLabelled(labelled.Mode, labelled.Removed, await moves.FlowOfAsync(root.ProjectId, cancellation), moves.Now);
+            logger.LogInformation("{Key}'s issue was {Labelled} {Mode}: it follows {Chosen}", root.Key, labelled.Removed ? "unlabelled" : "labelled",
+                labelled.Mode, root.ValidationModeChosen?.ToString() ?? "its Project's mode");
+            outgoing.AddRange(await moves.MessagesForAsync(root, steps, cancellation));
         }
 
-        var steps = root.Validate.HearLabelled(labelled.Mode, labelled.Removed, await moves.FlowOfAsync(root.ProjectId, cancellation), moves.Now);
-        logger.LogInformation("{Key}'s issue was {Labelled} {Mode}: it follows {Chosen}", root.Key, labelled.Removed ? "unlabelled" : "labelled",
-            labelled.Mode, root.ValidationModeChosen?.ToString() ?? "its Project's mode");
-        return await moves.MessagesForAsync(root, steps, cancellation);
+        return outgoing;
     }
 
     public static async Task<OutgoingMessages> Handle(MergeStarted started, WorkItemMoves moves, CancellationToken cancellation)

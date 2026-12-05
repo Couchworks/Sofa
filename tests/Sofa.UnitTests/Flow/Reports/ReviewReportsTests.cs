@@ -87,6 +87,24 @@ public class ReviewReportsTests
     }
 
     [Fact]
+    public void Reviews_Report_under_Autonomous_names_each_follow_up_made_a_Work_Item_of_the_Request()
+    {
+        var rename = Settled(Raised(1, Correctness, "Rename the helper"), Settlement.FollowUp, "Later.");
+        var tests = Settled(Raised(2, Standards, "Tests not in the Project's style"), Settlement.FollowUp, "Another change.");
+        rename.FollowUpKey = "DEMO-2";
+        tests.FollowUpKey = "DEMO-3";
+
+        var (summary, detail) = ReviewReports.Of([rename, tests], Names, waitingBecause: null);
+
+        Assert.Equal("Review made 2 Findings follow-ups, made Work Items DEMO-2 and DEMO-3 of this Request.", summary);
+        Assert.Equal(
+            """
+            - **Finding 1: Rename the helper** (round 1, by the Correctness Reviewer): follow-up, Work Item DEMO-2. Later.
+            - **Finding 2: Tests not in the Project's style** (round 1, by the Standards Reviewer): follow-up, Work Item DEMO-3. Another change.
+            """, detail);
+    }
+
+    [Fact]
     public void Reviews_Report_while_its_Work_Item_waits_for_a_User_says_why()
     {
         var fix = Settled(Raised(1, Correctness, "Still broken", blocking: true), Settlement.Fix, "It crashes.");
