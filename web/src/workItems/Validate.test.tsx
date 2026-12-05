@@ -1,14 +1,12 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, sent } from '@/test/fakeGateway'
+import { gated, head, pullRequest } from '@/test/validation'
 import { openTheWorkItem } from '@/test/workItemPage'
 import { ada, awaitingTheSpec, workItemApi } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
-const head = '7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c'
-const pullRequest = { repository: 'acme/demo', number: 21, url: 'https://github.com/acme/demo/pull/21', state: 'Open', intoDefaultBranch: true, baseBranch: 'main' }
-const gated = { mode: 'Gated', modeChosenForTheRequest: false, head, standing: null, accept: null, mergeStarted: false }
 
 const awaitingValidation = {
   phase: 'Validate',
@@ -36,14 +34,13 @@ const acceptedToMerge = {
   },
 }
 
-test('a root waiting in Validate is accepted at the head it was shown at, and a Correction can’t be filed from Sofa yet', async () => {
+test('a root waiting in Validate is accepted at the head it was shown at', async () => {
   const { requests } = openTheWorkItem(awaitingValidation, {
     more: { [`POST ${workItemApi}/validation/accept`]: { body: { ...awaitingTheSpec, ...acceptedToMerge } } },
   })
 
   expect(await screen.findByText(awaitingValidation.waiting.why)).toBeDefined()
   expect(screen.getByText('Waiting for Validation')).toBeDefined()
-  expect((screen.getByRole('button', { name: 'File a Correction' }) as HTMLButtonElement).disabled).toBe(true)
   fireEvent.click(screen.getByRole('button', { name: 'Accept' }))
 
   expect(await bodySent(requests, 'POST')).toEqual({ head })

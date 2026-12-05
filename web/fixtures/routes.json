@@ -200,5 +200,19 @@
     "name": "work-item-validation-accepted-to-merge",
     "path": "/work-items/WEB-15/validation",
     "heading": "WEB-15"
+  },
+  {
+    "name": "work-item-file-a-correction",
+    "path": "/work-items/WEB-12",
+    "heading": "WEB-12",
+    "opens": {
+      "role": "button",
+      "name": "File a Correction…"
+    }
+  },
+  {
+    "name": "work-item-correction-blocked",
+    "path": "/work-items/WEB-16",
+    "heading": "WEB-16"
   }
 ]
