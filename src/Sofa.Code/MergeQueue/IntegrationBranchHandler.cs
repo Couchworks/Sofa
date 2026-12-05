@@ -33,7 +33,8 @@ public static class IntegrationBranchHandler
         foreach (var repository in binding.Repositories)
         {
             var token = await connections.ToChangeRefsOfAsync(binding.ConnectionId, repository, cancellation);
-            if (await gitHub.HeadOfBranchAsync(token, repository, making.Branch, cancellation) is not null)
+            var made = await gitHub.HeadOfBranchAsync(token, repository, making.Branch, cancellation) is not null;
+            if (made && making.Merging is not { Count: > 0 })
             {
                 continue;
             }
@@ -41,7 +42,11 @@ public static class IntegrationBranchHandler
             var mainBranch = await gitHub.DefaultBranchAsync(token, repository, cancellation);
             var head = await gitHub.HeadOfBranchAsync(token, repository, mainBranch, cancellation)
                 ?? throw new InvalidOperationException($"{repository} has no {mainBranch} to make {making.Branch} from.");
-            db.PushesByCode.Add(PushByCode.Leaving(repository, PushRules.Branches + making.Branch, head, CodesPush.IntegrationBranch, time.GetUtcNow()));
+            if (!made)
+            {
+                db.PushesByCode.Add(PushByCode.Leaving(repository, PushRules.Branches + making.Branch, head, CodesPush.IntegrationBranch, time.GetUtcNow()));
+            }
+
             if (making.Merging is { Count: > 0 })
             {
                 db.IntegrationBranchesUnderMerge.Add(IntegrationBranchUnderMerge.Of(repository, making.Branch, time.GetUtcNow()));
@@ -74,8 +79,9 @@ public static class IntegrationBranchHandler
                 await gitHub.CreateRefAsync(token, start.Repository, PushRules.Branches + making.Branch, start.Head, cancellation);
                 logger.LogInformation("Code made {Key}'s Integration branch {Branch} in {Repository} from {Main} at {Head}",
                     making.RootKey, making.Branch, start.Repository, start.MainBranch, start.Head);
-                conflicting.AddRange(await MergeInAsync(making, start.Repository, token, db, gitHub, time, logger, cancellation));
             }
+
+            conflicting.AddRange(await MergeInAsync(making, start.Repository, token, db, gitHub, time, logger, cancellation));
 
             db.IntegrationBranchesUnderMerge.RemoveRange(await db.IntegrationBranchesUnderMerge
                 .Where(m => m.Repository == start.Repository && m.Branch == making.Branch)
