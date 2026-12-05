@@ -130,7 +130,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     break;
                 case ReportValidation validation:
                     messages.Add(new PostValidationReport(workItem.RequestId, workItem.Key, validation.Kind, validation.Head, validation.ByUserId, null,
-                        validation.With));
+                        validation.With, validation.AfterItsMerge));
                     break;
                 case Unqueue unqueueing:
                     messages.Add(new TakeOffTheMergeQueue(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, unqueueing.PullRequest.Repository,

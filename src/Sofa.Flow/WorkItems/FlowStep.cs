@@ -33,7 +33,7 @@ public abstract record FlowStep
 
     public sealed record Unqueue(WorkItemPullRequest PullRequest) : FlowStep;
 
-    public sealed record ReportValidation(ValidationReportKind Kind, string Head, Guid? ByUserId, string? With = null) : FlowStep;
+    public sealed record ReportValidation(ValidationReportKind Kind, string Head, Guid? ByUserId, string? With = null, bool AfterItsMerge = false) : FlowStep;
 
     public sealed record CloseTheIssueOnMerge(WorkItemPullRequest PullRequest, RequestRef? Issue = null) : FlowStep;
 
