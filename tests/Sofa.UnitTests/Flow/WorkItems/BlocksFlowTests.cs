@@ -5,76 +5,8 @@ using static Sofa.Flow.WorkItems.FlowStep;
 
 namespace Sofa.UnitTests.Flow.WorkItems;
 
-public class BlocksFlowTests : TestWorkItems
+public class BlocksFlowTests : TestRoots
 {
-    private static readonly string Head = new('a', 40);
-    private static readonly Guid Bo = Guid.NewGuid();
-    private static readonly DateTimeOffset Later = Now.AddMinutes(10);
-    private static readonly Guid Workspace = Guid.NewGuid();
-    private static readonly Guid Project = Guid.NewGuid();
-    private static readonly WorkItemPullRequest IntoMain = IntoTheMainBranch;
-    private static readonly WorkItemPullRequest Merged = IntoMain with { State = PullRequestState.Merged };
-
-    private static WorkItem Root(int number, params WorkItem[] blockedBy) => new()
-    {
-        Id = Guid.NewGuid(),
-        WorkspaceId = Workspace,
-        ProjectId = Project,
-        Number = number,
-        Key = $"WEB-{number}",
-        Title = $"Request {number}",
-        RequestId = Guid.NewGuid(),
-        RequestRepository = "acme/web",
-        RequestNumber = 40 + number,
-        RequestUrl = $"https://github.com/acme/web/issues/{40 + number}",
-        DelegatingUserId = Ada,
-        OpenedAt = Now,
-        BlockedByRequests = [.. blockedBy.Select(b => b.RequestId)],
-    };
-
-    private static BlockingRequest[] AsBlockers(params WorkItem[] roots) => [.. roots.Select(BlockingRequest.Of)];
-
-    private static IReadOnlyList<FlowStep> Planned(WorkItem root, FlowOfAProject flow, IReadOnlyList<PlannedChild>? children = null)
-    {
-        root.Begin(flow, Now);
-        root.HearRunEnded(Finishing(root, "small"), flow, Now);
-        return root.HearRunEnded(Finishing(root, "planned", children), flow, Now);
-    }
-
-    private static WorkItem BuiltOn(FlowOfAProject flow, params WorkItem[] blockers)
-    {
-        var root = Root(9, blockers);
-        Planned(root, flow);
-        root.Blocks.Hear(AsBlockers(blockers), false, flow, Now);
-        root.Blocks.HearItsBranchMade([], flow, Now);
-        return root;
-    }
-
-    private static IReadOnlyList<FlowStep> Showcase(WorkItem root, FlowOfAProject flow) => ShowcasedAt(root, Head, flow);
-
-    private static WorkItem AwaitingItsBranch(params PlannedChild[] children)
-    {
-        var blocker = InValidate(Root(4), Gated);
-        var root = Root(5, blocker);
-        Planned(root, Gated, children);
-        root.Blocks.Hear(AsBlockers(blocker), false, Gated, Now);
-        return root;
-    }
-
-    private static WorkItem InValidate(WorkItem root, FlowOfAProject flow)
-    {
-        InImplementOnTheSmallTrack(root, flow);
-        Showcase(root, flow);
-        return root;
-    }
-
-    private static WorkItem MergedRoot(int number)
-    {
-        var root = InValidate(Root(number), Autonomous);
-        root.Merge.HearPullRequest(Merged, Now);
-        return root;
-    }
-
     [Fact]
     public void A_User_adds_a_Block_between_two_roots_kept_on_the_blocked_root_as_the_Request_blocking_it()
     {
@@ -204,7 +136,7 @@ public class BlocksFlowTests : TestWorkItems
     public void An_Autonomous_blocked_root_waits_Blocked_in_Validate_until_every_Request_blocking_it_has_merged_and_then_queues_its_merge()
     {
         var blocker = InValidate(Root(4), Gated);
-        var root = BuiltOn(Autonomous, blocker);
+        var root = BuiltOn(9, Autonomous, blocker);
 
         var showcased = Showcase(root, Autonomous);
         var whileItsBlockerWaits = root.Blocks.Hear(AsBlockers(blocker), false, Autonomous, Now);
@@ -221,7 +153,7 @@ public class BlocksFlowTests : TestWorkItems
     public void A_Gated_blocked_roots_Accept_waits_for_every_Request_blocking_it_to_merge_and_can_be_withdrawn_meanwhile()
     {
         var blocker = InValidate(Root(4), Gated);
-        var root = BuiltOn(Gated, blocker);
+        var root = BuiltOn(9, Gated, blocker);
         Showcase(root, Gated);
 
         var accepted = root.Validate.AcceptAt(Head, Bo, Later);
@@ -243,7 +175,7 @@ public class BlocksFlowTests : TestWorkItems
     public void An_accepted_blocked_root_queues_its_merge_at_the_head_accepted_once_every_Request_blocking_it_has_merged()
     {
         var blocker = InValidate(Root(4), Gated);
-        var root = BuiltOn(Gated, blocker);
+        var root = BuiltOn(9, Gated, blocker);
         Showcase(root, Gated);
         root.Validate.AcceptAt(Head, Bo, Later);
         blocker.Merge.HearPullRequest(Merged, Now);
@@ -258,7 +190,7 @@ public class BlocksFlowTests : TestWorkItems
     public void A_blocking_Requests_branch_moving_under_a_blocked_root_waiting_in_Validate_starts_its_Integrator()
     {
         var blocker = InValidate(Root(4), Gated);
-        var root = BuiltOn(Gated, blocker);
+        var root = BuiltOn(9, Gated, blocker);
         Showcase(root, Gated);
         var validateWait = root.WaitId!.Value;
 
@@ -273,7 +205,7 @@ public class BlocksFlowTests : TestWorkItems
     public void A_blocking_Requests_branch_moving_while_the_blocked_roots_Runs_are_under_way_starts_its_Integrator_once_its_work_is_done()
     {
         var blocker = InValidate(Root(4), Gated);
-        var root = BuiltOn(Gated, blocker);
+        var root = BuiltOn(9, Gated, blocker);
 
         var moved = root.Blocks.Hear(AsBlockers(blocker), true, Gated, Now);
         root.Merge.HearPullRequest(IntoMain, Now);

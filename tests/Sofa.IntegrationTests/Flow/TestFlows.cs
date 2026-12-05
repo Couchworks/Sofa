@@ -170,7 +170,12 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         List<Guide>? EarlierGuides = null,
         Validation? Validation = null,
         Blocks? Blocks = null,
-        Guid? DelegatingUserId = null);
+        Guid? DelegatingUserId = null,
+        Stack? Stack = null);
+
+    public sealed record Stack(List<StackedRequest> Below, List<StackedRequest> Above);
+
+    public sealed record StackedRequest(string Key, string Title, string State, string? Phase, bool Accepted, string? AcceptedWith);
 
     public sealed record Blocks(List<Block> BlockedBy, List<Block> Blocking);
 
@@ -178,7 +183,7 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
 
     public sealed record Validation(string Mode, bool ModeChosenForTheRequest, string? Head, string? Standing, Accept? Accept, bool MergeStarted);
 
-    public sealed record Accept(string Head, Guid? ByUserId, string? ByGitHubLogin);
+    public sealed record Accept(string Head, Guid? ByUserId, string? ByGitHubLogin, string? With = null);
 
     public sealed record Guide(Guid RunId, string? Commit, string? PreviewAddress, List<Check> Checks);
 
