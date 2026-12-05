@@ -33,6 +33,29 @@ public class CommentBodiesTests
     }
 
     [Fact]
+    public void A_Corrections_issue_says_what_to_change_and_which_checks_failed_and_links_the_Request_it_corrects()
+    {
+        var body = CommentBodies.Correction(" The switch should remember the choice after a reload. ", ["The choice is kept after a reload."],
+            "https://github.com/acme/demo/issues/12", "DEMO-1", InSofa);
+
+        Assert.Equal("""
+            The switch should remember the choice after a reload.
+
+            The checks of its Validation guide that failed:
+
+            - The choice is kept after a reload.
+
+            ---
+
+            A Correction of https://github.com/acme/demo/issues/12, DEMO-1, filed in Sofa by a User who didn't accept it. It builds on that work, which it waits for, and never reaches the main branch before it.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
+            """, body);
+        Assert.Equal("Correction of DEMO-1: The switch should remember the choice after a reload.",
+            CommentBodies.CorrectionTitle("DEMO-1", " The switch should remember the choice after a reload.\nAnd say so. "));
+    }
+
+    [Fact]
     public void The_merge_is_reported_in_a_comment_of_its_own_naming_the_pull_request()
     {
         var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", null, null, InSofa);

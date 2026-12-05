@@ -106,6 +106,10 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         await user.PostAsJsonAsync(
             $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", body, Cancellation);
 
+    public async Task<HttpResponseMessage> UndoAsync(WebClientSignIn user, JsonElement project, string key, string decision) =>
+        await user.SendAsync(HttpMethod.Delete,
+            $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", null, Cancellation);
+
     public async Task<List<InboxItem>> InboxAsync(WebClientSignIn user)
     {
         using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/inbox", Cancellation);
@@ -152,7 +156,13 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         Preview? Preview = null,
         Guide? Guide = null,
         List<Guide>? EarlierGuides = null,
-        Validation? Validation = null);
+        Validation? Validation = null,
+        Blocks? Blocks = null,
+        Guid? DelegatingUserId = null);
+
+    public sealed record Blocks(List<Block> BlockedBy, List<Block> Blocking);
+
+    public sealed record Block(string Key, string Title, string State, string? Phase, bool OfACorrection);
 
     public sealed record Validation(string Mode, bool ModeChosenForTheRequest, string? Head, string? Standing, Accept? Accept, bool MergeStarted);
 

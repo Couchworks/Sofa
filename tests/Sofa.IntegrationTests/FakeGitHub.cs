@@ -84,6 +84,9 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Val = new(5057, "val-gh", "Val", "val@example.com");
     public static readonly GitHubAccountOnFake Wim = new(5058, "wim-gh", "Wim", "wim@example.com");
     public static readonly GitHubAccountOnFake Xia = new(5059, "xia-gh", "Xia", "xia@example.com");
+    public static readonly GitHubAccountOnFake Yul = new(5060, "yul-gh", "Yul", "yul@example.com");
+    public static readonly GitHubAccountOnFake Zed = new(5061, "zed-gh", "Zed", "zed@example.com");
+    public static readonly GitHubAccountOnFake Ari = new(5062, "ari-gh", "Ari", "ari@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -94,10 +97,12 @@ public sealed class FakeGitHub : IAsyncDisposable
         new("acme/api", Private: true),
         new("acme/shop", Private: true),
         new("acme/valid", Private: true),
+        new("acme/blocks", Private: true),
+        new("acme/fixes", Private: true),
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -134,6 +139,10 @@ public sealed class FakeGitHub : IAsyncDisposable
 
     public ConcurrentQueue<MergeAskedOnFake> MergesAsked { get; } = new();
 
+    public ConcurrentQueue<BranchMergeOnFake> BranchMerges { get; } = new();
+
+    public ConcurrentDictionary<(string Repository, string Branch), bool> BranchesConflictingWhenMerged { get; } = new();
+
     public DeploymentsOnFake Deployments { get; } = new();
 
     private readonly ConcurrentDictionary<(string Repository, string Branch), string> _branchHeads = new();
@@ -149,12 +158,16 @@ public sealed class FakeGitHub : IAsyncDisposable
 
     public string Merge(string repository, long number)
     {
-        var mergeCommit = $"{Interlocked.Increment(ref _lastMergeCommit) + 900_000:D40}".Replace('0', 'e');
+        var mergeCommit = NextMergeCommit();
         var pull = PullRequests[(repository, number)];
         PullRequests[(repository, number)] = pull with { Merged = true, Closed = true, MergeCommitSha = mergeCommit };
         _branchHeads[(repository, pull.BaseBranch)] = mergeCommit;
         return mergeCommit;
     }
+
+    public void PushBranch(string repository, string branch, string head) => _branchHeads[(repository, branch)] = head;
+
+    private string NextMergeCommit() => $"{Interlocked.Increment(ref _lastMergeCommit) + 900_000:D40}".Replace('0', 'e');
 
     public Task<MergeAskedOnFake> MergeAskedAsync(string repository, long number) =>
         EventuallyAsync(() => Task.FromResult(MergesAsked.FirstOrDefault(m => m.Repository == repository && m.Number == number)));
@@ -499,6 +512,29 @@ public sealed class FakeGitHub : IAsyncDisposable
                 @base = new { @ref = pull.BaseBranch, repo = new { default_branch = "main" } },
                 created_at = DateTimeOffset.UtcNow,
             }, statusCode: StatusCodes.Status201Created);
+        });
+
+        _server.MapPost("/repos/{owner}/{repo}/merges", async (string owner, string repo, HttpRequest request) =>
+        {
+            if (!ByTheInstallation(request))
+            {
+                return Results.Unauthorized();
+            }
+
+            var merging = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
+            var repository = $"{owner}/{repo}";
+            var into = merging.GetProperty("base").GetString()!;
+            var branch = merging.GetProperty("head").GetString()!;
+            if (BranchesConflictingWhenMerged.ContainsKey((repository, branch)))
+            {
+                BranchMerges.Enqueue(new BranchMergeOnFake(repository, into, branch, null));
+                return Results.Json(new { message = "Merge conflict" }, statusCode: StatusCodes.Status409Conflict);
+            }
+
+            var commit = NextMergeCommit();
+            _branchHeads[(repository, into)] = commit;
+            BranchMerges.Enqueue(new BranchMergeOnFake(repository, into, branch, commit));
+            return Results.Json(new { sha = commit }, statusCode: StatusCodes.Status201Created);
         });
 
         _server.MapPut("/repos/{owner}/{repo}/pulls/{number:long}/merge-async", async (string owner, string repo, long number, HttpRequest request) =>
