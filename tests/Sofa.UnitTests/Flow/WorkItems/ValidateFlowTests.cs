@@ -18,11 +18,7 @@ public class ValidateFlowTests : TestWorkItems
     private static (WorkItem Root, IReadOnlyList<FlowStep> Showcased) Showcased(FlowOfAProject flow)
     {
         var root = InImplementOnTheSmallTrack(Opened(Ada), flow);
-        root.Merge.HearPullRequest(IntoMain, Now);
-        root.Showcase.HearHead(Head, flow, Now);
-        Reviewed(root, flow);
-        root.Showcase.HearPreview(new WorkItemPreview(PreviewState.Ready, Head, "https://aaaa.web.pages.dev", null, null), flow, Now);
-        return (root, root.HearRunEnded(Finishing(root, "showcased"), flow, Now));
+        return (root, ShowcasedAt(root, Head, flow));
     }
 
     private static WorkItem AwaitingAnAccept() => Showcased(Gated).Root;

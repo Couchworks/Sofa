@@ -106,6 +106,14 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         await user.PostAsJsonAsync(
             $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", body, Cancellation);
 
+    public async Task PullRequestOpenedAsync(WebClientSignIn user, JsonElement project, string key, long number, string head)
+    {
+        await WorkItemUntilAsync(user, project, key, w => w.Phase is "Implement" or "Review");
+        sofa.GitHub.PullRequests[(repository, number)] = new PullRequestOnFake($"{key}: Add a theme switch", $"sofa/{key}", false, false, "main",
+            HeadSha: head, Number: number, Url: $"https://github.com/{repository}/pull/{number}", Body: "Adds a theme switch.");
+        await GitHubWebhooks.PullRequestAsync(sofa, repository, number, "opened", $"{key}: Add a theme switch", $"sofa/{key}", headSha: head);
+    }
+
     public async Task<HttpResponseMessage> UndoAsync(WebClientSignIn user, JsonElement project, string key, string decision) =>
         await user.SendAsync(HttpMethod.Delete,
             $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", null, Cancellation);

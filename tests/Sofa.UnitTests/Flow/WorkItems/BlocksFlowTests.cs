@@ -12,7 +12,7 @@ public class BlocksFlowTests : TestWorkItems
     private static readonly DateTimeOffset Later = Now.AddMinutes(10);
     private static readonly Guid Workspace = Guid.NewGuid();
     private static readonly Guid Project = Guid.NewGuid();
-    private static readonly WorkItemPullRequest IntoMain = OpenPullRequest with { BaseBranch = "main" };
+    private static readonly WorkItemPullRequest IntoMain = IntoTheMainBranch;
     private static readonly WorkItemPullRequest Merged = IntoMain with { State = PullRequestState.Merged };
 
     private static WorkItem Root(int number, params WorkItem[] blockedBy) => new()
@@ -50,13 +50,15 @@ public class BlocksFlowTests : TestWorkItems
         return root;
     }
 
-    private static IReadOnlyList<FlowStep> Showcase(WorkItem root, FlowOfAProject flow)
+    private static IReadOnlyList<FlowStep> Showcase(WorkItem root, FlowOfAProject flow) => ShowcasedAt(root, Head, flow);
+
+    private static WorkItem AwaitingItsBranch(params PlannedChild[] children)
     {
-        root.Merge.HearPullRequest(IntoMain, Now);
-        root.Showcase.HearHead(Head, flow, Now);
-        Reviewed(root, flow);
-        root.Showcase.HearPreview(new WorkItemPreview(PreviewState.Ready, Head, "https://aaaa.web.pages.dev", null, null), flow, Now);
-        return root.HearRunEnded(Finishing(root, "showcased"), flow, Now);
+        var blocker = InValidate(Root(4), Gated);
+        var root = Root(5, blocker);
+        Planned(root, Gated, children);
+        root.Blocks.Hear(AsBlockers(blocker), false, Gated, Now);
+        return root;
     }
 
     private static WorkItem InValidate(WorkItem root, FlowOfAProject flow)
@@ -147,10 +149,7 @@ public class BlocksFlowTests : TestWorkItems
     [Fact]
     public void Its_Integration_branch_made_cleanly_starts_Implement_on_it()
     {
-        var blocker = InValidate(Root(4), Gated);
-        var root = Root(5, blocker);
-        Planned(root, Gated);
-        root.Blocks.Hear(AsBlockers(blocker), false, Gated, Now);
+        var root = AwaitingItsBranch();
 
         var made = root.Blocks.HearItsBranchMade([], Gated, Now);
 
@@ -162,10 +161,7 @@ public class BlocksFlowTests : TestWorkItems
     [Fact]
     public void A_plan_of_several_children_splits_once_its_Integration_branch_is_made()
     {
-        var blocker = InValidate(Root(4), Gated);
-        var root = Root(5, blocker);
-        Planned(root, Gated, [SettingsPage, ThemeSwitch]);
-        root.Blocks.Hear(AsBlockers(blocker), false, Gated, Now);
+        var root = AwaitingItsBranch(SettingsPage, ThemeSwitch);
 
         var made = root.Blocks.HearItsBranchMade([], Gated, Now);
 
@@ -176,10 +172,7 @@ public class BlocksFlowTests : TestWorkItems
     [Fact]
     public void A_conflict_making_its_Integration_branch_starts_the_Integrator_and_Implement_follows_once_it_has_integrated()
     {
-        var blocker = InValidate(Root(4), Gated);
-        var root = Root(5, blocker);
-        Planned(root, Gated);
-        root.Blocks.Hear(AsBlockers(blocker), false, Gated, Now);
+        var root = AwaitingItsBranch();
 
         var made = root.Blocks.HearItsBranchMade(["sofa/WEB-4"], Gated, Now);
         var integrated = root.HearRunEnded(Finishing(root, "integrated"), Gated, Now);

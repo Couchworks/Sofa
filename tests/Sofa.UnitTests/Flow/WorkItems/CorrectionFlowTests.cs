@@ -11,7 +11,6 @@ public class CorrectionFlowTests : TestWorkItems
     private static readonly string Head = new('a', 40);
     private static readonly Guid Bo = Guid.NewGuid();
     private static readonly DateTimeOffset Later = Now.AddMinutes(10);
-    private static readonly WorkItemPullRequest IntoMain = OpenPullRequest with { BaseBranch = "main" };
 
     private static readonly IReadOnlyList<ShowcaseCheck> TwoChecks =
     [
@@ -22,11 +21,7 @@ public class CorrectionFlowTests : TestWorkItems
     private static WorkItem Showcased(FlowOfAProject flow)
     {
         var root = InImplementOnTheSmallTrack(Opened(Ada), flow);
-        root.Merge.HearPullRequest(IntoMain, Now);
-        root.Showcase.HearHead(Head, flow, Now);
-        Reviewed(root, flow);
-        root.Showcase.HearPreview(new WorkItemPreview(PreviewState.Ready, Head, "https://aaaa.web.pages.dev", null, null), flow, Now);
-        root.HearRunEnded(Finishing(root, "showcased") with { Checks = TwoChecks }, flow, Now);
+        ShowcasedAt(root, Head, flow, TwoChecks);
         return root;
     }
 
@@ -49,7 +44,7 @@ public class CorrectionFlowTests : TestWorkItems
     public void A_Correction_of_a_root_merged_Unverified_ends_its_wait_for_Validation()
     {
         var root = Showcased(Autonomous);
-        root.Merge.HearPullRequest(IntoMain with { State = PullRequestState.Merged }, Later);
+        root.Merge.HearPullRequest(IntoTheMainBranch with { State = PullRequestState.Merged }, Later);
         var validateWait = root.WaitId!.Value;
 
         var correcting = root.Validate.Correct(RememberIt, [], Bo);

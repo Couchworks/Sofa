@@ -23,7 +23,7 @@ public class ValidateTests(SofaApp sofa)
         var project = await _flows.ProjectAsync("VALG", "sofa-valg", new() { ["Triage"] = Small }, previewEnvironment: "preview");
         sofa.GitHub.Deployments.Deploy(Valid, head, "success", "https://7a11.sofa-valid.pages.dev");
         await LabelledAsync(issue, "sofa-valg", FakeGitHub.Uli);
-        await PullRequestOpenedAsync(uli, project, "VALG-1", pullRequest, head);
+        await _flows.PullRequestOpenedAsync(uli, project, "VALG-1", pullRequest, head);
 
         var awaiting = await _flows.WorkItemUntilAsync(uli, project, "VALG-1", w => w.State == "AwaitsValidation");
         using var ada = await sofa.AdaSignedInAsync(Cancellation);
@@ -64,7 +64,7 @@ public class ValidateTests(SofaApp sofa)
         var (val, _) = await _flows.UserWithARunnerAsync(FakeGitHub.Val, "Val's key");
         var project = await _flows.ProjectAsync("VALA", "sofa-vala", new() { ["Triage"] = Small });
         await LabelledAsync(issue, "sofa-vala", FakeGitHub.Val, ["sofa:autonomous", "sofa-vala"]);
-        await PullRequestOpenedAsync(val, project, "VALA-1", pullRequest, head);
+        await _flows.PullRequestOpenedAsync(val, project, "VALA-1", pullRequest, head);
 
         var mergeAsked = await sofa.GitHub.MergeAskedAsync(Valid, pullRequest);
         sofa.GitHub.Merge(Valid, pullRequest);
@@ -93,7 +93,7 @@ public class ValidateTests(SofaApp sofa)
         var project = await _flows.ProjectAsync("VALM", "sofa-valm", new() { ["Triage"] = Small }, previewEnvironment: "preview");
         sofa.GitHub.Deployments.Deploy(Valid, head, "success", "https://7a13.sofa-valid.pages.dev");
         await LabelledAsync(issue, "sofa-valm", FakeGitHub.Wim);
-        await PullRequestOpenedAsync(wim, project, "VALM-1", pullRequest, head);
+        await _flows.PullRequestOpenedAsync(wim, project, "VALM-1", pullRequest, head);
         await _flows.WorkItemUntilAsync(wim, project, "VALM-1", w => w.State == "AwaitsValidation");
         using var accepted = await _flows.DecideAsync(wim, project, "VALM-1", "validation/accept", new { head });
         await sofa.GitHub.MergeAskedAsync(Valid, pullRequest);
@@ -123,7 +123,7 @@ public class ValidateTests(SofaApp sofa)
         var (xia, xiaId) = await _flows.UserWithARunnerAsync(FakeGitHub.Xia, "Xia's key");
         var project = await _flows.ProjectAsync("VALH", "sofa-valh", new() { ["Triage"] = Small });
         await LabelledAsync(issue, "sofa-valh", FakeGitHub.Xia);
-        await PullRequestOpenedAsync(xia, project, "VALH-1", pullRequest, head);
+        await _flows.PullRequestOpenedAsync(xia, project, "VALH-1", pullRequest, head);
         await _flows.WorkItemUntilAsync(xia, project, "VALH-1", w => w.State == "AwaitsValidation");
 
         await GitHubWebhooks.PullRequestAsync(sofa, Valid, pullRequest, "closed", "VALH-1: Add a theme switch", "sofa/VALH-1", merged: true, headSha: head,
@@ -141,13 +141,5 @@ public class ValidateTests(SofaApp sofa)
     {
         sofa.GitHub.Write(Valid, issue, "Add a theme switch", "A switch between light and dark.");
         await GitHubWebhooks.LabeledAsync(sofa, Valid, issue, "Add a theme switch", label, by, labels);
-    }
-
-    private async Task PullRequestOpenedAsync(WebClientSignIn user, JsonElement project, string key, long number, string head)
-    {
-        await _flows.WorkItemUntilAsync(user, project, key, w => w.Phase is "Implement" or "Review");
-        sofa.GitHub.PullRequests[(Valid, number)] = new PullRequestOnFake($"{key}: Add a theme switch", $"sofa/{key}", false, false, "main",
-            HeadSha: head, Number: number, Url: $"https://github.com/{Valid}/pull/{number}", Body: "Adds a theme switch.");
-        await GitHubWebhooks.PullRequestAsync(sofa, Valid, number, "opened", $"{key}: Add a theme switch", $"sofa/{key}", headSha: head);
     }
 }

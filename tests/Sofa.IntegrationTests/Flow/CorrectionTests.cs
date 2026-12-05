@@ -25,10 +25,7 @@ public class CorrectionTests(SofaApp sofa)
         sofa.GitHub.PushBranch(Fixes, "sofa/CORR-1", head);
         sofa.GitHub.Write(Fixes, issue, "Add a theme switch", "A switch between light and dark.");
         await GitHubWebhooks.LabeledAsync(sofa, Fixes, issue, "Add a theme switch", "sofa-corr", FakeGitHub.Ari);
-        await _flows.WorkItemUntilAsync(ari, project, "CORR-1", w => w.Phase is "Implement" or "Review");
-        sofa.GitHub.PullRequests[(Fixes, pullRequest)] = new PullRequestOnFake("CORR-1: Add a theme switch", "sofa/CORR-1", false, false, "main",
-            HeadSha: head, Number: pullRequest, Url: $"https://github.com/{Fixes}/pull/{pullRequest}", Body: "Adds a theme switch.");
-        await GitHubWebhooks.PullRequestAsync(sofa, Fixes, pullRequest, "opened", "CORR-1: Add a theme switch", "sofa/CORR-1", headSha: head);
+        await _flows.PullRequestOpenedAsync(ari, project, "CORR-1", pullRequest, head);
         var guided = await _flows.WorkItemUntilAsync(ari, project, "CORR-1", w => w is { State: "AwaitsValidation", Guide: not null });
 
         using var filing = await _flows.DecideAsync(ari, project, "CORR-1", "corrections", new { whatToChange = RememberIt, failedChecks = new[] { 2 } });
