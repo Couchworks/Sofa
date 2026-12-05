@@ -151,7 +151,12 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         string? IntegrationBranch = null,
         Preview? Preview = null,
         Guide? Guide = null,
-        List<Guide>? EarlierGuides = null);
+        List<Guide>? EarlierGuides = null,
+        Validation? Validation = null);
+
+    public sealed record Validation(string Mode, bool ModeChosenForTheRequest, string? Head, string? Standing, Accept? Accept, bool MergeStarted);
+
+    public sealed record Accept(string Head, Guid? ByUserId, string? ByGitHubLogin);
 
     public sealed record Guide(Guid RunId, string? Commit, string? PreviewAddress, List<Check> Checks);
 

@@ -61,7 +61,8 @@ public class FlowTests(SofaApp sofa)
 
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, 91, "opened", "FLOW-1: Add a dark mode toggle", "sofa/FLOW-1");
         await _flows.WorkItemUntilAsync(rae, project, "FLOW-1", w => w.PullRequest?.State == "Open");
-        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 91, "closed", "FLOW-1: Add a dark mode toggle", "sofa/FLOW-1", merged: true);
+        await GitHubWebhooks.PullRequestAsync(sofa, Demo, 91, "closed", "FLOW-1: Add a dark mode toggle", "sofa/FLOW-1", merged: true,
+            mergedBy: FakeGitHub.Rae);
         var done = await _flows.WorkItemUntilAsync(rae, project, "FLOW-1", w => w.State == "Done");
         var lastReport = await _flows.ReportOnAsync(issue, "Merged");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
@@ -93,9 +94,9 @@ public class FlowTests(SofaApp sofa)
         Assert.Contains("Attached in Sofa: screenshot.png", implementReport.Body);
 
         Assert.Equal(("Done", "Merged", 91L), (done.State, done.PullRequest!.State, done.PullRequest.Number));
-        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done.", lastReport.Body["### Merged · FLOW-1\n\n".Length..]);
+        Assert.StartsWith("https://github.com/acme/demo/pull/91 is merged, so FLOW-1 is done, Accepted by Rae.", lastReport.Body["### Merged · FLOW-1\n\n".Length..]);
         Assert.Equal(0, (await _flows.ReportOnAsync(issue, "Implement")).Edits);
-        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: implement", "-sofa: implement", "+sofa: review", "-sofa: review", "closed as completed"],
+        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: implement", "-sofa: implement", "+sofa: review", "-sofa: review", "+sofa: validate", "-sofa: validate", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
         Assert.DoesNotContain(inboxOnceDone, i => i.Title.StartsWith("FLOW-1", StringComparison.Ordinal));
     }

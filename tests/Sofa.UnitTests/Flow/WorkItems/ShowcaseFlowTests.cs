@@ -414,7 +414,7 @@ public class ShowcaseFlowTests : TestWorkItems
         var opened = root.Merge.HearPullRequest(OpenPullRequest, Now);
 
         Assert.Equal([new OpenRootPullRequest(), new EnterPhase(PhaseName.Showcase), new WaitForThePreview(Now)], done);
-        Assert.Equal([new ReportRootPullRequest(OpenPullRequest)], opened);
+        Assert.Equal([new CloseTheIssueOnMerge(OpenPullRequest), new ReportRootPullRequest(OpenPullRequest)], opened);
         Assert.Equal((WorkItemState.AwaitsPreview, PhaseName.Showcase), (root.State, root.Phase));
     }
 

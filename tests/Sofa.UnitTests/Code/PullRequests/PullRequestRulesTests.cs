@@ -1,3 +1,4 @@
+using Sofa.Code.GitHub;
 using Sofa.Code.PullRequests;
 using Sofa.Contracts.Code;
 
@@ -40,6 +41,28 @@ public class PullRequestRulesTests
         Assert.IsType<PullRequestOpened>(PullRequestRules.EventForChange(null, Kept(PullRequestState.Open)));
         Assert.IsType<PullRequestOpened>(PullRequestRules.EventForChange(PullRequestState.ClosedUnmerged, Kept(PullRequestState.Open)));
         Assert.IsType<PullRequestClosedUnmerged>(PullRequestRules.EventForChange(PullRequestState.Open, Kept(PullRequestState.ClosedUnmerged)));
+    }
+
+    [Theory]
+    [InlineData("User", true)]
+    [InlineData("Bot", false)]
+    public void Only_a_person_merging_is_kept_as_its_merger_as_Sofas_App_merges_as_a_bot(string type, bool kept)
+    {
+        var merger = PullRequestRules.MergerOf(new AccountOnGitHub(42, type == "Bot" ? "sofa-acme[bot]" : "bo-gh", type));
+
+        Assert.Equal(kept ? new GitHubMerger(42, "bo-gh") : null, merger);
+        Assert.Null(PullRequestRules.MergerOf(null));
+    }
+
+    [Fact]
+    public void A_merged_pull_request_tells_who_merged_it()
+    {
+        var pull = Kept(PullRequestState.Open);
+
+        PullRequestRules.Apply(pull, new SeenPullRequest("DEMO-1", "u", "sofa/DEMO-1", "main", "main", PullRequestState.Merged, DateTimeOffset.UnixEpoch,
+            MergedBy: new GitHubMerger(42, "bo-gh")), "DEMO-1");
+
+        Assert.Equal(new PullRequestMerged(pull.AsRead, new GitHubMerger(42, "bo-gh")), PullRequestRules.EventForChange(PullRequestState.Open, pull));
     }
 
     [Fact]

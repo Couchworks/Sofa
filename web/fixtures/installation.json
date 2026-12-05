@@ -47,6 +47,30 @@
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/inbox": [
   {
+   "id": "01a23910-0000-7000-8000-0000000000a1",
+   "kind": "Validation",
+   "for": "TheProjectsUsers",
+   "subjectId": "01a23910-0000-7000-8000-000000000001",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-12",
+   "title": "Validate WEB-12: Add a switch between a light and a dark theme",
+   "detail": "Validate WEB-12: its Validation guide and its Preview show what changed at 7c3e1a9. Accept it to merge it into the main branch, or file a Correction.",
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/21",
+   "raisedAt": "2026-12-05T09:00:00+00:00"
+  },
+  {
+   "id": "01a23910-0000-7000-8000-0000000000a2",
+   "kind": "AcceptedToMerge",
+   "for": "TheUser",
+   "subjectId": "01a23910-0000-7000-8000-000000000002",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-15",
+   "title": "WEB-15: Sort the reading list by author",
+   "detail": "Accepted at 5e7a9c1: Sofa merges https://github.com/Couchworks/sofa-trial-web/pull/27 into the main branch next. The Accept can be withdrawn until its merge starts.",
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/27",
+   "raisedAt": "2026-12-05T09:10:00+00:00"
+  },
+  {
    "id": "01a23902-0000-7000-8000-0000000000ef",
    "kind": "PreviewNotReady",
    "for": "TheUser",
@@ -863,6 +887,18 @@
     "panel": [],
     "discussionRounds": null,
     "fixRounds": null
+   },
+   {
+    "name": "Validate",
+    "position": 7,
+    "pattern": "Solo",
+    "castAgentId": "01a222fe-1f4d-762c-928b-981491842607",
+    "gate": "Auto",
+    "sandbox": "ReadOnly",
+    "instructions": "Validate has no Runs.",
+    "panel": [],
+    "discussionRounds": null,
+    "fixRounds": null
    }
   ],
   "agents": [
@@ -978,7 +1014,8 @@
    }
   ],
   "packageHosts": [],
-  "previewEnvironment": "preview"
+  "previewEnvironment": "preview",
+  "validationMode": "Gated"
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items": [
   {
@@ -1035,8 +1072,8 @@
     "name": "Ada Lovelace"
    },
    "openedAt": "2026-12-04T09:00:00+00:00",
-   "state": "AwaitsPullRequest",
-   "phase": "Showcase",
+   "state": "AwaitsValidation",
+   "phase": "Validate",
    "track": "Small",
    "rootKey": null,
    "previewAddress": "https://7c3e1a9b.sofa-trial-web.pages.dev"
@@ -1275,8 +1312,8 @@
     "name": "Ada Lovelace"
    },
    "openedAt": "2026-12-04T09:00:00+00:00",
-   "state": "AwaitsPullRequest",
-   "phase": "Showcase",
+   "state": "QueuedToMerge",
+   "phase": "Validate",
    "track": "Small",
    "rootKey": null,
    "previewAddress": null,
@@ -1483,7 +1520,8 @@
    }
   ],
   "packageHosts": [],
-  "previewEnvironment": null
+  "previewEnvironment": null,
+  "validationMode": "Autonomous"
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/work-items": [
   {
@@ -5000,11 +5038,17 @@
   "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
   "openedAt": "2026-12-04T09:00:00+00:00",
   "questions": [],
-  "state": "AwaitsPullRequest",
-  "phase": "Showcase",
+  "state": "AwaitsValidation",
+  "phase": "Validate",
   "track": "Small",
   "trackChosenByAUser": true,
-  "waiting": null,
+  "waiting": {
+   "waitId": "01a23910-0000-7000-8000-000000000001",
+   "kind": "Validation",
+   "why": "Validate WEB-12: its Validation guide and its Preview show what changed at 7c3e1a9. Accept it to merge it into the main branch, or file a Correction.",
+   "since": "2026-12-05T09:00:00+00:00",
+   "mayGoOnWithoutIt": false
+  },
   "runs": [
    {
     "runId": "01a23901-04a8-7000-8000-00000000004a8",
@@ -5228,7 +5272,15 @@
      }
     ]
    }
-  ]
+  ],
+  "validation": {
+   "mode": "Gated",
+   "modeChosenForTheRequest": false,
+   "head": "7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c",
+   "standing": null,
+   "accept": null,
+   "mergeStarted": false
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-13": {
   "id": "01a23901-000d-7000-8000-00000000000d",
@@ -5582,11 +5634,17 @@
   "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
   "openedAt": "2026-12-04T09:00:00+00:00",
   "questions": [],
-  "state": "AwaitsPullRequest",
-  "phase": "Showcase",
+  "state": "QueuedToMerge",
+  "phase": "Validate",
   "track": "Small",
   "trackChosenByAUser": true,
-  "waiting": null,
+  "waiting": {
+   "waitId": "01a23910-0000-7000-8000-000000000002",
+   "kind": "AcceptedToMerge",
+   "why": "Accepted at 5e7a9c1: Sofa merges https://github.com/Couchworks/sofa-trial-web/pull/27 into the main branch next. The Accept can be withdrawn until its merge starts.",
+   "since": "2026-12-05T09:10:00+00:00",
+   "mayGoOnWithoutIt": false
+  },
   "runs": [
    {
     "runId": "01a23901-f4a8-7000-8000-00000000004a8",
@@ -5765,7 +5823,20 @@
     }
    ]
   },
-  "earlierGuides": []
+  "earlierGuides": [],
+  "validation": {
+   "mode": "Gated",
+   "modeChosenForTheRequest": false,
+   "head": "5e7a9c1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c",
+   "standing": null,
+   "accept": {
+    "head": "5e7a9c1b3d5f7a9c2e4b6d8f0a1c3e5b7d9f2a4c",
+    "byUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "byGitHubLogin": null,
+    "at": "2026-12-05T09:10:00+00:00"
+   },
+   "mergeStarted": false
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-f50c-7000-8000-000000000050c/contribution": {
   "runId": "01a23901-f50c-7000-8000-000000000050c",

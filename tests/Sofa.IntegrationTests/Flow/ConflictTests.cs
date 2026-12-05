@@ -33,10 +33,10 @@ public class ConflictTests(SofaApp sofa)
         var brief = await _flows.BriefOfAsync(xan, integratorRun);
         sofa.GitHub.PullRequests[(Demo, pull)] = new("CONF-1: Fix the title", "sofa/CONF-1", Merged: false, Closed: false);
         var awaitingItsMergeAgain = await _flows.WorkItemUntilAsync(xan, project, "CONF-1",
-            w => w.State == "AwaitsPullRequest" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
+            w => w.State == "AwaitsValidation" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, pull, "closed", "CONF-1: Fix the title", "sofa/CONF-1", merged: true);
         var done = await _flows.WorkItemUntilAsync(xan, project, "CONF-1", w => w.State == "Done");
-        var inbox = await _flows.InboxAsync(xan);
+        var inbox = await _flows.InboxUntilAsync(xan, items => items.Any(i => i.WorkItemKey == "CONF-1") ? null : items);
 
         Assert.Equal("sofa/CONF-1", grant.OwnBranch);
         Assert.Empty(grant.AlsoPushes);
@@ -44,7 +44,7 @@ public class ConflictTests(SofaApp sofa)
         Assert.Contains("Your own branch is the Integration branch, sofa/CONF-1", brief);
         Assert.Contains("`git merge origin/HEAD`", brief);
         Assert.Equal("Finished: integrated", awaitingItsMergeAgain.Runs.Single(r => r.Phase == "Integrate").EndedAs);
-        Assert.Null(awaitingItsMergeAgain.Waiting);
+        Assert.Equal(("Validate", "Validation"), (awaitingItsMergeAgain.Phase, awaitingItsMergeAgain.Waiting?.Kind));
         Assert.DoesNotContain(inbox, i => i.WorkItemKey == "CONF-1");
         Assert.Equal(151L, done.PullRequest!.Number);
     }
@@ -87,7 +87,7 @@ public class ConflictTests(SofaApp sofa)
         await _branches.MergedBySofaAsync(411, "INTEG-3", "Theme switch", "INTEG-1");
         var done = await _flows.WorkItemUntilAsync(ana, project, "INTEG-3", w => w.State == "Done");
 
-        var root = await _flows.WorkItemUntilAsync(ana, project, "INTEG-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
+        var root = await _flows.WorkItemUntilAsync(ana, project, "INTEG-1", w => w is { State: "AwaitsValidation", PullRequest: not null });
         var inbox = await _flows.InboxAsync(ana);
 
         Assert.Equal("sofa/INTEG-3", grant.OwnBranch);
@@ -99,8 +99,8 @@ public class ConflictTests(SofaApp sofa)
         Assert.Equal(resolvedHead, mergeAtTheResolvedHead.Sha);
         Assert.Equal(["Implement", "Review", "Review", "Integrate"], done.Runs.Select(r => r.Phase));
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref == "refs/heads/sofa/INTEG-3");
-        Assert.DoesNotContain(inbox, i => i.WorkItemKey is "INTEG-1" or "INTEG-2" or "INTEG-3");
-        Assert.Equal("Integrate", root.Phase);
+        Assert.DoesNotContain(inbox, i => i.WorkItemKey is "INTEG-2" or "INTEG-3" || (i.WorkItemKey == "INTEG-1" && i.Kind != "Validation"));
+        Assert.Equal("Validate", root.Phase);
         Assert.DoesNotContain(root.Runs, r => r.Phase == "Integrate");
     }
 }

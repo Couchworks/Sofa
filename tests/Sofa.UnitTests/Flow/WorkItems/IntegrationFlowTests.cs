@@ -170,7 +170,7 @@ public class IntegrationFlowTests : TestWorkItems
         var openingAgain = root.Merge.HearPullRequest(pullRequest, Now);
         var merging = root.Merge.HearPullRequest(pullRequest with { State = PullRequestState.Merged }, Now);
 
-        Assert.Equal([new ReportRootPullRequest(pullRequest)], opening);
+        Assert.Equal([new CloseTheIssueOnMerge(pullRequest), new ReportRootPullRequest(pullRequest)], opening);
         Assert.Empty(openingAgain);
         Assert.Equal(WorkItemState.Done, root.State);
         Assert.Equal([new ReachMainBranch(), new ReportMerged(pullRequest with { State = PullRequestState.Merged })], merging);

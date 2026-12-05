@@ -34,10 +34,10 @@ public class RootConflictTests(SofaApp sofa)
         await GitHubWebhooks.PullRequestAsync(sofa, Api, rootPullRequest.Number, "synchronize", rootPullRequest.Title, "sofa/ROOTC-1",
             headSha: resolvedHead);
         var awaitingItsMergeAgain = await _flows.WorkItemUntilAsync(ben, project, "ROOTC-1",
-            w => w.State == "AwaitsPullRequest" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
+            w => w.State == "AwaitsValidation" && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
         await GitHubWebhooks.PullRequestAsync(sofa, Api, rootPullRequest.Number, "closed", rootPullRequest.Title, "sofa/ROOTC-1", merged: true);
         var done = await _flows.WorkItemUntilAsync(ben, project, "ROOTC-1", w => w.State == "Done");
-        var inbox = await _flows.InboxAsync(ben);
+        var inbox = await _flows.InboxUntilAsync(ben, items => items.Any(i => i.WorkItemKey == "ROOTC-1") ? null : items);
 
         Assert.Equal("sofa/ROOTC-1", grant.OwnBranch);
         Assert.Equal(["sofa/ROOTC-2", "sofa/ROOTC-3"], grant.AlsoPushes);
@@ -45,7 +45,7 @@ public class RootConflictTests(SofaApp sofa)
         Assert.Contains("Your own branch is the Integration branch, sofa/ROOTC-1", integratorBrief);
         Assert.Contains("`git merge origin/HEAD`", integratorBrief);
         Assert.Equal("Finished: integrated", awaitingItsMergeAgain.Runs.Single(r => r.Phase == "Integrate").EndedAs);
-        Assert.Equal(("Integrate", null), (awaitingItsMergeAgain.Phase, awaitingItsMergeAgain.Waiting));
+        Assert.Equal(("Validate", "Validation"), (awaitingItsMergeAgain.Phase, awaitingItsMergeAgain.Waiting?.Kind));
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref is "refs/heads/sofa/ROOTC-1" && c.Method is "PATCH" or "DELETE");
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref is "refs/heads/sofa/ROOTC-2");
         Assert.DoesNotContain(inbox, i => i.WorkItemKey == "ROOTC-1");
@@ -94,7 +94,7 @@ public class RootConflictTests(SofaApp sofa)
 
         var rootPullRequest = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.PullRequestsOpenedBySofa
             .SingleOrDefault(p => p.HeadBranch == $"sofa/{root}")));
-        await _flows.WorkItemUntilAsync(user, project, root, w => w is { State: "AwaitsPullRequest", Phase: "Integrate", PullRequest: not null });
+        await _flows.WorkItemUntilAsync(user, project, root, w => w is { State: "AwaitsValidation", Phase: "Validate", PullRequest: not null });
         return (project, rootPullRequest);
     }
 

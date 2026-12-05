@@ -185,5 +185,20 @@
     "name": "not-found",
     "path": "/no-such-page",
     "heading": "Not found"
+  },
+  {
+    "name": "inbox-validate-open",
+    "path": "/inbox/01a23910-0000-7000-8000-0000000000a1",
+    "heading": "Inbox"
+  },
+  {
+    "name": "work-item-validate",
+    "path": "/work-items/WEB-12",
+    "heading": "WEB-12"
+  },
+  {
+    "name": "work-item-validation-accepted-to-merge",
+    "path": "/work-items/WEB-15/validation",
+    "heading": "WEB-15"
   }
 ]
