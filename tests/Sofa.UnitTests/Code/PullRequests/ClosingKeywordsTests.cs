@@ -34,4 +34,23 @@ public class ClosingKeywordsTests
         Assert.Equal("Builds it.\nCloses #21\n\nCloses acme/web#21", ClosingKeywords.BodyClosing("Builds it.\nCloses #21", "acme/api", Issue));
         Assert.Null(ClosingKeywords.BodyClosing("Closes acme/web#21", "acme/api", Issue));
     }
+
+    [Theory]
+    [InlineData("Adds the button.\n\nCloses #21", "Adds the button.")]
+    [InlineData("Fixes #21 and the header.", "and the header.")]
+    [InlineData("Resolves https://github.com/acme/web/issues/21\nCloses #210", "Closes #210")]
+    [InlineData("Closes #21", "")]
+    public void A_body_keeping_the_issue_open_loses_every_closing_keyword_naming_it(string body, string keptOpen)
+    {
+        Assert.Equal(keptOpen, ClosingKeywords.BodyKeepingOpen(body, "acme/web", Issue));
+    }
+
+    [Theory]
+    [InlineData("Adds the button.")]
+    [InlineData("Closes #210")]
+    [InlineData(null)]
+    public void A_body_not_closing_the_issue_is_left_as_it_is_to_keep_it_open(string? body)
+    {
+        Assert.Null(ClosingKeywords.BodyKeepingOpen(body, "acme/web", Issue));
+    }
 }

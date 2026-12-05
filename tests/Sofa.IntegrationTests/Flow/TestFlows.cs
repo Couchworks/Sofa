@@ -171,7 +171,13 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         Validation? Validation = null,
         Blocks? Blocks = null,
         Guid? DelegatingUserId = null,
-        Stack? Stack = null);
+        Stack? Stack = null,
+        FollowsUp? FollowsUp = null,
+        List<FollowUp>? FollowUps = null);
+
+    public sealed record FollowsUp(string Key, int Finding, string Title);
+
+    public sealed record FollowUp(string Key, string Title, string State, string? Phase, string FollowsUpKey, int Finding);
 
     public sealed record Stack(List<StackedRequest> Below, List<StackedRequest> Above);
 
@@ -200,7 +206,7 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
     public sealed record PlannedChild(string Title, string Covers, List<string>? AcceptanceCriteria, List<int>? BlockedBy);
 
     public sealed record Finding(
-        int Number, int Round, string Title, string? ReviewerName, bool Blocking, string? File, string? SettledAs, string? Reason, int? FixRound, string? FollowUpUrl);
+        int Number, int Round, string Title, string? ReviewerName, bool Blocking, string? File, string? SettledAs, string? Reason, int? FixRound, string? FollowUpUrl, string? FollowUpKey = null);
 
     public sealed record Wait(Guid WaitId, string Kind, string Why, bool MayGoOnWithoutIt);
 

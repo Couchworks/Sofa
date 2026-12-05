@@ -235,8 +235,9 @@ if (!initialized.error) {
   }
 
   const hasEarlierFindings = brief.includes("## Findings of earlier rounds");
+  const isAFollowUp = /^## A follow-up of /m.test(brief);
   const findings = [...brief.matchAll(/STUB: find( once)?( blocking)? ([^\n]+?)(?= STUB:|\n|$)/g)]
-    .filter((found) => !found[1] || !hasEarlierFindings)
+    .filter((found) => !found[1] || (!hasEarlierFindings && !isAFollowUp))
     .map((found) => ({ title: found[3].trim(), detail: `The stub found: ${found[3].trim()}.`, blocking: Boolean(found[2]), file: "README.md", fromLine: 1, toLine: 2 }));
   const toSettle = [...brief.matchAll(/^### Finding (\d+): (.+)$/gm)];
   const settlingRules = [...brief.matchAll(/STUB: settle (\S+) as (\S+)/g)];
