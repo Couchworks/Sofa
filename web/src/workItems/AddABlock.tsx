@@ -14,7 +14,7 @@ export function AddABlock({ workspaceId, projectKey, workItem }: { workspaceId: 
   const workItems = useWorkItemsOfTheWorkspace(workspaceId, { project: [projectKey] })
   const related = new Set([workItem.key, ...(workItem.blocks?.blockedBy ?? []).map((block) => block.key)])
   const requests = (workItems.data ?? [])
-    .filter((request) => !request.rootKey && !related.has(request.key))
+    .filter((request) => !request.rootKey && !request.followsUpKey && !related.has(request.key))
     .map((request) => ({ value: request.key, label: `${request.key} · ${request.title}` }))
   const pickerId = `block-of-${workItem.key}`
 

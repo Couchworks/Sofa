@@ -1,3 +1,4 @@
+import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -36,6 +37,11 @@ export function FindingsCard({ workItem, nameOf }: { workItem: WorkItem; nameOf:
                     <a className="underline underline-offset-4" href={finding.followUpUrl}>
                       {issueOf(finding.followUpUrl)}
                     </a>
+                  )}
+                  {finding.followUpKey && (
+                    <Link className="font-mono underline underline-offset-4" to="/work-items/$workItemKey" params={{ workItemKey: finding.followUpKey }}>
+                      {finding.followUpKey}
+                    </Link>
                   )}
                   {finding.settledByUserId && <span className="text-muted-foreground text-xs">by {nameOf(finding.settledByUserId)}</span>}
                 </span>

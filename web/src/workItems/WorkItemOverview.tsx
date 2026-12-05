@@ -3,6 +3,7 @@ import { useProject } from '@/projects/queries'
 import { hasGonePast, phasesShownFor } from './phases'
 import { BlocksCard } from './BlocksCard'
 import { StackCard } from './StackCard'
+import { FollowUpsCard } from './FollowUpsCard'
 import { PartCard } from './PartCard'
 import { PhaseSection } from './PhaseSection'
 
@@ -25,6 +26,7 @@ export function WorkItemOverview({
       {item.root && item.part && <PartCard root={item.root.key} part={item.part} />}
       {item.blocks && <BlocksCard workspaceId={workspaceId} projectKey={projectKey} workItem={item} />}
       <StackCard workItem={item} />
+      <FollowUpsCard workItem={item} />
       <section aria-label="Phases" className="flex flex-col gap-6">
         {phasesShownFor(item, project.data?.phases ?? []).map((phase, position, phases) => (
           <PhaseSection
