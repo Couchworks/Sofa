@@ -155,6 +155,20 @@ public static class CommentBodies
         [See {workItemKey} in Sofa]({inSofa})
         """;
 
+    public static string CorrectionTitle(string correctedKey, string whatToChange) =>
+        $"Correction of {correctedKey}: {Trimmed(whatToChange).ReplaceLineEndings("\n").Split('\n')[0]}";
+
+    public static string Correction(string whatToChange, IReadOnlyList<string> failedChecks, string requestUrl, string correctedKey, Uri inSofa) =>
+        $"""
+        {Trimmed(whatToChange)}
+        {(failedChecks.Count == 0 ? "" : $"\nThe checks of its Validation guide that failed:\n\n{string.Join('\n', failedChecks.Select(check => $"- {check}"))}\n")}
+        ---
+
+        A Correction of {requestUrl}, {correctedKey}, filed in Sofa by a User who didn't accept it. It builds on that work, which it waits for, and never reaches the main branch before it.
+
+        [See {correctedKey} in Sofa]({inSofa})
+        """;
+
     private static string Quoted(string text) =>
         string.Join('\n', Trimmed(text).ReplaceLineEndings("\n").Split('\n').Select(line => line.Length == 0 ? ">" : $"> {line}"));
 

@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205110015_KeepWhoMergedAPullRequest";
+    public override string LastMigrationId => "20261205115011_MakeABlockedRequestsIntegrationBranch";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -78,6 +78,37 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_bindings_workspace_id_project_key");
 
                 b.ToTable("bindings", "code");
+            });
+
+        modelBuilder.Entity("Sofa.Code.MergeQueue.IntegrationBranchUnderMerge", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Branch")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("branch");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("repository");
+
+                b.Property<DateTimeOffset>("Since")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("since");
+
+                b.HasKey("Id")
+                    .HasName("pk_integration_branches_under_merge");
+
+                b.HasIndex("Repository")
+                    .HasDatabaseName("ix_integration_branches_under_merge_repository");
+
+                b.ToTable("integration_branches_under_merge", "code");
             });
 
         modelBuilder.Entity("Sofa.Code.MergeQueue.QueuedMerge", b =>

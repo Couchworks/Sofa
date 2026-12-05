@@ -98,6 +98,12 @@ public sealed class GitHubIssues(HttpClient gitHub, ConnectionsTokens tokens)
         }
     }
 
+    public async Task LabelAsync(IssueRef issue, string label, CancellationToken cancellation)
+    {
+        using var added = await SendAsync(issue, HttpMethod.Post, $"{IssuePath(issue)}/labels", new { labels = new[] { label } }, cancellation);
+        await EnsureSucceeded(added, cancellation);
+    }
+
     private static string IssuePath(IssueRef issue) => $"repos/{issue.Repository}/issues/{issue.Number}";
 
     private async Task<HttpResponseMessage> SendAsync(

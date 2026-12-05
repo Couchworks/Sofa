@@ -16,5 +16,5 @@ Under Gated, the corrected Request stays on its Integration branch, so its work 
 
 - Blocks, until now only between children of one Split (ADR 0064), now relate root Work Items too, kept on the blocked root as the Requests blocking it.
 - A blocked Request may wait in Spec or Plan's Gate long after its blockers finished, or reach Implement only once they have.
-- The Integrator now merges a blocking Request's Integration branch into a blocked one's, and its grant names both.
+- The Integrator now merges a blocking Request's Integration branch into a blocked one's. Its Run is the blocked root's, so the branch it pushes is its own; its Brief names the blocking branches, and a push to one of them is caught as any push outside its grant.
 - A Correction may itself be corrected, making a Stack of three or more.

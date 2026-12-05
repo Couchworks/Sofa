@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205105844_ValidateAndTheValidationModes";
+    public override string LastMigrationId => "20261205121003_BlocksBetweenRequestsAndCorrections";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -510,6 +510,23 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid[]")
                     .HasColumnName("blocked_by")
                     .HasDefaultValueSql("'{}'::uuid[]");
+
+                b.Property<List<Guid>>("BlockedByRequests")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("blocked_by_requests")
+                    .HasDefaultValueSql("'{}'::uuid[]");
+
+                b.Property<bool>("BlockersMovedUnder")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("blockers_moved_under");
+
+                b.Property<Guid?>("Corrects")
+                    .HasColumnType("uuid")
+                    .HasColumnName("corrects");
 
                 b.Property<string>("Covers")
                     .HasMaxLength(10000)

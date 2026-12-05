@@ -38,6 +38,22 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
     public Task<WorkItem?> RootOfAsync(Guid workspaceId, Guid requestId, CancellationToken cancellation) =>
         WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(w => w.WorkspaceId == workspaceId && w.RequestId == requestId && w.ParentId == null, cancellation);
 
+    public Task<WorkItem?> RootInProjectAsync(Guid projectId, string key, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(w => w.ProjectId == projectId && w.Key == key && w.ParentId == null, cancellation);
+
+    public async Task<IReadOnlyList<BlockingRequest>> BlockersOfAsync(WorkItem root, CancellationToken cancellation) =>
+        [.. (await BlockingRootsOfAsync(root, cancellation)).Select(BlockingRequest.Of)];
+
+    private Task<List<WorkItem>> BlockingRootsOfAsync(WorkItem root, CancellationToken cancellation)
+    {
+        Guid[] blockedBy = [.. root.BlockedByRequests];
+        var projectId = root.ProjectId;
+        return db.WorkItems.AsNoTracking()
+            .Where(w => w.ProjectId == projectId && w.ParentId == null && blockedBy.Contains(w.RequestId))
+            .OrderBy(w => w.Number)
+            .ToListAsync(cancellation);
+    }
+
     public Task<List<WorkItem>> ChildrenToMoveAsync(WorkItem root, CancellationToken cancellation) =>
         WithItsRunsAndPhaseEnds().Where(w => w.ParentId == root.Id).OrderBy(w => w.Number).ToListAsync(cancellation);
 
@@ -75,6 +91,11 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
             {
                 case EnterPhase entered:
                     messages.Add(new WorkItemEnteredPhase(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key, entered.Phase, workItem.IsAChild));
+                    if (entered.Phase == PhaseName.Validate && !workItem.IsAChild)
+                    {
+                        messages.Add(new BlockingRequestMoved(workItem.WorkspaceId, workItem.ProjectId, workItem.RequestId, HeadMoved: false));
+                    }
+
                     break;
                 case StartRunOf start:
                     messages.Add(await StartRunAsync(project, workItem, start, cancellation));
@@ -107,6 +128,18 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     break;
                 case ReachMainBranch:
                     messages.Add(new WorkItemReachedMainBranch(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key));
+                    messages.Add(new BlockingRequestMoved(workItem.WorkspaceId, workItem.ProjectId, workItem.RequestId, HeadMoved: false));
+                    break;
+                case FileTheCorrection filing:
+                    messages.Add(new FileCorrection(workItem.WorkspaceId, workItem.RequestId, workItem.Key, filing.WhatToChange, filing.FailedChecks,
+                        filing.ByUserId));
+                    break;
+                case CheckTheBlockers:
+                    messages.Add(new BlockersToCheck(workItem.WorkspaceId, workItem.Id, ABlockerMoved: false));
+                    break;
+                case MakeItsBranch making:
+                    messages.Add(new MakeIntegrationBranch(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, IntegrationBranches.Of(workItem.Key),
+                        making.Merging));
                     break;
                 case FileAFollowUp filing:
                     messages.Add(FollowUpOf(workItem, filing.Finding, await ReviewerNamesAsync(workItem, cancellation)));
@@ -242,7 +275,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
             Priority.None,
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
                 DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents),
-                await PartOfASplitAsync(workItem, cancellation), IntegrationOf(workItem, start))),
+                await PartOfASplitAsync(workItem, cancellation), await IntegrationOfAsync(workItem, start, cancellation),
+                start.Phase is PhaseName.Implement or PhaseName.Review ? await BuildsOnAsync(workItem, cancellation) : null)),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,
@@ -253,11 +287,27 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
             start.Phase == PhaseName.Showcase ? workItem.ShowcasingAddress : null);
     }
 
-    private static IntegrationInBrief? IntegrationOf(WorkItem workItem, StartRunOf start) =>
-        start.Phase == PhaseName.Integrate && workItem.PullRequest is { } pullRequest
-            ? new IntegrationInBrief(pullRequest.Url, OwnBranches.Of(workItem.Key, start.RunId),
-                workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch! : "HEAD", OnTheRoot: !workItem.IsAChild)
-            : null;
+    private async Task<IntegrationInBrief?> IntegrationOfAsync(WorkItem workItem, StartRunOf start, CancellationToken cancellation)
+    {
+        if (start.Phase != PhaseName.Integrate)
+        {
+            return null;
+        }
+
+        var blocking = workItem.IsAChild ? [] : (await BlockersOfAsync(workItem, cancellation)).Where(b => !b.Merged).Select(b => b.Branch).ToList();
+        if (workItem.PullRequest is not { } pullRequest && blocking.Count == 0)
+        {
+            return null;
+        }
+
+        return new IntegrationInBrief(workItem.PullRequest?.Url, OwnBranches.Of(workItem.Key, start.RunId),
+            workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch! : "HEAD", OnTheRoot: !workItem.IsAChild, blocking);
+    }
+
+    private async Task<IReadOnlyList<string>?> BuildsOnAsync(WorkItem workItem, CancellationToken cancellation) =>
+        workItem.IsAChild || workItem.BlockedByRequests.Count == 0
+            ? null
+            : [.. (await BlockersOfAsync(workItem, cancellation)).Where(b => !b.Merged).Select(b => b.Key)];
 
     private async Task<IReadOnlyList<string>> BranchesAnIntegratorAlsoPushesAsync(WorkItem workItem, CancellationToken cancellation)
     {

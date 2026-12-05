@@ -1,4 +1,5 @@
 using Sofa.Code.GitHub;
+using Sofa.Code.MergeQueue;
 using Sofa.Code.Pushes;
 using Sofa.Code.Repositories;
 using Sofa.Contracts.Code;
@@ -174,6 +175,29 @@ public class PushRulesTests
         Assert.True(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1"), [merging]));
         Assert.False(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1"), [waiting, elsewhere]));
         Assert.False(PushRules.AwaitsAMergeInto(PushTo("refs/heads/sofa/DEMO-1") with { Repository = "acme/other" }, [merging]));
+    }
+
+    [Fact]
+    public void An_Integrators_push_of_a_blocking_Requests_branch_merged_into_the_blocked_Integration_branch_is_allowed_while_one_to_the_blocking_branch_is_caught()
+    {
+        var integrator = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/WEB-21");
+
+        var intoTheBlocked = PushRules.Judge(PushTo("refs/heads/sofa/WEB-21"), [integrator], Now);
+        var toTheBlocking = PushRules.Judge(PushTo("refs/heads/sofa/WEB-20"), [integrator], Now);
+
+        Assert.True(intoTheBlocked.Allowed);
+        Assert.False(toTheBlocking.Allowed);
+        Assert.Equal([integrator.RunId], toTheBlocking.RunsThatCouldHavePushed);
+    }
+
+    [Fact]
+    public void A_push_by_the_App_to_an_Integration_branch_Code_makes_by_merging_its_blockers_waits_until_Code_knows_the_merges_commits()
+    {
+        var making = IntegrationBranchUnderMerge.Of("acme/demo", "sofa/WEB-21", Now);
+
+        Assert.True(PushRules.AwaitsCodesMergesInto(PushTo("refs/heads/sofa/WEB-21"), [making]));
+        Assert.False(PushRules.AwaitsCodesMergesInto(PushTo("refs/heads/sofa/WEB-20"), [making]));
+        Assert.False(PushRules.AwaitsCodesMergesInto(PushTo("refs/heads/sofa/WEB-21") with { Repository = "acme/other" }, [making]));
     }
 
     [Fact]

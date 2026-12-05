@@ -106,6 +106,18 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         await user.PostAsJsonAsync(
             $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", body, Cancellation);
 
+    public async Task PullRequestOpenedAsync(WebClientSignIn user, JsonElement project, string key, long number, string head)
+    {
+        await WorkItemUntilAsync(user, project, key, w => w.Phase is "Implement" or "Review");
+        sofa.GitHub.PullRequests[(repository, number)] = new PullRequestOnFake($"{key}: Add a theme switch", $"sofa/{key}", false, false, "main",
+            HeadSha: head, Number: number, Url: $"https://github.com/{repository}/pull/{number}", Body: "Adds a theme switch.");
+        await GitHubWebhooks.PullRequestAsync(sofa, repository, number, "opened", $"{key}: Add a theme switch", $"sofa/{key}", headSha: head);
+    }
+
+    public async Task<HttpResponseMessage> UndoAsync(WebClientSignIn user, JsonElement project, string key, string decision) =>
+        await user.SendAsync(HttpMethod.Delete,
+            $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", null, Cancellation);
+
     public async Task<List<InboxItem>> InboxAsync(WebClientSignIn user)
     {
         using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/inbox", Cancellation);
@@ -122,8 +134,12 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
 
     public async Task<string> BriefOfAsync(WebClientSignIn user, Guid runId)
     {
-        using var read = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/runs/{runId}", Cancellation);
-        return (await read.Content.ReadFromJsonAsync<NamedRun<RunWithItsBrief>>(Cancellation))!.Run.Brief;
+        var api = await _runs.WorkspaceApiAsync();
+        return await EventuallyAsync(async () =>
+        {
+            using var read = await user.GetWithTokenAsync($"{api}/runs/{runId}", Cancellation);
+            return read.StatusCode == HttpStatusCode.OK ? (await read.Content.ReadFromJsonAsync<NamedRun<RunWithItsBrief>>(Cancellation))?.Run.Brief : null;
+        });
     }
 
     public static string WorkItemReadIn(List<TestRuns.TranscriptEntry> transcript) =>
@@ -152,7 +168,13 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         Preview? Preview = null,
         Guide? Guide = null,
         List<Guide>? EarlierGuides = null,
-        Validation? Validation = null);
+        Validation? Validation = null,
+        Blocks? Blocks = null,
+        Guid? DelegatingUserId = null);
+
+    public sealed record Blocks(List<Block> BlockedBy, List<Block> Blocking);
+
+    public sealed record Block(string Key, string Title, string State, string? Phase, bool OfACorrection);
 
     public sealed record Validation(string Mode, bool ModeChosenForTheRequest, string? Head, string? Standing, Accept? Accept, bool MergeStarted);
 

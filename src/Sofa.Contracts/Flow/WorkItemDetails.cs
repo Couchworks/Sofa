@@ -27,4 +27,5 @@ public sealed record WorkItemDetails(
     WorkItemPreview? Preview = null,
     ValidationGuide? Guide = null,
     IReadOnlyList<ValidationGuide>? EarlierGuides = null,
-    ValidationDetails? Validation = null);
+    ValidationDetails? Validation = null,
+    RequestBlocks? Blocks = null);

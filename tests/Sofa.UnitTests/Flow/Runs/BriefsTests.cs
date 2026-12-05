@@ -216,6 +216,37 @@ public class BriefsTests
         Assert.Contains("This is the Discussion's last round", brief);
     }
 
+    [Fact]
+    public void An_Integrators_Brief_on_a_blocked_root_says_to_merge_the_Integration_branches_of_the_Requests_blocking_it_into_its_own_and_push_it()
+    {
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Integrate);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId),
+            Integration: new IntegrationInBrief(null, "sofa/DEMO-1", "HEAD", OnTheRoot: true, BlockingBranches: ["sofa/DEMO-4", "sofa/DEMO-5"])));
+
+        Assert.Contains("## The work to merge in", brief);
+        Assert.Contains("DEMO-1 is Blocked by other Requests and builds on their Integration branches, sofa/DEMO-4 and sofa/DEMO-5", brief);
+        Assert.Contains("`git merge origin/sofa/DEMO-4`", brief);
+        Assert.Contains("`git merge origin/sofa/DEMO-5`", brief);
+        Assert.Contains("`git merge origin/HEAD`", brief);
+        Assert.Contains("push sofa/DEMO-1", brief);
+        Assert.Contains("Never rebase or force-push", brief);
+        Assert.DoesNotContain("## The conflict to resolve", brief);
+    }
+
+    [Theory]
+    [InlineData(PhaseName.Implement)]
+    [InlineData(PhaseName.Review)]
+    public void A_Builders_and_a_Reviewers_Brief_on_a_blocked_root_name_the_work_it_builds_on_as_not_its_own(PhaseName name)
+    {
+        var phase = Default.Phases.Single(p => p.Name == name);
+        var brief = Briefs.For(new BriefOfARun(Demo, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), BuildsOn: ["DEMO-4"]));
+
+        Assert.Contains("## The work it builds on", brief);
+        Assert.Contains("DEMO-1 is Blocked by DEMO-4: its branch, sofa/DEMO-1, started from sofa/DEMO-4", brief);
+        Assert.Contains("`git diff origin/sofa/DEMO-4...HEAD`", brief);
+        Assert.DoesNotContain("## The work it builds on", BriefOf(name));
+    }
+
     private static readonly FindingInBrief NullCheck = new(1, 1, "Correctness Reviewer", "The filter forgets a null tag",
         "A list item without a tag throws.", Blocking: true, "src/list.ts, lines 12 to 18", null, null, null);
 

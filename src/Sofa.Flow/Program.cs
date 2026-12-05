@@ -30,9 +30,12 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<PostReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostMergeReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<FileFollowUp>().ToRabbitQueue(SofaServices.Intake);
+    options.PublishMessage<FileCorrection>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<ReportPhaseOnRequest>().ToLocalQueue(ReportsQueue).UseDurableInbox();
     options.PublishMessage<ChildWorkItemDone>().ToLocalQueue(SplitsQueue).UseDurableInbox();
     options.PublishMessage<PreviewWaitRanOut>().ToLocalQueue(PreviewsQueue).UseDurableInbox();
+    options.PublishMessage<BlockersToCheck>().ToLocalQueue(BlocksQueue).UseDurableInbox();
+    options.PublishMessage<BlockingRequestMoved>().ToLocalQueue(BlocksQueue).UseDurableInbox();
     options.PublishMessage<PostSplitReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostIntegratedReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<MakeIntegrationBranch>().ToRabbitQueue(SofaServices.Code);
@@ -108,4 +111,5 @@ public partial class Program
     private const string ReportsQueue = "reports";
     private const string SplitsQueue = "splits";
     private const string PreviewsQueue = "previews";
+    private const string BlocksQueue = "blocks";
 }

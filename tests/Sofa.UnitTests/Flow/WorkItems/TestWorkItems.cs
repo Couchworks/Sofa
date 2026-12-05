@@ -71,6 +71,17 @@ public abstract class TestWorkItems
 
     public static readonly WorkItemPullRequest OpenPullRequest = new("acme/demo", 7, "https://github.com/acme/demo/pull/7", PullRequestState.Open, IntoDefaultBranch: true);
 
+    public static readonly WorkItemPullRequest IntoTheMainBranch = OpenPullRequest with { BaseBranch = "main" };
+
+    public static IReadOnlyList<FlowStep> ShowcasedAt(WorkItem root, string head, FlowOfAProject flow, IReadOnlyList<ShowcaseCheck>? checks = null)
+    {
+        root.Merge.HearPullRequest(IntoTheMainBranch, Now);
+        root.Showcase.HearHead(head, flow, Now);
+        Reviewed(root, flow);
+        root.Showcase.HearPreview(new WorkItemPreview(PreviewState.Ready, head, "https://aaaa.web.pages.dev", null, null), flow, Now);
+        return root.HearRunEnded(Finishing(root, "showcased") with { Checks = checks }, flow, Now);
+    }
+
     public static WorkItem Opened(Guid? delegatingUserId) => new()
     {
         Id = Guid.NewGuid(),

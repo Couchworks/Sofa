@@ -90,6 +90,8 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
 
         var mergingBeforeReadingCodesOwnPushes =
             await db.MergeQueue.Where(q => q.Repository == pushed.Repository && q.MergingSince != null).ToListAsync(cancellation);
+        var makingBeforeReadingCodesOwnPushes =
+            await db.IntegrationBranchesUnderMerge.Where(m => m.Repository == pushed.Repository).ToListAsync(cancellation);
         var madeByCode = (await db.PushesByCode.Where(u => u.Ref == pushed.Ref).ToListAsync(cancellation))
             .FirstOrDefault(made => PushRules.IsMadeByCode(made, pushed));
         if (madeByCode is not null)
@@ -99,7 +101,8 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
             return [];
         }
 
-        if (PushRules.AwaitsAMergeInto(pushed, mergingBeforeReadingCodesOwnPushes) && asked < PushRules.MostTimesAPushAwaitsAMerge)
+        if ((PushRules.AwaitsAMergeInto(pushed, mergingBeforeReadingCodesOwnPushes) || PushRules.AwaitsCodesMergesInto(pushed, makingBeforeReadingCodesOwnPushes))
+            && asked < PushRules.MostTimesAPushAwaitsAMerge)
         {
             logger.LogInformation("The push to {Ref} in {Repository} waits for Code's merge into it to conclude", pushed.Ref, pushed.Repository);
             return [new JudgeThePushAgain(workspaceId, connectionId, pushed, asked + 1).DelayedFor(PushRules.APushAwaitsAMergeFor)];

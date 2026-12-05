@@ -271,7 +271,11 @@
   "part": null,
   "children": [],
   "integrationBranch": null,
-  "preview": null
+  "preview": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-4": {
   "id": "01a22cb7-5dc7-7b2e-8e4d-2c5f9b91e64b",
@@ -348,7 +352,11 @@
   "part": null,
   "children": [],
   "integrationBranch": null,
-  "preview": null
+  "preview": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-11": {
   "id": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
@@ -692,7 +700,11 @@
   "part": null,
   "children": [],
   "integrationBranch": null,
-  "preview": null
+  "preview": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-1": {
   "id": "01a222ff-14e4-7dfe-ad01-e0300d265ffc",
@@ -742,7 +754,11 @@
   "part": null,
   "children": [],
   "integrationBranch": null,
-  "preview": null
+  "preview": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a22ce5-ee30-78fa-ade6-dba04b7923db/contribution": {
   "runId": "01a22ce5-ee30-78fa-ade6-dba04b7923db",
@@ -1018,6 +1034,26 @@
   "validationMode": "Gated"
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items": [
+  {
+   "key": "WEB-16",
+   "title": "Correction of WEB-12: the switch should remember the choice after a reload",
+   "requestId": "01a23901-0076-7000-8000-000000000076",
+   "request": {
+    "repository": "Couchworks/sofa-trial-web",
+    "number": 27,
+    "url": "https://github.com/Couchworks/sofa-trial-web/issues/27"
+   },
+   "delegatedBy": {
+    "userId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+    "name": "Ada Lovelace"
+   },
+   "openedAt": "2026-12-05T09:20:00+00:00",
+   "state": "Running",
+   "phase": "Plan",
+   "track": "Small",
+   "rootKey": null,
+   "previewAddress": null
+  },
   {
    "key": "WEB-14",
    "title": "Group the reading list by author",
@@ -2037,6 +2073,10 @@
    "address": "https://sofa-web-7.sofa-trial-web.pages.dev",
    "description": null,
    "logUrl": null
+  },
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
   }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-8": {
@@ -2691,6 +2731,10 @@
    "address": null,
    "description": "npm run build failed",
    "logUrl": "https://github.com/Couchworks/sofa-trial-web/actions/runs/1"
+  },
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
   }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/work-items/DOTNET-2": {
@@ -2847,7 +2891,11 @@
   "part": null,
   "children": [],
   "integrationBranch": null,
-  "preview": null
+  "preview": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2316a-042e-76eb-a90b-607bc84e14ca/contribution": {
   "runId": "01a2316a-042e-76eb-a90b-607bc84e14ca",
@@ -5280,6 +5328,18 @@
    "standing": null,
    "accept": null,
    "mergeStarted": false
+  },
+  "blocks": {
+   "blockedBy": [],
+   "blocking": [
+    {
+     "key": "WEB-16",
+     "title": "Correction of WEB-12: the switch should remember the choice after a reload",
+     "state": "Running",
+     "phase": "Plan",
+     "ofACorrection": true
+    }
+   ]
   }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-13": {
@@ -5437,7 +5497,11 @@
   "children": [],
   "integrationBranch": null,
   "preview": null,
-  "guide": null
+  "guide": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-14": {
   "id": "01a23901-000e-7000-8000-00000000000e",
@@ -5606,7 +5670,11 @@
    "description": "npm run build failed",
    "logUrl": "https://github.com/Couchworks/sofa-trial-web/actions/runs/31"
   },
-  "guide": null
+  "guide": null,
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-050c-7000-8000-000000000050c/contribution/attachments/01a23901-0a01-7000-8000-000000000a01": {
   "file": "web-12-check-1.png"
@@ -5836,6 +5904,10 @@
     "at": "2026-12-05T09:10:00+00:00"
    },
    "mergeStarted": false
+  },
+  "blocks": {
+   "blockedBy": [],
+   "blocking": []
   }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23901-f50c-7000-8000-000000000050c/contribution": {
@@ -5843,5 +5915,98 @@
   "outcome": "showcased",
   "markdown": "Sort now offers Author, ordering the books by their author's surname. No Preview of its head was seen, so the check is shown from the code alone.",
   "attachments": []
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-16": {
+  "id": "01a23901-0010-7000-8000-000000000010",
+  "key": "WEB-16",
+  "title": "Correction of WEB-12: the switch should remember the choice after a reload",
+  "projectId": "01a222fe-1759-76a9-af88-0d2be8b0ddd4",
+  "requestId": "01a23901-0076-7000-8000-000000000076",
+  "request": {
+   "repository": "Couchworks/sofa-trial-web",
+   "number": 27,
+   "url": "https://github.com/Couchworks/sofa-trial-web/issues/27"
+  },
+  "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "openedAt": "2026-12-05T09:20:00+00:00",
+  "questions": [],
+  "state": "Running",
+  "phase": "Plan",
+  "track": "Small",
+  "trackChosenByAUser": true,
+  "waiting": null,
+  "runs": [
+   {
+    "runId": "01a23901-0516-7000-8000-000000000516",
+    "phase": "Triage",
+    "startedAt": "2026-12-05T09:20:00+00:00",
+    "retryOf": null,
+    "endedAs": "Finished: small",
+    "endedAt": "2026-12-05T09:22:00+00:00",
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7021-ac47-d0bcb605f45e",
+    "agentName": "Triager",
+    "goneOnWithout": false,
+    "round": 0
+   },
+   {
+    "runId": "01a23901-0517-7000-8000-000000000517",
+    "phase": "Plan",
+    "startedAt": "2026-12-05T09:23:00+00:00",
+    "retryOf": null,
+    "endedAs": null,
+    "endedAt": null,
+    "step": "Solo",
+    "agentId": "01a222fe-92e9-7c00-b8f4-6a4675be5984",
+    "agentName": "Lead",
+    "goneOnWithout": false,
+    "round": 0
+   }
+  ],
+  "phaseEnds": [
+   {
+    "runId": "01a23901-0516-7000-8000-000000000516",
+    "phase": "Triage",
+    "outcome": "small",
+    "gate": "Auto",
+    "standing": "WentOn",
+    "endedAt": "2026-12-05T09:22:00+00:00",
+    "decidedByUserId": null,
+    "comment": null,
+    "decidedAt": null,
+    "ranOutOfRounds": false,
+    "children": null
+   }
+  ],
+  "pullRequest": null,
+  "doneAt": null,
+  "findings": [],
+  "root": null,
+  "part": null,
+  "children": [],
+  "integrationBranch": null,
+  "preview": null,
+  "guide": null,
+  "earlierGuides": [],
+  "validation": {
+   "mode": "Gated",
+   "modeChosenForTheRequest": false,
+   "head": null,
+   "standing": null,
+   "accept": null,
+   "mergeStarted": false
+  },
+  "blocks": {
+   "blockedBy": [
+    {
+     "key": "WEB-12",
+     "title": "Add a switch between a light and a dark theme",
+     "state": "AwaitsValidation",
+     "phase": "Validate",
+     "ofACorrection": true
+    }
+   ],
+   "blocking": []
+  }
  }
 }

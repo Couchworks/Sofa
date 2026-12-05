@@ -41,6 +41,8 @@ public sealed class Request
 
     public long? IntegratedReportCommentId { get; set; }
 
+    public Guid? CorrectsRequestId { get; init; }
+
     public IssueRef Issue => new(ConnectionId, Repository, Number);
 
     public RequestRef Ref => new(Repository, Number, Url);

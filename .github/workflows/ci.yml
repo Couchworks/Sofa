@@ -58,6 +58,8 @@ jobs:
               Sofa.IntegrationTests.Flow.ReviewTests
               Sofa.IntegrationTests.Flow.TrackTests
               Sofa.IntegrationTests.Flow.ValidateTests
+              Sofa.IntegrationTests.Flow.BlockTests
+              Sofa.IntegrationTests.Flow.CorrectionTests
           - name: Flow and conflicts
             classes: >-
               Sofa.IntegrationTests.Flow.FlowTests
