@@ -68,6 +68,7 @@ jobs:
               Sofa.IntegrationTests.Flow.RootConflictTests
               Sofa.IntegrationTests.Flow.PreviewTests
               Sofa.IntegrationTests.Flow.ShowcaseTests
+              Sofa.IntegrationTests.Flow.StackTests
           - name: Runs, Intake and the rest
             classes: >-
               Sofa.IntegrationTests.RunTests
