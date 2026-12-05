@@ -18,6 +18,19 @@ public class GitHubPayloadsTests
     }
 
     [Fact]
+    public void Reads_the_labels_an_issue_already_carries()
+    {
+        var labeled = GitHubPayloads.ReadLabeled("""
+            {"action":"labeled","label":{"name":"sofa"},
+             "issue":{"number":12,"title":"Add a dark mode toggle","html_url":"https://github.com/acme/demo/issues/12",
+                      "labels":[{"name":"sofa:autonomous"},{"name":"sofa"}]},
+             "repository":{"full_name":"acme/demo"},"sender":{"id":5001,"login":"ada-gh","type":"User"}}
+            """);
+
+        Assert.Equal(["sofa:autonomous", "sofa"], labeled!.Labels!);
+    }
+
+    [Fact]
     public void A_pull_request_labelled_is_no_Request()
     {
         Assert.Null(GitHubPayloads.ReadLabeled("""

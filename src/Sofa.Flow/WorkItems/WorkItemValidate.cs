@@ -1,0 +1,244 @@
+using Sofa.Contracts.Code;
+using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
+using static Sofa.Flow.WorkItems.FlowStep;
+
+namespace Sofa.Flow.WorkItems;
+
+public sealed class WorkItemValidate(WorkItem workItem)
+{
+    private const int ShortCommit = 7;
+
+    public ValidationMode ModeIn(FlowOfAProject flow) => workItem.ValidationModeChosen ?? flow.ValidationMode;
+
+    public AcceptDetails? Accept =>
+        workItem.AcceptedAt is { } at ? new AcceptDetails(workItem.AcceptedHead ?? "", workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin, at) : null;
+
+    public ValidationDetails? DetailsIn(FlowOfAProject flow) =>
+        workItem.IsAChild
+            ? null
+            : new ValidationDetails(ModeIn(flow), workItem.ValidationModeChosen is not null, workItem.ValidatingHead, workItem.Validation, Accept,
+                workItem.MergeStartedAt is not null);
+
+    private bool IsInValidate => workItem.Phase == PhaseName.Validate && workItem.State != WorkItemState.Done;
+
+    private bool QueuedToMerge => IsInValidate && workItem.State == WorkItemState.QueuedToMerge;
+
+    private bool MayStillLeaveTheQueue => QueuedToMerge && workItem.MergeStartedAt is null;
+
+    internal bool ComesAfter(PhaseName phase, FlowOfAProject flow) =>
+        !workItem.IsAChild && flow.Has(PhaseName.Validate)
+        && phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase;
+
+    internal List<FlowStep> Enter(WorkItemPullRequest open, FlowOfAProject flow, DateTimeOffset now)
+    {
+        workItem.Phase = PhaseName.Validate;
+        workItem.Step = null;
+        workItem.ValidatingHead = workItem.Head;
+        return [new EnterPhase(PhaseName.Validate), .. ModeIn(flow) == ValidationMode.Autonomous ? QueueTheMerge(open) : AwaitAnAccept(now)];
+    }
+
+    public UsersDecision AcceptAt(string head, Guid byUserId, DateTimeOffset now)
+    {
+        if (workItem.IsAChild)
+        {
+            return UsersDecision.Refused($"{workItem.Key} is validated with its root.");
+        }
+
+        var awaited = workItem.State == WorkItemState.AwaitsValidation || (QueuedToMerge && Accept is null) || IsMergedUnverified;
+        if (!awaited)
+        {
+            return UsersDecision.Refused(Accept is null ? $"{workItem.Key} waits for no Validation." : $"{workItem.Key} is already accepted.");
+        }
+
+        if (workItem.ValidatingHead is { } judged && judged != head.Trim())
+        {
+            return UsersDecision.Refused($"{workItem.Key} waits for Validation at {Short(judged)}, not {Short(head)}: look at it again.");
+        }
+
+        var wasAwaitingAnAccept = workItem.State == WorkItemState.AwaitsValidation;
+        Record(workItem.ValidatingHead ?? head.Trim(), byUserId, null, now);
+        List<FlowStep> steps = [new ReportValidation(ValidationReportKind.Accepted, workItem.AcceptedHead!, byUserId)];
+        if (IsMergedUnverified)
+        {
+            workItem.Validation = ValidationStanding.Accepted;
+            return UsersDecision.Taken([.. workItem.StopAwaiting(), .. steps]);
+        }
+
+        return wasAwaitingAnAccept
+            ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueTheMerge(workItem.PullRequest!), AwaitTheMerge(now), .. steps])
+            : UsersDecision.Taken(steps);
+    }
+
+    public UsersDecision Withdraw(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (Accept is not { } accept || !QueuedToMerge)
+        {
+            return UsersDecision.Refused($"{workItem.Key} has no Accept waiting for its merge to withdraw.");
+        }
+
+        if (workItem.MergeStartedAt is not null)
+        {
+            return UsersDecision.Refused($"{workItem.Key}'s merge has started, so its Accept can no longer be withdrawn.");
+        }
+
+        ForgetTheAccept();
+        var report = new ReportValidation(ValidationReportKind.Withdrawn, accept.Head, byUserId);
+        return ModeIn(flow) == ValidationMode.Autonomous
+            ? UsersDecision.Taken([report])
+            : UsersDecision.Taken([.. workItem.StopAwaiting(), new Unqueue(workItem.PullRequest!), .. AwaitAnAccept(now), report]);
+    }
+
+    public UsersDecision Choose(ValidationMode? mode, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (workItem.IsAChild)
+        {
+            return UsersDecision.Refused($"{workItem.Key} follows its root's Validation mode.");
+        }
+
+        if (workItem.State == WorkItemState.Done)
+        {
+            return UsersDecision.Refused($"{workItem.Key} is done; its Validation mode no longer changes anything.");
+        }
+
+        workItem.ValidationModeChosen = mode;
+        return UsersDecision.Taken(FollowTheMode(flow, now));
+    }
+
+    public IReadOnlyList<FlowStep> HearLabelled(ValidationMode mode, bool removed, FlowOfAProject flow, DateTimeOffset now) =>
+        !removed ? Choose(mode, flow, now).Steps
+        : workItem.ValidationModeChosen == mode ? Choose(null, flow, now).Steps
+        : [];
+
+    public IReadOnlyList<FlowStep> FollowTheMode(FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (workItem.State == WorkItemState.AwaitsValidation && IsInValidate && ModeIn(flow) == ValidationMode.Autonomous)
+        {
+            return [.. workItem.StopAwaiting(), .. QueueTheMerge(workItem.PullRequest!)];
+        }
+
+        if (MayStillLeaveTheQueue && Accept is null && ModeIn(flow) == ValidationMode.Gated)
+        {
+            return [new Unqueue(workItem.PullRequest!), .. AwaitAnAccept(now)];
+        }
+
+        return [];
+    }
+
+    public IReadOnlyList<FlowStep> HearMergeStarted(DateTimeOffset now)
+    {
+        if (QueuedToMerge)
+        {
+            workItem.MergeStartedAt = now;
+        }
+
+        return [];
+    }
+
+    internal bool WaitsForItsMergeHere => IsInValidate && workItem.State is WorkItemState.AwaitsValidation or WorkItemState.QueuedToMerge;
+
+    internal List<FlowStep> HearHeadMoved(FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (!WaitsForItsMergeHere || workItem.MergeStartedAt is not null || workItem.PullRequest is not { } pullRequest)
+        {
+            return [];
+        }
+
+        return [.. Leave(), .. AgainAtTheHead(pullRequest, flow, now)];
+    }
+
+    internal List<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, string? head, FlowOfAProject flow, DateTimeOffset now)
+    {
+        var pullRequest = workItem.PullRequest!;
+        workItem.Head = head ?? workItem.Head;
+        var leaving = Leave();
+        return refusal switch
+        {
+            MergeRefusal.HeadMoved => [.. leaving, .. AgainAtTheHead(pullRequest, flow, now)],
+            MergeRefusal.Conflicting => [.. leaving, .. workItem.Merge.ResolveTheConflict(pullRequest.Url, flow, now)],
+            _ => [.. leaving, .. AwaitAMergeOnGitHub(pullRequest, why, now)],
+        };
+    }
+
+    internal List<FlowStep> Leave()
+    {
+        List<FlowStep> steps = MayStillLeaveTheQueue && workItem.PullRequest is { } pullRequest ? [new Unqueue(pullRequest)] : [];
+        ForgetTheAccept();
+        workItem.MergeStartedAt = null;
+        return [.. steps, .. workItem.StopAwaiting()];
+    }
+
+    internal List<FlowStep> Conclude(MergedBy? by, bool mergedBySofa, DateTimeOffset now)
+    {
+        if (workItem.IsAChild)
+        {
+            return [];
+        }
+
+        if (by is not null || (Accept is null && !mergedBySofa))
+        {
+            Record(workItem.Head ?? workItem.ValidatingHead ?? "", by?.UserId, by?.Login, now);
+        }
+
+        if (Accept is not null)
+        {
+            workItem.Validation = ValidationStanding.Accepted;
+            return [];
+        }
+
+        workItem.Validation = ValidationStanding.Unverified;
+        return [workItem.Await(Guid.CreateVersion7(), WaitKind.Validation,
+            $"Validate {workItem.Key}: it merged into the main branch Unverified, under Autonomous. Accept it, or file a Correction.",
+            workItem.PullRequestUrl ?? workItem.RequestUrl, now)];
+    }
+
+    private bool IsMergedUnverified => workItem.State == WorkItemState.Done && workItem.Validation == ValidationStanding.Unverified;
+
+    private List<FlowStep> AgainAtTheHead(WorkItemPullRequest pullRequest, FlowOfAProject flow, DateTimeOffset now) =>
+        flow.Showcases ? workItem.Showcase.Enter(flow, now) : Enter(pullRequest, flow, now);
+
+    private List<FlowStep> QueueTheMerge(WorkItemPullRequest open)
+    {
+        workItem.State = WorkItemState.QueuedToMerge;
+        return [new QueueToMerge(open, workItem.ValidatingHead)];
+    }
+
+    private List<FlowStep> AwaitAnAccept(DateTimeOffset now)
+    {
+        workItem.State = WorkItemState.AwaitsValidation;
+        var shown = workItem.Showcase.Guide is null ? "its pull request shows" : "its Validation guide and its Preview show";
+        return [workItem.Await(Guid.CreateVersion7(), WaitKind.Validation,
+            $"Validate {workItem.Key}: {shown} what changed at {Short(workItem.ValidatingHead)}. Accept it to merge it into the main branch, or file a Correction.",
+            workItem.PullRequestUrl ?? workItem.RequestUrl, now)];
+    }
+
+    private AwaitUser AwaitTheMerge(DateTimeOffset now) =>
+        workItem.Await(Guid.CreateVersion7(), WaitKind.AcceptedToMerge,
+            $"Accepted at {Short(workItem.AcceptedHead)}: Sofa merges {workItem.PullRequestUrl} into the main branch next. The Accept can be withdrawn until its merge starts.",
+            workItem.PullRequestUrl ?? workItem.RequestUrl, now);
+
+    private List<FlowStep> AwaitAMergeOnGitHub(WorkItemPullRequest pullRequest, string why, DateTimeOffset now)
+    {
+        workItem.State = WorkItemState.AwaitsUser;
+        return [workItem.Await(Guid.CreateVersion7(), WaitKind.MergeRefused,
+            $"Sofa couldn't merge its pull request {pullRequest.Url} into the main branch: {why.Trim()} Merge it there on GitHub to go on.", pullRequest.Url, now)];
+    }
+
+    private void Record(string head, Guid? byUserId, string? byGitHubLogin, DateTimeOffset now)
+    {
+        workItem.AcceptedHead = head;
+        workItem.AcceptedByUserId = byUserId;
+        workItem.AcceptedByGitHubLogin = byGitHubLogin;
+        workItem.AcceptedAt = now;
+    }
+
+    private void ForgetTheAccept()
+    {
+        workItem.AcceptedHead = null;
+        workItem.AcceptedByUserId = null;
+        workItem.AcceptedByGitHubLogin = null;
+        workItem.AcceptedAt = null;
+    }
+
+    private static string Short(string? commit) => commit is { Length: > ShortCommit } ? commit[..ShortCommit] : commit ?? "its head";
+}

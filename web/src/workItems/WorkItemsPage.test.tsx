@@ -93,7 +93,7 @@ test('a filter chosen goes into the address and asks Sofa for only those Work It
 
   await waitFor(() => expect(router.state.location.search).toEqual({ state: 'waiting', phase: 'Plan' }))
   await waitFor(() => expect(queryOf(requests).getAll('phase')).toEqual(['Plan']))
-  expect(queryOf(requests).getAll('state')).toEqual(['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser'])
+  expect(queryOf(requests).getAll('state')).toEqual(['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser', 'AwaitsValidation'])
 })
 
 test('filters in an address opened again are applied as they were', async () => {

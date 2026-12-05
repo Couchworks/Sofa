@@ -29,6 +29,15 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                 w => w.ProjectId == project.Id && w.Key == workItemKey.Trim().ToUpperInvariant(), cancellation);
     }
 
+    public Task<List<WorkItem>> RootsWaitingInValidateAsync(Guid projectId, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds()
+            .Where(w => w.ProjectId == projectId && w.ParentId == null && w.Phase == PhaseName.Validate
+                && (w.State == WorkItemState.AwaitsValidation || w.State == WorkItemState.QueuedToMerge))
+            .ToListAsync(cancellation);
+
+    public Task<WorkItem?> RootOfAsync(Guid workspaceId, Guid requestId, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(w => w.WorkspaceId == workspaceId && w.RequestId == requestId && w.ParentId == null, cancellation);
+
     public Task<List<WorkItem>> ChildrenToMoveAsync(WorkItem root, CancellationToken cancellation) =>
         WithItsRunsAndPhaseEnds().Where(w => w.ParentId == root.Id).OrderBy(w => w.Number).ToListAsync(cancellation);
 
@@ -53,7 +62,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
         new(await db.Phases.AsNoTracking().Where(p => p.ProjectId == projectId)
                 .Select(p => new PhaseInFlow(p.Name, p.Position, p.Gate, p.CastAgentId, p.Pattern, p.PanelAgentIds, p.DiscussionRounds, p.FixRounds))
                 .ToListAsync(cancellation),
-            await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.PreviewEnvironment).SingleOrDefaultAsync(cancellation));
+            await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.PreviewEnvironment).SingleOrDefaultAsync(cancellation),
+            await db.Projects.AsNoTracking().Where(p => p.Id == projectId).Select(p => p.ValidationMode).SingleOrDefaultAsync(cancellation));
 
     public async Task<OutgoingMessages> MessagesForAsync(WorkItem workItem, IReadOnlyList<FlowStep> steps, CancellationToken cancellation)
     {
@@ -73,7 +83,19 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     messages.Add(new ReportPhaseOnRequest(workItem.WorkspaceId, workItem.Id, report.Phase, report.RunId));
                     break;
                 case ReportMerged merged:
-                    messages.Add(new PostMergeReport(workItem.RequestId, workItem.Key, merged.PullRequest.Url));
+                    messages.Add(new PostMergeReport(workItem.RequestId, workItem.Key, merged.PullRequest.Url, workItem.Validation,
+                        workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin));
+                    break;
+                case ReportValidation validation:
+                    messages.Add(new PostValidationReport(workItem.RequestId, workItem.Key, validation.Kind, validation.Head, validation.ByUserId, null));
+                    break;
+                case Unqueue unqueueing:
+                    messages.Add(new TakeOffTheMergeQueue(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, unqueueing.PullRequest.Repository,
+                        unqueueing.PullRequest.Number));
+                    break;
+                case CloseTheIssueOnMerge closing:
+                    messages.Add(new NameTheIssueToClose(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, closing.PullRequest.Repository,
+                        closing.PullRequest.Number, workItem.Request));
                     break;
                 case AwaitUser awaiting:
                     messages.Add(new WorkItemAwaitsUser(awaiting.WaitId, workItem.WorkspaceId, workItem.ProjectId, project.Key,
@@ -102,7 +124,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     break;
                 case FlowStep.QueueToMerge queueing:
                     messages.Add(new QueueForMerge(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, queueing.PullRequest.Repository,
-                        queueing.PullRequest.Number, workItem.IntegrationBranch!));
+                        queueing.PullRequest.Number, workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch! : queueing.PullRequest.BaseBranch,
+                        queueing.Head));
                     break;
                 case OpenRootPullRequest:
                     messages.Add(new OpenIntegrationPullRequest(workItem.WorkspaceId, workItem.ProjectId, workItem.Key,

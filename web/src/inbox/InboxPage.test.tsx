@@ -279,3 +279,28 @@ test('acting on an item that then leaves the Inbox opens the next one', async ()
 
   await waitFor(() => expect(router.state.location.pathname).toBe('/inbox/i2'))
 })
+
+test('Validate in the Inbox opens the root’s guide and Accepts it', async () => {
+  const head = '7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c'
+  const why = 'Validate DEMO-1: its Validation guide and its Preview show what changed at 7c3e1a9. Accept it to merge it into the main branch, or file a Correction.'
+  const awaiting = {
+    ...awaitingTheSpec,
+    phase: 'Validate',
+    state: 'AwaitsValidation',
+    validation: { mode: 'Gated', modeChosenForTheRequest: false, head, standing: null, accept: null, mergeStarted: false },
+    waiting: { waitId: 'w-validate', kind: 'Validation', why, since: '2026-12-05T09:00:00Z' },
+  }
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${inbox}`]: { body: [item('Validation', { for: 'TheProjectsUsers', subjectId: 'w-validate', title: 'Validate DEMO-1: Add a dark mode toggle', detail: why })] },
+    [`GET ${workItemApi}`]: { body: awaiting },
+    [`POST ${workItemApi}/validation/accept`]: { body: { ...awaiting, state: 'QueuedToMerge', waiting: null } },
+  })
+  renderAt('/inbox/item-Validation')
+
+  const card = await screen.findByLabelText('Validate DEMO-1: Add a dark mode toggle')
+  expect((await within(card).findByRole('link', { name: 'Open its Validation guide' })).getAttribute('href')).toBe('/work-items/DEMO-1/validation')
+  fireEvent.click(within(card).getByRole('button', { name: 'Accept' }))
+
+  expect(await bodySent(requests, 'POST')).toEqual({ head })
+})

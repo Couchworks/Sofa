@@ -5,6 +5,7 @@ namespace Sofa.Intake.GitHub;
 public static class GitHubPayloads
 {
     public const string Labeled = "issues.labeled";
+    public const string Unlabeled = "issues.unlabeled";
     public const string Commented = "issue_comment.created";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
@@ -15,7 +16,8 @@ public static class GitHubPayloads
     public static IssueLabeled? ReadLabeled(string payload) =>
         Read<LabeledPayload>(payload) is { Issue: { } issue, Label.Name: { } label, Repository.FullName: { } repository, Sender: { } sender }
             && issue.PullRequest is null
-            ? new IssueLabeled(repository, issue.Number, issue.Title ?? "", issue.HtmlUrl ?? "", label, sender.AsAccount())
+            ? new IssueLabeled(repository, issue.Number, issue.Title ?? "", issue.HtmlUrl ?? "", label, sender.AsAccount(),
+                issue.Labels is { } labels ? [.. labels.Select(l => l.Name).OfType<string>()] : null)
             : null;
 
     public static IssueCommented? ReadCommented(string payload) =>
@@ -40,7 +42,7 @@ public static class GitHubPayloads
 
     private sealed record CommentedPayload(IssueInPayload? Issue, CommentInPayload? Comment, RepositoryInPayload? Repository);
 
-    private sealed record IssueInPayload(long Number, string? Title, string? HtmlUrl, JsonElement? PullRequest);
+    private sealed record IssueInPayload(long Number, string? Title, string? HtmlUrl, JsonElement? PullRequest, List<LabelInPayload>? Labels = null);
 
     private sealed record LabelInPayload(string? Name);
 

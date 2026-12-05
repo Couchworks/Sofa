@@ -13,4 +13,6 @@ public enum InboxItemKind
     FixRoundsRunOut,
     MergeRefused,
     PreviewNotReady,
+    Validation,
+    AcceptedToMerge,
 }

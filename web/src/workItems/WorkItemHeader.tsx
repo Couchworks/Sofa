@@ -3,6 +3,7 @@ import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { PreviewOfTheWorkItem } from './PreviewOfTheWorkItem'
 import { TrackMenu } from './TrackMenu'
+import { ValidationModeMenu } from './ValidationModeMenu'
 import { isWaitingOnAUser, workItemStates } from './words'
 
 type WorkItem = components['schemas']['WorkItemDetails']
@@ -25,6 +26,7 @@ export function WorkItemHeader({
         <Badge variant={item.state === 'Done' ? 'secondary' : isWaitingOnAUser(item.state) ? 'destructive' : 'default'}>{workItemStates[item.state]}</Badge>
         {item.phase && <span>in {item.phase}</span>}
         <TrackMenu key={item.track ?? 'not picked'} workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
+        <ValidationModeMenu workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
         <a className="underline-offset-4 hover:underline" href={item.request.url}>
           {item.request.repository}#{String(item.request.number)}
         </a>

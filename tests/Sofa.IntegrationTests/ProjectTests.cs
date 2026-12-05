@@ -11,15 +11,16 @@ public class ProjectTests(SofaApp sofa)
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_with_Plans_Panel_Reviews_Reviewers_the_Integrator_the_Showcaser_and_its_Agents()
+    public async Task An_Admin_creates_Project_DEMO_bound_to_a_Repository_and_it_shows_its_Flow_with_Plans_Panel_Reviews_Reviewers_the_Integrator_the_Showcaser_Validate_Gated_and_its_Agents()
     {
         var demo = await TheDemoProjectAsync();
 
         Assert.Equal("DEMO", demo.Key);
         Assert.Equal(new Binding(await ConnectionAsync(), "acme/demo", "sofa"), demo.Requests);
         Assert.Equal(["acme/demo"], demo.Code.Repositories);
-        Assert.Equal(["Triage", "Spec", "Plan", "Implement", "Review", "Integrate", "Showcase"], demo.Phases.Select(p => p.Name));
-        Assert.Equal(["Solo", "Solo", "Panel", "Solo", "ReviewAndTriage", "Solo", "Solo"], demo.Phases.Select(p => p.Pattern));
+        Assert.Equal(["Triage", "Spec", "Plan", "Implement", "Review", "Integrate", "Showcase", "Validate"], demo.Phases.Select(p => p.Name));
+        Assert.Equal(["Solo", "Solo", "Panel", "Solo", "ReviewAndTriage", "Solo", "Solo", "Solo"], demo.Phases.Select(p => p.Pattern));
+        Assert.Equal("Gated", demo.ValidationMode);
         Assert.Equal(["Triager", "Lead", "Builder", "Planner", "Planner", "Planner", "Reviewer", "Reviewer", "Reviewer", "Integrator",
                 "Showcaser"],
             demo.Agents.Select(a => a.Role));
@@ -311,7 +312,7 @@ public class ProjectTests(SofaApp sofa)
 
     private sealed record Project(
         Guid Id, string Key, string Name, Binding Requests, CodeBinding Code, List<Phase> Phases, List<AgentOfProject> Agents,
-        string? PreviewEnvironment = null);
+        string? PreviewEnvironment = null, string? ValidationMode = null);
 
 
     private sealed record Binding(Guid ConnectionId, string Repository, string Label);

@@ -7,12 +7,17 @@ namespace Sofa.IntegrationTests;
 public static class GitHubWebhooks
 {
     public static Task<HttpResponseMessage> LabeledAsync(
-        SofaApp sofa, string repository, long number, string title, string label, GitHubAccountOnFake by) =>
+        SofaApp sofa, string repository, long number, string title, string label, GitHubAccountOnFake by, string[]? labels = null,
+        string action = "labeled") =>
         DeliverAsync(sofa, "issues", new
         {
-            action = "labeled",
+            action,
             label = new { name = label },
-            issue = new { number, title, html_url = $"https://github.com/{repository}/issues/{number}" },
+            issue = new
+            {
+                number, title, html_url = $"https://github.com/{repository}/issues/{number}",
+                labels = (labels ?? [label]).Select(name => new { name }),
+            },
             repository = new { full_name = repository },
             sender = UserOf(by),
             installation = new { id = FakeGitHub.InstallationId },
@@ -32,7 +37,7 @@ public static class GitHubWebhooks
 
     public static Task<HttpResponseMessage> PullRequestAsync(
         SofaApp sofa, string repository, long number, string action, string title, string headBranch, bool merged = false, string baseBranch = "main",
-        string? headSha = null, string? mergeCommitSha = null) =>
+        string? headSha = null, string? mergeCommitSha = null, GitHubAccountOnFake? mergedBy = null) =>
         DeliverAsync(sofa, "pull_request", new
         {
             action,
@@ -50,6 +55,7 @@ public static class GitHubWebhooks
                 created_at = DateTimeOffset.UtcNow.AddMinutes(-5),
                 closed_at = action == "closed" ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
                 merged_at = merged ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
+                merged_by = mergedBy is null ? null : UserOf(mergedBy),
             },
             repository = new { full_name = repository, default_branch = "main" },
             sender = new { id = FakeGitHub.Ada.Id, login = FakeGitHub.Ada.Login, type = "User" },

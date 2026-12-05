@@ -4,4 +4,5 @@ public enum InboxAudience
 {
     TheWorkspacesAdmins,
     TheUser,
+    TheProjectsUsers,
 }

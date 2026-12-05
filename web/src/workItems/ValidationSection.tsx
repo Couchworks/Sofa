@@ -4,15 +4,30 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { GuideView } from './GuideView'
 import { guidesOf } from './guides'
 import { StateOfTheShowcase } from './StateOfTheShowcase'
+import { standingOf } from './validationStanding'
 import { shortCommit } from './words'
 
 type WorkItem = components['schemas']['WorkItemDetails']
 
-export function ValidationSection({ workspaceId, item }: { workspaceId: string; item: WorkItem }) {
+export function ValidationSection({
+  workspaceId,
+  item,
+  nameOf,
+}: {
+  workspaceId: string
+  item: WorkItem
+  nameOf: (userId: string | null | undefined) => string
+}) {
   const { current, earlier } = guidesOf(item)
+  const standing = standingOf(item, nameOf)
 
   return (
     <section aria-label="Validation" className="flex flex-col gap-6">
+      {standing && (
+        <p role="status" aria-label="Its Validation" className="rounded-lg border p-3 text-sm">
+          {standing}
+        </p>
+      )}
       <Card size="sm">
         <CardHeader>
           <CardTitle>Validation guide</CardTitle>

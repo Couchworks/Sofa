@@ -12,4 +12,5 @@ public enum PhaseName
     Review,
     Integrate,
     Showcase,
+    Validate,
 }

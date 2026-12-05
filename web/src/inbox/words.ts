@@ -12,6 +12,8 @@ export const kinds: Record<string, string> = {
   FixRoundsRunOut: 'Fix rounds run out',
   MergeRefused: 'Not merged by Sofa',
   PreviewNotReady: 'No Preview to show',
+  Validation: 'Validate',
+  AcceptedToMerge: 'Accepted, merging',
   RequestAwaitingDelegation: 'Waiting for a delegating User',
   SubscriptionSignInEnding: 'Sign-in ending',
   SubscriptionSignedOut: 'Signed out',

@@ -80,6 +80,10 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Rex = new(5053, "rex-gh", "Rex", "rex@example.com");
     public static readonly GitHubAccountOnFake Sol = new(5054, "sol-gh", "Sol", "sol@example.com");
     public static readonly GitHubAccountOnFake Tam = new(5055, "tam-gh", "Tam", "tam@example.com");
+    public static readonly GitHubAccountOnFake Uli = new(5056, "uli-gh", "Uli", "uli@example.com");
+    public static readonly GitHubAccountOnFake Val = new(5057, "val-gh", "Val", "val@example.com");
+    public static readonly GitHubAccountOnFake Wim = new(5058, "wim-gh", "Wim", "wim@example.com");
+    public static readonly GitHubAccountOnFake Xia = new(5059, "xia-gh", "Xia", "xia@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -89,10 +93,11 @@ public sealed class FakeGitHub : IAsyncDisposable
         new("acme/web", Private: true),
         new("acme/api", Private: true),
         new("acme/shop", Private: true),
+        new("acme/valid", Private: true),
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -403,10 +408,28 @@ public sealed class FakeGitHub : IAsyncDisposable
                     head = new { @ref = pull.HeadBranch, sha = pull.HeadSha },
                     @base = new { @ref = pull.BaseBranch, repo = new { default_branch = "main" } },
                     merge_commit_sha = pull.MergeCommitSha,
+                    body = pull.Body,
                     created_at = DateTimeOffset.UtcNow.AddHours(-1),
                     closed_at = pull.Merged || pull.Closed ? DateTimeOffset.UtcNow : (DateTimeOffset?)null,
                 })
                 : Results.NotFound());
+
+        _server.MapPatch("/repos/{owner}/{repo}/pulls/{number:long}", async (string owner, string repo, long number, HttpRequest request) =>
+        {
+            if (!ByTheInstallation(request))
+            {
+                return Results.Unauthorized();
+            }
+
+            var editing = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
+            if (!PullRequests.TryGetValue(($"{owner}/{repo}", number), out var pull))
+            {
+                return Results.NotFound();
+            }
+
+            PullRequests[($"{owner}/{repo}", number)] = pull with { Body = editing.GetProperty("body").GetString() ?? "" };
+            return Results.Json(new { number });
+        });
 
         _server.MapMethods("/repos/{owner}/{repo}/git/refs/{**name}", ["PATCH", "DELETE"], async (string owner, string repo, string name, HttpRequest request) =>
         {

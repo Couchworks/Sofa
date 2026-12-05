@@ -9,4 +9,5 @@ public sealed record ProjectDetails(
     IReadOnlyList<PhaseDetails> Phases,
     IReadOnlyList<AgentDetails> Agents,
     IReadOnlyList<string> PackageHosts,
-    string? PreviewEnvironment = null);
+    string? PreviewEnvironment = null,
+    ValidationMode ValidationMode = ValidationMode.Gated);

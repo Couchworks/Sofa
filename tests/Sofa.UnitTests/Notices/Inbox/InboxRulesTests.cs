@@ -50,6 +50,18 @@ public class InboxRulesTests
     }
 
     [Fact]
+    public void Validate_is_filed_for_every_User_of_the_Project_titled_by_what_to_do_and_its_merge_for_the_User_who_delegated_it()
+    {
+        var validate = InboxRules.ItemFor(Awaits() with { Kind = WaitKind.Validation });
+        var merging = InboxRules.ItemFor(Awaits() with { Kind = WaitKind.AcceptedToMerge });
+
+        Assert.Equal((InboxItemKind.Validation, InboxAudience.TheProjectsUsers, (Guid?)null, "Validate WEB-15: Theme switch"),
+            (validate.Kind, validate.For, validate.UserId, validate.Title));
+        Assert.Equal(new InboxChanged(validate.WorkspaceId, null), InboxRules.ChangeOf(validate));
+        Assert.Equal((InboxItemKind.AcceptedToMerge, InboxAudience.TheUser), (merging.Kind, merging.For));
+    }
+
+    [Fact]
     public void A_wait_too_long_to_tell_is_cut_at_the_Inboxs_longest_detail()
     {
         var detail = InboxRules.DetailOf(new string('x', InboxRules.LongestDetail + 10));

@@ -10,8 +10,10 @@ public static class PullRequestHandler
     public static Task<OutgoingMessages> Handle(PullRequestOpened opened, FlowDb db, WorkItemMoves moves, ILogger<PullRequestOpened> logger, CancellationToken cancellation) =>
         HearAsync(opened, db, moves, logger, cancellation);
 
-    public static Task<OutgoingMessages> Handle(PullRequestMerged merged, FlowDb db, WorkItemMoves moves, ILogger<PullRequestMerged> logger, CancellationToken cancellation) =>
-        HearAsync(merged, db, moves, logger, cancellation);
+    public static async Task<OutgoingMessages> Handle(
+        PullRequestMerged merged, FlowDb db, WorkItemMoves moves, IdentityMergers identity, ILogger<PullRequestMerged> logger, CancellationToken cancellation) =>
+        await HearAsync(merged, db, moves, logger, cancellation,
+            merged.MergedBy is { } merger ? await identity.UserOfAsync(merged.PullRequest.WorkspaceId, merger, cancellation) : null);
 
     public static Task<OutgoingMessages> Handle(
         PullRequestClosedUnmerged closed, FlowDb db, WorkItemMoves moves, ILogger<PullRequestClosedUnmerged> logger, CancellationToken cancellation) =>
@@ -34,7 +36,8 @@ public static class PullRequestHandler
             return [];
         }
 
-        var steps = workItem.Merge.HearMergeRefused(refused.Refusal, refused.Why, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
+        var steps = workItem.Merge.HearMergeRefused(refused.Refusal, refused.Why, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now,
+            refused.Head);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         logger.LogInformation("Flow heard Sofa couldn't merge {Key}'s pull request {Repository}#{Number}: {Refusal}, {Why}",
             workItem.Key, pull.Repository, pull.Number, refused.Refusal, refused.Why);
@@ -66,7 +69,7 @@ public static class PullRequestHandler
         new(pull.Repository, pull.Number, pull.Url, pull.State, pull.IntoDefaultBranch, pull.BaseBranch);
 
     private static async Task<OutgoingMessages> HearAsync(
-        IPullRequestEvent heard, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation)
+        IPullRequestEvent heard, FlowDb db, WorkItemMoves moves, ILogger logger, CancellationToken cancellation, MergedBy? by = null)
     {
         var pull = heard.PullRequest;
         if (await WorkItemOfAsync(pull, moves, cancellation) is not { } workItem)
@@ -75,7 +78,7 @@ public static class PullRequestHandler
             return [];
         }
 
-        var steps = workItem.Merge.HearPullRequest(PullRequestOf(pull), moves.Now);
+        var steps = workItem.Merge.HearPullRequest(PullRequestOf(pull), moves.Now, await moves.FlowOfAsync(workItem.ProjectId, cancellation), by);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         logger.LogInformation("Flow heard {Key}'s pull request {Repository}#{Number} is {State}", workItem.Key, pull.Repository, pull.Number, pull.State);
         return outgoing;

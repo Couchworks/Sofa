@@ -19,6 +19,7 @@ builder.AddSofaMessaging(SofaServices.Intake, options =>
 {
     options.PublishMessage<OpenWorkItem>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<FollowUpAnswer>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<ValidationModeLabelled>().ToRabbitQueue(SofaServices.Flow);
     options.PublishEvent<RequestAwaitingDelegation>(SofaEvents.RequestAwaitingDelegation);
     options.PublishEvent<QuestionAnsweredOnRequest>(SofaEvents.QuestionAnsweredOnRequest);
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
@@ -49,6 +50,7 @@ builder.Services.AddSingleton<ScreenshotUploads>();
 
 builder.Services.AddHttpClient<ConnectionsTokens>(connections => connections.BaseAddress = ConnectionsTokens.Address);
 builder.Services.AddHttpClient<IdentityGitHubAccounts>(identity => identity.BaseAddress = IdentityGitHubAccounts.Address);
+builder.Services.AddHttpClient<IdentityUsers>(identity => identity.BaseAddress = IdentityUsers.Address);
 builder.Services.AddHttpClient<GitHubIssues>((services, gitHub) =>
     GitHubIssues.Configure(gitHub, services.GetRequiredService<IOptions<GitHubApiOptions>>().Value));
 

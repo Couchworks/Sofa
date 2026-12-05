@@ -1,3 +1,4 @@
+using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
 using Sofa.Intake.Data;
 using Sofa.Intake.GitHub;
@@ -11,6 +12,7 @@ public static class MergeReportHandler
         IntakeDb db,
         GitHubIssues reporter,
         SofaAddress sofa,
+        IdentityUsers identity,
         ILogger<PostMergeReport> logger,
         CancellationToken cancellation)
     {
@@ -20,7 +22,10 @@ public static class MergeReportHandler
             return;
         }
 
-        var body = CommentBodies.MergeReport(report.WorkItemKey, report.PullRequestUrl, sofa.OfWorkItem(report.WorkItemKey));
+        var acceptedBy = report.Standing == ValidationStanding.Accepted
+            ? await identity.NamedAsync(report.AcceptedByUserId, report.AcceptedByGitHubLogin, cancellation)
+            : null;
+        var body = CommentBodies.MergeReport(report.WorkItemKey, report.PullRequestUrl, report.Standing, acceptedBy, sofa.OfWorkItem(report.WorkItemKey));
         if (request.MergeReportCommentId is { } commentId && await reporter.UpdateAsync(new CommentRef(request.Issue, commentId), body, cancellation))
         {
             logger.LogInformation("Updated {Key}'s merge Report on {Repository}#{Number}", report.WorkItemKey, request.Repository, request.Number);

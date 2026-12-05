@@ -16,13 +16,25 @@ export function FlowCard({ project }: { project: Project }) {
         <ol aria-label="Flow" className="flex flex-col divide-y">
           {project.phases.map((phase) => (
             <li key={phase.name} className="grid gap-1 py-2 text-sm sm:grid-cols-[6rem_1fr] sm:gap-4">
-              <Link className="font-medium underline-offset-4 hover:underline" to="/projects/$projectKey/settings/phases/$phase" params={{ projectKey: project.key, phase: phase.name }}>
-                {phase.name}
-              </Link>
-              <span className="flex flex-col gap-1">
-                <span>{castOf(phase, project.agents)}</span>
-                <span className="text-muted-foreground">{settingsOf(phase)}</span>
-              </span>
+              {phase.name === 'Validate' ? (
+                <>
+                  <span className="font-medium">{phase.name}</span>
+                  <span className="flex flex-col gap-1">
+                    <span>No Runs: a User validates the root’s work</span>
+                    <span className="text-muted-foreground">{project.validationMode ?? 'Gated'}, as its Validation mode says</span>
+                  </span>
+                </>
+              ) : (
+                <>
+                  <Link className="font-medium underline-offset-4 hover:underline" to="/projects/$projectKey/settings/phases/$phase" params={{ projectKey: project.key, phase: phase.name }}>
+                    {phase.name}
+                  </Link>
+                  <span className="flex flex-col gap-1">
+                    <span>{castOf(phase, project.agents)}</span>
+                    <span className="text-muted-foreground">{settingsOf(phase)}</span>
+                  </span>
+                </>
+              )}
             </li>
           ))}
         </ol>

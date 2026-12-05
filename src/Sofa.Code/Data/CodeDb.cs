@@ -75,6 +75,8 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             pull.Property(p => p.HeadSha).HasMaxLength(40);
             pull.Property(p => p.DeploymentsReadOfCommit).HasMaxLength(40);
             pull.Ignore(p => p.AsRead);
+            pull.Ignore(p => p.Merger);
+            pull.Property(p => p.MergedByLogin).HasMaxLength(100);
             pull.HasIndex(p => new { p.ProjectId, p.Repository, p.Number }).IsUnique();
             pull.HasIndex(p => new { p.ProjectId, p.WorkItemKey });
         });

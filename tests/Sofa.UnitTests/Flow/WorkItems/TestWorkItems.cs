@@ -59,6 +59,12 @@ public abstract class TestWorkItems
 
     public static readonly FlowOfAProject WithAShowcaseButNoPreviews = WithAShowcase with { PreviewEnvironment = null };
 
+    public static readonly FlowOfAProject Gated = WithAShowcase with { Phases = [.. WithAShowcase.Phases, new PhaseInFlow(PhaseName.Validate, 7, Gate.Auto, Lead)] };
+
+    public static readonly FlowOfAProject Autonomous = Gated with { ValidationMode = ValidationMode.Autonomous };
+
+    public static readonly FlowOfAProject GatedWithoutPreviews = Gated with { PreviewEnvironment = null };
+
     public static readonly PlannedChild SettingsPage = new("Settings page", "The page and its route.", ["A settings page opens from the header."]);
     public static readonly PlannedChild ThemeSwitch = new("Theme switch", "The switch between light and dark.", ["The theme switches at once."]);
     public static readonly PlannedChild FontSize = new("Font size", "The choice of font size.", ["The font size applies everywhere."], BlockedBy: [1]);

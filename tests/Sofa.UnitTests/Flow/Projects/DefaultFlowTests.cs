@@ -14,14 +14,16 @@ public class DefaultFlowTests
         DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
 
     [Fact]
-    public void A_new_Project_goes_Triage_Spec_Plan_Implement_Review_Integrate_and_Showcase_with_Plan_a_Panel_of_three_Planners_and_Review_two_Reviewers_and_the_Leads_triage()
+    public void A_new_Project_goes_Triage_Spec_Plan_Implement_Review_Integrate_Showcase_and_Validate_with_Plan_a_Panel_of_three_Planners_and_Review_two_Reviewers_and_the_Leads_triage()
     {
-        Assert.Equal([PhaseName.Triage, PhaseName.Spec, PhaseName.Plan, PhaseName.Implement, PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase],
+        Assert.Equal([PhaseName.Triage, PhaseName.Spec, PhaseName.Plan, PhaseName.Implement, PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase,
+                PhaseName.Validate],
             Default.Phases.OrderBy(p => p.Position).Select(p => p.Name));
         Assert.Equal(
             [
                 (PhaseName.Triage, Pattern.Solo), (PhaseName.Spec, Pattern.Solo), (PhaseName.Plan, Pattern.Panel), (PhaseName.Implement, Pattern.Solo),
                 (PhaseName.Review, Pattern.ReviewAndTriage), (PhaseName.Integrate, Pattern.Solo), (PhaseName.Showcase, Pattern.Solo),
+                (PhaseName.Validate, Pattern.Solo),
             ],
             Default.Phases.OrderBy(p => p.Position).Select(p => (p.Name, p.Pattern)));
         var plan = Default.Phases.Single(p => p.Name == PhaseName.Plan);
@@ -112,7 +114,7 @@ public class DefaultFlowTests
         Assert.Equal(Pattern.Panel, plan.Pattern);
         Assert.Equal(["Simplest Planner", "Robust Planner", "Experience Planner"], plan.PanelAgentIds.Select(NameOf));
         Assert.Equal("Lead", NameOf(plan.CastAgentId));
-        Assert.Equal([PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase], addedPhases.Select(p => p.Name));
+        Assert.Equal([PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase, PhaseName.Validate], addedPhases.Select(p => p.Name));
         var review = addedPhases[0];
         Assert.Equal((PhaseName.Review, (int)PhaseName.Review, Pattern.ReviewAndTriage, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, "Lead"),
             (review.Name, review.Position, review.Pattern, review.Gate, review.Sandbox, NameOf(review.CastAgentId)));
@@ -132,7 +134,7 @@ public class DefaultFlowTests
         var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks([.. agents, .. planners], withoutReview, DateTimeOffset.UnixEpoch);
 
         Assert.All(added, agent => Assert.Contains(agent.Role, new[] { AgentRole.Reviewer, AgentRole.Integrator, AgentRole.Showcaser }));
-        Assert.Equal([PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase], addedPhases.Select(p => p.Name));
+        Assert.Equal([PhaseName.Review, PhaseName.Integrate, PhaseName.Showcase, PhaseName.Validate], addedPhases.Select(p => p.Name));
     }
 
     [Fact]
@@ -173,6 +175,20 @@ public class DefaultFlowTests
     }
 
     [Fact]
+    public void A_Project_from_milestone_4a_gets_Validate_with_no_Agent_of_its_own_and_nothing_else()
+    {
+        var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
+        var phasesBefore = phases.Where(p => p.Name != PhaseName.Validate).ToList();
+
+        var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(agents, phasesBefore, DateTimeOffset.UnixEpoch);
+
+        Assert.Empty(added);
+        var validate = Assert.Single(addedPhases);
+        Assert.Equal((PhaseName.Validate, (int)PhaseName.Validate, Pattern.Solo, Gate.Auto, "Lead", DefaultFlow.ValidateInstructions),
+            (validate.Name, validate.Position, validate.Pattern, validate.Gate, agents.Single(a => a.Id == validate.CastAgentId).Name, validate.Instructions));
+    }
+
+    [Fact]
     public void A_Project_whose_Integrate_Phase_a_User_recast_gets_no_second_Integrator()
     {
         var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
@@ -203,7 +219,7 @@ public class DefaultFlowTests
             agent.HeardFromIdentity(AgentRegistrationAnswer.Accepted(agent.Id));
         }
 
-        var olderPhases = phases.Where(p => p.Name is not (PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase)).ToList();
+        var olderPhases = phases.Where(p => p.Name is not (PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase or PhaseName.Validate)).ToList();
         var plan = olderPhases.Single(p => p.Name == PhaseName.Plan);
         plan.Pattern = Pattern.Solo;
         plan.PanelAgentIds = [];

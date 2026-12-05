@@ -47,6 +47,6 @@ public static class ProjectEndpoints
             .ToList();
 
         return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phaseDetails, agents, project.PackageHosts,
-            project.PreviewEnvironment);
+            project.PreviewEnvironment, project.ValidationMode);
     }
 }

@@ -44,6 +44,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             project.Property(p => p.RequestRepository).HasMaxLength(ProjectRules.LongestRepository);
             project.Property(p => p.RequestLabel).HasMaxLength(ProjectRules.LongestLabel);
             project.Property(p => p.PreviewEnvironment).HasMaxLength(ProjectRules.LongestEnvironment);
+            project.Property(p => p.ValidationMode).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ValidationMode.Gated);
             project.HasIndex(p => new { p.WorkspaceId, p.Key }).IsUnique();
             project.Ignore(p => p.Requests);
             project.Ignore(p => p.Code);
@@ -83,6 +84,11 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.ShowcasingCommit).HasMaxLength(40);
             workItem.Property(w => w.ShowcasingAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             workItem.Property(w => w.Step).HasConversion<string>().HasMaxLength(20);
+            workItem.Property(w => w.ValidationModeChosen).HasConversion<string>().HasMaxLength(20);
+            workItem.Property(w => w.ValidatingHead).HasMaxLength(40);
+            workItem.Property(w => w.AcceptedHead).HasMaxLength(40);
+            workItem.Property(w => w.AcceptedByGitHubLogin).HasMaxLength(100);
+            workItem.Property(w => w.Validation).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Version).IsRowVersion();
             workItem.HasMany(w => w.Runs).WithOne().HasForeignKey(r => r.WorkItemId);
             workItem.HasMany(w => w.PhaseEnds).WithOne().HasForeignKey(e => e.WorkItemId);
@@ -99,6 +105,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Ignore(w => w.Discussion);
             workItem.Ignore(w => w.Merge);
             workItem.Ignore(w => w.Showcase);
+            workItem.Ignore(w => w.Validate);
         });
 
         model.Entity<WorkItemRun>(run =>

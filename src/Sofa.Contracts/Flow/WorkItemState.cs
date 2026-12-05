@@ -17,4 +17,5 @@ public enum WorkItemState
     AwaitsIntegrationBranch,
     QueuedToMerge,
     AwaitsPreview,
+    AwaitsValidation,
 }

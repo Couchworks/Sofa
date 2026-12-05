@@ -15,7 +15,8 @@ public sealed class WorkItemMerge(WorkItem workItem)
     public IReadOnlyList<FlowStep> HearWhetherItMerges(WorkItemPullRequest pullRequest, bool merges, DateTimeOffset now, FlowOfAProject? flow = null)
     {
         var conflictAwaited = workItem.State == WorkItemState.AwaitsUser && workItem.WaitingFor == WaitKind.PullRequestConflicting;
-        if (!merges && workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge or WorkItemState.AwaitsPreview)
+        if (!merges && workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge or WorkItemState.AwaitsPreview
+            or WorkItemState.AwaitsValidation)
         {
             return ResolveTheConflict(pullRequest.Url, flow, now);
         }
@@ -29,15 +30,22 @@ public sealed class WorkItemMerge(WorkItem workItem)
         {
             (true, { } itsFlow) => [.. workItem.StopAwaiting(), .. workItem.Enter(PhaseName.Review, itsFlow, now)],
             (false, { } itsFlow) when workItem.Showcase.ComesAfter(PhaseName.Showcase, itsFlow) => [.. workItem.StopAwaiting(), .. workItem.Showcase.Enter(itsFlow, now)],
+            (false, { } itsFlow) when workItem.Validate.ComesAfter(PhaseName.Review, itsFlow) && pullRequest is { State: Contracts.Code.PullRequestState.Open, IntoDefaultBranch: true } =>
+                [.. workItem.StopAwaiting(), .. workItem.Validate.Enter(pullRequest, itsFlow, now)],
             _ => [.. workItem.StopAwaiting(), .. AwaitThePullRequest()],
         };
     }
 
-    public IReadOnlyList<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, FlowOfAProject flow, DateTimeOffset now)
+    public IReadOnlyList<FlowStep> HearMergeRefused(MergeRefusal refusal, string why, FlowOfAProject flow, DateTimeOffset now, string? head = null)
     {
         if (workItem.State != WorkItemState.QueuedToMerge || workItem.PullRequestUrl is not { } url)
         {
             return [];
+        }
+
+        if (workItem.Phase == PhaseName.Validate)
+        {
+            return workItem.Validate.HearMergeRefused(refusal, why, head, flow, now);
         }
 
         if (refusal == MergeRefusal.HeadMoved)
@@ -57,14 +65,15 @@ public sealed class WorkItemMerge(WorkItem workItem)
 
     internal List<FlowStep> ResolveTheConflict(string url, FlowOfAProject? flow, DateTimeOffset now)
     {
+        List<FlowStep> leaving = workItem.Validate.WaitsForItsMergeHere ? workItem.Validate.Leave() : [];
         if (flow is null || !flow.Has(PhaseName.Integrate) || !(workItem.MergesIntoAnIntegrationBranch || IsARootIntoTheMainBranch))
         {
-            return AwaitAConflictResolved(url, now);
+            return [.. leaving, .. AwaitAConflictResolved(url, now)];
         }
 
         return IntegrationsInARow < MostIntegrationsInARow
-            ? workItem.Enter(PhaseName.Integrate, flow, now)
-            : AwaitAConflictResolved(url, now, $" It still did after its Integrator resolved it {MostIntegrationsInARow} times in a row.");
+            ? [.. leaving, .. workItem.Enter(PhaseName.Integrate, flow, now)]
+            : [.. leaving, .. AwaitAConflictResolved(url, now, $" It still did after its Integrator resolved it {MostIntegrationsInARow} times in a row.")];
     }
 
     internal int IntegrationsInARow =>
@@ -90,7 +99,7 @@ public sealed class WorkItemMerge(WorkItem workItem)
         ]);
     }
 
-    public IReadOnlyList<FlowStep> HearPullRequest(WorkItemPullRequest pullRequest, DateTimeOffset now)
+    public IReadOnlyList<FlowStep> HearPullRequest(WorkItemPullRequest pullRequest, DateTimeOffset now, FlowOfAProject? flow = null, MergedBy? by = null)
     {
         if (workItem.State == WorkItemState.Done)
         {
@@ -105,22 +114,38 @@ public sealed class WorkItemMerge(WorkItem workItem)
         workItem.PullRequestIntoDefaultBranch = pullRequest.IntoDefaultBranch;
         workItem.PullRequestBaseBranch = pullRequest.BaseBranch;
         var closedBefore = workItem.State == WorkItemState.AwaitsUser && workItem.WaitingFor == WaitKind.PullRequestClosedUnmerged;
-        return pullRequest.State switch
+        List<FlowStep> closingTheIssue = !heardBefore && !workItem.IsAChild && pullRequest is { State: Contracts.Code.PullRequestState.Open, IntoDefaultBranch: true }
+            ? [new CloseTheIssueOnMerge(pullRequest)]
+            : [];
+        return [.. closingTheIssue, .. Heard(pullRequest, heardBefore, closedBefore, now, flow, by)];
+    }
+
+    private List<FlowStep> Heard(WorkItemPullRequest pullRequest, bool heardBefore, bool closedBefore, DateTimeOffset now, FlowOfAProject? flow, MergedBy? by) =>
+        pullRequest.State switch
         {
-            Contracts.Code.PullRequestState.Open when closedBefore => [.. workItem.StopAwaiting(), .. AwaitOrQueue(pullRequest, now)],
+            Contracts.Code.PullRequestState.Open when closedBefore =>
+                [.. workItem.StopAwaiting(), .. AwaitOrQueue(pullRequest, now), .. ValidatedOnceOpen(pullRequest, flow, now)],
             Contracts.Code.PullRequestState.Open when workItem.State == WorkItemState.AwaitsPullRequest && workItem.MergesIntoAnIntegrationBranch =>
                 Queue(pullRequest, now),
             Contracts.Code.PullRequestState.Open when (workItem.State == WorkItemState.AwaitsPullRequest || workItem.Phase == PhaseName.Showcase) && OpensFromItsIntegrationBranch && !heardBefore =>
-                [new ReportRootPullRequest(pullRequest)],
+                [new ReportRootPullRequest(pullRequest), .. ValidatedOnceOpen(pullRequest, flow, now)],
+            Contracts.Code.PullRequestState.Open => ValidatedOnceOpen(pullRequest, flow, now),
             Contracts.Code.PullRequestState.Merged when MergedWhereItGoes(pullRequest)
-                && (workItem.Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase || OpensFromItsIntegrationBranch)
+                && (workItem.Phase is PhaseName.Implement or PhaseName.Review or PhaseName.Integrate or PhaseName.Showcase or PhaseName.Validate
+                    || OpensFromItsIntegrationBranch)
                 && workItem.State != WorkItemState.Running =>
-                Finish(pullRequest, now),
-            Contracts.Code.PullRequestState.ClosedUnmerged when workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge =>
-                ClosedUnmerged(pullRequest, now),
+                Finish(pullRequest, now, by),
+            Contracts.Code.PullRequestState.ClosedUnmerged when workItem.State is WorkItemState.AwaitsPullRequest or WorkItemState.QueuedToMerge
+                or WorkItemState.AwaitsValidation =>
+                [.. workItem.Validate.WaitsForItsMergeHere ? workItem.Validate.Leave() : [], .. ClosedUnmerged(pullRequest, now)],
             _ => [],
         };
-    }
+
+    private List<FlowStep> ValidatedOnceOpen(WorkItemPullRequest open, FlowOfAProject? flow, DateTimeOffset now) =>
+        flow is not null && open.IntoDefaultBranch && workItem.State == WorkItemState.AwaitsPullRequest && workItem.Phase is { } phase
+        && workItem.Validate.ComesAfter(phase, flow)
+            ? workItem.Validate.Enter(open, flow, now)
+            : [];
 
     internal bool MergedWhereItGoes(WorkItemPullRequest pullRequest) =>
         pullRequest.State == Contracts.Code.PullRequestState.Merged
@@ -156,8 +181,9 @@ public sealed class WorkItemMerge(WorkItem workItem)
             $"Its pull request {pullRequest.Url} was closed without being merged.", pullRequest.Url, now)];
     }
 
-    internal List<FlowStep> Finish(WorkItemPullRequest pullRequest, DateTimeOffset now)
+    internal List<FlowStep> Finish(WorkItemPullRequest pullRequest, DateTimeOffset now, MergedBy? by = null)
     {
+        var mergedBySofa = workItem.State == WorkItemState.QueuedToMerge;
         var steps = workItem.StopAwaiting();
         workItem.State = WorkItemState.Done;
         workItem.DoneAt = now;
@@ -169,6 +195,7 @@ public sealed class WorkItemMerge(WorkItem workItem)
 
         steps.Add(new ReachMainBranch());
         steps.Add(new ReportMerged(pullRequest));
+        steps.AddRange(workItem.Validate.Conclude(by, mergedBySofa, now));
         return steps;
     }
 }

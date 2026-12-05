@@ -1,4 +1,5 @@
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 
 namespace Sofa.Flow.WorkItems;
 
@@ -28,7 +29,13 @@ public abstract record FlowStep
 
     public sealed record ChildDone : FlowStep;
 
-    public sealed record QueueToMerge(WorkItemPullRequest PullRequest) : FlowStep;
+    public sealed record QueueToMerge(WorkItemPullRequest PullRequest, string? Head = null) : FlowStep;
+
+    public sealed record Unqueue(WorkItemPullRequest PullRequest) : FlowStep;
+
+    public sealed record ReportValidation(ValidationReportKind Kind, string Head, Guid? ByUserId) : FlowStep;
+
+    public sealed record CloseTheIssueOnMerge(WorkItemPullRequest PullRequest) : FlowStep;
 
     public sealed record OpenRootPullRequest : FlowStep;
 

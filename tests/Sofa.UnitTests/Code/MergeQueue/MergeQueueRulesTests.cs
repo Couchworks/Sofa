@@ -78,6 +78,15 @@ public class MergeQueueRulesTests
             open, merged, Now, head, mergeCommit);
 
     [Fact]
+    public void A_root_is_queued_only_at_the_head_it_was_judged_at()
+    {
+        Assert.Null(MergeQueueRules.HeadMovedBeforeQueueing(Head, Read(into: "main")));
+        Assert.Null(MergeQueueRules.HeadMovedBeforeQueueing(null, Read(head: MovedHead, into: "main")));
+        Assert.Equal("Its head moved from 4444444 to 5555555 before it was queued to merge.",
+            MergeQueueRules.HeadMovedBeforeQueueing(Head, Read(head: MovedHead, into: "main")));
+    }
+
+    [Fact]
     public void A_queued_merge_is_concluded_by_a_change_that_merges_closes_or_moves_its_pull_request()
     {
         var queued = Queued("sofa/DEMO-1");
@@ -86,7 +95,7 @@ public class MergeQueueRulesTests
             MergeQueueRules.WhatAChangeConcludes(queued, Changed(open: false, merged: true, mergeCommit: "6666")));
         Assert.Equal(new MergeConcluded(MergeOutcome.NotMerged, "It was closed.", null),
             MergeQueueRules.WhatAChangeConcludes(queued, Changed(open: false)));
-        Assert.Equal(new MergeConcluded(MergeOutcome.HeadMoved, "Its head moved from 4444444 to 5555555 after its Review.", null),
+        Assert.Equal(new MergeConcluded(MergeOutcome.HeadMoved, "Its head moved from 4444444 to 5555555 since it was queued to merge.", null, new string('5', 40)),
             MergeQueueRules.WhatAChangeConcludes(queued, Changed(head: MovedHead)));
         Assert.Null(MergeQueueRules.WhatAChangeConcludes(queued, Changed()));
         Assert.Null(MergeQueueRules.WhatAChangeConcludes(queued, Changed(head: null)));

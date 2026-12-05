@@ -1,4 +1,5 @@
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Intake;
 using Sofa.Intake.IssueState;
 using Sofa.Intake.Reports;
 
@@ -34,7 +35,7 @@ public class CommentBodiesTests
     [Fact]
     public void The_merge_is_reported_in_a_comment_of_its_own_naming_the_pull_request()
     {
-        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", InSofa);
+        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", null, null, InSofa);
 
         Assert.Equal("""
             ### Merged · DEMO-1
@@ -42,6 +43,44 @@ public class CommentBodiesTests
             https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.
 
             [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void A_merge_by_Sofa_after_an_Accept_names_who_accepted_it()
+    {
+        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", ValidationStanding.Accepted, "Ada", InSofa);
+
+        Assert.Equal("""
+            ### Merged · DEMO-1
+
+            https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done, Accepted by Ada.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void A_merge_under_Autonomous_says_it_waits_Unverified_for_a_Users_Validation()
+    {
+        var body = CommentBodies.MergeReport("DEMO-1", "https://github.com/acme/demo/pull/7", ValidationStanding.Unverified, null, InSofa);
+
+        Assert.Contains("is merged, so DEMO-1 is done, Unverified: it waits for a User to validate it in Sofa, and Accept it or file a Correction.", body);
+    }
+
+    [Theory]
+    [InlineData(ValidationReportKind.Accepted, "Ada accepted DEMO-1 at abcdef1, so Sofa merges it into the main branch.")]
+    [InlineData(ValidationReportKind.Withdrawn, "Ada withdrew the Accept of DEMO-1 at abcdef1 before its merge started.")]
+    public void Accepting_and_withdrawing_are_reported_with_who_and_the_head_linking_the_Validation_guide(ValidationReportKind kind, string said)
+    {
+        var body = CommentBodies.ValidationReport("DEMO-1", kind, new string('a', 1) + "bcdef1234567", "Ada", new Uri("https://sofa.example.com/work-items/DEMO-1/validation"));
+
+        Assert.Equal($"""
+            ### {kind} · DEMO-1
+
+            {said}
+
+            [See DEMO-1's Validation guide in Sofa](https://sofa.example.com/work-items/DEMO-1/validation)
             """, body);
     }
 
@@ -132,7 +171,7 @@ public class CommentBodiesTests
         Assert.Equal("""
             ### Integrated · WEB-13
 
-            Every child of WEB-13 is merged into its Integration branch, sofa/WEB-13: WEB-14, WEB-15 and WEB-16. Its pull request to the main branch waits for a User to merge it on GitHub:
+            Every child of WEB-13 is merged into its Integration branch, sofa/WEB-13: WEB-14, WEB-15 and WEB-16. Its pull request to the main branch reaches it through Validation:
 
             https://github.com/acme/web/pull/200
 

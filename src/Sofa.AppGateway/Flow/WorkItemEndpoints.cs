@@ -55,6 +55,24 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/validation/accept", AcceptWorkItem)
+            .WithName("AcceptWorkItem")
+            .WithSummary("Accepts the root's work at the head it was judged at: under Gated it queues its merge into the main branch, and a root merged Unverified is marked Accepted.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapDelete("/projects/{key}/work-items/{workItemKey}/validation/accept", WithdrawAccept)
+            .WithName("WithdrawAccept")
+            .WithSummary("Withdraws the root's Accept until its merge starts: under Gated it waits for Validation again.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapPut("/projects/{key}/work-items/{workItemKey}/validation/mode", ChooseValidationMode)
+            .WithName("ChooseValidationMode")
+            .WithSummary("Overrides the Project's Validation mode for this root's Request, or follows the Project's again with no mode; a root waiting in Validate follows it at once.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPost("/projects/{key}/work-items/{workItemKey}/runs/{runId:guid}/going-on-without", GoOnWithoutRun)
             .WithName("GoOnWithoutRun")
             .WithSummary("Goes on without a Panel's Run gone wrong that the Work Item waits on, while at least two of the Panel's Runs finished.")
@@ -121,6 +139,24 @@ public static class WorkItemEndpoints
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutAPreview(
         string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         DecideAsync(new GoOnWithoutAPreview(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> AcceptWorkItem(
+        string key, string workItemKey, AcceptAtAHead accepting, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new AcceptWorkItem(user.WorkspaceId, key, workItemKey, accepting.Head ?? "", user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> WithdrawAccept(
+        string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new WithdrawAccept(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ChooseValidationMode(
+        string key,
+        string workItemKey,
+        ValidationModeChange change,
+        SignedInWorkspaceUser user,
+        FlowClient flow,
+        IMessageBus bus,
+        CancellationToken cancellation) =>
+        DecideAsync(new ChooseValidationMode(user.WorkspaceId, key, workItemKey, change.Mode, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> GoOnWithoutRun(
         string key, string workItemKey, Guid runId, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>

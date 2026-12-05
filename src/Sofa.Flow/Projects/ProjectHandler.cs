@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
 using Sofa.Flow.Data;
+using Sofa.Flow.WorkItems;
 using Wolverine;
 
 namespace Sofa.Flow.Projects;
@@ -170,6 +171,29 @@ public static class ProjectHandler
 
         project.PreviewIn(environment);
         return (FlowAnswer.Done, [project.Bound]);
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        SetValidationMode command, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
+    {
+        if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
+        {
+            return (NoSuchProject, []);
+        }
+
+        project.ValidationMode = command.Mode;
+        var flow = await moves.FlowOfAsync(project.Id, cancellation) with { ValidationMode = command.Mode };
+        var waiting = await moves.RootsWaitingInValidateAsync(project.Id, cancellation);
+        var outgoing = new OutgoingMessages();
+        foreach (var root in waiting)
+        {
+            if (root.Validate.FollowTheMode(flow, moves.Now) is { Count: > 0 } steps)
+            {
+                outgoing.AddRange(await moves.MessagesForAsync(root, steps, cancellation));
+            }
+        }
+
+        return (FlowAnswer.Done, outgoing);
     }
 
     public static async Task<FlowAnswer> Handle(ConfigurePhase command, FlowDb db, CancellationToken cancellation)

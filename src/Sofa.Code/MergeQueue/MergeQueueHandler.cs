@@ -35,6 +35,11 @@ public static class MergeQueueHandler
             return [new MergeAnswer(kept.AsRead, MergeRefusal.NotMerged, problem!)];
         }
 
+        if (MergeQueueRules.HeadMovedBeforeQueueing(queueing.ExpectedHead, read) is { } moved)
+        {
+            return [new MergeAnswer(kept.AsRead, MergeRefusal.HeadMoved, moved, read.Head?.Sha)];
+        }
+
         var before = await db.MergeQueue.SingleOrDefaultAsync(
             q => q.ProjectId == kept.ProjectId && q.Repository == kept.Repository && q.Number == kept.Number, cancellation);
         if (before is { MergingSince: not null })
@@ -57,12 +62,27 @@ public static class MergeQueueHandler
             Number = kept.Number,
             WorkItemKey = kept.WorkItemKey,
             IntoBranch = queueing.IntoBranch,
-            ExpectedHead = read.Head?.Sha ?? kept.HeadSha,
+            ExpectedHead = queueing.ExpectedHead ?? read.Head?.Sha ?? kept.HeadSha,
             QueuedAt = time.GetUtcNow(),
         });
         logger.LogInformation("Code queued {Key}'s pull request {Repository}#{Number} to merge into {Branch}",
             kept.WorkItemKey, kept.Repository, kept.Number, queueing.IntoBranch);
         return [new MergeNextInto(kept.Repository, queueing.IntoBranch)];
+    }
+
+    public static async Task Handle(TakeOffTheMergeQueue taking, CodeDb db, ILogger<TakeOffTheMergeQueue> logger, CancellationToken cancellation)
+    {
+        var queued = await db.MergeQueue.SingleOrDefaultAsync(
+            q => q.ProjectId == taking.ProjectId && q.Repository == taking.Repository && q.Number == taking.Number, cancellation);
+        if (queued is null || queued.MergingSince is not null)
+        {
+            logger.LogInformation("Code left {Key}'s pull request {Repository}#{Number} as it was: {Why}", taking.WorkItemKey, taking.Repository,
+                taking.Number, queued is null ? "it isn't queued" : "its merge has started");
+            return;
+        }
+
+        db.MergeQueue.Remove(queued);
+        logger.LogInformation("Code took {Key}'s pull request {Repository}#{Number} off its merge queue", taking.WorkItemKey, taking.Repository, taking.Number);
     }
 
     public static async Task<OutgoingMessages> Handle(

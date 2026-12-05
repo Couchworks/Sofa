@@ -142,6 +142,18 @@ public class PushRulesTests
     }
 
     [Fact]
+    public void The_push_merging_a_root_into_the_main_branch_is_Codes_own_while_any_other_push_there_by_the_App_is_caught()
+    {
+        var merged = PushByCode.Leaving("acme/demo", "refs/heads/main", After, CodesPush.Merge, Now);
+        var merging = MergeQueue.MergeQueueRulesTests.Queued("main", mergingSince: Now.AddSeconds(-2));
+
+        Assert.True(PushRules.IsMadeByCode(merged, PushTo("refs/heads/main")));
+        Assert.True(PushRules.AwaitsAMergeInto(PushTo("refs/heads/main"), [merging]));
+        Assert.False(PushRules.IsMadeByCode(merged, PushTo("refs/heads/main") with { After = "3333333333333333333333333333333333333333" }));
+        Assert.False(PushRules.Judge(PushTo("refs/heads/main"), [Grant(RepositoryAccess.PushItsOwnBranch)], Now).Allowed);
+    }
+
+    [Fact]
     public void A_push_to_an_Integration_branch_that_Code_did_not_make_is_caught_as_any_other_even_with_a_childs_Run_under_way()
     {
         var builder = Grant(RepositoryAccess.PushItsOwnBranch, branch: "sofa/DEMO-2");

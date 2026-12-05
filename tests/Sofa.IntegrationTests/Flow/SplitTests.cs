@@ -44,7 +44,7 @@ public class SplitTests(SofaApp sofa)
         await _branches.MergedIntoTheIntegrationBranchAsync(jun, project, issue + 3, "SPLIT-4", "Font size", "SPLIT-1");
         var rootPullRequest = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.PullRequestsOpenedBySofa
             .SingleOrDefault(p => p.HeadBranch == "sofa/SPLIT-1")));
-        await _flows.WorkItemUntilAsync(jun, project, "SPLIT-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
+        await _flows.WorkItemUntilAsync(jun, project, "SPLIT-1", w => w is { State: "AwaitsValidation", PullRequest: not null });
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, rootPullRequest.Number, "closed", rootPullRequest.Title, "sofa/SPLIT-1", merged: true);
         var done = await _flows.WorkItemUntilAsync(jun, project, "SPLIT-1", w => w.State == "Done");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
@@ -78,7 +78,8 @@ public class SplitTests(SofaApp sofa)
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref == "refs/heads/sofa/SPLIT-1" && c.Method is "PATCH" or "DELETE");
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Implement · ", StringComparison.Ordinal));
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Merged · SPLIT-2", StringComparison.Ordinal));
-        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: integrate", "-sofa: integrate", "closed as completed"],
+        Assert.Equal(["+sofa: triage", "-sofa: triage", "+sofa: spec", "-sofa: spec", "+sofa: plan", "-sofa: plan", "+sofa: integrate", "-sofa: integrate", "+sofa: validate",
+                "-sofa: validate", "closed as completed"],
             sofa.GitHub.ChangesOf(Demo, issue));
     }
 
@@ -171,7 +172,7 @@ public class SplitTests(SofaApp sofa)
 
         var rootPullRequest = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.PullRequestsOpenedBySofa
             .SingleOrDefault(p => p.HeadBranch == "sofa/MERGE-1")));
-        var awaitingItsMerge = await _flows.WorkItemUntilAsync(mo, project, "MERGE-1", w => w is { State: "AwaitsPullRequest", PullRequest: not null });
+        var awaitingItsMerge = await _flows.WorkItemUntilAsync(mo, project, "MERGE-1", w => w is { State: "AwaitsValidation", PullRequest: not null });
         var integratedReport = await _flows.ReportOnAsync(issue, "Integrated");
         var codesOwnPushesLeft = await EventuallyAsync(async () => await PushesByCodeLeftAsync("refs/heads/sofa/MERGE-1") is 0 ? 0L : (long?)null);
 

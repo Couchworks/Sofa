@@ -201,5 +201,5 @@ public class ShowcaseTests(SofaApp sofa)
 
     private Task<WorkItem> ShowcasedAsync(WebClientSignIn user, JsonElement project, string key, int runs, TestFlows? flows = null) =>
         (flows ?? _flows).WorkItemUntilAsync(user, project, key,
-            w => w is { Phase: "Showcase", State: "AwaitsPullRequest" } && w.Runs.Count(r => r.Phase == "Showcase" && r.EndedAs == "Finished: showcased") == runs);
+            w => w is { Phase: "Validate", State: "AwaitsValidation" } && w.Runs.Count(r => r.Phase == "Showcase" && r.EndedAs == "Finished: showcased") == runs);
 }

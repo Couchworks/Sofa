@@ -35,6 +35,11 @@ public sealed class WorkItemShowcase(WorkItem workItem)
         }
 
         workItem.Head = commit;
+        if (workItem.Validate.WaitsForItsMergeHere)
+        {
+            return workItem.Validate.HearHeadMoved(flow, now);
+        }
+
         if (!flow.Showcases)
         {
             return [];

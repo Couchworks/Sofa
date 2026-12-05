@@ -43,6 +43,10 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<SendPhaseBack>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AnswerQuestion>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ChangeTrack>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<AcceptWorkItem>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<WithdrawAccept>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<ChooseValidationMode>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<SetValidationMode>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AddUserByGitHubLogin>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<StartGitHubLink>().ToRabbitQueue(SofaServices.Identity);
     options.PublishMessage<AddUserToTeam>().ToRabbitQueue(SofaServices.Identity);

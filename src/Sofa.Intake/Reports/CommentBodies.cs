@@ -57,14 +57,36 @@ public static class CommentBodies
         };
     }
 
-    public static string MergeReport(string workItemKey, string pullRequestUrl, Uri inSofa) =>
+    public static string MergeReport(string workItemKey, string pullRequestUrl, ValidationStanding? standing, string? acceptedBy, Uri inSofa) =>
         $"""
         ### Merged · {workItemKey}
 
-        {pullRequestUrl} is merged, so {workItemKey} is done.
+        {pullRequestUrl} is merged, so {workItemKey} is done{StandingAfterTheMerge(workItemKey, standing, acceptedBy)}
 
         [See {workItemKey} in Sofa]({inSofa})
         """;
+
+    private static string StandingAfterTheMerge(string workItemKey, ValidationStanding? standing, string? acceptedBy) => standing switch
+    {
+        ValidationStanding.Accepted => $", Accepted by {acceptedBy}.",
+        ValidationStanding.Unverified => $", Unverified: it waits for a User to validate it in Sofa, and Accept it or file a Correction.",
+        _ => ".",
+    };
+
+    public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa) =>
+        $"""
+        ### {kind} · {workItemKey}
+
+        {WhatTheValidationDid(workItemKey, kind, head, by)}
+
+        [See {workItemKey}'s Validation guide in Sofa]({guideInSofa})
+        """;
+
+    private static string WhatTheValidationDid(string workItemKey, ValidationReportKind kind, string head, string by) => kind switch
+    {
+        ValidationReportKind.Accepted => $"{by} accepted {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]}, so Sofa merges it into the main branch.",
+        _ => $"{by} withdrew the Accept of {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]} before its merge started.",
+    };
 
     public static string SplitReport(string workItemKey, IReadOnlyList<ChildInTheSplit> children, Uri inSofa) =>
         $"""
@@ -81,7 +103,7 @@ public static class CommentBodies
         $"""
         ### Integrated · {workItemKey}
 
-        Every child of {workItemKey} is merged into its Integration branch, {integrationBranch}: {Together(children)}. Its pull request to the main branch waits for a User to merge it on GitHub:
+        Every child of {workItemKey} is merged into its Integration branch, {integrationBranch}: {Together(children)}. Its pull request to the main branch reaches it through Validation:
 
         {pullRequestUrl}
 

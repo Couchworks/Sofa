@@ -1,17 +1,14 @@
-import type { components } from '@/api/schema'
+import type { WaitProps } from './waitProps'
 import { AnswerTheQuestion } from './AnswerTheQuestion'
 import { ApproveOrSendBack } from './ApproveOrSendBack'
 import { ResolveTheConflict } from './ResolveTheConflict'
 import { OneMoreRoundOrLeaveAsIs } from './OneMoreRoundOrLeaveAsIs'
 import { RetryTheRun } from './RetryTheRun'
 import { RetryOrGoOnWithoutAPreview } from './RetryOrGoOnWithoutAPreview'
+import { AcceptOrCorrect } from './AcceptOrCorrect'
+import { WithdrawTheAccept } from './WithdrawTheAccept'
 
-type WorkItem = components['schemas']['WorkItemDetails']
-type Wait = components['schemas']['WaitDetails']
-
-type Props = { workspaceId: string; projectKey: string; workItem: WorkItem; wait: Wait; theDocument?: 'inFull' | 'summarised' | 'linked' }
-
-export function WaitActions(props: Props) {
+export function WaitActions(props: WaitProps) {
   switch (props.wait.kind) {
     case 'Question':
       return <AnswerTheQuestion {...props} />
@@ -25,6 +22,10 @@ export function WaitActions(props: Props) {
       return <OneMoreRoundOrLeaveAsIs {...props} />
     case 'PreviewNotReady':
       return <RetryOrGoOnWithoutAPreview {...props} />
+    case 'Validation':
+      return <AcceptOrCorrect {...props} />
+    case 'AcceptedToMerge':
+      return <WithdrawTheAccept {...props} />
     case 'MergeRefused':
       return <p className="text-sm">{props.wait.why}</p>
     case 'PullRequestClosedUnmerged':

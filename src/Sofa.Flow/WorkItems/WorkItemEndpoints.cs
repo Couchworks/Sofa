@@ -14,14 +14,14 @@ public static class WorkItemEndpoints
         endpoints.MapGet("/workspaces/{workspaceId:guid}/projects/{key}/work-items", WorkItemsOf);
         endpoints.MapGet("/workspaces/{workspaceId:guid}/projects/{key}/work-items/{workItemKey}", async (
             Guid workspaceId, string key, string workItemKey, FlowDb db, WorkItemMoves moves, CancellationToken cancellation) =>
-            await DetailsAsync(await moves.FindAsync(workspaceId, key, workItemKey, cancellation), db, cancellation));
+            await DetailsAsync(await moves.FindAsync(workspaceId, key, workItemKey, cancellation), db, moves, cancellation));
         endpoints.MapGet("/workspaces/{workspaceId:guid}/work-items/{workItemId:guid}", async (
             Guid workspaceId, Guid workItemId, FlowDb db, WorkItemMoves moves, CancellationToken cancellation) =>
-            await DetailsAsync(await moves.FindAsync(workspaceId, workItemId, cancellation), db, cancellation));
+            await DetailsAsync(await moves.FindAsync(workspaceId, workItemId, cancellation), db, moves, cancellation));
         return endpoints;
     }
 
-    private static async Task<IResult> DetailsAsync(WorkItem? workItem, FlowDb db, CancellationToken cancellation)
+    private static async Task<IResult> DetailsAsync(WorkItem? workItem, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
     {
         if (workItem is null)
         {
@@ -66,7 +66,8 @@ public static class WorkItemEndpoints
             workItem.IntegrationBranch,
             workItem.Preview,
             workItem.Showcase.Guide,
-            workItem.Showcase.EarlierGuides));
+            workItem.Showcase.EarlierGuides,
+            workItem.Validate.DetailsIn(await moves.FlowOfAsync(workItem.ProjectId, cancellation))));
     }
 
     private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>
