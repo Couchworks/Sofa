@@ -64,6 +64,18 @@ public class ShowcaseFlowTests : TestWorkItems
         return root;
     }
 
+    private static (IReadOnlyList<FlowStep> Conflicting, Guid IntegratorRun) ConflictingThenBackInShowcaseOnceIntegratedAtANewHead(WorkItem root)
+    {
+        var conflicting = root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAShowcase);
+        var integratorRun = UnderWay(root);
+        root.Showcase.HearHead(NewHead, WithAShowcase, Now);
+        var integrated = root.HearRunEnded(Finishing(root, "integrated"), WithAShowcase, Later);
+
+        Assert.Equal([new EnterPhase(PhaseName.Showcase), new WaitForThePreview(Later)], integrated);
+        Assert.Equal((WorkItemState.AwaitsPreview, NewHead), (root.State, root.Head));
+        return (conflicting, integratorRun);
+    }
+
     private static WorkItem AwaitingAUserForItsPreview()
     {
         var root = AwaitingItsPreview();
@@ -366,14 +378,9 @@ public class ShowcaseFlowTests : TestWorkItems
     {
         var root = Showcased();
 
-        var conflicting = root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAShowcase);
-        var integratorRun = UnderWay(root);
-        root.Showcase.HearHead(NewHead, WithAShowcase, Now);
-        var integrated = root.HearRunEnded(Finishing(root, "integrated"), WithAShowcase, Later);
+        var (conflicting, integratorRun) = ConflictingThenBackInShowcaseOnceIntegratedAtANewHead(root);
 
         Assert.Equal([new EnterPhase(PhaseName.Integrate), new StartRunOf(PhaseName.Integrate, integratorRun, Integrator)], conflicting);
-        Assert.Equal([new EnterPhase(PhaseName.Showcase), new WaitForThePreview(Later)], integrated);
-        Assert.Equal((WorkItemState.AwaitsPreview, NewHead), (root.State, root.Head));
     }
 
     [Fact]
@@ -419,12 +426,8 @@ public class ShowcaseFlowTests : TestWorkItems
         root.Merge.HearPullRequest(OpenPullRequest, Now);
         root.Showcase.HearHead(Head, WithAShowcase, Now);
 
-        var conflicting = root.Merge.HearWhetherItMerges(OpenPullRequest, merges: false, Now, WithAShowcase);
-        root.Showcase.HearHead(NewHead, WithAShowcase, Now);
-        var integrated = root.HearRunEnded(Finishing(root, "integrated"), WithAShowcase, Later);
+        var (conflicting, integratorRun) = ConflictingThenBackInShowcaseOnceIntegratedAtANewHead(root);
 
-        Assert.Contains(new StartRunOf(PhaseName.Integrate, root.Runs.Single(r => r.Phase == PhaseName.Integrate).RunId, Integrator), conflicting);
-        Assert.Equal([new EnterPhase(PhaseName.Showcase), new WaitForThePreview(Later)], integrated);
-        Assert.Equal((WorkItemState.AwaitsPreview, NewHead), (root.State, root.Head));
+        Assert.Contains(new StartRunOf(PhaseName.Integrate, integratorRun, Integrator), conflicting);
     }
 }
