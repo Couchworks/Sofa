@@ -37,6 +37,9 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<PostIntegratedReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<MakeIntegrationBranch>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<QueueForMerge>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<TakeOffTheMergeQueue>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<NameTheIssueToClose>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<PostValidationReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<OpenIntegrationPullRequest>().ToRabbitQueue(SofaServices.Code);
     options.PublishEvent<ProjectBound>(SofaEvents.ProjectBound);
     options.PublishEvent<WorkItemEnteredPhase>(SofaEvents.WorkItemEnteredPhase);
@@ -62,6 +65,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     SofaEvents.PreviewReady,
     SofaEvents.PreviewFailed,
     SofaEvents.PullRequestHeadSeen,
+    SofaEvents.MergeStarted,
 ]);
 
 builder.Services.AddProblemDetails();
@@ -76,6 +80,7 @@ builder.Services.AddHostedService<RepublishBindingsOnStart>();
 builder.Services.AddScoped<WorkItemMoves>();
 builder.Services.AddOptions<PreviewOptions>().BindConfiguration(PreviewOptions.Section);
 builder.Services.AddHttpClient<IdentityTeams>(identity => identity.BaseAddress = IdentityTeams.Address);
+builder.Services.AddHttpClient<IdentityMergers>(identity => identity.BaseAddress = IdentityMergers.Address);
 builder.Services.AddHttpClient<RecordsContributions>(records => records.BaseAddress = RecordsContributions.Address);
 
 var app = builder.Build();

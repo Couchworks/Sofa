@@ -9,6 +9,7 @@ import { PhaseEndLine } from './PhaseEndLine'
 const noRunYet: Partial<Record<Phase['name'], string>> = {
   Integrate: 'No Run: the Integrator runs only when a pull request no longer merges.',
   Showcase: 'No Run yet: the Showcaser starts once the Preview of the Integration branch’s head is ready.',
+  Validate: 'No Runs: a User validates the work here, and Sofa merges it as its Validation mode says.',
 }
 
 type WorkItem = components['schemas']['WorkItemDetails']

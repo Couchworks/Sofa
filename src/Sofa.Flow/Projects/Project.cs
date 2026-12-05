@@ -28,6 +28,8 @@ public sealed class Project
 
     public string? PreviewEnvironment { get; set; }
 
+    public ValidationMode ValidationMode { get; set; } = ValidationMode.Gated;
+
     public long BindingVersion { get; set; } = 1;
 
     public int LastWorkItemNumber { get; set; }

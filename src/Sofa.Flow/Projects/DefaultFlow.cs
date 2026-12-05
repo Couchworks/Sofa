@@ -105,6 +105,10 @@ public static class DefaultFlow
         "of what they show. Start your Contribution with a short summary of what changed, for a User about to open the " +
         "Preview, and finish with `showcased`, the checks in finish's `checks` and their screenshots attached.";
 
+    public const string ValidateInstructions =
+        "Validate has no Runs: a User judges the finished work in its Preview, with its Validation guide, and Accepts it or files a " +
+        "Correction. The Project's Validation mode, or the Request's own, decides whether it merges into the main branch before or after.";
+
     public static string InstructionsFor(PhaseName phase) => phase switch
     {
         PhaseName.Triage => TriageInstructions,
@@ -114,6 +118,7 @@ public static class DefaultFlow
         PhaseName.Review => ReviewInstructions,
         PhaseName.Integrate => IntegrateInstructions,
         PhaseName.Showcase => ShowcaseInstructions,
+        PhaseName.Validate => ValidateInstructions,
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 
@@ -139,6 +144,7 @@ public static class DefaultFlow
             phases.For(PhaseName.Review, lead, Gate.Auto, Sandbox.ReadOnlyOnItsBranch, reviewers),
             phases.For(PhaseName.Integrate, integrator, Gate.Auto, Sandbox.IntegrationBranch),
             phases.For(PhaseName.Showcase, showcaser, Gate.Auto, Sandbox.Showcase),
+            phases.For(PhaseName.Validate, lead, Gate.Auto, Sandbox.ReadOnly),
         ]);
     }
 
@@ -150,7 +156,8 @@ public static class DefaultFlow
         var lacksReview = plan is not null && phases.All(p => p.Name != PhaseName.Review);
         var lacksIntegrate = plan is not null && phases.All(p => p.Name != PhaseName.Integrate);
         var lacksShowcase = plan is not null && phases.All(p => p.Name != PhaseName.Showcase);
-        if (!lacksPlanners && !lacksReview && !lacksIntegrate && !lacksShowcase)
+        var lacksValidate = plan is not null && phases.All(p => p.Name != PhaseName.Validate);
+        if (!lacksPlanners && !lacksReview && !lacksIntegrate && !lacksShowcase && !lacksValidate)
         {
             return ([], []);
         }
@@ -187,6 +194,11 @@ public static class DefaultFlow
             var showcaser = defaults.Showcaser();
             added.Add(showcaser);
             addedPhases.Add(defaultPhases.For(PhaseName.Showcase, showcaser, Gate.Auto, Sandbox.Showcase));
+        }
+
+        if (lacksValidate)
+        {
+            addedPhases.Add(defaultPhases.For(PhaseName.Validate, lead, Gate.Auto, Sandbox.ReadOnly));
         }
 
         return (added, addedPhases);

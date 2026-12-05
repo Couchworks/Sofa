@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Sofa.Code.Previews;
+using Sofa.Code.PullRequests;
 
 namespace Sofa.Code.GitHub;
 
@@ -29,7 +30,8 @@ public static class GitHubPayloads
                 Merged: pull.Merged,
                 At: pull.MergedAt ?? pull.ClosedAt ?? pull.UpdatedAt ?? pull.CreatedAt ?? receivedAt,
                 HeadSha: pull.Head?.Sha,
-                MergeCommitSha: pull.MergeCommitSha)
+                MergeCommitSha: pull.MergeCommitSha,
+                MergedBy: PullRequestRules.MergerOf(pull.MergedBy))
             : null;
 
     public static Pushed? ReadPush(string payload) =>
@@ -65,7 +67,8 @@ public static class GitHubPayloads
 
     private sealed record PullInPayload(
         long Number, string? Title, string? HtmlUrl, string? State, bool Merged, RefInPayload? Head, RefInPayload? Base,
-        DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? ClosedAt, DateTimeOffset? MergedAt, string? MergeCommitSha = null);
+        DateTimeOffset? CreatedAt, DateTimeOffset? UpdatedAt, DateTimeOffset? ClosedAt, DateTimeOffset? MergedAt, string? MergeCommitSha = null,
+        AccountOnGitHub? MergedBy = null);
 
     private sealed record RefInPayload(string? Ref, string? Sha = null);
 

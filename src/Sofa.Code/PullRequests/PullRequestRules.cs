@@ -14,7 +14,11 @@ public static class PullRequestRules
         read.Base?.Repo?.DefaultBranch ?? "",
         StateOf(read.State == "open", read.Merged),
         read.ClosedAt ?? read.CreatedAt ?? now,
-        read.Head?.Sha);
+        read.Head?.Sha,
+        MergerOf(read.MergedBy));
+
+    public static GitHubMerger? MergerOf(AccountOnGitHub? account) =>
+        account is { Login: { Length: > 0 } login, Type: "User" } ? new GitHubMerger(account.Id, login) : null;
 
     public static string? WorkItemKeyIn(string projectKey, string title, string headBranch)
     {
@@ -32,7 +36,7 @@ public static class PullRequestRules
             : now.State switch
             {
                 PullRequestState.Open => new PullRequestOpened(now.AsRead),
-                PullRequestState.Merged => new PullRequestMerged(now.AsRead),
+                PullRequestState.Merged => new PullRequestMerged(now.AsRead, now.Merger),
                 PullRequestState.ClosedUnmerged => new PullRequestClosedUnmerged(now.AsRead),
                 _ => null,
             };
@@ -72,6 +76,8 @@ public static class PullRequestRules
         kept.DefaultBranch = seen.DefaultBranch;
         kept.State = seen.State;
         kept.HeadSha = seen.HeadSha ?? kept.HeadSha;
+        kept.MergedByAccountId = seen.MergedBy?.AccountId ?? kept.MergedByAccountId;
+        kept.MergedByLogin = seen.MergedBy?.Login ?? kept.MergedByLogin;
         kept.ClosedAt = seen.State == PullRequestState.Open ? null : kept.ClosedAt ?? seen.At;
     }
 

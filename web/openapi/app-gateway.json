@@ -1202,6 +1202,97 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/validation-mode": {
+      "put": {
+        "tags": [
+          "ProjectAdminEndpoints"
+        ],
+        "summary": "Sets how the Project's finished work reaches its main branch: Gated, waiting for a User's Accept, or Autonomous, merging when its Flow ends. Roots waiting in Validate that don't choose their own follow it at once.",
+        "operationId": "SetValidationMode",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectsValidationMode"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}": {
       "get": {
         "tags": [
@@ -2216,6 +2307,291 @@
             }
           }
         ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/validation/accept": {
+      "post": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Accepts the root's work at the head it was judged at: under Gated it queues its merge into the main branch, and a root merged Unverified is marked Accepted.",
+        "operationId": "AcceptWorkItem",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptAtAHead"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Withdraws the root's Accept until its merge starts: under Gated it waits for Validation again.",
+        "operationId": "WithdrawAccept",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorkItemDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/validation/mode": {
+      "put": {
+        "tags": [
+          "WorkItemEndpoints"
+        ],
+        "summary": "Overrides the Project's Validation mode for this root's Request, or follows the Project's again with no mode; a root waiting in Validate follows it at once.",
+        "operationId": "ChooseValidationMode",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ValidationModeChange"
+              }
+            }
+          },
+          "required": true
+        },
         "responses": {
           "200": {
             "description": "OK",
@@ -3776,6 +4152,51 @@
   },
   "components": {
     "schemas": {
+      "AcceptAtAHead": {
+        "required": [
+          "head"
+        ],
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "AcceptDetails": {
+        "required": [
+          "head",
+          "byUserId",
+          "byGitHubLogin",
+          "at"
+        ],
+        "type": "object",
+        "properties": {
+          "head": {
+            "type": "string"
+          },
+          "byUserId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "byGitHubLogin": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "at": {
+            "type": "string",
+            "format": "date-time"
+          }
+        }
+      },
       "AgentConfiguration": {
         "required": [
           "role",
@@ -4965,7 +5386,8 @@
           "Implement",
           "Review",
           "Integrate",
-          "Showcase"
+          "Showcase",
+          "Validate"
         ]
       },
       "PlannedChild": {
@@ -5188,6 +5610,9 @@
               "null",
               "string"
             ]
+          },
+          "validationMode": {
+            "$ref": "#/components/schemas/ValidationMode"
           }
         }
       },
@@ -5216,6 +5641,17 @@
           },
           "requestLabel": {
             "type": "string"
+          }
+        }
+      },
+      "ProjectsValidationMode": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ValidationMode"
           }
         }
       },
@@ -6081,6 +6517,54 @@
           }
         }
       },
+      "ValidationDetails": {
+        "required": [
+          "mode",
+          "modeChosenForTheRequest",
+          "head",
+          "standing",
+          "accept",
+          "mergeStarted"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "$ref": "#/components/schemas/ValidationMode"
+          },
+          "modeChosenForTheRequest": {
+            "type": "boolean"
+          },
+          "head": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "standing": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidationStanding"
+              }
+            ]
+          },
+          "accept": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/AcceptDetails"
+              }
+            ]
+          },
+          "mergeStarted": {
+            "type": "boolean"
+          }
+        }
+      },
       "ValidationGuide": {
         "required": [
           "runId",
@@ -6113,6 +6597,38 @@
             }
           }
         }
+      },
+      "ValidationMode": {
+        "enum": [
+          "Gated",
+          "Autonomous"
+        ],
+        "default": "Gated"
+      },
+      "ValidationModeChange": {
+        "required": [
+          "mode"
+        ],
+        "type": "object",
+        "properties": {
+          "mode": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidationMode"
+              }
+            ]
+          }
+        }
+      },
+      "ValidationStanding": {
+        "enum": [
+          "Accepted",
+          "Unverified",
+          null
+        ]
       },
       "Vendor": {
         "enum": [
@@ -6157,7 +6673,9 @@
           "PullRequestConflicting",
           "FixRoundsRunOut",
           "MergeRefused",
-          "PreviewNotReady"
+          "PreviewNotReady",
+          "Validation",
+          "AcceptedToMerge"
         ]
       },
       "WorkItemDetails": {
@@ -6358,6 +6876,16 @@
             "items": {
               "$ref": "#/components/schemas/ValidationGuide"
             }
+          },
+          "validation": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ValidationDetails"
+              }
+            ]
           }
         }
       },
@@ -6539,7 +7067,8 @@
           "Done",
           "AwaitsIntegrationBranch",
           "QueuedToMerge",
-          "AwaitsPreview"
+          "AwaitsPreview",
+          "AwaitsValidation"
         ]
       },
       "WorkspaceTeam": {

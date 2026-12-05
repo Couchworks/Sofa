@@ -18,9 +18,10 @@ const everyState: WorkItemState[] = [
   'AwaitsIntegrationBranch',
   'QueuedToMerge',
   'AwaitsPreview',
+  'AwaitsValidation',
 ]
 
-const waitingForAUser: WorkItemState[] = ['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser']
+const waitingForAUser: WorkItemState[] = ['AwaitsDelegation', 'AwaitsAnswer', 'AwaitsApproval', 'AwaitsUser', 'AwaitsValidation']
 
 export const stateChoices = {
   open: { label: 'Not done', states: everyState.filter((state) => state !== 'Done') },

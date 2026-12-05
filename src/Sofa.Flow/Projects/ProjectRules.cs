@@ -124,6 +124,11 @@ public static partial class ProjectRules
     public static string? PhaseProblem(
         string projectKey, Pattern pattern, ConfigurePhase command, IReadOnlyCollection<Guid> projectsAgents)
     {
+        if (command.Phase == PhaseName.Validate)
+        {
+            return "Validate has no Runs to configure; a Project's Validation mode decides how its work reaches the main branch.";
+        }
+
         var panel = command.Panel ?? [];
         if (!panel.Append(command.CastAgentId).All(projectsAgents.Contains))
         {

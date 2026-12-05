@@ -123,6 +123,21 @@ export function useGoingOnWithoutAPreview() {
   return api.useMutation('post', `${workItemPath}/preview/going-on-without`, { onSuccess: confirming('The Showcaser will show the code alone.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
+export function useAccepting() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/validation/accept`, { onSuccess: confirming('Accepted.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+}
+
+export function useWithdrawingTheAccept() {
+  const invalidate = useInvalidation()
+  return api.useMutation('delete', `${workItemPath}/validation/accept`, { onSuccess: confirming('Accept withdrawn.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+}
+
+export function useChoosingTheValidationMode() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${workItemPath}/validation/mode`, { onSuccess: confirming('Validation mode changed.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+}
+
 export function useOneMoreRound() {
   const invalidate = useInvalidation()
   return api.useMutation('post', `${workItemPath}/review/one-more-round`, { onSuccess: confirming('One more round started.', () => invalidate(isAboutWorkItemsAndTheInbox)) })

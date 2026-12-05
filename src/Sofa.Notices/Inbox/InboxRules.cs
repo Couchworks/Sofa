@@ -25,6 +25,8 @@ public static class InboxRules
         WaitKind.FixRoundsRunOut => InboxItemKind.FixRoundsRunOut,
         WaitKind.MergeRefused => InboxItemKind.MergeRefused,
         WaitKind.PreviewNotReady => InboxItemKind.PreviewNotReady,
+        WaitKind.Validation => InboxItemKind.Validation,
+        WaitKind.AcceptedToMerge => InboxItemKind.AcceptedToMerge,
         _ => throw new ArgumentOutOfRangeException(nameof(kind), kind, "Notices knows no such wait."),
     };
 
@@ -44,18 +46,25 @@ public static class InboxRules
         RaisedAt = now,
     };
 
+    public static InboxAudience AudienceOf(WaitKind kind) => kind == WaitKind.Validation ? InboxAudience.TheProjectsUsers : InboxAudience.TheUser;
+
+    public static string TitleOf(WorkItemAwaitsUser awaits) =>
+        awaits.Kind == WaitKind.Validation
+            ? $"Validate {awaits.WorkItemKey}: {awaits.Title}"
+            : TitleOf(awaits.WorkItemKey, awaits.RootKey, awaits.Title);
+
     public static InboxItem ItemFor(WorkItemAwaitsUser awaits) => new()
     {
         Id = Guid.CreateVersion7(),
         WorkspaceId = awaits.WorkspaceId,
         Kind = KindOf(awaits.Kind),
-        For = InboxAudience.TheUser,
-        UserId = awaits.UserId,
+        For = AudienceOf(awaits.Kind),
+        UserId = AudienceOf(awaits.Kind) == InboxAudience.TheUser ? awaits.UserId : null,
         SubjectId = awaits.WaitId,
         ProjectId = awaits.ProjectId,
         ProjectKey = awaits.ProjectKey,
         WorkItemKey = awaits.WorkItemKey,
-        Title = TitleOf(awaits.WorkItemKey, awaits.RootKey, awaits.Title),
+        Title = TitleOf(awaits),
         Detail = DetailOf(awaits.Why),
         Url = awaits.Url,
         RaisedAt = awaits.Since,

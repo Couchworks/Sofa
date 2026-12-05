@@ -18,6 +18,7 @@ public static class SofaEvents
     public const string PreviewReady = "preview-ready";
     public const string PreviewFailed = "preview-failed";
     public const string PullRequestHeadSeen = "pull-request-head-seen";
+    public const string MergeStarted = "merge-started";
     public const string PushOutsideItsSandboxCaught = "push-outside-its-sandbox-caught";
     public const string WorkItemAwaitsUser = "work-item-awaits-user";
     public const string WorkItemNoLongerAwaitsUser = "work-item-no-longer-awaits-user";

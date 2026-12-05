@@ -14,4 +14,6 @@ public enum WaitKind
     FixRoundsRunOut,
     MergeRefused,
     PreviewNotReady,
+    Validation,
+    AcceptedToMerge,
 }

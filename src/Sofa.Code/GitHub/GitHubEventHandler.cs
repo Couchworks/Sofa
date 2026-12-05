@@ -65,7 +65,7 @@ public static class GitHubEventHandler
         var mayNowMergeOrNot = changed.Open && changed.Action is "opened" or "reopened" or "synchronize";
         var previews = new CodesPreviews(db, logger);
         var seen = new SeenPullRequest(changed.Title, changed.Url, changed.HeadBranch, changed.BaseBranch, changed.DefaultBranch,
-            PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At, changed.HeadSha);
+            PullRequestRules.StateOf(changed.Open, changed.Merged), changed.At, changed.HeadSha, changed.MergedBy);
         foreach (var binding in await KeptBindings.HoldingAsync(db, workspaceId, connectionId, changed.Repository, cancellation))
         {
             if (await PullRequestTracking.SeeAsync(db, binding, changed.Repository, changed.Number, seen, cancellation) is { } codesEvent)

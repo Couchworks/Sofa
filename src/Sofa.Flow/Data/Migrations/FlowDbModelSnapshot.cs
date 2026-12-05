@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204133547_KeepTheHeadAndTheShowcase";
+    public override string LastMigrationId => "20261205105844_ValidateAndTheValidationModes";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -234,6 +234,14 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(140)
                     .HasColumnType("character varying(140)")
                     .HasColumnName("request_repository");
+
+                b.Property<string>("ValidationMode")
+                    .IsRequired()
+                    .ValueGeneratedOnAdd()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasDefaultValue("Gated")
+                    .HasColumnName("validation_mode");
 
                 b.Property<Guid>("WorkspaceId")
                     .HasColumnType("uuid")
@@ -474,6 +482,24 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnName("acceptance_criteria")
                     .HasDefaultValueSql("'{}'::text[]");
 
+                b.Property<DateTimeOffset?>("AcceptedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("accepted_at");
+
+                b.Property<string>("AcceptedByGitHubLogin")
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("accepted_by_git_hub_login");
+
+                b.Property<Guid?>("AcceptedByUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("accepted_by_user_id");
+
+                b.Property<string>("AcceptedHead")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("accepted_head");
+
                 b.Property<DateTimeOffset?>("AwaitingPreviewSince")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("awaiting_preview_since");
@@ -525,6 +551,10 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(21)
                     .HasColumnType("character varying(21)")
                     .HasColumnName("key");
+
+                b.Property<DateTimeOffset?>("MergeStartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("merge_started_at");
 
                 b.Property<int>("Number")
                     .HasColumnType("integer")
@@ -663,6 +693,21 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<bool>("TrackChosenByAUser")
                     .HasColumnType("boolean")
                     .HasColumnName("track_chosen_by_a_user");
+
+                b.Property<string>("ValidatingHead")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("validating_head");
+
+                b.Property<string>("Validation")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("validation");
+
+                b.Property<string>("ValidationModeChosen")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("validation_mode_chosen");
 
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()

@@ -22,10 +22,29 @@ public static class RequestHandler
         logger.LogInformation(
             "Intake read GitHub {GitHubEvent} delivery {DeliveryId} for Connection {ConnectionId} of Workspace {WorkspaceId}",
             received.Name, received.DeliveryId, received.ConnectionId, received.WorkspaceId);
-        return received is { Name: GitHubPayloads.Labeled, ConnectionId: { } connectionId, WorkspaceId: { } workspaceId }
-            && GitHubPayloads.ReadLabeled(received.Payload) is { } labeled
+        if (received is not { Name: GitHubPayloads.Labeled or GitHubPayloads.Unlabeled, ConnectionId: { } connectionId, WorkspaceId: { } workspaceId }
+            || GitHubPayloads.ReadLabeled(received.Payload) is not { } labeled)
+        {
+            return [];
+        }
+
+        return ValidationModeLabels.ModeOf(labeled.Label) is { } mode
+            ? await ValidationModeLabelledAsync(labeled, mode, removed: received.Name == GitHubPayloads.Unlabeled, workspaceId, connectionId, db, cancellation)
+            : received.Name == GitHubPayloads.Labeled
                 ? await TakeInAsync(labeled, workspaceId, connectionId, db, identity, time, logger, cancellation)
                 : [];
+    }
+
+    private static async Task<OutgoingMessages> ValidationModeLabelledAsync(
+        IssueLabeled labeled, ValidationMode mode, bool removed, Guid workspaceId, Guid connectionId, IntakeDb db, CancellationToken cancellation)
+    {
+        var requests = await db.Requests.AsNoTracking()
+            .Where(r => r.WorkspaceId == workspaceId && r.ConnectionId == connectionId && r.Repository.ToLower() == labeled.Repository.ToLower()
+                && r.Number == labeled.Number)
+            .ToListAsync(cancellation);
+        var messages = new OutgoingMessages();
+        messages.AddRange(requests.Select(r => new ValidationModeLabelled(r.WorkspaceId, r.Id, mode, removed)));
+        return messages;
     }
 
     private static async Task<OutgoingMessages> TakeInAsync(
@@ -51,7 +70,8 @@ public static class RequestHandler
         foreach (var binding in bindings)
         {
             var request = await KeptOrNewAsync(binding, labeled, db, identity, time, cancellation);
-            messages.Add(new OpenWorkItem(request.Id, request.WorkspaceId, request.ProjectId, request.Title, request.Ref, request.DelegatingUserId));
+            messages.Add(new OpenWorkItem(request.Id, request.WorkspaceId, request.ProjectId, request.Title, request.Ref, request.DelegatingUserId,
+                ValidationModeLabels.ModeAmong(labeled.Labels ?? [])));
             if (request.DelegatingUserId is null)
             {
                 logger.LogInformation(

@@ -97,6 +97,22 @@ public sealed class WorkItem
 
     public DateTimeOffset? AwaitingPreviewSince { get; internal set; }
 
+    public ValidationMode? ValidationModeChosen { get; set; }
+
+    public string? ValidatingHead { get; internal set; }
+
+    public string? AcceptedHead { get; internal set; }
+
+    public Guid? AcceptedByUserId { get; internal set; }
+
+    public string? AcceptedByGitHubLogin { get; internal set; }
+
+    public DateTimeOffset? AcceptedAt { get; internal set; }
+
+    public DateTimeOffset? MergeStartedAt { get; internal set; }
+
+    public ValidationStanding? Validation { get; internal set; }
+
     public DateTimeOffset? DoneAt { get; internal set; }
 
     public uint Version { get; private set; }
@@ -154,6 +170,8 @@ public sealed class WorkItem
     public WorkItemMerge Merge => new(this);
 
     public WorkItemShowcase Showcase => new(this);
+
+    public WorkItemValidate Validate => new(this);
 
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
@@ -508,6 +526,11 @@ public sealed class WorkItem
         if (Showcase.ComesAfter(phase, flow))
         {
             return Showcase.Enter(flow, now);
+        }
+
+        if (Validate.ComesAfter(phase, flow) && PullRequest is { State: Contracts.Code.PullRequestState.Open, IntoDefaultBranch: true } toValidate)
+        {
+            return Validate.Enter(toValidate, flow, now);
         }
 
         return PullRequest switch

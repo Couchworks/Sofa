@@ -25,6 +25,7 @@ public static class PhaseOutcomes
         PhaseName.Review => [Reviewed],
         PhaseName.Integrate => [Integrated],
         PhaseName.Showcase => [Showcased],
+        PhaseName.Validate => [],
         _ => throw new ArgumentOutOfRangeException(nameof(phase), phase, "Sofa knows no such Phase."),
     };
 

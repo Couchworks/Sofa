@@ -107,6 +107,14 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         return (await response.Content.ReadFromJsonAsync<PullRequestOnGitHub>(Json, cancellation))!;
     }
 
+    public async Task UpdatePullRequestBodyAsync(string token, string repository, long number, string body, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Patch, $"repos/{repository}/pulls/{number}");
+        request.Content = JsonContent.Create(new { body });
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+    }
+
     public async Task<IReadOnlyList<DeploymentOnGitHub>> DeploymentsAsync(
         string token, string repository, string commit, string environment, CancellationToken cancellation)
     {

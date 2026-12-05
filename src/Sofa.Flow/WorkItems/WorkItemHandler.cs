@@ -42,6 +42,7 @@ public static class WorkItemHandler
             RequestUrl = command.Request.Url,
             DelegatingUserId = command.DelegatingUserId,
             OpenedAt = moves.Now,
+            ValidationModeChosen = command.ValidationMode,
         };
         var steps = workItem.Begin(await moves.FlowOfAsync(project.Id, cancellation), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);

@@ -27,6 +27,14 @@ export const workItemStates: Record<WorkItemState, string> = {
   AwaitsIntegrationBranch: 'Waiting for its Integration branch',
   QueuedToMerge: 'Queued for Sofa to merge',
   AwaitsPreview: 'Waiting for its Preview',
+  AwaitsValidation: 'Waiting for Validation',
+}
+
+type ValidationMode = components['schemas']['ValidationMode']
+
+export const validationModes: Record<ValidationMode, string> = {
+  Gated: 'Gated: it merges once a User Accepts it',
+  Autonomous: 'Autonomous: it merges when its Flow ends, and waits Unverified for Validation',
 }
 
 export const standings: Record<PhaseEndStanding, string> = {
@@ -49,7 +57,7 @@ export const runStates: Record<RunState, string> = {
 }
 
 export function isWaitingOnAUser(state: WorkItemState) {
-  return state === 'AwaitsAnswer' || state === 'AwaitsApproval' || state === 'AwaitsUser'
+  return state === 'AwaitsAnswer' || state === 'AwaitsApproval' || state === 'AwaitsUser' || state === 'AwaitsValidation'
 }
 
 export function shortCommit(commit: string) {

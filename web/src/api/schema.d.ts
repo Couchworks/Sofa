@@ -278,6 +278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/validation-mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Sets how the Project's finished work reaches its main branch: Gated, waiting for a User's Accept, or Autonomous, merging when its Flow ends. Roots waiting in Validate that don't choose their own follow it at once. */
+        put: operations["SetValidationMode"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}": {
         parameters: {
             query?: never;
@@ -476,6 +493,41 @@ export interface paths {
         put?: never;
         /** Runs the Showcaser on the code alone, once the root's Preview failed or none came in time; its guide says no Preview was seen. */
         post: operations["GoOnWithoutAPreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/validation/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accepts the root's work at the head it was judged at: under Gated it queues its merge into the main branch, and a root merged Unverified is marked Accepted. */
+        post: operations["AcceptWorkItem"];
+        /** Withdraws the root's Accept until its merge starts: under Gated it waits for Validation again. */
+        delete: operations["WithdrawAccept"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/validation/mode": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Overrides the Project's Validation mode for this root's Request, or follows the Project's again with no mode; a root waiting in Validate follows it at once. */
+        put: operations["ChooseValidationMode"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -809,6 +861,17 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        AcceptAtAHead: {
+            head: null | string;
+        };
+        AcceptDetails: {
+            head: string;
+            /** Format: uuid */
+            byUserId: null | string;
+            byGitHubLogin: null | string;
+            /** Format: date-time */
+            at: string;
+        };
         AgentConfiguration: {
             role: components["schemas"]["AgentRole"];
             instructions: null | string;
@@ -1081,7 +1144,7 @@ export interface components {
         /** @enum {unknown} */
         PhaseEndStanding: "WentOn" | "AwaitsApproval" | "Approved" | "SentBack" | "Unverified" | "Verified";
         /** @enum {unknown} */
-        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review" | "Integrate" | "Showcase";
+        PhaseName: "Triage" | "Spec" | "Plan" | "Implement" | "Review" | "Integrate" | "Showcase" | "Validate";
         PlannedChild: {
             /** @description A short title for the child Work Item, as its pull request would name it. */
             title: string;
@@ -1128,6 +1191,7 @@ export interface components {
             agents: components["schemas"]["AgentDetails"][];
             packageHosts: string[];
             previewEnvironment?: null | string;
+            validationMode?: components["schemas"]["ValidationMode"];
         };
         ProjectSummary: {
             /** Format: uuid */
@@ -1136,6 +1200,9 @@ export interface components {
             name: string;
             requestRepository: string;
             requestLabel: string;
+        };
+        ProjectsValidationMode: {
+            mode: components["schemas"]["ValidationMode"];
         };
         PullRequestOfWorkItem: {
             /** Format: uuid */
@@ -1371,6 +1438,14 @@ export interface components {
             isAdmin: boolean;
             teams: components["schemas"]["UserTeam"][];
         };
+        ValidationDetails: {
+            mode: components["schemas"]["ValidationMode"];
+            modeChosenForTheRequest: boolean;
+            head: null | string;
+            standing: null | components["schemas"]["ValidationStanding"];
+            accept: null | components["schemas"]["AcceptDetails"];
+            mergeStarted: boolean;
+        };
         ValidationGuide: {
             /** Format: uuid */
             runId: string;
@@ -1378,6 +1453,16 @@ export interface components {
             previewAddress: null | string;
             checks: components["schemas"]["ShowcaseCheck"][];
         };
+        /**
+         * @default Gated
+         * @enum {unknown}
+         */
+        ValidationMode: "Gated" | "Autonomous";
+        ValidationModeChange: {
+            mode: null | components["schemas"]["ValidationMode"];
+        };
+        /** @enum {unknown} */
+        ValidationStanding: "Accepted" | "Unverified" | null;
         /** @enum {unknown} */
         Vendor: "Anthropic";
         WaitDetails: {
@@ -1391,7 +1476,7 @@ export interface components {
             mayGoOnWithoutIt: boolean;
         };
         /** @enum {unknown} */
-        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut" | "MergeRefused" | "PreviewNotReady";
+        WaitKind: "Question" | "Approval" | "RunGoneWrong" | "PullRequestClosedUnmerged" | "PullRequestConflicting" | "FixRoundsRunOut" | "MergeRefused" | "PreviewNotReady" | "Validation" | "AcceptedToMerge";
         WorkItemDetails: {
             /** Format: uuid */
             id: string;
@@ -1425,6 +1510,7 @@ export interface components {
             preview?: null | components["schemas"]["WorkItemPreview"];
             guide?: null | components["schemas"]["ValidationGuide"];
             earlierGuides?: null | components["schemas"]["ValidationGuide"][];
+            validation?: null | components["schemas"]["ValidationDetails"];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];
@@ -1473,7 +1559,7 @@ export interface components {
             round: number | string;
         };
         /** @enum {unknown} */
-        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge" | "AwaitsPreview";
+        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge" | "AwaitsPreview" | "AwaitsValidation";
         WorkspaceTeam: {
             /** Format: uuid */
             id: string;
@@ -2411,6 +2497,70 @@ export interface operations {
             };
         };
     };
+    SetValidationMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectsValidationMode"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     GetProject: {
         parameters: {
             query?: never;
@@ -3056,6 +3206,197 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AcceptWorkItem: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptAtAHead"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    WithdrawAccept: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    ChooseValidationMode: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ValidationModeChange"];
+            };
+        };
         responses: {
             /** @description OK */
             200: {

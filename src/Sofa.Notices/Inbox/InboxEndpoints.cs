@@ -21,7 +21,8 @@ public static class InboxEndpoints
         Guid workspaceId, Guid userId, NoticesDb db, TimeProvider time, CancellationToken cancellation)
     {
         var items = await UnsettledAsync(
-            db.InboxItems.Where(i => i.WorkspaceId == workspaceId && i.For == InboxAudience.TheUser && i.UserId == userId), cancellation);
+            db.InboxItems.Where(i => i.WorkspaceId == workspaceId
+                && ((i.For == InboxAudience.TheUser && i.UserId == userId) || i.For == InboxAudience.TheProjectsUsers)), cancellation);
         var signIns = await db.RunnerSignIns.AsNoTracking()
             .Where(s => s.WorkspaceId == workspaceId && s.UserId == userId)
             .ToListAsync(cancellation);

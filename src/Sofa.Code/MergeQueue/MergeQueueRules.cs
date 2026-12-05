@@ -45,7 +45,7 @@ public static class MergeQueueRules
         { Merged: true } => new(MergeOutcome.Merged, "", changed.MergeCommitSha),
         { Open: false } => new(MergeOutcome.NotMerged, "It was closed.", null),
         { HeadSha: { } head } when queued.ExpectedHead is { } expected && head != expected =>
-            new(MergeOutcome.HeadMoved, HeadMoved(expected, head), null),
+            new(MergeOutcome.HeadMoved, HeadMoved(expected, head), null, head),
         _ => null,
     };
 
@@ -58,5 +58,10 @@ public static class MergeQueueRules
     };
 
     private static string HeadMoved(string expected, string head) =>
-        $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} after its Review.";
+        $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} since it was queued to merge.";
+
+    public static string? HeadMovedBeforeQueueing(string? expectedHead, PullRequestOnGitHub read) =>
+        expectedHead is not null && read.Head?.Sha is { } head && head != expectedHead
+            ? $"Its head moved from {expectedHead[..Math.Min(7, expectedHead.Length)]} to {head[..Math.Min(7, head.Length)]} before it was queued to merge."
+            : null;
 }

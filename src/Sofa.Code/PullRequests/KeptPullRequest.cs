@@ -42,6 +42,12 @@ public sealed class KeptPullRequest
 
     public string? DeploymentsReadOfCommit { get; set; }
 
+    public long? MergedByAccountId { get; set; }
+
+    public string? MergedByLogin { get; set; }
+
+    public GitHubMerger? Merger => MergedByAccountId is { } id && MergedByLogin is { } login ? new GitHubMerger(id, login) : null;
+
     public PullRequestOfWorkItem AsRead => new(
         WorkspaceId, ProjectId, ProjectKey, WorkItemKey, Repository, Number, Title, Url, HeadBranch, BaseBranch,
         IntoDefaultBranch: DefaultBranch != "" && BaseBranch == DefaultBranch, State, OpenedAt, ClosedAt);

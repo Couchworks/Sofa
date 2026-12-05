@@ -24,11 +24,14 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
         }
 
         next.MergingSince = time.GetUtcNow();
-        return [new AskGitHubToMerge(next.Id)];
+        var kept = await db.PullRequests.SingleOrDefaultAsync(
+            p => p.ProjectId == next.ProjectId && p.Repository == next.Repository && p.Number == next.Number, cancellation);
+        return kept is null ? [new AskGitHubToMerge(next.Id)] : [new AskGitHubToMerge(next.Id), new MergeStarted(kept.AsRead)];
     }
 
     public async Task<OutgoingMessages> ConcludeAsync(
-        QueuedMerge queued, MergeOutcome outcome, PullRequestOnGitHub? read, string why, string? mergeCommit, CancellationToken cancellation)
+        QueuedMerge queued, MergeOutcome outcome, PullRequestOnGitHub? read, string why, string? mergeCommit, CancellationToken cancellation,
+        string? head = null)
     {
         var outgoing = new OutgoingMessages();
         var wasMerging = queued.MergingSince is not null;
@@ -50,7 +53,7 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
 
         if (MergeQueueRules.RefusalOf(outcome) is { } refusal && kept is not null)
         {
-            outgoing.Add(new MergeAnswer(kept.AsRead, refusal, why));
+            outgoing.Add(new MergeAnswer(kept.AsRead, refusal, why, head ?? read?.Head?.Sha));
         }
 
         logger.LogInformation("Code's merge of {Key}'s pull request {Repository}#{Number} into {Branch}: {Outcome}{Why}",
@@ -70,7 +73,7 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
         {
             if (MergeQueueRules.WhatAChangeConcludes(queued, changed) is { } concluded)
             {
-                outgoing.AddRange(await ConcludeAsync(queued, concluded.Outcome, null, concluded.Why, concluded.MergeCommit, cancellation));
+                outgoing.AddRange(await ConcludeAsync(queued, concluded.Outcome, null, concluded.Why, concluded.MergeCommit, cancellation, concluded.Head));
             }
         }
 
