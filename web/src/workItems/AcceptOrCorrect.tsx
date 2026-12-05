@@ -1,12 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
+import { FileACorrection } from './FileACorrection'
 import { useAccepting } from './queries'
 import type { WaitProps } from './waitProps'
 
 export function AcceptOrCorrect({ workspaceId, projectKey, workItem, wait, theDocument }: WaitProps) {
   const accepting = useAccepting()
   const head = workItem.validation?.head ?? ''
+  const corrections = (workItem.blocks?.blocking ?? []).filter((block) => block.ofACorrection)
 
   return (
     <div className="flex flex-col gap-2">
@@ -23,13 +25,14 @@ export function AcceptOrCorrect({ workspaceId, projectKey, workItem, wait, theDo
         >
           Accept
         </Button>
-        <Button variant="outline" disabled aria-describedby={`correction-${workItem.key}`}>
-          File a Correction
-        </Button>
+        <FileACorrection workspaceId={workspaceId} projectKey={projectKey} workItem={workItem} />
       </div>
-      <p id={`correction-${workItem.key}`} className="text-xs">
-        Filing a Correction from Sofa comes next; until then, file an issue for Sofa saying what to change.
-      </p>
+      {corrections.length > 0 && (
+        <p className="text-sm">
+          It waits for its Correction{corrections.length > 1 ? 's' : ''}, {corrections.map((block) => block.key).join(', ')}: accepting it alone merges it without
+          {corrections.length > 1 ? ' them' : ' it'}.
+        </p>
+      )}
       {accepting.error && (
         <p role="alert" className="text-destructive text-sm">
           {problemOf(accepting.error, 'Sofa couldn’t accept it.')}

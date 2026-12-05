@@ -1,6 +1,7 @@
 import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { FileACorrection } from './FileACorrection'
 import { GuideView } from './GuideView'
 import { guidesOf } from './guides'
 import { StateOfTheShowcase } from './StateOfTheShowcase'
@@ -11,10 +12,12 @@ type WorkItem = components['schemas']['WorkItemDetails']
 
 export function ValidationSection({
   workspaceId,
+  projectKey,
   item,
   nameOf,
 }: {
   workspaceId: string
+  projectKey: string
   item: WorkItem
   nameOf: (userId: string | null | undefined) => string
 }) {
@@ -27,6 +30,12 @@ export function ValidationSection({
         <p role="status" aria-label="Its Validation" className="rounded-lg border p-3 text-sm">
           {standing}
         </p>
+      )}
+      {item.state === 'Done' && !item.waiting && (
+        <div className="flex flex-col items-start gap-2">
+          <p className="text-sm">Found something to change in it? A Correction builds on this work as a new Request.</p>
+          <FileACorrection workspaceId={workspaceId} projectKey={projectKey} workItem={item} />
+        </div>
       )}
       <Card size="sm">
         <CardHeader>

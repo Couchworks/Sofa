@@ -21,7 +21,7 @@ export const workItemStates: Record<WorkItemState, string> = {
   AwaitsApproval: 'Waiting for approval',
   AwaitsPullRequest: 'Waiting for its pull request',
   AwaitsUser: 'Waiting for a User',
-  Blocked: 'Blocked by other children',
+  Blocked: 'Blocked by the work it waits on',
   AwaitsChildren: 'Waiting for its children',
   Done: 'Done',
   AwaitsIntegrationBranch: 'Waiting for its Integration branch',

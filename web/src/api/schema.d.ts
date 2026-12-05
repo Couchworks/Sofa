@@ -517,6 +517,57 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/corrections": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Files a Correction of a root waiting for its Validation or done: a new issue in its Request's Repository saying what to change and which checks of its guide failed, carrying the Project's label, delegated by this User and Blocked by the Request it corrects. A Gated root keeps waiting. */
+        post: operations["FileACorrection"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/blocks": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Makes the root Blocked by another Request of its Project, named by its root's key: its Implement waits for that one to reach Validate, starts from its Integration branch, and never merges before it. A Block that would close a cycle is refused. */
+        post: operations["AddABlock"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/blocks/{blockingKey}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Removes another Request's Block on the root; a root waiting for it checks the Requests still blocking it. */
+        delete: operations["RemoveABlock"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/validation/mode": {
         parameters: {
             query?: never;
@@ -909,6 +960,9 @@ export interface components {
             /** Format: int64 */
             size: number | string;
         };
+        BlockToAdd: {
+            blockedBy: null | string;
+        };
         ChildOfAWorkItem: {
             /** Format: uuid */
             id: string;
@@ -953,6 +1007,10 @@ export interface components {
             attachments: components["schemas"]["AttachmentDetails"][];
             /** Format: date-time */
             madeAt: string;
+        };
+        CorrectionToFile: {
+            whatToChange: null | string;
+            failedChecks: null | (number | string)[];
         };
         DelegatingUser: {
             /** Format: uuid */
@@ -1244,6 +1302,17 @@ export interface components {
         };
         /** @enum {unknown} */
         RefusedAs: "SignInAgain" | "AgentNotRegistered" | "ApiKeyUnavailable" | "NoRepositoryToken" | "LeftItsSandbox" | null;
+        RequestBlock: {
+            key: string;
+            title: string;
+            state: components["schemas"]["WorkItemState"];
+            phase: null | components["schemas"]["PhaseName"];
+            ofACorrection: boolean;
+        };
+        RequestBlocks: {
+            blockedBy: components["schemas"]["RequestBlock"][];
+            blocking: components["schemas"]["RequestBlock"][];
+        };
         RequestProviderBinding: {
             /** Format: uuid */
             connectionId: string;
@@ -1511,6 +1580,7 @@ export interface components {
             guide?: null | components["schemas"]["ValidationGuide"];
             earlierGuides?: null | components["schemas"]["ValidationGuide"][];
             validation?: null | components["schemas"]["ValidationDetails"];
+            blocks?: null | components["schemas"]["RequestBlocks"];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];
@@ -3328,6 +3398,198 @@ export interface operations {
                 workspaceId: string;
                 key: string;
                 workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    FileACorrection: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CorrectionToFile"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    AddABlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BlockToAdd"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    RemoveABlock: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+                blockingKey: string;
             };
             cookie?: never;
         };

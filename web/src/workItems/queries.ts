@@ -133,6 +133,23 @@ export function useWithdrawingTheAccept() {
   return api.useMutation('delete', `${workItemPath}/validation/accept`, { onSuccess: confirming('Accept withdrawn.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
 }
 
+export function useFilingACorrection() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/corrections`, {
+    onSuccess: confirming('Correction filed: Sofa files its issue and starts on it.', () => invalidate(isAboutWorkItemsAndTheInbox)),
+  })
+}
+
+export function useAddingABlock() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${workItemPath}/blocks`, { onSuccess: confirming('Block added.', () => invalidate(isAboutWorkItems)) })
+}
+
+export function useRemovingABlock() {
+  const invalidate = useInvalidation()
+  return api.useMutation('delete', `${workItemPath}/blocks/{blockingKey}`, { onSuccess: confirming('Block removed.', () => invalidate(isAboutWorkItems)) })
+}
+
 export function useChoosingTheValidationMode() {
   const invalidate = useInvalidation()
   return api.useMutation('put', `${workItemPath}/validation/mode`, { onSuccess: confirming('Validation mode changed.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
