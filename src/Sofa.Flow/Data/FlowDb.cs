@@ -60,8 +60,10 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.RequestUrl).HasMaxLength(WorkItemRules.LongestUrl);
             workItem.HasOne<Project>().WithMany().HasForeignKey(w => w.ProjectId);
             workItem.HasIndex(w => new { w.ProjectId, w.Number }).IsUnique();
-            workItem.HasIndex(w => w.RequestId).IsUnique().HasFilter("parent_id is null");
+            workItem.HasIndex(w => w.RequestId).IsUnique().HasFilter("parent_id is null and follows_up is null");
             workItem.HasOne<WorkItem>().WithMany().HasForeignKey(w => w.ParentId);
+            workItem.HasOne<WorkItem>().WithMany().HasForeignKey(w => w.FollowsUp);
+            workItem.Property(w => w.FollowedUpMerged).HasDefaultValue(false);
             workItem.Property(w => w.Covers).HasMaxLength(PlannedChildren.LongestCovers);
             workItem.Property(w => w.AcceptanceCriteria).HasDefaultValueSql("'{}'::text[]");
             workItem.Property(w => w.BlockedBy).HasDefaultValueSql("'{}'::uuid[]");
@@ -152,6 +154,7 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             finding.Property(f => f.SettledAs).HasConversion<string>().HasMaxLength(20);
             finding.Property(f => f.Reason).HasMaxLength(FindingLimits.LongestReason + 200);
             finding.Property(f => f.FollowUpUrl).HasMaxLength(WorkItemRules.LongestUrl);
+            finding.Property(f => f.FollowUpKey).HasMaxLength(ProjectRules.LongestKey + 11);
             finding.Ignore(f => f.Place);
             finding.Ignore(f => f.IsAFixStillOpen);
         });

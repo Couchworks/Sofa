@@ -35,8 +35,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                 && (w.State == WorkItemState.AwaitsValidation || w.State == WorkItemState.QueuedToMerge))
             .ToListAsync(cancellation);
 
-    public Task<WorkItem?> RootOfAsync(Guid workspaceId, Guid requestId, CancellationToken cancellation) =>
-        WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(w => w.WorkspaceId == workspaceId && w.RequestId == requestId && w.ParentId == null, cancellation);
+    public Task<WorkItem?> FirstRootOfAsync(Guid workspaceId, Guid requestId, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(
+            w => w.WorkspaceId == workspaceId && w.RequestId == requestId && w.ParentId == null && w.FollowsUp == null, cancellation);
+
+    public Task<List<WorkItem>> RootsOfAsync(Guid workspaceId, Guid requestId, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().Where(w => w.WorkspaceId == workspaceId && w.RequestId == requestId && w.ParentId == null).OrderBy(w => w.Number)
+            .ToListAsync(cancellation);
 
     public Task<WorkItem?> RootInProjectAsync(Guid projectId, string key, CancellationToken cancellation) =>
         WithItsRunsAndPhaseEnds().SingleOrDefaultAsync(w => w.ProjectId == projectId && w.Key == key && w.ParentId == null, cancellation);
@@ -46,8 +51,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
 
     public async Task<IReadOnlyList<WorkItem>> StackBelowAsync(WorkItem root, CancellationToken cancellation)
     {
+        if (root.IsAFollowUp)
+        {
+            return [];
+        }
+
         var projectId = root.ProjectId;
-        var roots = await db.WorkItems.AsNoTracking().Where(w => w.ProjectId == projectId && w.ParentId == null).ToListAsync(cancellation);
+        var roots = await db.WorkItems.AsNoTracking().Where(w => w.ProjectId == projectId && w.ParentId == null && w.FollowsUp == null).ToListAsync(cancellation);
         Guid[] below = [.. RequestStacks.Below(root, roots).Select(w => w.Id)];
         return await WithItsRunsAndPhaseEnds().Where(w => below.Contains(w.Id)).OrderBy(w => w.Number).ToListAsync(cancellation);
     }
@@ -60,7 +70,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
         Guid[] blockedBy = [.. root.BlockedByRequests];
         var projectId = root.ProjectId;
         return db.WorkItems.AsNoTracking()
-            .Where(w => w.ProjectId == projectId && w.ParentId == null && blockedBy.Contains(w.RequestId))
+            .Where(w => w.ProjectId == projectId && w.ParentId == null && w.FollowsUp == null && blockedBy.Contains(w.RequestId))
             .OrderBy(w => w.Number)
             .ToListAsync(cancellation);
     }
@@ -116,7 +126,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     break;
                 case ReportMerged merged:
                     messages.Add(new PostMergeReport(workItem.RequestId, workItem.Key, merged.PullRequest.Url, workItem.Validation,
-                        workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin));
+                        workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin, workItem.IsAFollowUp));
                     break;
                 case ReportValidation validation:
                     messages.Add(new PostValidationReport(workItem.RequestId, workItem.Key, validation.Kind, validation.Head, validation.ByUserId, null,
@@ -127,8 +137,12 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                         unqueueing.PullRequest.Number));
                     break;
                 case CloseTheIssueOnMerge closing:
-                    messages.Add(new NameTheIssueToClose(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, closing.PullRequest.Repository,
-                        closing.PullRequest.Number, closing.Issue ?? workItem.Request));
+                    if (closing.Issue is not null || !await OtherRootsStillOpenAsync(workItem, cancellation))
+                    {
+                        messages.Add(new NameTheIssueToClose(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, closing.PullRequest.Repository,
+                            closing.PullRequest.Number, closing.Issue ?? workItem.Request));
+                    }
+
                     break;
                 case AwaitUser awaiting:
                     messages.Add(new WorkItemAwaitsUser(awaiting.WaitId, workItem.WorkspaceId, workItem.ProjectId, project.Key,
@@ -139,8 +153,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     messages.Add(new WorkItemNoLongerAwaitsUser(stopped.WaitId, workItem.WorkspaceId, workItem.Id, Now));
                     break;
                 case ReachMainBranch:
-                    messages.Add(new WorkItemReachedMainBranch(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key));
-                    messages.Add(new BlockingRequestMoved(workItem.WorkspaceId, workItem.ProjectId, workItem.RequestId, HeadMoved: false));
+                    messages.AddRange(await ReachedTheMainBranchAsync(workItem, cancellation));
                     break;
                 case FileTheCorrection filing:
                     messages.Add(new FileCorrection(workItem.WorkspaceId, workItem.RequestId, workItem.Key, filing.WhatToChange, filing.FailedChecks,
@@ -161,12 +174,10 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                         making.Merging));
                     break;
                 case FileAFollowUp filing:
-                    messages.Add(FollowUpOf(workItem, filing.Finding, await ReviewerNamesAsync(workItem, cancellation)));
+                    messages.AddRange(await FollowUpAsync(project, workItem, filing.Finding, cancellation));
                     break;
                 case ReportReview:
-                    var (summary, detail) = ReviewReports.Of(workItem.Findings, await ReviewerNamesAsync(workItem, cancellation),
-                        workItem.WaitingFor == WaitKind.FixRoundsRunOut ? workItem.WaitingBecause : null);
-                    messages.Add(new PostReport(workItem.RequestId, workItem.Key, PhaseName.Review, summary, detail, workItem.IsAChild));
+                    messages.Add(await ReviewReportAsync(workItem, cancellation));
                     break;
                 case SplitInto:
                     messages.AddRange(await SplitAsync(project, workItem, cancellation));
@@ -203,6 +214,83 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
         logger.LogInformation("{Key} is {State}{Phase}: {Steps}", workItem.Key, workItem.State,
             workItem.Phase is { } phase ? $" in {phase}" : "", string.Join(", ", steps.Select(s => s.GetType().Name)));
         return messages;
+    }
+
+    private async Task<PostReport> ReviewReportAsync(WorkItem workItem, CancellationToken cancellation)
+    {
+        var (summary, detail) = ReviewReports.Of(workItem.Findings, await ReviewerNamesAsync(workItem, cancellation),
+            workItem.WaitingFor == WaitKind.FixRoundsRunOut ? workItem.WaitingBecause : null);
+        return new PostReport(workItem.RequestId, workItem.Key, PhaseName.Review, summary, detail, workItem.IsAChild, OfAFollowUp: workItem.IsAFollowUp);
+    }
+
+    private async Task<OutgoingMessages> FollowUpAsync(Project project, WorkItem raisedIn, int finding, CancellationToken cancellation)
+    {
+        var root = await RootOfTheSplitAsync(raisedIn, cancellation);
+        if ((root.ValidationModeChosen ?? project.ValidationMode) != ValidationMode.Autonomous)
+        {
+            return [FollowUpOf(raisedIn, finding, await ReviewerNamesAsync(raisedIn, cancellation))];
+        }
+
+        var followUp = WorkItemFollowUp.Of(raisedIn, root, finding, await WorkItemNumbers.TakeAsync(db, project.Id, 1, cancellation), Now);
+        db.WorkItems.Add(followUp);
+        var messages = await MessagesForAsync(followUp, followUp.Begin(await FlowOfAsync(project.Id, cancellation), Now), cancellation);
+        if (raisedIn.Review.HearFollowUpMade(finding, followUp.Key).Count > 0)
+        {
+            messages.Add(await ReviewReportAsync(raisedIn, cancellation));
+        }
+
+        if (root.State != WorkItemState.Done && root.PullRequest is { State: PullRequestState.Open, IntoDefaultBranch: true } open)
+        {
+            messages.Add(new KeepTheIssueOpenOnMerge(root.WorkspaceId, root.ProjectId, root.Key, open.Repository, open.Number, root.Request));
+        }
+
+        logger.LogInformation("{Key}'s Finding {Finding} is a follow-up made {FollowUp}, a root of its Request", raisedIn.Key, finding, followUp.Key);
+        return messages;
+    }
+
+    private async Task<OutgoingMessages> ReachedTheMainBranchAsync(WorkItem workItem, CancellationToken cancellation)
+    {
+        var roots = await RootsOfTheRequestAsync(workItem, cancellation);
+        var messages = new OutgoingMessages
+        {
+            new WorkItemReachedMainBranch(workItem.Id, workItem.WorkspaceId, workItem.RequestId, workItem.Key, RequestRoots.Done(roots)),
+            new BlockingRequestMoved(workItem.WorkspaceId, workItem.ProjectId, workItem.RequestId, HeadMoved: false),
+            new FollowedUpWorkMerged(workItem.WorkspaceId, workItem.Id),
+        };
+        if (RequestRoots.LastStillOpen(roots) is { PullRequest: { State: PullRequestState.Open, IntoDefaultBranch: true } open } last)
+        {
+            messages.Add(new NameTheIssueToClose(last.WorkspaceId, last.ProjectId, last.Key, open.Repository, open.Number, last.Request));
+        }
+
+        return messages;
+    }
+
+    private async Task<bool> OtherRootsStillOpenAsync(WorkItem root, CancellationToken cancellation) =>
+        (await RootsOfTheRequestAsync(root, cancellation)).Any(r => r.Id != root.Id && r.State != WorkItemState.Done);
+
+    private async Task<IReadOnlyList<WorkItem>> RootsOfTheRequestAsync(WorkItem workItem, CancellationToken cancellation)
+    {
+        var requestId = workItem.RequestId;
+        var saved = await db.WorkItems.AsNoTracking().Where(w => w.RequestId == requestId && w.ParentId == null).ToListAsync(cancellation);
+        return [.. db.WorkItems.Local.Where(w => w.RequestId == requestId && w.ParentId == null).Concat(saved).DistinctBy(w => w.Id)];
+    }
+
+    private async Task<WorkItem> RootOfTheSplitAsync(WorkItem workItem, CancellationToken cancellation) =>
+        workItem.ParentId is { } rootId
+            ? db.WorkItems.Local.SingleOrDefault(w => w.Id == rootId) ?? await db.WorkItems.AsNoTracking().SingleAsync(w => w.Id == rootId, cancellation)
+            : workItem;
+
+    private async Task<FollowUpInBrief?> FollowUpInBriefAsync(WorkItem workItem, CancellationToken cancellation)
+    {
+        if (workItem is not { FollowsUp: { } raisedInId, FollowsUpFinding: { } number })
+        {
+            return null;
+        }
+
+        var raisedIn = db.WorkItems.Local.SingleOrDefault(w => w.Id == raisedInId)
+            ?? await db.WorkItems.AsNoTracking().Include(w => w.Findings).SingleAsync(w => w.Id == raisedInId, cancellation);
+        var finding = raisedIn.Findings.Single(f => f.Number == number);
+        return new FollowUpInBrief(raisedIn.Key, number, finding.Title, finding.Detail, finding.Place, finding.Reason);
     }
 
     private async Task<OutgoingMessages> SplitAsync(Project project, WorkItem root, CancellationToken cancellation)
@@ -295,7 +383,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
             Briefs.For(new BriefOfARun(project, workItem, phase, agent, start.Step, PanelOf(workItem, start, agents), start.ResolvingConflictOf,
                 DiscussionOf(workItem, start, phase, agents), ReviewOf(workItem, start, phase, reviewsFixRounds, agents),
                 await PartOfASplitAsync(workItem, cancellation), await IntegrationOfAsync(workItem, start, cancellation),
-                start.Phase is PhaseName.Implement or PhaseName.Review ? await BuildsOnAsync(workItem, cancellation) : null)),
+                start.Phase is PhaseName.Implement or PhaseName.Review ? await BuildsOnAsync(workItem, cancellation) : null,
+                await FollowUpInBriefAsync(workItem, cancellation))),
             RunLimits.DefaultRetryLimit,
             workItem.Key,
             project.PackageHosts,

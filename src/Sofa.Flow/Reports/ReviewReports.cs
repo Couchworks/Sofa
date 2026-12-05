@@ -22,11 +22,13 @@ public static class ReviewReports
         if (followUps.Count > 0)
         {
             var filed = followUps.Where(f => f.FollowUpUrl is not null).Select(f => f.FollowUpUrl!).ToList();
-            var stillBeingFiled = followUps.Count - filed.Count;
+            var made = followUps.Where(f => f.FollowUpKey is not null).Select(f => f.FollowUpKey!).ToList();
+            var stillBeingFiled = followUps.Count - filed.Count - made.Count;
             said.Add(
                 (followUps.Count == 1 ? "Review made 1 Finding a follow-up" : $"Review made {followUps.Count} Findings follow-ups")
                 + (filed.Count > 0 ? $", filed as {Together(filed)}" : "")
-                + (stillBeingFiled > 0 && filed.Count > 0 ? $", {stillBeingFiled} still being filed" : stillBeingFiled > 0 ? ", being filed" : "")
+                + (made.Count > 0 ? $", made {(made.Count == 1 ? "Work Item" : "Work Items")} {Together(made)} of this Request" : "")
+                + (stillBeingFiled > 0 && filed.Count + made.Count > 0 ? $", {stillBeingFiled} still being filed" : stillBeingFiled > 0 ? ", being filed" : "")
                 + ".");
         }
 
@@ -61,6 +63,7 @@ public static class ReviewReports
             Settlement.Fix when finding.FixRound is { } fixRound => $"fix, made in fix round {fixRound}. {finding.Reason}",
             Settlement.Fix => $"fix, still open. {finding.Reason}",
             Settlement.FollowUp when finding.FollowUpUrl is { } url => $"follow-up, {url}. {finding.Reason}",
+            Settlement.FollowUp when finding.FollowUpKey is { } key => $"follow-up, Work Item {key}. {finding.Reason}",
             Settlement.FollowUp => $"follow-up, being filed. {finding.Reason}",
             Settlement.Dismiss => $"dismissed. {finding.Reason}",
             _ => "not settled yet.",

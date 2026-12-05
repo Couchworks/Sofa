@@ -43,6 +43,12 @@ public sealed class WorkItem
 
     public Guid? Corrects { get; init; }
 
+    public Guid? FollowsUp { get; init; }
+
+    public int? FollowsUpFinding { get; init; }
+
+    public bool FollowedUpMerged { get; internal set; }
+
     public bool BlockersMovedUnder { get; internal set; }
 
     public required DateTimeOffset OpenedAt { get; init; }
@@ -167,6 +173,8 @@ public sealed class WorkItem
 
     public bool IsAChild => ParentId is not null;
 
+    public bool IsAFollowUp => FollowsUp is not null;
+
     public bool MergesIntoAnIntegrationBranch => IsAChild && IntegrationBranch is not null;
 
     public WorkItemSplit Split => new(this);
@@ -183,12 +191,19 @@ public sealed class WorkItem
 
     public WorkItemBlocks Blocks => new(this);
 
+    public WorkItemFollowUp FollowUp => new(this);
+
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
         var waitingToBegin = MergesIntoAnIntegrationBranch ? WorkItemState.AwaitsIntegrationBranch : WorkItemState.AwaitsDelegation;
         if (State != waitingToBegin || Phase is not null || DelegatingUserId is null)
         {
             return [];
+        }
+
+        if (IsAFollowUp)
+        {
+            return FollowUp.Begin(flow, now);
         }
 
         if (!IsAChild)
@@ -514,11 +529,16 @@ public sealed class WorkItem
             var open => $"Its {phase} waits for a User's approval, its Discussion having run out of rounds with {open} objections open.",
         };
 
-    private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
+    internal List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
         if (phase == PhaseName.Plan && Blocks.WaitForItsBlockers)
         {
             return Blocks.AwaitThem();
+        }
+
+        if (phase == PhaseName.Plan && FollowUp.WaitsForWhatItFollowsUp)
+        {
+            return FollowUp.AwaitWhatItFollowsUp();
         }
 
         if (phase == PhaseName.Integrate && !IsAChild && !Blocks.ItsWorkBegan)

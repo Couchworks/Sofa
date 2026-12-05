@@ -12,7 +12,7 @@ public static class BlocksHandler
     {
         var (answer, outgoing) = await DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, command.BlockingKey, moves,
             async (root, blocking) => root.Blocks.Add(blocking, await db.WorkItems.AsNoTracking()
-                .Where(w => w.ProjectId == root.ProjectId && w.ParentId == null)
+                .Where(w => w.ProjectId == root.ProjectId && w.ParentId == null && w.FollowsUp == null)
                 .ToListAsync(cancellation)), cancellation);
         if (answer.Refusal is null)
         {
@@ -57,10 +57,11 @@ public static class BlocksHandler
     public static async Task<OutgoingMessages> Handle(BlockingRequestMoved moved, FlowDb db, CancellationToken cancellation)
     {
         var roots = await db.WorkItems.AsNoTracking()
-            .Where(w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.State != WorkItemState.Done)
+            .Where(w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.FollowsUp == null && w.State != WorkItemState.Done)
             .ToListAsync(cancellation);
         var mover = roots.SingleOrDefault(w => w.RequestId == moved.RequestId)
-            ?? await db.WorkItems.AsNoTracking().SingleOrDefaultAsync(w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.RequestId == moved.RequestId, cancellation);
+            ?? await db.WorkItems.AsNoTracking().SingleOrDefaultAsync(
+                w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.FollowsUp == null && w.RequestId == moved.RequestId, cancellation);
         if (mover is null)
         {
             return [];
@@ -85,7 +86,7 @@ public static class BlocksHandler
             return WorkItemMoves.NoSuchWorkItem;
         }
 
-        if (await moves.FindAsync(workspaceId, projectKey, blockingKey, cancellation) is not { IsAChild: false } blocking)
+        if (await moves.FindAsync(workspaceId, projectKey, blockingKey, cancellation) is not { IsAChild: false, IsAFollowUp: false } blocking)
         {
             return (FlowAnswer.Refused(FlowRefusal.Invalid, $"Project {projectKey} has no Request {blockingKey.Trim().ToUpperInvariant()}."), []);
         }

@@ -15,4 +15,5 @@ public sealed record BriefOfARun(
     ReviewInBrief? Review = null,
     PartOfASplit? Part = null,
     IntegrationInBrief? Integration = null,
-    IReadOnlyList<string>? BuildsOn = null);
+    IReadOnlyList<string>? BuildsOn = null,
+    FollowUpInBrief? FollowUp = null);

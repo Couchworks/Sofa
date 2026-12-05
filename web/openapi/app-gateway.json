@@ -5037,6 +5037,36 @@
               "null",
               "string"
             ]
+          },
+          "followUpKey": {
+            "type": [
+              "null",
+              "string"
+            ]
+          }
+        }
+      },
+      "FollowUpOfAFinding": {
+        "required": [
+          "key",
+          "finding",
+          "title"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "finding": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "title": {
+            "type": "string"
           }
         }
       },
@@ -5274,6 +5304,12 @@
             "format": "date-time"
           },
           "previewAddress": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "followsUpKey": {
             "type": [
               "null",
               "string"
@@ -6196,6 +6232,49 @@
             "items": {
               "$ref": "#/components/schemas/RequestBlock"
             }
+          }
+        }
+      },
+      "RequestFollowUp": {
+        "required": [
+          "key",
+          "title",
+          "state",
+          "phase",
+          "followsUpKey",
+          "finding"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkItemState"
+          },
+          "phase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhaseName"
+              }
+            ]
+          },
+          "followsUpKey": {
+            "type": "string"
+          },
+          "finding": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
           }
         }
       },
@@ -7367,6 +7446,25 @@
                 "$ref": "#/components/schemas/RequestStack"
               }
             ]
+          },
+          "followsUp": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/FollowUpOfAFinding"
+              }
+            ]
+          },
+          "followUps": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/RequestFollowUp"
+            }
           }
         }
       },

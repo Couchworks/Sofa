@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205161617_AcceptAStackWhole";
+    public override string LastMigrationId => "20261205173159_FollowUpsAsWorkItems";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -342,6 +342,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("integer")
                     .HasColumnName("fix_round");
 
+                b.Property<string>("FollowUpKey")
+                    .HasMaxLength(21)
+                    .HasColumnType("character varying(21)")
+                    .HasColumnName("follow_up_key");
+
                 b.Property<string>("FollowUpUrl")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)")
@@ -557,6 +562,20 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasDefaultValue(0)
                     .HasColumnName("fix_rounds_granted");
 
+                b.Property<bool>("FollowedUpMerged")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("followed_up_merged");
+
+                b.Property<Guid?>("FollowsUp")
+                    .HasColumnType("uuid")
+                    .HasColumnName("follows_up");
+
+                b.Property<int?>("FollowsUpFinding")
+                    .HasColumnType("integer")
+                    .HasColumnName("follows_up_finding");
+
                 b.Property<string>("Head")
                     .HasMaxLength(40)
                     .HasColumnType("character varying(40)")
@@ -761,13 +780,16 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.HasKey("Id")
                     .HasName("pk_work_items");
 
+                b.HasIndex("FollowsUp")
+                    .HasDatabaseName("ix_work_items_follows_up");
+
                 b.HasIndex("ParentId")
                     .HasDatabaseName("ix_work_items_parent_id");
 
                 b.HasIndex("RequestId")
                     .IsUnique()
                     .HasDatabaseName("ix_work_items_request_id")
-                    .HasFilter("parent_id is null");
+                    .HasFilter("parent_id is null and follows_up is null");
 
                 b.HasIndex("ProjectId", "Number")
                     .IsUnique()
@@ -940,6 +962,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
 
         modelBuilder.Entity("Sofa.Flow.WorkItems.WorkItem", b =>
             {
+                b.HasOne("Sofa.Flow.WorkItems.WorkItem", null)
+                    .WithMany()
+                    .HasForeignKey("FollowsUp")
+                    .HasConstraintName("fk_work_items_work_items_follows_up");
+
                 b.HasOne("Sofa.Flow.WorkItems.WorkItem", null)
                     .WithMany()
                     .HasForeignKey("ParentId")

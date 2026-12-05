@@ -16,4 +16,5 @@ public sealed record ListedWorkItem(
     string? RootKey,
     WaitDetails? Waiting,
     DateTimeOffset? DoneAt,
-    string? PreviewAddress);
+    string? PreviewAddress,
+    string? FollowsUpKey = null);

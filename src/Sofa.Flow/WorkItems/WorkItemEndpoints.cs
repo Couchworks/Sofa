@@ -43,6 +43,10 @@ public static class WorkItemEndpoints
         var rootsOfTheProject = workItem.IsAChild
             ? []
             : await db.WorkItems.AsNoTracking().Where(w => w.ProjectId == workItem.ProjectId && w.ParentId == null).OrderBy(w => w.Number).ToListAsync(cancellation);
+        var requestsOfTheProject = rootsOfTheProject.Where(w => !w.IsAFollowUp).ToList();
+        var followUps = rootsOfTheProject.Where(w => w.RequestId == workItem.RequestId && w.IsAFollowUp && w.Id != workItem.Id).ToList();
+        var followedUpKeys = await FollowedUpKeysAsync(db, [.. followUps.Select(f => f.FollowsUp!.Value), .. workItem.FollowsUp is { } id ? [id] : Array.Empty<Guid>()],
+            cancellation);
         var agentNames = await db.Agents.AsNoTracking()
             .Where(a => a.ProjectId == workItem.ProjectId)
             .ToDictionaryAsync(a => a.Id, a => a.Name, cancellation);
@@ -71,8 +75,28 @@ public static class WorkItemEndpoints
             workItem.Showcase.Guide,
             workItem.Showcase.EarlierGuides,
             workItem.Validate.DetailsIn(await moves.FlowOfAsync(workItem.ProjectId, cancellation)),
-            workItem.IsAChild ? null : BlocksOf(workItem, rootsOfTheProject),
-            workItem.IsAChild ? null : StackOf(workItem, rootsOfTheProject)));
+            workItem.IsAChild || workItem.IsAFollowUp ? null : BlocksOf(workItem, requestsOfTheProject),
+            workItem.IsAChild || workItem.IsAFollowUp ? null : StackOf(workItem, requestsOfTheProject),
+            await FollowsUpAsync(db, workItem, followedUpKeys, cancellation),
+            workItem.IsAChild
+                ? null
+                : [.. followUps.Select(f => new RequestFollowUp(f.Key, f.Title, f.State, f.Phase, followedUpKeys.GetValueOrDefault(f.FollowsUp!.Value, "?"),
+                    f.FollowsUpFinding ?? 0))]));
+    }
+
+    private static async Task<Dictionary<Guid, string>> FollowedUpKeysAsync(FlowDb db, IReadOnlyList<Guid> ids, CancellationToken cancellation) =>
+        await db.WorkItems.AsNoTracking().Where(w => ids.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Key, cancellation);
+
+    private static async Task<FollowUpOfAFinding?> FollowsUpAsync(
+        FlowDb db, WorkItem workItem, IReadOnlyDictionary<Guid, string> followedUpKeys, CancellationToken cancellation)
+    {
+        if (workItem is not { FollowsUp: { } raisedIn, FollowsUpFinding: { } number })
+        {
+            return null;
+        }
+
+        var title = await db.Findings.AsNoTracking().Where(f => f.WorkItemId == raisedIn && f.Number == number).Select(f => f.Title).SingleOrDefaultAsync(cancellation);
+        return new FollowUpOfAFinding(followedUpKeys.GetValueOrDefault(raisedIn, "?"), number, title ?? workItem.Title);
     }
 
     private static RequestStack StackOf(WorkItem root, IReadOnlyCollection<WorkItem> rootsOfTheProject)
@@ -145,7 +169,8 @@ public static class WorkItemEndpoints
         FlowDb db, Guid workspaceId, IQueryable<WorkItem> workItems, CancellationToken cancellation)
     {
         var found = await workItems.AsNoTracking().OrderByDescending(w => w.OpenedAt).ThenByDescending(w => w.Number).ToListAsync(cancellation);
-        var rootIds = found.Where(w => w.ParentId is not null).Select(w => w.ParentId!.Value).Distinct().ToList();
+        var rootIds = found.Where(w => w.ParentId is not null).Select(w => w.ParentId!.Value)
+            .Concat(found.Where(w => w.FollowsUp is not null).Select(w => w.FollowsUp!.Value)).Distinct().ToList();
         var rootKeys = await db.WorkItems.AsNoTracking().Where(w => rootIds.Contains(w.Id)).ToDictionaryAsync(w => w.Id, w => w.Key, cancellation);
         var projectKeys = await db.Projects.AsNoTracking().Where(p => p.WorkspaceId == workspaceId).ToDictionaryAsync(p => p.Id, p => p.Key, cancellation);
         return [.. found.Select(w => new WorkItemSummary(
@@ -154,6 +179,7 @@ public static class WorkItemEndpoints
             projectKeys.GetValueOrDefault(w.ProjectId, ""),
             w.Waiting,
             w.DoneAt,
-            w.PreviewAddress))];
+            w.PreviewAddress,
+            w.FollowsUp is { } followsUp ? rootKeys.GetValueOrDefault(followsUp) : null))];
     }
 }

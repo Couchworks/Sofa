@@ -26,7 +26,7 @@ public static class ReportHandler
             ? CommentBodies.ShowcaseReport(report.WorkItemKey, report.Summary, guide,
                 await screenshots.UploadAsync(request.Issue, guide, cancellation), sofa.OfValidationGuide(report.WorkItemKey))
             : CommentBodies.Report(report.Phase, report.WorkItemKey, report.Summary, report.Detail, sofa.OfWorkItem(report.WorkItemKey));
-        var childKey = report.OfAChild ? report.WorkItemKey : ReportComment.OfTheRoot;
+        var childKey = report.OfAChild || report.OfAFollowUp ? report.WorkItemKey : ReportComment.OfTheRoot;
         var kept = await db.ReportComments.FindAsync([request.Id, report.Phase, childKey], cancellation);
         if (kept is not null && await reporter.UpdateAsync(new CommentRef(request.Issue, kept.CommentId), body, cancellation))
         {

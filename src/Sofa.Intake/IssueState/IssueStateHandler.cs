@@ -34,7 +34,7 @@ public static class IssueStateHandler
         ILogger<WorkItemReachedMainBranch> logger,
         CancellationToken cancellation)
     {
-        if (await RequestKeepingItsIssueStateAsync(db, reached.RequestId, cancellation) is not { ClosedAt: null } request)
+        if (!reached.RequestDone || await RequestKeepingItsIssueStateAsync(db, reached.RequestId, cancellation) is not { ClosedAt: null } request)
         {
             return;
         }

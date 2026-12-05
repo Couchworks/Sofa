@@ -7,7 +7,7 @@ public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part, integration, buildsOn) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part, integration, buildsOn, followUp) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -19,7 +19,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
+            {phase.Instructions.Trim()}{FollowingUp(followUp)}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
             """;
     }
 
@@ -41,6 +41,20 @@ public static class Briefs
     };
 
     private static string CommitOf(string? commit) => commit is { Length: > 7 } ? $"commit {commit[..7]}" : "the Integration branch's head";
+
+    private static string FollowingUp(FollowUpInBrief? followUp) =>
+        followUp is null
+            ? ""
+            : $"""
+
+              ## A follow-up of {followUp.FollowsUpKey}
+
+              This Work Item is a follow-up of Finding {followUp.Finding} of {followUp.FollowsUpKey}, which its Review raised and its triage settled as new work of the same Request. read_work_item shows the Request's issue, which {followUp.FollowsUpKey} built; its work reaches the main branch before this Work Item's branch starts from it. This Work Item does what the Finding asks and nothing else of the Request:
+
+              ### {followUp.Title}
+
+              {followUp.Detail.Trim()}{(followUp.Place is { } place ? $"\n\n**Where:** {place}" : "")}{(followUp.Reason is { } reason ? $"\n\n**Why it is a follow-up:** {reason}" : "")}
+              """;
 
     private static string PartOf(PartOfASplit? part) =>
         part is null

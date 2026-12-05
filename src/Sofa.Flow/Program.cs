@@ -37,12 +37,14 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishMessage<BlockersToCheck>().ToLocalQueue(BlocksQueue).UseDurableInbox();
     options.PublishMessage<BlockingRequestMoved>().ToLocalQueue(BlocksQueue).UseDurableInbox();
     options.PublishMessage<StackToCheck>().ToLocalQueue(BlocksQueue).UseDurableInbox();
+    options.PublishMessage<FollowedUpWorkMerged>().ToLocalQueue(BlocksQueue).UseDurableInbox();
     options.PublishMessage<PostSplitReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<PostIntegratedReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<MakeIntegrationBranch>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<QueueForMerge>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<TakeOffTheMergeQueue>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<NameTheIssueToClose>().ToRabbitQueue(SofaServices.Code);
+    options.PublishMessage<KeepTheIssueOpenOnMerge>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<ClosePullRequestMergedWith>().ToRabbitQueue(SofaServices.Code);
     options.PublishMessage<PostValidationReport>().ToRabbitQueue(SofaServices.Intake);
     options.PublishMessage<OpenIntegrationPullRequest>().ToRabbitQueue(SofaServices.Code);

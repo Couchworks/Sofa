@@ -8,4 +8,5 @@ public sealed record PostMergeReport(
     string PullRequestUrl,
     ValidationStanding? Standing = null,
     Guid? AcceptedByUserId = null,
-    string? AcceptedByGitHubLogin = null);
+    string? AcceptedByGitHubLogin = null,
+    bool OfAFollowUp = false);

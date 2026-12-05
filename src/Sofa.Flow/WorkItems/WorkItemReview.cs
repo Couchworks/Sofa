@@ -50,6 +50,17 @@ public sealed class WorkItemReview(WorkItem workItem)
         return [new ReportReview()];
     }
 
+    public IReadOnlyList<FlowStep> HearFollowUpMade(int number, string key)
+    {
+        if (workItem.Findings.SingleOrDefault(f => f.Number == number && f.SettledAs == Settlement.FollowUp) is not { } followUp || followUp.FollowUpKey == key)
+        {
+            return [];
+        }
+
+        followUp.FollowUpKey = key;
+        return [new ReportReview()];
+    }
+
     internal bool IsAFixRound(Guid runId) => workItem.Runs.SingleOrDefault(r => r.RunId == runId) is { Phase: PhaseName.Implement, Round: > 0 };
 
     internal bool FixRoundsRanOut => workItem.State == WorkItemState.AwaitsUser && workItem.WaitingFor == WaitKind.FixRoundsRunOut;
