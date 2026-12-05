@@ -18,4 +18,5 @@ public enum WorkItemState
     QueuedToMerge,
     AwaitsPreview,
     AwaitsValidation,
+    AwaitsTheStack,
 }

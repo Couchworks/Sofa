@@ -107,6 +107,18 @@ public class CommentBodiesTests
             """, body);
     }
 
+    [Theory]
+    [InlineData(ValidationReportKind.Accepted,
+        "Ada accepted DEMO-1 at abcdef1 with DEMO-2, above it in its Stack, so it reaches the main branch in the merge of DEMO-2's pull request.")]
+    [InlineData(ValidationReportKind.Withdrawn,
+        "The Accept of DEMO-1 at abcdef1 with DEMO-2, above it in its Stack, no longer stands, so DEMO-1 waits for Validation again.")]
+    public void A_Request_accepted_with_the_one_above_it_in_its_Stack_is_reported_naming_it(ValidationReportKind kind, string said)
+    {
+        var body = CommentBodies.ValidationReport("DEMO-1", kind, "abcdef1234567", "Ada", new Uri("https://sofa.example.com/work-items/DEMO-1/validation"), "DEMO-2");
+
+        Assert.Contains($"### {kind} · DEMO-1\n\n{said}\n", body);
+    }
+
     [Fact]
     public void A_Report_without_detail_says_so_beneath_the_summary()
     {

@@ -4489,6 +4489,12 @@
           "at": {
             "type": "string",
             "format": "date-time"
+          },
+          "with": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -6241,6 +6247,27 @@
           }
         }
       },
+      "RequestStack": {
+        "required": [
+          "below",
+          "above"
+        ],
+        "type": "object",
+        "properties": {
+          "below": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StackedRequest"
+            }
+          },
+          "above": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/StackedRequest"
+            }
+          }
+        }
+      },
       "RunDetails": {
         "required": [
           "id",
@@ -6584,6 +6611,47 @@
               "string"
             ],
             "description": "The path of this check's screenshot in your working directory, which you also attach; none only when the Run has no Preview."
+          }
+        }
+      },
+      "StackedRequest": {
+        "required": [
+          "key",
+          "title",
+          "state",
+          "phase",
+          "accepted",
+          "acceptedWith"
+        ],
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "state": {
+            "$ref": "#/components/schemas/WorkItemState"
+          },
+          "phase": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/PhaseName"
+              }
+            ]
+          },
+          "accepted": {
+            "type": "boolean"
+          },
+          "acceptedWith": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },
@@ -7289,6 +7357,16 @@
                 "$ref": "#/components/schemas/RequestBlocks"
               }
             ]
+          },
+          "stack": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/RequestStack"
+              }
+            ]
           }
         }
       },
@@ -7471,7 +7549,8 @@
           "AwaitsIntegrationBranch",
           "QueuedToMerge",
           "AwaitsPreview",
-          "AwaitsValidation"
+          "AwaitsValidation",
+          "AwaitsTheStack"
         ]
       },
       "WorkspaceTeam": {

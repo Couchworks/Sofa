@@ -1,4 +1,3 @@
-using System.Text.Json;
 using static Sofa.IntegrationTests.Flow.TestFlows;
 
 namespace Sofa.IntegrationTests.Flow;
@@ -6,10 +5,11 @@ namespace Sofa.IntegrationTests.Flow;
 public class BlockTests(SofaApp sofa)
 {
     private const string Blocks = "acme/blocks";
-    private const string AsksAtPlan = "STUB: ask once Which page should it go on?";
+    private const string AsksAtPlan = TestBlocks.AsksAtPlan;
 
     private readonly TestFlows _flows = new(sofa, Blocks);
     private readonly TestIntegrationBranches _branches = new(sofa, Blocks);
+    private readonly TestBlocks _blocks = new(sofa, new TestFlows(sofa, Blocks));
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -18,8 +18,8 @@ public class BlockTests(SofaApp sofa)
     {
         var (zed, _) = await _flows.UserWithARunnerAsync(FakeGitHub.Zed, "Zed's key");
         var project = await _flows.ProjectAsync("BLKC", "sofa-blkc", new() { ["Triage"] = "STUB: outcome small", ["Plan"] = AsksAtPlan });
-        await LabelledAsync(zed, project, 2001, "Add a theme switch", "sofa-blkc", FakeGitHub.Zed, "BLKC-1");
-        await LabelledAsync(zed, project, 2002, "Remember the theme", "sofa-blkc", FakeGitHub.Zed, "BLKC-2");
+        await _blocks.LabelledAsync(zed, project, 2001, "Add a theme switch", "sofa-blkc", FakeGitHub.Zed, "BLKC-1");
+        await _blocks.LabelledAsync(zed, project, 2002, "Remember the theme", "sofa-blkc", FakeGitHub.Zed, "BLKC-2");
 
         using var added = await _flows.DecideAsync(zed, project, "BLKC-2", "blocks", new { blockedBy = "BLKC-1" });
         var blocking = await _flows.WorkItemUntilAsync(zed, project, "BLKC-1", w => w.Blocks?.Blocking.Count == 1);
@@ -53,33 +53,30 @@ public class BlockTests(SofaApp sofa)
             ["Plan"] = AsksAtPlan,
             ["Integrate"] = TestIntegrationBranches.IntegratorTakesAWhile,
         });
-        await LabelledAsync(yul, project, 2011, "Add a theme switch", "sofa-blkm", FakeGitHub.Yul, "BLKM-1");
-        await LabelledAsync(yul, project, 2012, "Remember the theme", "sofa-blkm", FakeGitHub.Yul, "BLKM-2");
+        await _blocks.LabelledAsync(yul, project, 2011, "Add a theme switch", "sofa-blkm", FakeGitHub.Yul, "BLKM-1");
+        await _blocks.LabelledAsync(yul, project, 2012, "Remember the theme", "sofa-blkm", FakeGitHub.Yul, "BLKM-2");
         using var added = await _flows.DecideAsync(yul, project, "BLKM-2", "blocks", new { blockedBy = "BLKM-1" });
 
-        await AnsweredAsync(yul, project, "BLKM-2");
+        await _blocks.AnsweredAsync(yul, project, "BLKM-2");
         var waiting = await _flows.WorkItemUntilAsync(yul, project, "BLKM-2", w => w is { State: "Blocked", Phase: "Plan" });
-        await AnsweredAsync(yul, project, "BLKM-1");
+        await _blocks.AnsweredAsync(yul, project, "BLKM-1");
         sofa.GitHub.PushBranch(Blocks, "sofa/BLKM-1", blockerHead);
         await _flows.PullRequestOpenedAsync(yul, project, "BLKM-1", blockerPullRequest, blockerHead);
         await _flows.WorkItemUntilAsync(yul, project, "BLKM-1", w => w is { State: "AwaitsValidation", Phase: "Validate" });
-        var merged = await EventuallyAsync(() => Task.FromResult(sofa.GitHub.BranchMerges.SingleOrDefault(m => m.Into == "sofa/BLKM-2")));
+        var merged = await _blocks.MadeOnItsBlockerAsync("BLKM-2");
         var made = sofa.GitHub.RefChanges.Single(c => c is { Method: "POST", Ref: "refs/heads/sofa/BLKM-2" });
-        await GitHubWebhooks.PushedAsync(sofa, Blocks, "refs/heads/sofa/BLKM-2", TestIntegrationBranches.NoCommit, FakeGitHub.MainHead, FakeGitHub.AppBot,
-            created: true);
-        await GitHubWebhooks.PushedAsync(sofa, Blocks, "refs/heads/sofa/BLKM-2", FakeGitHub.MainHead, merged.Commit!, FakeGitHub.AppBot);
         var implementing = await _flows.WorkItemUntilAsync(yul, project, "BLKM-2", w => w.Phase is "Implement" or "Review");
         var buildersBrief = await _flows.BriefOfAsync(yul, implementing.Runs.First(r => r.Phase == "Implement").RunId);
         await _flows.PullRequestOpenedAsync(yul, project, "BLKM-2", blockedPullRequest, blockedHead);
         await _flows.WorkItemUntilAsync(yul, project, "BLKM-2", w => w is { State: "AwaitsValidation", Phase: "Validate" });
 
-        await HeadMovedAsync(blockerPullRequest, "BLKM-1", blockerMovedHead);
+        await _blocks.HeadMovedAsync(blockerPullRequest, "BLKM-1", blockerMovedHead);
         var integrating = await _flows.WorkItemUntilAsync(yul, project, "BLKM-2", w => w is { Phase: "Integrate", State: "Running" });
         var integratorRun = integrating.Runs.Single(r => r.Phase == "Integrate").RunId;
         var grant = await _branches.GrantOfAsync(integratorRun);
         var integratorsBrief = await _flows.BriefOfAsync(yul, integratorRun);
         await GitHubWebhooks.PushedAsync(sofa, Blocks, "refs/heads/sofa/BLKM-2", merged.Commit!, integratedHead, FakeGitHub.AppBot);
-        await HeadMovedAsync(blockedPullRequest, "BLKM-2", integratedHead);
+        await _blocks.HeadMovedAsync(blockedPullRequest, "BLKM-2", integratedHead);
         var validatedAgain = await _flows.WorkItemUntilAsync(yul, project, "BLKM-2",
             w => w is { State: "AwaitsValidation", Validation.Head: var head } && head == integratedHead && w.Runs.Single(r => r.Phase == "Integrate").EndedAs is not null);
 
@@ -94,26 +91,5 @@ public class BlockTests(SofaApp sofa)
         Assert.Contains("`git merge origin/sofa/BLKM-1`", integratorsBrief);
         Assert.Equal("Finished: integrated", validatedAgain.Runs.Single(r => r.Phase == "Integrate").EndedAs);
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref == "refs/heads/sofa/BLKM-2" && c.Method is "PATCH" or "DELETE");
-    }
-
-    private async Task LabelledAsync(WebClientSignIn user, JsonElement project, long issue, string title, string label, GitHubAccountOnFake by, string key)
-    {
-        sofa.GitHub.Write(Blocks, issue, title, $"{title}, please.");
-        await GitHubWebhooks.LabeledAsync(sofa, Blocks, issue, title, label, by);
-        await _flows.WorkItemUntilAsync(user, project, key, w => w is { State: "AwaitsAnswer", Phase: "Plan" });
-    }
-
-    private async Task AnsweredAsync(WebClientSignIn user, JsonElement project, string key)
-    {
-        var asking = await _flows.WorkItemUntilAsync(user, project, key, w => w.Questions.Any(q => q.Answer is null));
-        using var answered = await _flows.DecideAsync(user, project, key, $"questions/{asking.Questions.First(q => q.Answer is null).Id}/answer",
-            new { answer = "On the settings page." });
-        Assert.True(answered.IsSuccessStatusCode, await answered.Content.ReadAsStringAsync(Cancellation));
-    }
-
-    private async Task HeadMovedAsync(long number, string key, string head)
-    {
-        sofa.GitHub.PullRequests[(Blocks, number)] = sofa.GitHub.PullRequests[(Blocks, number)] with { HeadSha = head };
-        await GitHubWebhooks.PullRequestAsync(sofa, Blocks, number, "synchronize", $"{key}: Add a theme switch", $"sofa/{key}", headSha: head);
     }
 }

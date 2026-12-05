@@ -1,7 +1,9 @@
 import { Link } from '@tanstack/react-router'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
+import { AcceptTheStack } from './AcceptTheStack'
 import { FileACorrection } from './FileACorrection'
+import { unacceptedBelow } from './stack'
 import { useAccepting } from './queries'
 import type { WaitProps } from './waitProps'
 
@@ -9,6 +11,14 @@ export function AcceptOrCorrect({ workspaceId, projectKey, workItem, wait, theDo
   const accepting = useAccepting()
   const head = workItem.validation?.head ?? ''
   const corrections = (workItem.blocks?.blocking ?? []).filter((block) => block.ofACorrection)
+  const below = unacceptedBelow(workItem)
+  const accept = () =>
+    accepting.mutate({
+      params: {
+        path: { workspaceId, key: projectKey, workItemKey: workItem.key },
+      },
+      body: { head },
+    })
 
   return (
     <div className="flex flex-col gap-2">
@@ -19,17 +29,19 @@ export function AcceptOrCorrect({ workspaceId, projectKey, workItem, wait, theDo
         </Link>
       )}
       <div className="flex flex-wrap gap-2">
-        <Button
-          disabled={accepting.isPending}
-          onClick={() => accepting.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key } }, body: { head } })}
-        >
-          Accept
-        </Button>
+        {below.length > 0 ? (
+          <AcceptTheStack workItem={workItem} below={below} accepting={accepting.isPending} onAccept={accept} />
+        ) : (
+          <Button disabled={accepting.isPending} onClick={accept}>
+            Accept
+          </Button>
+        )}
         <FileACorrection workspaceId={workspaceId} projectKey={projectKey} workItem={workItem} />
       </div>
       {corrections.length > 0 && (
         <p className="text-sm">
-          It waits for its Correction{corrections.length > 1 ? 's' : ''}, {corrections.map((block) => block.key).join(', ')}: accepting it alone merges it without
+          It waits for its Correction{corrections.length > 1 ? 's' : ''}, {corrections.map((block) => block.key).join(', ')}: accepting it alone merges it
+          without
           {corrections.length > 1 ? ' them' : ' it'}.
         </p>
       )}

@@ -81,7 +81,7 @@ public sealed class WorkItemBlocks(WorkItem workItem)
             return integrating;
         }
 
-        return workItem.State == WorkItemState.Blocked && itsOwn.All(b => b.Merged) ? workItem.Validate.QueueOnceItsBlockersMerged() : [];
+        return workItem.State == WorkItemState.Blocked && blockers.All(b => b.MergesBefore(workItem.Key)) ? workItem.Validate.QueueOnceItsBlockersMerged() : [];
     }
 
     public IReadOnlyList<FlowStep> HearItsBranchMade(IReadOnlyList<string> conflicting, FlowOfAProject flow, DateTimeOffset now)

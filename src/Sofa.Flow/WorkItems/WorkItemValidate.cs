@@ -12,7 +12,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
     public ValidationMode ModeIn(FlowOfAProject flow) => workItem.ValidationModeChosen ?? flow.ValidationMode;
 
     public AcceptDetails? Accept =>
-        workItem.AcceptedAt is { } at ? new AcceptDetails(workItem.AcceptedHead ?? "", workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin, at) : null;
+        workItem.AcceptedAt is { } at ? new AcceptDetails(workItem.AcceptedHead ?? "", workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin, at, workItem.AcceptedWith) : null;
 
     public ValidationDetails? DetailsIn(FlowOfAProject flow) =>
         workItem.IsAChild
@@ -38,7 +38,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
         return [new EnterPhase(PhaseName.Validate), .. ModeIn(flow) == ValidationMode.Autonomous ? QueueOrAwaitItsBlockers(open) : AwaitAnAccept(now)];
     }
 
-    public UsersDecision AcceptAt(string head, Guid byUserId, DateTimeOffset now)
+    public UsersDecision AcceptAt(string head, Guid byUserId, DateTimeOffset now, IReadOnlyList<string>? acceptedWithIt = null)
     {
         if (workItem.IsAChild)
         {
@@ -66,12 +66,64 @@ public sealed class WorkItemValidate(WorkItem workItem)
         }
 
         return wasAwaitingAnAccept
-            ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!), AwaitTheMerge(now), .. steps])
-            : UsersDecision.Taken(steps);
+            ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!), AwaitTheMerge(now, acceptedWithIt ?? []), .. steps])
+            : UsersDecision.Taken([.. steps, .. BlockedHere ? [new CheckTheBlockers()] : Array.Empty<FlowStep>()]);
     }
+
+    internal List<FlowStep> AcceptWith(string upper, Guid byUserId, DateTimeOffset now)
+    {
+        var head = workItem.ValidatingHead ?? workItem.Head ?? "";
+        var steps = workItem.StopAwaiting();
+        Record(head, byUserId, null, now);
+        workItem.AcceptedWith = upper;
+        workItem.State = WorkItemState.AwaitsTheStack;
+        return [.. steps, new ReportValidation(ValidationReportKind.Accepted, head, byUserId, upper)];
+    }
+
+    public IReadOnlyList<FlowStep> HearItsStack(WorkItem upper, FlowOfAProject flow, DateTimeOffset now)
+    {
+        if (workItem.AcceptedWith != upper.Key || workItem.State == WorkItemState.Done)
+        {
+            return [];
+        }
+
+        if (upper is { State: WorkItemState.Done, PullRequest: { State: PullRequestState.Merged } merged })
+        {
+            return MergedWith(upper.Key, merged, now);
+        }
+
+        if (upper.Validate.Accept is not null && upper.Validate.WaitsForItsMergeHere)
+        {
+            return [];
+        }
+
+        var accept = Accept!;
+        ForgetTheAccept();
+        var waitingAgain = workItem.State != WorkItemState.AwaitsTheStack ? []
+            : ModeIn(flow) == ValidationMode.Autonomous ? QueueOrAwaitItsBlockers(workItem.PullRequest!)
+            : AwaitAnAccept(now);
+        return [.. waitingAgain, new ReportValidation(ValidationReportKind.Withdrawn, accept.Head, accept.ByUserId, upper.Key)];
+    }
+
+    private List<FlowStep> MergedWith(string upper, WorkItemPullRequest merged, DateTimeOffset now)
+    {
+        var steps = workItem.StopAwaiting();
+        workItem.State = WorkItemState.Done;
+        workItem.DoneAt = now;
+        workItem.Validation = ValidationStanding.Accepted;
+        List<FlowStep> closing = workItem.PullRequest is null ? [] : [new CloseAsMergedWith(upper, merged)];
+        return [.. steps, new ReachMainBranch(), new ReportMerged(merged), .. closing];
+    }
+
+    internal List<FlowStep> CheckingItsStack() => workItem.BlockedByRequests.Count > 0 ? [new CheckTheStack()] : [];
 
     public UsersDecision Withdraw(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
     {
+        if (workItem.AcceptedWith is { } upper)
+        {
+            return UsersDecision.Refused($"{workItem.Key} was accepted with {upper}: withdraw {upper}'s Accept to withdraw it.");
+        }
+
         if (Accept is not { } accept || !(QueuedToMerge || BlockedHere))
         {
             return UsersDecision.Refused($"{workItem.Key} has no Accept waiting for its merge to withdraw.");
@@ -85,8 +137,8 @@ public sealed class WorkItemValidate(WorkItem workItem)
         ForgetTheAccept();
         var report = new ReportValidation(ValidationReportKind.Withdrawn, accept.Head, byUserId);
         return ModeIn(flow) == ValidationMode.Autonomous
-            ? UsersDecision.Taken([report])
-            : UsersDecision.Taken([.. workItem.StopAwaiting(), .. Unqueueing(), .. AwaitAnAccept(now), report]);
+            ? UsersDecision.Taken([report, .. CheckingItsStack()])
+            : UsersDecision.Taken([.. workItem.StopAwaiting(), .. Unqueueing(), .. AwaitAnAccept(now), report, .. CheckingItsStack()]);
     }
 
     public UsersDecision Correct(string whatToChange, IReadOnlyList<int> failedChecks, Guid byUserId)
@@ -171,7 +223,8 @@ public sealed class WorkItemValidate(WorkItem workItem)
         return [];
     }
 
-    internal bool WaitsForItsMergeHere => IsInValidate && workItem.State is WorkItemState.AwaitsValidation or WorkItemState.QueuedToMerge or WorkItemState.Blocked;
+    internal bool WaitsForItsMergeHere =>
+        IsInValidate && workItem.State is WorkItemState.AwaitsValidation or WorkItemState.QueuedToMerge or WorkItemState.Blocked or WorkItemState.AwaitsTheStack;
 
     private bool BlockedHere => IsInValidate && workItem.State == WorkItemState.Blocked;
 
@@ -203,9 +256,10 @@ public sealed class WorkItemValidate(WorkItem workItem)
     internal List<FlowStep> Leave()
     {
         List<FlowStep> steps = MayStillLeaveTheQueue && workItem.PullRequest is { } pullRequest ? [new Unqueue(pullRequest)] : [];
+        List<FlowStep> stack = Accept is not null && workItem.AcceptedWith is null ? CheckingItsStack() : [];
         ForgetTheAccept();
         workItem.MergeStartedAt = null;
-        return [.. steps, .. workItem.StopAwaiting()];
+        return [.. steps, .. workItem.StopAwaiting(), .. stack];
     }
 
     internal List<FlowStep> Conclude(MergedBy? by, bool mergedBySofa, DateTimeOffset now)
@@ -257,13 +311,18 @@ public sealed class WorkItemValidate(WorkItem workItem)
             workItem.PullRequestUrl ?? workItem.RequestUrl, now)];
     }
 
-    private AwaitUser AwaitTheMerge(DateTimeOffset now) =>
+    private AwaitUser AwaitTheMerge(DateTimeOffset now, IReadOnlyList<string> acceptedWithIt) =>
         workItem.Await(Guid.CreateVersion7(), WaitKind.AcceptedToMerge,
-            $"Accepted at {Short(workItem.AcceptedHead)}: Sofa merges {WhenItMerges} The Accept can be withdrawn until its merge starts.",
+            $"Accepted at {Short(workItem.AcceptedHead)}: Sofa merges {WhenItMerges(acceptedWithIt)} The Accept can be withdrawn until its merge starts.",
             workItem.PullRequestUrl ?? workItem.RequestUrl, now);
 
-    private string WhenItMerges =>
-        BlockedHere ? "it into the main branch once every Request blocking it has merged." : $"{workItem.PullRequestUrl} into the main branch next.";
+    private string WhenItMerges(IReadOnlyList<string> acceptedWithIt) =>
+        acceptedWithIt.Count > 0 ? $"it into the main branch with {Together(acceptedWithIt)}, below it in its Stack, in one merge."
+        : BlockedHere ? "it into the main branch once every Request blocking it has merged."
+        : $"{workItem.PullRequestUrl} into the main branch next.";
+
+    internal static string Together(IReadOnlyList<string> keys) =>
+        keys.Count == 1 ? keys[0] : $"{string.Join(", ", keys.Take(keys.Count - 1))} and {keys[^1]}";
 
     private List<FlowStep> AwaitAMergeOnGitHub(WorkItemPullRequest pullRequest, string why, DateTimeOffset now)
     {
@@ -286,6 +345,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
         workItem.AcceptedByUserId = null;
         workItem.AcceptedByGitHubLogin = null;
         workItem.AcceptedAt = null;
+        workItem.AcceptedWith = null;
     }
 
     private static string Short(string? commit) => commit is { Length: > ShortCommit } ? commit[..ShortCommit] : commit ?? "its head";

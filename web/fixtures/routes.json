@@ -214,5 +214,24 @@
     "name": "work-item-correction-blocked",
     "path": "/work-items/WEB-16",
     "heading": "WEB-16"
+  },
+  {
+    "name": "work-item-stack",
+    "path": "/work-items/WEB-17",
+    "heading": "WEB-17"
+  },
+  {
+    "name": "work-item-accept-the-stack",
+    "path": "/work-items/WEB-17",
+    "heading": "WEB-17",
+    "opens": {
+      "role": "button",
+      "name": "Accept…"
+    }
+  },
+  {
+    "name": "inbox-validate-stack",
+    "path": "/inbox/01a23910-0000-7000-8000-0000000000a3",
+    "heading": "Inbox"
   }
 ]

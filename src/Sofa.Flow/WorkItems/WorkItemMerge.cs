@@ -196,6 +196,6 @@ public sealed class WorkItemMerge(WorkItem workItem)
         steps.Add(new ReachMainBranch());
         steps.Add(new ReportMerged(pullRequest));
         steps.AddRange(workItem.Validate.Conclude(by, mergedBySofa, now));
-        return steps;
+        return [.. steps, .. workItem.Validate.CheckingItsStack()];
     }
 }

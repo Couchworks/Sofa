@@ -40,6 +40,9 @@ public static class WorkItemEndpoints
         var root = family.SingleOrDefault(w => w.Id == workItem.ParentId);
         var children = family.Where(w => w.ParentId == workItem.Id).OrderBy(w => w.PlaceInPlan).ToList();
         var runs = workItem.Runs.ToDictionary(r => r.RunId);
+        var rootsOfTheProject = workItem.IsAChild
+            ? []
+            : await db.WorkItems.AsNoTracking().Where(w => w.ProjectId == workItem.ProjectId && w.ParentId == null).OrderBy(w => w.Number).ToListAsync(cancellation);
         var agentNames = await db.Agents.AsNoTracking()
             .Where(a => a.ProjectId == workItem.ProjectId)
             .ToDictionaryAsync(a => a.Id, a => a.Name, cancellation);
@@ -68,15 +71,21 @@ public static class WorkItemEndpoints
             workItem.Showcase.Guide,
             workItem.Showcase.EarlierGuides,
             workItem.Validate.DetailsIn(await moves.FlowOfAsync(workItem.ProjectId, cancellation)),
-            workItem.IsAChild ? null : await BlocksOfAsync(workItem, db, cancellation)));
+            workItem.IsAChild ? null : BlocksOf(workItem, rootsOfTheProject),
+            workItem.IsAChild ? null : StackOf(workItem, rootsOfTheProject)));
     }
 
-    private static async Task<RequestBlocks> BlocksOfAsync(WorkItem root, FlowDb db, CancellationToken cancellation)
+    private static RequestStack StackOf(WorkItem root, IReadOnlyCollection<WorkItem> rootsOfTheProject)
     {
-        var related = await db.WorkItems.AsNoTracking()
-            .Where(w => w.ProjectId == root.ProjectId && w.ParentId == null)
-            .OrderBy(w => w.Number)
-            .ToListAsync(cancellation);
+        static StackedRequest Stacked(WorkItem w) =>
+            new(w.Key, w.Title, w.State, w.Phase, w.AcceptedAt is not null || w.Validation == ValidationStanding.Accepted, w.AcceptedWith);
+        return new RequestStack(
+            [.. RequestStacks.Below(root, rootsOfTheProject).Select(Stacked)],
+            [.. RequestStacks.Above(root, rootsOfTheProject).Select(Stacked)]);
+    }
+
+    private static RequestBlocks BlocksOf(WorkItem root, IReadOnlyCollection<WorkItem> related)
+    {
         RequestBlock BlockOf(WorkItem w) =>
             new(w.Key, w.Title, w.State, w.Phase, w.Corrects == root.RequestId || (root.Corrects is { } corrected && corrected == w.RequestId));
         return new RequestBlocks(

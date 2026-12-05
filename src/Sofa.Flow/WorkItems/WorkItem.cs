@@ -115,6 +115,8 @@ public sealed class WorkItem
 
     public DateTimeOffset? AcceptedAt { get; internal set; }
 
+    public string? AcceptedWith { get; internal set; }
+
     public DateTimeOffset? MergeStartedAt { get; internal set; }
 
     public ValidationStanding? Validation { get; internal set; }

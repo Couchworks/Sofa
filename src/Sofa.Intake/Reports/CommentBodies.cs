@@ -73,11 +73,11 @@ public static class CommentBodies
         _ => ".",
     };
 
-    public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa) =>
+    public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa, string? with = null) =>
         $"""
         ### {kind} · {workItemKey}
 
-        {WhatTheValidationDid(workItemKey, kind, head, by)}
+        {(with is null ? WhatTheValidationDid(workItemKey, kind, head, by) : WhatTheStacksValidationDid(workItemKey, kind, head, by, with))}
 
         [See {workItemKey}'s Validation guide in Sofa]({guideInSofa})
         """;
@@ -86,6 +86,13 @@ public static class CommentBodies
     {
         ValidationReportKind.Accepted => $"{by} accepted {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]}, so Sofa merges it into the main branch.",
         _ => $"{by} withdrew the Accept of {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]} before its merge started.",
+    };
+
+    private static string WhatTheStacksValidationDid(string workItemKey, ValidationReportKind kind, string head, string by, string with) => kind switch
+    {
+        ValidationReportKind.Accepted =>
+            $"{by} accepted {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]} with {with}, above it in its Stack, so it reaches the main branch in the merge of {with}'s pull request.",
+        _ => $"The Accept of {workItemKey} at {head[..Math.Min(ShortCommit, head.Length)]} with {with}, above it in its Stack, no longer stands, so {workItemKey} waits for Validation again.",
     };
 
     public static string SplitReport(string workItemKey, IReadOnlyList<ChildInTheSplit> children, Uri inSofa) =>
