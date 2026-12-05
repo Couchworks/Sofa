@@ -1,4 +1,3 @@
-using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
 using Sofa.Contracts.Code;
@@ -15,16 +14,13 @@ public static class IssueClosingHandler
         ILogger<NameTheIssueToClose> logger,
         CancellationToken cancellation)
     {
-        var kept = await db.PullRequests.AsNoTracking().SingleOrDefaultAsync(
-            p => p.ProjectId == naming.ProjectId && p.Repository == naming.Repository && p.Number == naming.Number, cancellation);
-        if (kept is null)
+        if (await PullRequestToEdit.ReadAsync(db, connections, gitHub, naming.ProjectId, naming.Repository, naming.Number, cancellation) is not { } editing)
         {
             logger.LogWarning("Code knows no pull request {Repository}#{Number} of {Key} to name its issue in", naming.Repository, naming.Number, naming.WorkItemKey);
             return;
         }
 
-        var token = await connections.ToOpenPullRequestsOfAsync(kept.ConnectionId, kept.Repository, cancellation);
-        var read = await gitHub.PullRequestAsync(token, kept.Repository, kept.Number, cancellation);
+        var (kept, token, read) = editing;
         if (read is null || ClosingKeywords.BodyClosing(read.Body, kept.Repository, naming.Issue) is not { } body)
         {
             return;

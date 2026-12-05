@@ -8,14 +8,27 @@ public static class ValidationHandler
 {
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(AcceptWorkItem command, WorkItemMoves moves, ILogger<AcceptWorkItem> logger, CancellationToken cancellation)
     {
-        var taken = await moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
-            (workItem, _) => workItem.Validate.AcceptAt(command.Head, command.ByUserId, moves.Now), cancellation);
-        if (taken.Item1.Refusal is null)
+        if (await moves.FindAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey, cancellation) is not { } upper)
         {
-            logger.LogInformation("User {UserId} accepted {Key} at {Head}", command.ByUserId, command.WorkItemKey, command.Head);
+            return WorkItemMoves.NoSuchWorkItem;
         }
 
-        return taken;
+        var below = upper.IsAChild ? [] : await moves.StackBelowAsync(upper, cancellation);
+        var decision = StackAccept.Accept(upper, below, command.Head, command.ByUserId, moves.Now);
+        if (decision.Refusal is { } refusal)
+        {
+            return (FlowAnswer.Refused(FlowRefusal.Invalid, refusal), []);
+        }
+
+        var outgoing = new OutgoingMessages();
+        foreach (var taken in decision.Taken)
+        {
+            outgoing.AddRange(await moves.MessagesForAsync(taken.WorkItem, taken.Steps, cancellation));
+        }
+
+        logger.LogInformation("User {UserId} accepted {Key} at {Head}{With}", command.ByUserId, upper.Key, command.Head,
+            decision.Taken.Count > 1 ? $", and with it {string.Join(", ", decision.Taken.Skip(1).Select(t => t.WorkItem.Key))} below it in its Stack" : "");
+        return (FlowAnswer.Done, outgoing);
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(WithdrawAccept command, WorkItemMoves moves, ILogger<WithdrawAccept> logger, CancellationToken cancellation)

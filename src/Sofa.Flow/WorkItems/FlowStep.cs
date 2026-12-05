@@ -33,9 +33,9 @@ public abstract record FlowStep
 
     public sealed record Unqueue(WorkItemPullRequest PullRequest) : FlowStep;
 
-    public sealed record ReportValidation(ValidationReportKind Kind, string Head, Guid? ByUserId) : FlowStep;
+    public sealed record ReportValidation(ValidationReportKind Kind, string Head, Guid? ByUserId, string? With = null) : FlowStep;
 
-    public sealed record CloseTheIssueOnMerge(WorkItemPullRequest PullRequest) : FlowStep;
+    public sealed record CloseTheIssueOnMerge(WorkItemPullRequest PullRequest, RequestRef? Issue = null) : FlowStep;
 
     public sealed record OpenRootPullRequest : FlowStep;
 
@@ -48,4 +48,8 @@ public abstract record FlowStep
     public sealed record FileTheCorrection(string WhatToChange, IReadOnlyList<string> FailedChecks, Guid ByUserId) : FlowStep;
 
     public sealed record MakeItsBranch(IReadOnlyList<string> Merging) : FlowStep;
+
+    public sealed record CheckTheStack : FlowStep;
+
+    public sealed record CloseAsMergedWith(string Key, WorkItemPullRequest PullRequest) : FlowStep;
 }

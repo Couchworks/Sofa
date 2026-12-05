@@ -44,6 +44,17 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
     public async Task<IReadOnlyList<BlockingRequest>> BlockersOfAsync(WorkItem root, CancellationToken cancellation) =>
         [.. (await BlockingRootsOfAsync(root, cancellation)).Select(BlockingRequest.Of)];
 
+    public async Task<IReadOnlyList<WorkItem>> StackBelowAsync(WorkItem root, CancellationToken cancellation)
+    {
+        var projectId = root.ProjectId;
+        var roots = await db.WorkItems.AsNoTracking().Where(w => w.ProjectId == projectId && w.ParentId == null).ToListAsync(cancellation);
+        Guid[] below = [.. RequestStacks.Below(root, roots).Select(w => w.Id)];
+        return await WithItsRunsAndPhaseEnds().Where(w => below.Contains(w.Id)).OrderBy(w => w.Number).ToListAsync(cancellation);
+    }
+
+    public Task<List<WorkItem>> AcceptedWithAsync(Guid projectId, string upperKey, CancellationToken cancellation) =>
+        WithItsRunsAndPhaseEnds().Where(w => w.ProjectId == projectId && w.ParentId == null && w.AcceptedWith == upperKey).ToListAsync(cancellation);
+
     private Task<List<WorkItem>> BlockingRootsOfAsync(WorkItem root, CancellationToken cancellation)
     {
         Guid[] blockedBy = [.. root.BlockedByRequests];
@@ -108,7 +119,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                         workItem.AcceptedByUserId, workItem.AcceptedByGitHubLogin));
                     break;
                 case ReportValidation validation:
-                    messages.Add(new PostValidationReport(workItem.RequestId, workItem.Key, validation.Kind, validation.Head, validation.ByUserId, null));
+                    messages.Add(new PostValidationReport(workItem.RequestId, workItem.Key, validation.Kind, validation.Head, validation.ByUserId, null,
+                        validation.With));
                     break;
                 case Unqueue unqueueing:
                     messages.Add(new TakeOffTheMergeQueue(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, unqueueing.PullRequest.Repository,
@@ -116,7 +128,7 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                     break;
                 case CloseTheIssueOnMerge closing:
                     messages.Add(new NameTheIssueToClose(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, closing.PullRequest.Repository,
-                        closing.PullRequest.Number, workItem.Request));
+                        closing.PullRequest.Number, closing.Issue ?? workItem.Request));
                     break;
                 case AwaitUser awaiting:
                     messages.Add(new WorkItemAwaitsUser(awaiting.WaitId, workItem.WorkspaceId, workItem.ProjectId, project.Key,
@@ -133,6 +145,13 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                 case FileTheCorrection filing:
                     messages.Add(new FileCorrection(workItem.WorkspaceId, workItem.RequestId, workItem.Key, filing.WhatToChange, filing.FailedChecks,
                         filing.ByUserId));
+                    break;
+                case CheckTheStack:
+                    messages.Add(new StackToCheck(workItem.WorkspaceId, workItem.ProjectId, workItem.Key));
+                    break;
+                case CloseAsMergedWith closing when workItem.PullRequest is { } own:
+                    messages.Add(new ClosePullRequestMergedWith(workItem.WorkspaceId, workItem.ProjectId, workItem.Key, own.Repository, own.Number,
+                        closing.Key, closing.PullRequest.Url));
                     break;
                 case CheckTheBlockers:
                     messages.Add(new BlockersToCheck(workItem.WorkspaceId, workItem.Id, ABlockerMoved: false));

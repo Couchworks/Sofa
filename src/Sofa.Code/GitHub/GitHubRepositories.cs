@@ -132,6 +132,22 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         await EnsureSucceeded(response, cancellation);
     }
 
+    public async Task CommentOnPullRequestAsync(string token, string repository, long number, string body, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Post, $"repos/{repository}/issues/{number}/comments");
+        request.Content = JsonContent.Create(new { body });
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+    }
+
+    public async Task ClosePullRequestAsync(string token, string repository, long number, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Patch, $"repos/{repository}/pulls/{number}");
+        request.Content = JsonContent.Create(new { state = "closed" });
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+    }
+
     public async Task<IReadOnlyList<DeploymentOnGitHub>> DeploymentsAsync(
         string token, string repository, string commit, string environment, CancellationToken cancellation)
     {

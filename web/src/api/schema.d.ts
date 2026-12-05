@@ -922,6 +922,7 @@ export interface components {
             byGitHubLogin: null | string;
             /** Format: date-time */
             at: string;
+            with?: null | string;
         };
         AgentConfiguration: {
             role: components["schemas"]["AgentRole"];
@@ -1327,6 +1328,10 @@ export interface components {
             number: number | string;
             url: string;
         };
+        RequestStack: {
+            below: components["schemas"]["StackedRequest"][];
+            above: components["schemas"]["StackedRequest"][];
+        };
         RunDetails: {
             /** Format: uuid */
             id: string;
@@ -1412,6 +1417,14 @@ export interface components {
             steps: string[];
             /** @description The path of this check's screenshot in your working directory, which you also attach; none only when the Run has no Preview. */
             screenshot?: null | string;
+        };
+        StackedRequest: {
+            key: string;
+            title: string;
+            state: components["schemas"]["WorkItemState"];
+            phase: null | components["schemas"]["PhaseName"];
+            accepted: boolean;
+            acceptedWith: null | string;
         };
         Status: {
             name: string;
@@ -1581,6 +1594,7 @@ export interface components {
             earlierGuides?: null | components["schemas"]["ValidationGuide"][];
             validation?: null | components["schemas"]["ValidationDetails"];
             blocks?: null | components["schemas"]["RequestBlocks"];
+            stack?: null | components["schemas"]["RequestStack"];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];
@@ -1629,7 +1643,7 @@ export interface components {
             round: number | string;
         };
         /** @enum {unknown} */
-        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge" | "AwaitsPreview" | "AwaitsValidation";
+        WorkItemState: "AwaitsDelegation" | "Running" | "AwaitsAnswer" | "AwaitsApproval" | "AwaitsPullRequest" | "AwaitsUser" | "Blocked" | "AwaitsChildren" | "Done" | "AwaitsIntegrationBranch" | "QueuedToMerge" | "AwaitsPreview" | "AwaitsValidation" | "AwaitsTheStack";
         WorkspaceTeam: {
             /** Format: uuid */
             id: string;

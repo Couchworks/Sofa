@@ -42,7 +42,7 @@ public static class BlocksHandler
             return [];
         }
 
-        var blockers = await moves.BlockersOfAsync(root, cancellation);
+        var blockers = (await moves.StackBelowAsync(root, cancellation)).Select(BlockingRequest.Of).ToList();
         var steps = root.Blocks.Hear(blockers, check.ABlockerMoved, await moves.FlowOfAsync(root.ProjectId, cancellation), moves.Now);
         if (steps.Count == 0)
         {
@@ -59,7 +59,16 @@ public static class BlocksHandler
         var roots = await db.WorkItems.AsNoTracking()
             .Where(w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.State != WorkItemState.Done)
             .ToListAsync(cancellation);
-        return [.. roots.Where(w => w.BlockedByRequests.Contains(moved.RequestId)).Select(w => new BlockersToCheck(moved.WorkspaceId, w.Id, moved.HeadMoved))];
+        var mover = roots.SingleOrDefault(w => w.RequestId == moved.RequestId)
+            ?? await db.WorkItems.AsNoTracking().SingleOrDefaultAsync(w => w.ProjectId == moved.ProjectId && w.ParentId == null && w.RequestId == moved.RequestId, cancellation);
+        if (mover is null)
+        {
+            return [];
+        }
+
+        return [.. RequestStacks.Above(mover, [.. roots.Append(mover).DistinctBy(w => w.Id)])
+            .Where(w => w.State != WorkItemState.Done)
+            .Select(w => new BlockersToCheck(moved.WorkspaceId, w.Id, moved.HeadMoved && w.BlockedByRequests.Contains(moved.RequestId)))];
     }
 
     private static async Task<(FlowAnswer, OutgoingMessages)> DecideAsync(
