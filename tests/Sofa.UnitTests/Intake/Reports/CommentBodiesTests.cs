@@ -107,6 +107,16 @@ public class CommentBodiesTests
             """, body);
     }
 
+    [Fact]
+    public void Accepting_a_root_merged_Unverified_says_it_already_reached_the_main_branch()
+    {
+        var body = CommentBodies.ValidationReport("DEMO-1", ValidationReportKind.Accepted, "abcdef1234567", "Ada",
+            new Uri("https://sofa.example.com/work-items/DEMO-1/validation"), afterItsMerge: true);
+
+        Assert.Contains("Ada accepted DEMO-1 at abcdef1, which had already merged into the main branch Unverified.", body);
+        Assert.DoesNotContain("so Sofa merges it", body);
+    }
+
     [Theory]
     [InlineData(ValidationReportKind.Accepted,
         "Ada accepted DEMO-1 at abcdef1 with DEMO-2, above it in its Stack, so it reaches the main branch in the merge of DEMO-2's pull request.")]
