@@ -71,7 +71,7 @@ public static class RequestHandler
         {
             var request = await KeptOrNewAsync(binding, labeled, db, identity, time, cancellation);
             messages.Add(new OpenWorkItem(request.Id, request.WorkspaceId, request.ProjectId, request.Title, request.Ref, request.DelegatingUserId,
-                ValidationModeLabels.ModeAmong(labeled.Labels ?? [])));
+                ValidationModeLabels.ModeAmong(labeled.Labels ?? []), request.CorrectsRequestId));
             if (request.DelegatingUserId is null)
             {
                 logger.LogInformation(

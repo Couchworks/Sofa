@@ -65,6 +65,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             workItem.Property(w => w.Covers).HasMaxLength(PlannedChildren.LongestCovers);
             workItem.Property(w => w.AcceptanceCriteria).HasDefaultValueSql("'{}'::text[]");
             workItem.Property(w => w.BlockedBy).HasDefaultValueSql("'{}'::uuid[]");
+            workItem.Property(w => w.BlockedByRequests).HasDefaultValueSql("'{}'::uuid[]");
+            workItem.Property(w => w.BlockersMovedUnder).HasDefaultValue(false);
             workItem.Property(w => w.State).HasConversion<string>().HasMaxLength(30);
             workItem.Property(w => w.Phase).HasConversion<string>().HasMaxLength(20);
             workItem.Property(w => w.Track).HasConversion<string>().HasMaxLength(20);

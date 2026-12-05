@@ -43,10 +43,17 @@ public static class WorkItemHandler
             DelegatingUserId = command.DelegatingUserId,
             OpenedAt = moves.Now,
             ValidationModeChosen = command.ValidationMode,
+            Corrects = command.Corrects,
+            BlockedByRequests = command.Corrects is { } correcting ? [correcting] : [],
         };
         var steps = workItem.Begin(await moves.FlowOfAsync(project.Id, cancellation), moves.Now);
         var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
         db.WorkItems.Add(workItem);
+        if (command.Corrects is { } correctedRequest && await moves.RootOfAsync(project.WorkspaceId, correctedRequest, cancellation) is { } corrected)
+        {
+            outgoing.Add(new WorkItemChanged(corrected.WorkspaceId, corrected.ProjectId, project.Key, corrected.Id, corrected.Key));
+        }
+
         logger.LogInformation("Opened Work Item {Key} for Request {Repository}#{Number}, delegated by {DelegatingUserId}",
             workItem.Key, workItem.RequestRepository, workItem.RequestNumber, workItem.DelegatingUserId?.ToString() ?? "no one yet");
         return outgoing;

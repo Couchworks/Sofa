@@ -1,3 +1,4 @@
+using Sofa.Contracts.Code;
 using Sofa.Contracts.Flow;
 
 namespace Sofa.Flow.Runs;
@@ -6,7 +7,7 @@ public static class Briefs
 {
     public static string For(BriefOfARun run)
     {
-        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part, integration) = run;
+        var (project, workItem, phase, agent, step, panel, resolvingConflictOf, discussion, review, part, integration, buildsOn) = run;
         return $"""
             You are the {agent.Name} of Project {project.Key}, on a Run of its {phase.Name} Phase on Work Item {workItem.Key}: {workItem.Title}.{TrackOf(workItem.Track)}
 
@@ -18,7 +19,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
+            {phase.Instructions.Trim()}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
             """;
     }
 
@@ -228,9 +229,28 @@ public static class Briefs
               This Run is not the Phase's first: the work is done, and its pull request {pullRequest} conflicts with {(integrationBranch is null ? "the main branch" : $"its Integration branch {integrationBranch}")} since another merge. Find the branch it merges into with `gh pr view {pullRequest} --json baseRefName`, then `git fetch origin` and `git merge origin/<that branch>` into your own branch. Resolve the conflict so both changes keep working, run the Project's tests, commit the merge and push your own branch. Open no new pull request: the one you pushed to is the Work Item's. Finish with `implemented`, saying in your Contribution how you resolved it.
               """;
 
-    private static string TheConflictToResolve(IntegrationInBrief? integration) => integration switch
+    private static string TheWorkItBuildsOn(PhaseName phase, string key, IReadOnlyList<string>? blockers) =>
+        phase is not (PhaseName.Implement or PhaseName.Review) || blockers is not { Count: > 0 }
+            ? ""
+            : $"""
+
+              ## The work it builds on
+
+              {key} is Blocked by {Listed(blockers)}: its branch, {OwnBranches.Of(key, Guid.Empty)}, started from {Listed([.. blockers.Select(b => OwnBranches.Of(b, Guid.Empty))])}, so their work is in it already and reaches the main branch with them. Their work is theirs, built and reviewed with them, not this Work Item's to change or to judge: read what this Work Item changes with {string.Join(" and ", blockers.Select(b => $"`git diff origin/{OwnBranches.Of(b, Guid.Empty)}...HEAD`"))}.
+              """;
+
+    private static string Listed(IReadOnlyList<string> items) =>
+        items.Count == 1 ? items[0] : $"{string.Join(", ", items.SkipLast(1))} and {items[^1]}";
+
+    private static string TheConflictToResolve(IntegrationInBrief? integration, string key) => integration switch
     {
         null => "",
+        { OnTheRoot: true, BlockingBranches: { Count: > 0 } blocking } => $"""
+
+            ## The work to merge in
+
+            {key} is Blocked by other Requests and builds on their Integration branches, {Listed(blocking)}. {WhyItMergesThemIn(integration)} Your own branch is the Integration branch, {integration.OwnBranch}, checked out as last pushed. Run `git fetch origin`, then {string.Join(", ", blocking.Select(b => $"`git merge origin/{b}`"))} and `git merge origin/HEAD`, which is the main branch, one at a time; resolve every conflict so all of their changes and this Request's keep working, run the Project's tests, commit each merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, the Request goes on from where it was.
+            """,
         { OnTheRoot: false } => $"""
 
             ## The conflict to resolve
@@ -244,6 +264,11 @@ public static class Briefs
             Its pull request {integration.PullRequestUrl} no longer merges into the main branch, which moved since the Request's work reached the Integration branch. Your own branch is the Integration branch, {integration.OwnBranch}, checked out as last pushed: it carries all of the Request's work. Run `git fetch origin` and `git merge origin/{integration.MergesIn}`, which is the main branch, resolve every conflict, run the Project's tests, commit the merge and push {integration.OwnBranch}. Never rebase or force-push, and open no pull request: once you finish with `integrated`, the pull request waits for a User's merge again.
             """,
     };
+
+    private static string WhyItMergesThemIn(IntegrationInBrief integration) =>
+        integration.PullRequestUrl is null
+            ? "Sofa made its Integration branch from the main branch, and merging theirs into it conflicted."
+            : $"One of them moved since it last took them in, or its pull request {integration.PullRequestUrl} no longer merges into the main branch.";
 
     private static string TrackOf(Track? track) => track switch
     {

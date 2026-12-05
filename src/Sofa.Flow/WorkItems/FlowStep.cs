@@ -42,4 +42,10 @@ public abstract record FlowStep
     public sealed record WaitForThePreview(DateTimeOffset Since) : FlowStep;
 
     public sealed record ReportRootPullRequest(WorkItemPullRequest PullRequest) : FlowStep;
+
+    public sealed record CheckTheBlockers : FlowStep;
+
+    public sealed record FileTheCorrection(string WhatToChange, IReadOnlyList<string> FailedChecks, Guid ByUserId) : FlowStep;
+
+    public sealed record MakeItsBranch(IReadOnlyList<string> Merging) : FlowStep;
 }

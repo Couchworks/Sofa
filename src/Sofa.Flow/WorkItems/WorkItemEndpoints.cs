@@ -67,7 +67,21 @@ public static class WorkItemEndpoints
             workItem.Preview,
             workItem.Showcase.Guide,
             workItem.Showcase.EarlierGuides,
-            workItem.Validate.DetailsIn(await moves.FlowOfAsync(workItem.ProjectId, cancellation))));
+            workItem.Validate.DetailsIn(await moves.FlowOfAsync(workItem.ProjectId, cancellation)),
+            workItem.IsAChild ? null : await BlocksOfAsync(workItem, db, cancellation)));
+    }
+
+    private static async Task<RequestBlocks> BlocksOfAsync(WorkItem root, FlowDb db, CancellationToken cancellation)
+    {
+        var related = await db.WorkItems.AsNoTracking()
+            .Where(w => w.ProjectId == root.ProjectId && w.ParentId == null)
+            .OrderBy(w => w.Number)
+            .ToListAsync(cancellation);
+        RequestBlock BlockOf(WorkItem w) =>
+            new(w.Key, w.Title, w.State, w.Phase, w.Corrects == root.RequestId || (root.Corrects is { } corrected && corrected == w.RequestId));
+        return new RequestBlocks(
+            [.. related.Where(w => root.BlockedByRequests.Contains(w.RequestId)).Select(BlockOf)],
+            [.. related.Where(w => w.BlockedByRequests.Contains(root.RequestId)).Select(BlockOf)]);
     }
 
     private static List<string> KeysOf(IEnumerable<Guid> ids, IReadOnlyDictionary<Guid, string> keys) =>

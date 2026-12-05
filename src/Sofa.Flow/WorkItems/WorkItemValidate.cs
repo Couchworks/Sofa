@@ -35,7 +35,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
         workItem.Phase = PhaseName.Validate;
         workItem.Step = null;
         workItem.ValidatingHead = workItem.Head;
-        return [new EnterPhase(PhaseName.Validate), .. ModeIn(flow) == ValidationMode.Autonomous ? QueueTheMerge(open) : AwaitAnAccept(now)];
+        return [new EnterPhase(PhaseName.Validate), .. ModeIn(flow) == ValidationMode.Autonomous ? QueueOrAwaitItsBlockers(open) : AwaitAnAccept(now)];
     }
 
     public UsersDecision AcceptAt(string head, Guid byUserId, DateTimeOffset now)
@@ -45,7 +45,7 @@ public sealed class WorkItemValidate(WorkItem workItem)
             return UsersDecision.Refused($"{workItem.Key} is validated with its root.");
         }
 
-        var awaited = workItem.State == WorkItemState.AwaitsValidation || (QueuedToMerge && Accept is null) || IsMergedUnverified;
+        var awaited = workItem.State == WorkItemState.AwaitsValidation || ((QueuedToMerge || BlockedHere) && Accept is null) || IsMergedUnverified;
         if (!awaited)
         {
             return UsersDecision.Refused(Accept is null ? $"{workItem.Key} waits for no Validation." : $"{workItem.Key} is already accepted.");
@@ -66,13 +66,13 @@ public sealed class WorkItemValidate(WorkItem workItem)
         }
 
         return wasAwaitingAnAccept
-            ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueTheMerge(workItem.PullRequest!), AwaitTheMerge(now), .. steps])
+            ? UsersDecision.Taken([.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!), AwaitTheMerge(now), .. steps])
             : UsersDecision.Taken(steps);
     }
 
     public UsersDecision Withdraw(Guid byUserId, FlowOfAProject flow, DateTimeOffset now)
     {
-        if (Accept is not { } accept || !QueuedToMerge)
+        if (Accept is not { } accept || !(QueuedToMerge || BlockedHere))
         {
             return UsersDecision.Refused($"{workItem.Key} has no Accept waiting for its merge to withdraw.");
         }
@@ -86,7 +86,38 @@ public sealed class WorkItemValidate(WorkItem workItem)
         var report = new ReportValidation(ValidationReportKind.Withdrawn, accept.Head, byUserId);
         return ModeIn(flow) == ValidationMode.Autonomous
             ? UsersDecision.Taken([report])
-            : UsersDecision.Taken([.. workItem.StopAwaiting(), new Unqueue(workItem.PullRequest!), .. AwaitAnAccept(now), report]);
+            : UsersDecision.Taken([.. workItem.StopAwaiting(), .. Unqueueing(), .. AwaitAnAccept(now), report]);
+    }
+
+    public UsersDecision Correct(string whatToChange, IReadOnlyList<int> failedChecks, Guid byUserId)
+    {
+        if (workItem.IsAChild)
+        {
+            return UsersDecision.Refused($"{workItem.Key} is validated with its root.");
+        }
+
+        if (string.IsNullOrWhiteSpace(whatToChange))
+        {
+            return UsersDecision.Refused("A Correction takes what to change.");
+        }
+
+        if (!WaitsForItsMergeHere && workItem.State != WorkItemState.Done)
+        {
+            return UsersDecision.Refused(
+                $"{workItem.Key} has nothing to correct yet: a Correction is filed once its work waits for Validation or is done.");
+        }
+
+        var checks = workItem.Showcase.Guide?.Checks ?? [];
+        if (failedChecks.FirstOrDefault(place => place < 1 || place > checks.Count) is var missing and not 0)
+        {
+            return UsersDecision.Refused($"{workItem.Key}'s guide has no check {missing}.");
+        }
+
+        List<FlowStep> stopping = IsMergedUnverified && workItem.WaitingFor == WaitKind.Validation ? workItem.StopAwaiting() : [];
+        return UsersDecision.Taken([
+            .. stopping,
+            new FileTheCorrection(whatToChange.Trim(), [.. failedChecks.Distinct().Order().Select(place => checks[place - 1].Criterion)], byUserId),
+        ]);
     }
 
     public UsersDecision Choose(ValidationMode? mode, FlowOfAProject flow, DateTimeOffset now)
@@ -114,12 +145,17 @@ public sealed class WorkItemValidate(WorkItem workItem)
     {
         if (workItem.State == WorkItemState.AwaitsValidation && IsInValidate && ModeIn(flow) == ValidationMode.Autonomous)
         {
-            return [.. workItem.StopAwaiting(), .. QueueTheMerge(workItem.PullRequest!)];
+            return [.. workItem.StopAwaiting(), .. QueueOrAwaitItsBlockers(workItem.PullRequest!)];
         }
 
         if (MayStillLeaveTheQueue && Accept is null && ModeIn(flow) == ValidationMode.Gated)
         {
             return [new Unqueue(workItem.PullRequest!), .. AwaitAnAccept(now)];
+        }
+
+        if (BlockedHere && Accept is null && ModeIn(flow) == ValidationMode.Gated)
+        {
+            return AwaitAnAccept(now);
         }
 
         return [];
@@ -135,7 +171,11 @@ public sealed class WorkItemValidate(WorkItem workItem)
         return [];
     }
 
-    internal bool WaitsForItsMergeHere => IsInValidate && workItem.State is WorkItemState.AwaitsValidation or WorkItemState.QueuedToMerge;
+    internal bool WaitsForItsMergeHere => IsInValidate && workItem.State is WorkItemState.AwaitsValidation or WorkItemState.QueuedToMerge or WorkItemState.Blocked;
+
+    private bool BlockedHere => IsInValidate && workItem.State == WorkItemState.Blocked;
+
+    internal List<FlowStep> QueueOnceItsBlockersMerged() => BlockedHere ? QueueTheMerge(workItem.PullRequest!) : [];
 
     internal List<FlowStep> HearHeadMoved(FlowOfAProject flow, DateTimeOffset now)
     {
@@ -197,6 +237,11 @@ public sealed class WorkItemValidate(WorkItem workItem)
     private List<FlowStep> AgainAtTheHead(WorkItemPullRequest pullRequest, FlowOfAProject flow, DateTimeOffset now) =>
         flow.Showcases ? workItem.Showcase.Enter(flow, now) : Enter(pullRequest, flow, now);
 
+    private List<FlowStep> Unqueueing() => QueuedToMerge ? [new Unqueue(workItem.PullRequest!)] : [];
+
+    private List<FlowStep> QueueOrAwaitItsBlockers(WorkItemPullRequest open) =>
+        workItem.BlockedByRequests.Count > 0 ? workItem.Blocks.AwaitThem() : QueueTheMerge(open);
+
     private List<FlowStep> QueueTheMerge(WorkItemPullRequest open)
     {
         workItem.State = WorkItemState.QueuedToMerge;
@@ -214,8 +259,11 @@ public sealed class WorkItemValidate(WorkItem workItem)
 
     private AwaitUser AwaitTheMerge(DateTimeOffset now) =>
         workItem.Await(Guid.CreateVersion7(), WaitKind.AcceptedToMerge,
-            $"Accepted at {Short(workItem.AcceptedHead)}: Sofa merges {workItem.PullRequestUrl} into the main branch next. The Accept can be withdrawn until its merge starts.",
+            $"Accepted at {Short(workItem.AcceptedHead)}: Sofa merges {WhenItMerges} The Accept can be withdrawn until its merge starts.",
             workItem.PullRequestUrl ?? workItem.RequestUrl, now);
+
+    private string WhenItMerges =>
+        BlockedHere ? "it into the main branch once every Request blocking it has merged." : $"{workItem.PullRequestUrl} into the main branch next.";
 
     private List<FlowStep> AwaitAMergeOnGitHub(WorkItemPullRequest pullRequest, string why, DateTimeOffset now)
     {

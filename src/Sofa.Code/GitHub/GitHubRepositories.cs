@@ -83,6 +83,23 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         return (await response.Content.ReadFromJsonAsync<RefOnGitHub>(Json, cancellation))?.Object?.Sha;
     }
 
+    public async Task<BranchMerged> MergeBranchAsync(
+        string token, string repository, string into, string branch, string message, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Post, $"repos/{repository}/merges");
+        request.Content = JsonContent.Create(new { @base = into, head = branch, commit_message = message });
+        using var response = await gitHub.SendAsync(request, cancellation);
+        if (response.StatusCode == HttpStatusCode.Conflict)
+        {
+            return new BranchMerged(null, Conflicting: true);
+        }
+
+        await EnsureSucceeded(response, cancellation);
+        return response.StatusCode == HttpStatusCode.NoContent
+            ? new BranchMerged(null, Conflicting: false)
+            : new BranchMerged((await response.Content.ReadFromJsonAsync<CommitOfRefOnGitHub>(Json, cancellation))?.Sha, Conflicting: false);
+    }
+
     public async Task<MergeAsked> MergeAsync(string token, string repository, long number, string? expectedHead, CancellationToken cancellation)
     {
         using var request = As(token, HttpMethod.Put, $"repos/{repository}/pulls/{number}/merge-async");

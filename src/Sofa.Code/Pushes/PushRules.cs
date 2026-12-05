@@ -51,6 +51,10 @@ public static class PushRules
             && string.Equals(merge.Repository, push.Repository, StringComparison.OrdinalIgnoreCase)
             && push.Ref == Branches + merge.IntoBranch);
 
+    public static bool AwaitsCodesMergesInto(Pushed push, IEnumerable<IntegrationBranchUnderMerge> making) =>
+        making.Any(branch => string.Equals(branch.Repository, push.Repository, StringComparison.OrdinalIgnoreCase)
+            && push.Ref == Branches + branch.Branch);
+
     public const int MostTimesAPushAwaitsAMerge = 20;
 
     public static readonly TimeSpan APushAwaitsAMergeFor = TimeSpan.FromSeconds(3);

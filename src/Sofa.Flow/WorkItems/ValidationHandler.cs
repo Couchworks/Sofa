@@ -30,6 +30,19 @@ public static class ValidationHandler
         return taken;
     }
 
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        FileACorrection command, WorkItemMoves moves, ILogger<FileACorrection> logger, CancellationToken cancellation)
+    {
+        var taken = await moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
+            (workItem, _) => workItem.Validate.Correct(command.WhatToChange, command.FailedChecks, command.ByUserId), cancellation);
+        if (taken.Item1.Refusal is null)
+        {
+            logger.LogInformation("User {UserId} filed a Correction of {Key}", command.ByUserId, command.WorkItemKey);
+        }
+
+        return taken;
+    }
+
     public static Task<(FlowAnswer, OutgoingMessages)> Handle(ChooseValidationMode command, WorkItemMoves moves, CancellationToken cancellation) =>
         moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
             (workItem, flow) => workItem.Validate.Choose(command.Mode, flow, moves.Now), cancellation);

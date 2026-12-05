@@ -24,6 +24,8 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
 
     public DbSet<QueuedMerge> MergeQueue => Set<QueuedMerge>();
 
+    public DbSet<IntegrationBranchUnderMerge> IntegrationBranchesUnderMerge => Set<IntegrationBranchUnderMerge>();
+
     public DbSet<KeptPreviewStatus> PreviewStatuses => Set<KeptPreviewStatus>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
@@ -79,6 +81,15 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             pull.Property(p => p.MergedByLogin).HasMaxLength(100);
             pull.HasIndex(p => new { p.ProjectId, p.Repository, p.Number }).IsUnique();
             pull.HasIndex(p => new { p.ProjectId, p.WorkItemKey });
+        });
+
+        model.Entity<IntegrationBranchUnderMerge>(making =>
+        {
+            making.ToTable("integration_branches_under_merge");
+            making.Property(m => m.Id).ValueGeneratedNever();
+            making.Property(m => m.Repository).HasMaxLength(140);
+            making.Property(m => m.Branch).HasMaxLength(255);
+            making.HasIndex(m => m.Repository);
         });
 
         model.Entity<PushByCode>(made =>

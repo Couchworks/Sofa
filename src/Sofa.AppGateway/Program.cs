@@ -45,6 +45,9 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<ChangeTrack>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AcceptWorkItem>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<WithdrawAccept>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<AddABlock>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<RemoveABlock>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<FileACorrection>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ChooseValidationMode>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<SetValidationMode>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<AddUserByGitHubLogin>().ToRabbitQueue(SofaServices.Identity);

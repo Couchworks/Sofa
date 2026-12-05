@@ -67,6 +67,24 @@ public static class WorkItemEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/corrections", FileACorrection)
+            .WithName("FileACorrection")
+            .WithSummary("Files a Correction of a root waiting for its Validation or done: a new issue in its Request's Repository saying what to change and which checks of its guide failed, carrying the Project's label, delegated by this User and Blocked by the Request it corrects. A Gated root keeps waiting.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapPost("/projects/{key}/work-items/{workItemKey}/blocks", AddABlock)
+            .WithName("AddABlock")
+            .WithSummary("Makes the root Blocked by another Request of its Project, named by its root's key: its Implement waits for that one to reach Validate, starts from its Integration branch, and never merges before it. A Block that would close a cycle is refused.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
+        workspace.MapDelete("/projects/{key}/work-items/{workItemKey}/blocks/{blockingKey}", RemoveABlock)
+            .WithName("RemoveABlock")
+            .WithSummary("Removes another Request's Block on the root; a root waiting for it checks the Requests still blocking it.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPut("/projects/{key}/work-items/{workItemKey}/validation/mode", ChooseValidationMode)
             .WithName("ChooseValidationMode")
             .WithSummary("Overrides the Project's Validation mode for this root's Request, or follows the Project's again with no mode; a root waiting in Validate follows it at once.")
@@ -147,6 +165,25 @@ public static class WorkItemEndpoints
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> WithdrawAccept(
         string key, string workItemKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         DecideAsync(new WithdrawAccept(user.WorkspaceId, key, workItemKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> FileACorrection(
+        string key,
+        string workItemKey,
+        CorrectionToFile correcting,
+        SignedInWorkspaceUser user,
+        FlowClient flow,
+        IMessageBus bus,
+        CancellationToken cancellation) =>
+        DecideAsync(new FileACorrection(user.WorkspaceId, key, workItemKey, correcting.WhatToChange ?? "", correcting.FailedChecks ?? [], user.UserId),
+            user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> AddABlock(
+        string key, string workItemKey, BlockToAdd adding, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new AddABlock(user.WorkspaceId, key, workItemKey, adding.BlockedBy ?? "", user.UserId), user, key, workItemKey, flow, bus, cancellation);
+
+    private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> RemoveABlock(
+        string key, string workItemKey, string blockingKey, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new RemoveABlock(user.WorkspaceId, key, workItemKey, blockingKey, user.UserId), user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ChooseValidationMode(
         string key,

@@ -16,7 +16,7 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261130174435_KeepTheIntegratedReport";
+    public override string LastMigrationId => "20261205120953_KeepWhatACorrectionCorrects";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -235,6 +235,10 @@ partial class IntakeDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ConnectionId")
                     .HasColumnType("uuid")
                     .HasColumnName("connection_id");
+
+                b.Property<Guid?>("CorrectsRequestId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("corrects_request_id");
 
                 b.Property<Guid?>("DelegatingUserId")
                     .HasColumnType("uuid")

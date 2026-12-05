@@ -39,6 +39,12 @@ public sealed class WorkItem
 
     public List<Guid> BlockedBy { get; init; } = [];
 
+    public List<Guid> BlockedByRequests { get; init; } = [];
+
+    public Guid? Corrects { get; init; }
+
+    public bool BlockersMovedUnder { get; internal set; }
+
     public required DateTimeOffset OpenedAt { get; init; }
 
     public WorkItemState State { get; internal set; } = WorkItemState.AwaitsDelegation;
@@ -172,6 +178,8 @@ public sealed class WorkItem
     public WorkItemShowcase Showcase => new(this);
 
     public WorkItemValidate Validate => new(this);
+
+    public WorkItemBlocks Blocks => new(this);
 
     public IReadOnlyList<FlowStep> Begin(FlowOfAProject flow, DateTimeOffset now)
     {
@@ -506,6 +514,23 @@ public sealed class WorkItem
 
     private List<FlowStep> GoOnFrom(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
     {
+        if (phase == PhaseName.Plan && Blocks.WaitForItsBlockers)
+        {
+            return Blocks.AwaitThem();
+        }
+
+        if (phase == PhaseName.Integrate && !IsAChild && !Blocks.ItsWorkBegan)
+        {
+            return GoOnPastThePlan(flow, now);
+        }
+
+        return GoOnPast(phase, flow, now);
+    }
+
+    internal List<FlowStep> GoOnPastThePlan(FlowOfAProject flow, DateTimeOffset now) => GoOnPast(PhaseName.Plan, flow, now);
+
+    private List<FlowStep> GoOnPast(PhaseName phase, FlowOfAProject flow, DateTimeOffset now)
+    {
         if (phase is PhaseName.Implement or PhaseName.Review && PullRequest is { } mergedBeforeItsReview && Merge.MergedWhereItGoes(mergedBeforeItsReview))
         {
             return Merge.Finish(mergedBeforeItsReview, now);
@@ -521,6 +546,11 @@ public sealed class WorkItem
         if (flow.After(phase, Track) is { } next)
         {
             return Enter(next, flow, now);
+        }
+
+        if (!IsAChild && Blocks.IntegrateOnceItsWorkIsDone(flow))
+        {
+            return Enter(PhaseName.Integrate, flow, now);
         }
 
         if (Showcase.ComesAfter(phase, flow))

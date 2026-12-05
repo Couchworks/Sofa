@@ -23,9 +23,16 @@ public static class PreviewHandler
             return [];
         }
 
+        var headBefore = workItem.Head;
         var steps = workItem.Showcase.HearHead(moved.Commit, await moves.FlowOfAsync(workItem.ProjectId, cancellation), moves.Now);
         logger.LogInformation("Flow heard the head of {Key}'s pull request: {Commit}", workItem.Key, moved.Commit);
-        return await moves.MessagesForAsync(workItem, steps, cancellation);
+        var outgoing = await moves.MessagesForAsync(workItem, steps, cancellation);
+        if (!workItem.IsAChild && headBefore is not null && workItem.Head != headBefore)
+        {
+            outgoing.Add(new BlockingRequestMoved(workItem.WorkspaceId, workItem.ProjectId, workItem.RequestId, HeadMoved: true));
+        }
+
+        return outgoing;
     }
 
     public static async Task<OutgoingMessages> Handle(
