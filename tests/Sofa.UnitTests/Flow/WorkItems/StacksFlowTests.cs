@@ -20,6 +20,22 @@ public class StacksFlowTests : TestRoots
         decision.Taken.Single(t => t.WorkItem == workItem).Steps;
 
     [Fact]
+    public void Accepting_an_Autonomous_Request_waiting_Blocked_in_Validate_accepts_the_Stack_below_it_and_checks_it_again()
+    {
+        var lower = InValidate(Root(4), Gated);
+        var upper = BuiltOn(9, Autonomous, lower);
+        Showcase(upper, Autonomous);
+
+        var accepted = StackAccept.Accept(upper, [lower], Head, Bo, Later);
+        var heard = upper.Blocks.Hear(AsBlockers(lower), false, Autonomous, Later);
+
+        Assert.Null(accepted.Refusal);
+        Assert.Equal(("WEB-9", WorkItemState.AwaitsTheStack), (lower.AcceptedWith, lower.State));
+        Assert.Contains(new CheckTheBlockers(), StepsOf(accepted, upper));
+        Assert.Equal([new QueueToMerge(IntoMain, Head)], heard);
+    }
+
+    [Fact]
     public void Accepting_the_upper_Request_of_a_Stack_accepts_each_unaccepted_Request_below_it_by_the_same_Accept()
     {
         var (lower, upper) = StackOfTwo();
