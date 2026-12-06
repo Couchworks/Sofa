@@ -54,6 +54,7 @@ builder.AddSofaMessaging(SofaServices.Flow, options =>
     options.PublishEvent<WorkItemAwaitsUser>(SofaEvents.WorkItemAwaitsUser);
     options.PublishEvent<WorkItemNoLongerAwaitsUser>(SofaEvents.WorkItemNoLongerAwaitsUser);
     options.PublishEvent<WorkItemChanged>(SofaEvents.WorkItemChanged);
+    options.PublishEvent<PlanLeftItsGate>(SofaEvents.PlanLeftItsGate);
     options.PublishMessage<CloseQuestionOnRequest>().ToRabbitQueue(SofaServices.Intake);
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
         TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));

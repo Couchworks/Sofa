@@ -1,5 +1,6 @@
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
+using Sofa.Contracts.Knowledge;
 using Sofa.Contracts.Notices;
 
 namespace Sofa.Notices.Inbox;
@@ -70,14 +71,30 @@ public static class InboxRules
         RaisedAt = awaits.Since,
     };
 
-    public static HeardWait Settled(HeardWait? heard, WorkItemNoLongerAwaitsUser settled)
+    public static InboxItem ItemFor(ProposalAwaitsUser awaits) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        WorkspaceId = awaits.WorkspaceId,
+        Kind = InboxItemKind.Proposal,
+        For = InboxAudience.TheProjectsUsers,
+        SubjectId = awaits.ProposalId,
+        ProjectId = awaits.ProjectId,
+        ProjectKey = awaits.ProjectKey,
+        WorkItemKey = awaits.WorkItemKey,
+        Title = $"Proposal from {awaits.WorkItemKey}",
+        Detail = DetailOf(awaits.Heading),
+        Url = $"/work-items/{awaits.WorkItemKey}",
+        RaisedAt = awaits.Since,
+    };
+
+    public static HeardWait Settled(HeardWait? heard, Guid waitId, Guid workspaceId, DateTimeOffset at)
     {
         if (heard is null)
         {
-            return new HeardWait { WaitId = settled.WaitId, WorkspaceId = settled.WorkspaceId, SettledAt = settled.At };
+            return new HeardWait { WaitId = waitId, WorkspaceId = workspaceId, SettledAt = at };
         }
 
-        heard.SettledAt ??= settled.At;
+        heard.SettledAt ??= at;
         return heard;
     }
 

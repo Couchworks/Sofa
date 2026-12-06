@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Data;
 using Sofa.Knowledge.GitHub;
 using Sofa.Knowledge.Proposals;
@@ -13,6 +14,8 @@ var builder = WebApplication.CreateBuilder(args);
 builder.AddServiceDefaults();
 builder.AddSofaMessaging(SofaServices.Knowledge, options =>
 {
+    options.PublishEvent<ProposalAwaitsUser>(SofaEvents.ProposalAwaitsUser);
+    options.PublishEvent<ProposalNoLongerAwaitsUser>(SofaEvents.ProposalNoLongerAwaitsUser);
     options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
     options.CodeGeneration.AlwaysUseServiceLocationFor<KnowledgeDb>();
 }, eventsSubscribedTo:
@@ -20,6 +23,7 @@ builder.AddSofaMessaging(SofaServices.Knowledge, options =>
     SofaEvents.GitHubEventReceived,
     SofaEvents.ProjectBound,
     SofaEvents.RunEnded,
+    SofaEvents.PlanLeftItsGate,
 ]);
 
 builder.Services.AddProblemDetails();
@@ -31,6 +35,7 @@ builder.Services.AddHttpClient<ConnectionsTokens>(connections => connections.Bas
 builder.Services.AddHttpClient<GitHubContents>((services, gitHub) =>
     GitHubContents.Configure(gitHub, services.GetRequiredService<IOptions<GitHubApiOptions>>().Value));
 builder.Services.AddScoped<KnowledgeAtTheHead>();
+builder.Services.AddScoped<ProposalLookups>();
 
 var app = builder.Build();
 

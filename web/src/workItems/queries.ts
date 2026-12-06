@@ -12,6 +12,7 @@ type RunState = components['schemas']['RunState']
 type WorkItemFilters = NonNullable<NonNullable<operations['GetWorkItemsOfTheWorkspace']['parameters']['query']>>
 
 const workItemPath = '/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}'
+const proposalPath = '/api/workspaces/{workspaceId}/proposals/{proposalId}'
 const runPaths = [`${workspaceApi}/runs/{runId}`, `${workspaceApi}/runs/{runId}/transcript`, `${workspaceApi}/runs/{runId}/contribution`]
 
 export const runningTranscriptRefreshesEvery = 3000
@@ -22,6 +23,13 @@ export function isAboutWorkItems(query: Query) {
 }
 
 export const isAboutWorkItemsAndTheInbox = eitherOf(isAboutWorkItems, isAboutTheInbox)
+
+export function isAboutProposals(query: Query) {
+  const path = pathOf(query)
+  return path.endsWith('/proposals') || path === proposalPath
+}
+
+const isAboutProposalsAndTheInbox = eitherOf(isAboutProposals, isAboutTheInbox)
 
 export function isAboutRuns(query: Query) {
   return pathOf(query) === `${workspaceApi}/runs`
@@ -68,6 +76,28 @@ export function useProposals(workspaceId: string, runId: string) {
   })
 }
 
+export function useProposalsOfAWorkItem(workspaceId: string, projectKey: string, workItemKey: string, enabled: boolean) {
+  return api.useQuery('get', `${workItemPath}/proposals`, { params: { path: { workspaceId, key: projectKey, workItemKey } } }, { enabled })
+}
+
+export function useProposalsOfAProject(workspaceId: string, projectKey: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/projects/{key}/proposals', { params: { path: { workspaceId, key: projectKey } } })
+}
+
+export function useProposal(workspaceId: string, proposalId: string) {
+  return api.useQuery('get', proposalPath, { params: { path: { workspaceId, proposalId } } })
+}
+
+export function useAcceptingAProposal() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${proposalPath}/acceptance`, { onSuccess: confirming('Proposal accepted.', () => invalidate(isAboutProposalsAndTheInbox)) })
+}
+
+export function useRejectingAProposal() {
+  const invalidate = useInvalidation()
+  return api.useMutation('post', `${proposalPath}/rejection`, { onSuccess: confirming('Proposal rejected.', () => invalidate(isAboutProposalsAndTheInbox)) })
+}
+
 function readAsAddress(file: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()
@@ -101,7 +131,9 @@ export function useChangingTheTrack() {
 
 export function useApproving() {
   const invalidate = useInvalidation()
-  return api.useMutation('post', `${workItemPath}/phases/{phase}/approval`, { onSuccess: confirming('Approved.', () => invalidate(isAboutWorkItemsAndTheInbox)) })
+  return api.useMutation('post', `${workItemPath}/phases/{phase}/approval`, {
+    onSuccess: confirming('Approved.', () => invalidate(eitherOf(isAboutWorkItemsAndTheInbox, isAboutProposals))),
+  })
 }
 
 export function useSendingBack() {

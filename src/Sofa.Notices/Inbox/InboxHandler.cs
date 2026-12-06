@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
+using Sofa.Contracts.Knowledge;
 using Sofa.Contracts.Notices;
 using Sofa.Notices.Data;
 using Wolverine;
@@ -50,21 +51,48 @@ public static class InboxHandler
         return [InboxRules.ChangeOf(item)];
     }
 
-    public static async Task<OutgoingMessages> Handle(WorkItemNoLongerAwaitsUser settled, NoticesDb db, CancellationToken cancellation)
+    public static Task<OutgoingMessages> Handle(WorkItemNoLongerAwaitsUser settled, NoticesDb db, CancellationToken cancellation) =>
+        SettleAsync(settled.WaitId, settled.WorkspaceId, settled.At, db, cancellation);
+
+    public static async Task<OutgoingMessages> Handle(
+        ProposalAwaitsUser awaits, NoticesDb db, ILogger<ProposalAwaitsUser> logger, CancellationToken cancellation)
     {
-        var heard = await db.HeardWaits.FindAsync([settled.WaitId], cancellation);
-        var heardSettled = InboxRules.Settled(heard, settled);
+        var heard = await db.HeardWaits.FindAsync([awaits.ProposalId], cancellation);
+        if (heard is null)
+        {
+            db.HeardWaits.Add(new HeardWait { WaitId = awaits.ProposalId, WorkspaceId = awaits.WorkspaceId });
+        }
+
+        if (!InboxRules.StillAwaited(heard)
+            || await db.InboxItems.AnyAsync(i => i.Kind == InboxItemKind.Proposal && i.SubjectId == awaits.ProposalId, cancellation))
+        {
+            return [];
+        }
+
+        var item = InboxRules.ItemFor(awaits);
+        db.InboxItems.Add(item);
+        logger.LogInformation("Put {Heading} of {Key} in the Inbox of Project {ProjectKey}'s Users", awaits.Heading, awaits.WorkItemKey, awaits.ProjectKey);
+        return [InboxRules.ChangeOf(item)];
+    }
+
+    public static Task<OutgoingMessages> Handle(ProposalNoLongerAwaitsUser settled, NoticesDb db, CancellationToken cancellation) =>
+        SettleAsync(settled.ProposalId, settled.WorkspaceId, settled.At, db, cancellation);
+
+    private static async Task<OutgoingMessages> SettleAsync(Guid waitId, Guid workspaceId, DateTimeOffset at, NoticesDb db, CancellationToken cancellation)
+    {
+        var heard = await db.HeardWaits.FindAsync([waitId], cancellation);
+        var heardSettled = InboxRules.Settled(heard, waitId, workspaceId, at);
         if (heard is null)
         {
             db.HeardWaits.Add(heardSettled);
         }
 
         var items = await db.InboxItems
-            .Where(i => i.SubjectId == settled.WaitId && i.WorkspaceId == settled.WorkspaceId && i.SettledAt == null)
+            .Where(i => i.SubjectId == waitId && i.WorkspaceId == workspaceId && i.SettledAt == null)
             .ToListAsync(cancellation);
         foreach (var item in items)
         {
-            item.SettledAt = settled.At;
+            item.SettledAt = at;
         }
 
         var changed = new OutgoingMessages();

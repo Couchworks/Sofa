@@ -1,4 +1,3 @@
-using System.Net.Http.Json;
 using Sofa.IntegrationTests.Flow;
 using static Sofa.IntegrationTests.Flow.TestFlows;
 
@@ -12,6 +11,7 @@ public class ProposalTests(SofaApp sofa)
 
     private readonly TestRuns _runs = new(sofa);
     private readonly TestFlows _flows = new(sofa);
+    private readonly TestProposals _proposals = new(sofa);
 
     private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
@@ -26,7 +26,7 @@ public class ProposalTests(SofaApp sofa)
             ["Spec"] = "STUB: propose term Saved filter",
             ["Plan"] = "STUB: propose decision Saved filters live in the browser's storage\nSTUB: propose decision A saved filter is named by the User\nSTUB: drop the proposals",
         }, specGate: "Auto");
-        await KeepingKnowledgeAsync(project);
+        await _proposals.KeepingKnowledgeAsync(project);
         sofa.GitHub.Write(Demo, issue, "Let a User save a filter and pick it again", "Save the filter, name it, pick it later.");
 
         await GitHubWebhooks.LabeledAsync(sofa, Demo, issue, "Let a User save a filter and pick it again", "sofa-propose", FakeGitHub.Gia);
@@ -34,8 +34,8 @@ public class ProposalTests(SofaApp sofa)
         var spec = planned.Runs.Single(r => r.Phase == "Spec");
         var planners = planned.Runs.Where(r => r is { Phase: "Plan", Step: "Panel" }).ToList();
         var synthesis = planned.Runs.Single(r => r is { Phase: "Plan", Step: "Synthesis" });
-        var specProposals = await EventuallyAsync(async () => await ProposalsOfAsync(gia, spec.RunId) is { Count: > 0 } kept ? kept : null);
-        var planProposals = await EventuallyAsync(async () => await ProposalsOfAsync(gia, synthesis.RunId) is { Count: > 0 } kept ? kept : null);
+        var specProposals = await EventuallyAsync(async () => await _proposals.OfARunAsync(gia, spec.RunId) is { Count: > 0 } kept ? kept : null);
+        var planProposals = await EventuallyAsync(async () => await _proposals.OfARunAsync(gia, synthesis.RunId) is { Count: > 0 } kept ? kept : null);
         var refusals = new List<string>();
         foreach (var planner in planners)
         {
@@ -57,7 +57,7 @@ public class ProposalTests(SofaApp sofa)
         Assert.Equal(3, planners.Count);
         Assert.All(planners, planner => Assert.Equal("Finished: planned", planner.EndedAs));
         Assert.Equal(Enumerable.Repeat(OnlyASpecOrThePlanProposes, 3), refusals);
-        Assert.Empty(await ProposalsOfAsync(gia, planners[0].RunId));
+        Assert.Empty(await _proposals.OfARunAsync(gia, planners[0].RunId));
 
         Assert.Contains("## Proposing decisions and Terms", synthesisBrief);
         Assert.DoesNotContain("## Proposing decisions and Terms", plannersBrief);
@@ -79,28 +79,6 @@ public class ProposalTests(SofaApp sofa)
         Assert.Equal("specified", run.Outcome);
         Assert.Equal("stub_finish_refused: The Project keeps no Knowledge, so there is nowhere to propose decisions and Terms to; finish this Run without `proposals`.",
             refused);
-        Assert.Empty(await ProposalsOfAsync(hap, runId));
+        Assert.Empty(await _proposals.OfARunAsync(hap, runId));
     }
-
-    private async Task KeepingKnowledgeAsync(System.Text.Json.JsonElement project)
-    {
-        using var ada = await sofa.AdaSignedInAsync(Cancellation);
-        using var set = await ada.SendAsync(HttpMethod.Put, $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/knowledge",
-            new { keeps = true }, Cancellation);
-        set.EnsureSuccessStatusCode();
-    }
-
-    private async Task<List<Proposal>> ProposalsOfAsync(WebClientSignIn user, Guid runId)
-    {
-        using var response = await user.GetWithTokenAsync($"{await _runs.WorkspaceApiAsync()}/runs/{runId}/proposals", Cancellation);
-        response.EnsureSuccessStatusCode();
-        return (await response.Content.ReadFromJsonAsync<List<Proposal>>(Cancellation))!;
-    }
-
-    private sealed record Proposal(
-        Guid Id, Guid WorkItemId, string? WorkItemKey, Guid RunId, string Phase, int Place, ProposedDecision? Decision, ProposedTerm? Term, string State, string? Reason, string Title);
-
-    private sealed record ProposedDecision(string Title, string Context, string Decision, int? Supersedes);
-
-    private sealed record ProposedTerm(string Name, string Definition, List<string>? Avoid, string Section, string? Redefines);
 }

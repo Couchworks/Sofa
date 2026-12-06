@@ -141,6 +141,18 @@
    "detail": "Its Triage Run ended Refused: Sign in again: Ada Lovelace's subscription's volume is not signed in to a subscription. Run `sofa runner login 01a222fe-c957-718b-b46c-270051c970e4` on the box.",
    "url": "https://github.com/Couchworks/sofa-trial-web/issues/1",
    "raisedAt": "2026-11-28T16:31:14.582092+00:00"
+  },
+  {
+   "id": "01a23910-0000-7000-8000-0000000000b1",
+   "kind": "Proposal",
+   "for": "TheProjectsUsers",
+   "subjectId": "01a23870-0000-7000-8000-00000000f001",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-11",
+   "title": "Proposal from WEB-11",
+   "detail": "Term: Saved filter",
+   "url": "/work-items/WEB-11",
+   "raisedAt": "2026-12-02T10:12:00Z"
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-6": {
@@ -6758,7 +6770,11 @@
     ],
     "section": "Language"
    },
-   "state": "Proposed"
+   "state": "Proposed",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-c16c-7c66-a3fe-c20ae1344ac2/proposals": [
@@ -6780,7 +6796,11 @@
     "consequences": "- A saved filter stays on the device that saved it.\n- Clearing the browser’s data forgets it."
    },
    "term": null,
-   "state": "Proposed"
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
   },
   {
    "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
@@ -6800,7 +6820,11 @@
     "consequences": "- Saving takes one more step."
    },
    "term": null,
-   "state": "Proposed"
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a22cd7-11f5-7df3-b750-f974468caf79/proposals": [
@@ -6822,7 +6846,11 @@
     "consequences": "- Adding a tag widens the list."
    },
    "term": null,
-   "state": "Published"
+   "state": "Published",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:00:00Z"
   },
   {
    "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
@@ -6842,7 +6870,11 @@
     "consequences": "- The list may open filtered without the User asking."
    },
    "term": null,
-   "state": "Rejected"
+   "state": "Rejected",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:02:00Z"
   },
   {
    "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
@@ -6857,14 +6889,472 @@
    "decision": null,
    "term": {
     "name": "Tag",
-    "definition": "A word a User puts on an Item so a Filter can find it.",
+    "definition": "A word a User puts on an Item so a Filter can find it; an Item may carry several.",
     "avoid": [
      "label",
      "category"
     ],
     "section": "Language"
    },
-   "state": "Accepted"
+   "state": "Accepted",
+   "waitsAtTheGate": false,
+   "edited": true,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:04:00Z"
   }
- ]
+ ],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a23870-0000-7000-8000-00000000f001": {
+  "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+  "workItemKey": "WEB-11",
+  "runId": "01a2386d-d853-7c66-8b23-a45f31aa0691",
+  "phase": "Spec",
+  "place": 1,
+  "proposedAt": "2026-12-02T10:12:00Z",
+  "reason": null,
+  "pullRequestUrl": null,
+  "id": "01a23870-0000-7000-8000-00000000f001",
+  "decision": null,
+  "term": {
+   "name": "Saved filter",
+   "definition": "A Filter a User named so they can pick it again from the list’s menu.",
+   "avoid": [
+    "bookmark",
+    "preset",
+    "favourite"
+   ],
+   "section": "Language"
+  },
+  "state": "Proposed",
+  "waitsAtTheGate": false,
+  "edited": false,
+  "decidedByUserId": null,
+  "decidedAt": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a23876-0000-7000-8000-00000000f002": {
+  "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+  "workItemKey": "WEB-11",
+  "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+  "phase": "Plan",
+  "place": 1,
+  "proposedAt": "2026-12-02T11:40:00Z",
+  "reason": null,
+  "pullRequestUrl": null,
+  "id": "01a23876-0000-7000-8000-00000000f002",
+  "decision": {
+   "title": "Saved filters live in the browser’s storage",
+   "context": "A User saves a filter to pick it again, and the list keeps its filters in the address (ADR 0001).",
+   "decision": "A saved filter is kept in the browser’s local storage, under the list it filters; nothing reaches the server.",
+   "consideredOptions": "- **A table of saved filters on the server**: shared across devices, but needs accounts the list doesn’t have.",
+   "consequences": "- A saved filter stays on the device that saved it.\n- Clearing the browser’s data forgets it."
+  },
+  "term": null,
+  "state": "Proposed",
+  "waitsAtTheGate": true,
+  "edited": false,
+  "decidedByUserId": null,
+  "decidedAt": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a23876-0000-7000-8000-00000000f003": {
+  "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+  "workItemKey": "WEB-11",
+  "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+  "phase": "Plan",
+  "place": 2,
+  "proposedAt": "2026-12-02T11:40:00Z",
+  "reason": null,
+  "pullRequestUrl": null,
+  "id": "01a23876-0000-7000-8000-00000000f003",
+  "decision": {
+   "title": "A saved filter is named by the User",
+   "context": "Several saved filters need telling apart in the menu.",
+   "decision": "Saving a filter asks the User for its name, filled in from the filter’s values.",
+   "consideredOptions": "- **Naming it after its values**: no question, but long and alike.",
+   "consequences": "- Saving takes one more step."
+  },
+  "term": null,
+  "state": "Proposed",
+  "waitsAtTheGate": true,
+  "edited": false,
+  "decidedByUserId": null,
+  "decidedAt": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a22cd7-0000-7000-8000-00000000f004": {
+  "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+  "workItemKey": "WEB-5",
+  "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+  "phase": "Plan",
+  "place": 1,
+  "proposedAt": "2026-11-27T10:05:00Z",
+  "reason": null,
+  "pullRequestUrl": "https://github.com/Couchworks/sofa-trial-web/pull/24",
+  "id": "01a22cd7-0000-7000-8000-00000000f004",
+  "decision": {
+   "title": "Tags filter the list by any of them",
+   "context": "The filter takes more than one tag.",
+   "decision": "A list filtered by several tags shows an item carrying any one of them.",
+   "consideredOptions": "- **All of them**: narrower, but empties the list too soon.",
+   "consequences": "- Adding a tag widens the list."
+  },
+  "term": null,
+  "state": "Published",
+  "waitsAtTheGate": false,
+  "edited": false,
+  "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "decidedAt": "2026-11-27T11:00:00Z"
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a22cd7-0000-7000-8000-00000000f005": {
+  "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+  "workItemKey": "WEB-5",
+  "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+  "phase": "Plan",
+  "place": 2,
+  "proposedAt": "2026-11-27T10:05:00Z",
+  "reason": "The address keeps the filter already (ADR 0001); opening the list bare should show everything.",
+  "pullRequestUrl": null,
+  "id": "01a22cd7-0000-7000-8000-00000000f005",
+  "decision": {
+   "title": "The tag filter remembers the last tags chosen",
+   "context": "Users pick the same tags again.",
+   "decision": "The list opens with the tags last chosen.",
+   "consideredOptions": "- **Opening unfiltered**: what the list does today.",
+   "consequences": "- The list may open filtered without the User asking."
+  },
+  "term": null,
+  "state": "Rejected",
+  "waitsAtTheGate": false,
+  "edited": false,
+  "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "decidedAt": "2026-11-27T11:02:00Z"
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/proposals/01a22cd7-0000-7000-8000-00000000f006": {
+  "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+  "workItemKey": "WEB-5",
+  "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+  "phase": "Plan",
+  "place": 3,
+  "proposedAt": "2026-11-27T10:05:00Z",
+  "reason": null,
+  "pullRequestUrl": null,
+  "id": "01a22cd7-0000-7000-8000-00000000f006",
+  "decision": null,
+  "term": {
+   "name": "Tag",
+   "definition": "A word a User puts on an Item so a Filter can find it; an Item may carry several.",
+   "avoid": [
+    "label",
+    "category"
+   ],
+   "section": "Language"
+  },
+  "state": "Accepted",
+  "waitsAtTheGate": false,
+  "edited": true,
+  "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+  "decidedAt": "2026-11-27T11:04:00Z"
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-11/proposals": [
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a2386d-d853-7c66-8b23-a45f31aa0691",
+   "phase": "Spec",
+   "place": 1,
+   "proposedAt": "2026-12-02T10:12:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23870-0000-7000-8000-00000000f001",
+   "decision": null,
+   "term": {
+    "name": "Saved filter",
+    "definition": "A Filter a User named so they can pick it again from the list’s menu.",
+    "avoid": [
+     "bookmark",
+     "preset",
+     "favourite"
+    ],
+    "section": "Language"
+   },
+   "state": "Proposed",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  },
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+   "phase": "Plan",
+   "place": 1,
+   "proposedAt": "2026-12-02T11:40:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23876-0000-7000-8000-00000000f002",
+   "decision": {
+    "title": "Saved filters live in the browser’s storage",
+    "context": "A User saves a filter to pick it again, and the list keeps its filters in the address (ADR 0001).",
+    "decision": "A saved filter is kept in the browser’s local storage, under the list it filters; nothing reaches the server.",
+    "consideredOptions": "- **A table of saved filters on the server**: shared across devices, but needs accounts the list doesn’t have.",
+    "consequences": "- A saved filter stays on the device that saved it.\n- Clearing the browser’s data forgets it."
+   },
+   "term": null,
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  },
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+   "phase": "Plan",
+   "place": 2,
+   "proposedAt": "2026-12-02T11:40:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23876-0000-7000-8000-00000000f003",
+   "decision": {
+    "title": "A saved filter is named by the User",
+    "context": "Several saved filters need telling apart in the menu.",
+    "decision": "Saving a filter asks the User for its name, filled in from the filter’s values.",
+    "consideredOptions": "- **Naming it after its values**: no question, but long and alike.",
+    "consequences": "- Saving takes one more step."
+   },
+   "term": null,
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  }
+ ],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-5/proposals": [
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 1,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": null,
+   "pullRequestUrl": "https://github.com/Couchworks/sofa-trial-web/pull/24",
+   "id": "01a22cd7-0000-7000-8000-00000000f004",
+   "decision": {
+    "title": "Tags filter the list by any of them",
+    "context": "The filter takes more than one tag.",
+    "decision": "A list filtered by several tags shows an item carrying any one of them.",
+    "consideredOptions": "- **All of them**: narrower, but empties the list too soon.",
+    "consequences": "- Adding a tag widens the list."
+   },
+   "term": null,
+   "state": "Published",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:00:00Z"
+  },
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 2,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": "The address keeps the filter already (ADR 0001); opening the list bare should show everything.",
+   "pullRequestUrl": null,
+   "id": "01a22cd7-0000-7000-8000-00000000f005",
+   "decision": {
+    "title": "The tag filter remembers the last tags chosen",
+    "context": "Users pick the same tags again.",
+    "decision": "The list opens with the tags last chosen.",
+    "consideredOptions": "- **Opening unfiltered**: what the list does today.",
+    "consequences": "- The list may open filtered without the User asking."
+   },
+   "term": null,
+   "state": "Rejected",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:02:00Z"
+  },
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 3,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a22cd7-0000-7000-8000-00000000f006",
+   "decision": null,
+   "term": {
+    "name": "Tag",
+    "definition": "A word a User puts on an Item so a Filter can find it; an Item may carry several.",
+    "avoid": [
+     "label",
+     "category"
+    ],
+    "section": "Language"
+   },
+   "state": "Accepted",
+   "waitsAtTheGate": false,
+   "edited": true,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:04:00Z"
+  }
+ ],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/proposals": [
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+   "phase": "Plan",
+   "place": 1,
+   "proposedAt": "2026-12-02T11:40:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23876-0000-7000-8000-00000000f002",
+   "decision": {
+    "title": "Saved filters live in the browser’s storage",
+    "context": "A User saves a filter to pick it again, and the list keeps its filters in the address (ADR 0001).",
+    "decision": "A saved filter is kept in the browser’s local storage, under the list it filters; nothing reaches the server.",
+    "consideredOptions": "- **A table of saved filters on the server**: shared across devices, but needs accounts the list doesn’t have.",
+    "consequences": "- A saved filter stays on the device that saved it.\n- Clearing the browser’s data forgets it."
+   },
+   "term": null,
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  },
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
+   "phase": "Plan",
+   "place": 2,
+   "proposedAt": "2026-12-02T11:40:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23876-0000-7000-8000-00000000f003",
+   "decision": {
+    "title": "A saved filter is named by the User",
+    "context": "Several saved filters need telling apart in the menu.",
+    "decision": "Saving a filter asks the User for its name, filled in from the filter’s values.",
+    "consideredOptions": "- **Naming it after its values**: no question, but long and alike.",
+    "consequences": "- Saving takes one more step."
+   },
+   "term": null,
+   "state": "Proposed",
+   "waitsAtTheGate": true,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  },
+  {
+   "workItemId": "01a2386d-a6e6-7acd-a171-f70bbb0cc30e",
+   "workItemKey": "WEB-11",
+   "runId": "01a2386d-d853-7c66-8b23-a45f31aa0691",
+   "phase": "Spec",
+   "place": 1,
+   "proposedAt": "2026-12-02T10:12:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a23870-0000-7000-8000-00000000f001",
+   "decision": null,
+   "term": {
+    "name": "Saved filter",
+    "definition": "A Filter a User named so they can pick it again from the list’s menu.",
+    "avoid": [
+     "bookmark",
+     "preset",
+     "favourite"
+    ],
+    "section": "Language"
+   },
+   "state": "Proposed",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": null,
+   "decidedAt": null
+  },
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 3,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": null,
+   "pullRequestUrl": null,
+   "id": "01a22cd7-0000-7000-8000-00000000f006",
+   "decision": null,
+   "term": {
+    "name": "Tag",
+    "definition": "A word a User puts on an Item so a Filter can find it; an Item may carry several.",
+    "avoid": [
+     "label",
+     "category"
+    ],
+    "section": "Language"
+   },
+   "state": "Accepted",
+   "waitsAtTheGate": false,
+   "edited": true,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:04:00Z"
+  },
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 1,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": null,
+   "pullRequestUrl": "https://github.com/Couchworks/sofa-trial-web/pull/24",
+   "id": "01a22cd7-0000-7000-8000-00000000f004",
+   "decision": {
+    "title": "Tags filter the list by any of them",
+    "context": "The filter takes more than one tag.",
+    "decision": "A list filtered by several tags shows an item carrying any one of them.",
+    "consideredOptions": "- **All of them**: narrower, but empties the list too soon.",
+    "consequences": "- Adding a tag widens the list."
+   },
+   "term": null,
+   "state": "Published",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:00:00Z"
+  },
+  {
+   "workItemId": "01a22cb8-77f0-792c-9e4f-30751eb5d3b5",
+   "workItemKey": "WEB-5",
+   "runId": "01a22cd7-11f5-7df3-b750-f974468caf79",
+   "phase": "Plan",
+   "place": 2,
+   "proposedAt": "2026-11-27T10:05:00Z",
+   "reason": "The address keeps the filter already (ADR 0001); opening the list bare should show everything.",
+   "pullRequestUrl": null,
+   "id": "01a22cd7-0000-7000-8000-00000000f005",
+   "decision": {
+    "title": "The tag filter remembers the last tags chosen",
+    "context": "Users pick the same tags again.",
+    "decision": "The list opens with the tags last chosen.",
+    "consideredOptions": "- **Opening unfiltered**: what the list does today.",
+    "consequences": "- The list may open filtered without the User asking."
+   },
+   "term": null,
+   "state": "Rejected",
+   "waitsAtTheGate": false,
+   "edited": false,
+   "decidedByUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
+   "decidedAt": "2026-11-27T11:02:00Z"
+  }
+ ],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/proposals": []
 }

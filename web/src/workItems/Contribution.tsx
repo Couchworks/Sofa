@@ -8,7 +8,9 @@ import { useContribution } from './queries'
 import { AttachmentView } from './AttachmentView'
 import { ProposalList } from './ProposalList'
 
-export function Contribution({ workspaceId, runId, summarised = false }: { workspaceId: string; runId: string; summarised?: boolean }) {
+type Props = { workspaceId: string; runId: string; summarised?: boolean; withProposals?: boolean }
+
+export function Contribution({ workspaceId, runId, summarised = false, withProposals = true }: Props) {
   const contribution = useContribution(workspaceId, runId)
   const [whole, setWhole] = useState(!summarised)
 
@@ -35,7 +37,7 @@ export function Contribution({ workspaceId, runId, summarised = false }: { works
           ))}
         </ul>
       )}
-      <ProposalList workspaceId={workspaceId} runId={runId} />
+      {withProposals && <ProposalList workspaceId={workspaceId} runId={runId} />}
     </div>
   )
 }

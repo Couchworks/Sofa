@@ -14,7 +14,11 @@ public sealed record ProposalDetails(
     ProposalState State,
     string? Reason,
     string? PullRequestUrl,
-    DateTimeOffset ProposedAt)
+    DateTimeOffset ProposedAt,
+    bool WaitsAtTheGate = false,
+    bool Edited = false,
+    Guid? DecidedByUserId = null,
+    DateTimeOffset? DecidedAt = null)
 {
     public string Title => Decision?.Title ?? Term!.Name;
 }

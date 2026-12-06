@@ -7,7 +7,9 @@ import { Textarea } from '@/components/Textarea'
 import { problemOf } from '@/lib/problems'
 import { Button } from '@/components/ui/button'
 import { Contribution } from './Contribution'
+import { GateProposals } from './GateProposals'
 import { useApproving, useSendingBack } from './queries'
+import { useProposalsAtTheGate } from './useProposalsAtTheGate'
 
 type SendingBack = { comment: string }
 
@@ -27,12 +29,14 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, the
   const failure = approving.error ?? sendingBack.error
   const deciding = approving.isPending || sendingBack.isPending
   const [writingBack, setWritingBack] = useState(showsTheDocument)
+  const { onTheGate, unticked, heldBack, toggle, holdBack } = useProposalsAtTheGate(workspaceId, projectKey, workItem, wait.waitId)
+  const approve = () => approving.mutate({ params: { path }, body: heldBack.length > 0 ? { heldBack } : undefined })
   const sendBack = form.handleSubmit((values) => sendingBack.mutate({ params: { path }, body: { comment: values.comment.trim() } }))
 
   return (
     <div className="flex flex-col gap-4">
       {showsTheDocument ? (
-        <Contribution workspaceId={workspaceId} runId={wait.waitId} summarised={theDocument === 'summarised'} />
+        <Contribution workspaceId={workspaceId} runId={wait.waitId} summarised={theDocument === 'summarised'} withProposals={workItem.phase !== 'Plan'} />
       ) : (
         workItem.phase && (
           <Link to="/work-items/$workItemKey/$tab" params={{ workItemKey: workItem.key, tab: workItem.phase.toLowerCase() }} className="text-sm underline underline-offset-4">
@@ -40,9 +44,10 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, the
           </Link>
         )
       )}
-      <div className={`flex flex-col gap-2 ${showsTheDocument ? 'border-t pt-4' : ''}`}>
+      {onTheGate.length > 0 && <GateProposals workspaceId={workspaceId} proposals={onTheGate} unticked={unticked} onToggle={toggle} onEdited={holdBack} />}
+      <div className={`flex flex-col gap-2 ${showsTheDocument || onTheGate.length > 0 ? 'border-t pt-4' : ''}`}>
         <div className="flex flex-wrap gap-2">
-          <Button disabled={deciding} onClick={() => approving.mutate({ params: { path } })}>
+          <Button disabled={deciding} onClick={approve}>
             Approve the {workItem.phase}
           </Button>
           {!writingBack && (

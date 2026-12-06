@@ -27,7 +27,7 @@ public static class WorkItemEndpoints
 
         workspace.MapPost("/projects/{key}/work-items/{workItemKey}/phases/{phase}/approval", ApprovePhase)
             .WithName("ApprovePhase")
-            .WithSummary("Approves the Phase waiting at its Approve Gate, so the Work Item goes on, or marks a Phase left Unverified as looked at.")
+            .WithSummary("Approves the Phase waiting at its Approve Gate, so the Work Item goes on, or marks a Phase left Unverified as looked at. Approving a plan accepts its proposals but those held back, which wait in the Inbox.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -131,8 +131,16 @@ public static class WorkItemEndpoints
             : TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Work Item.");
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> ApprovePhase(
-        string key, string workItemKey, PhaseName phase, SignedInWorkspaceUser user, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
-        DecideAsync(new ApprovePhase(user.WorkspaceId, key, workItemKey, phase, user.UserId), user, key, workItemKey, flow, bus, cancellation);
+        string key,
+        string workItemKey,
+        PhaseName phase,
+        [FromBody] Approval? approval,
+        SignedInWorkspaceUser user,
+        FlowClient flow,
+        IMessageBus bus,
+        CancellationToken cancellation) =>
+        DecideAsync(new ApprovePhase(user.WorkspaceId, key, workItemKey, phase, user.UserId, approval?.HeldBack ?? []),
+            user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> SendPhaseBack(
         string key,

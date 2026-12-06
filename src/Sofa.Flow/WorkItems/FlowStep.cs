@@ -52,4 +52,6 @@ public abstract record FlowStep
     public sealed record CheckTheStack : FlowStep;
 
     public sealed record CloseAsMergedWith(string Key, WorkItemPullRequest PullRequest) : FlowStep;
+
+    public sealed record LeaveThePlansGate(Guid RunId, PlanGateOutcome Outcome, Guid? ByUserId, IReadOnlyList<Guid> HeldBack) : FlowStep;
 }

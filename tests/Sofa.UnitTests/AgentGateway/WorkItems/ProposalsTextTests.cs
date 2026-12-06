@@ -31,6 +31,18 @@ public class ProposalsTextTests
     }
 
     [Fact]
+    public void A_proposal_accepted_says_whether_a_User_edited_it_first()
+    {
+        var asProposed = Proposal(PhaseName.Plan, SavedFiltersInStorage, null, ProposalState.Accepted);
+        var edited = Proposal(PhaseName.Spec, null, SavedFilter, ProposalState.Accepted) with { Edited = true };
+
+        var text = ProposalsText.Of(new ProposalsRead.Kept([asProposed, edited]));
+
+        Assert.Contains("Keep saved filters in local storage.\n\n*Accepted*, and waiting to be Published.", text);
+        Assert.Contains("A Filter a User named to pick again.\n\n*Accepted* as a User edited it, and waiting to be Published.", text);
+    }
+
+    [Fact]
     public void A_Work_Item_with_no_proposals_has_no_section_for_them_and_one_whose_proposals_couldnt_be_read_says_so()
     {
         var none = ProposalsText.Of(new ProposalsRead.Kept([]));

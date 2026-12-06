@@ -258,5 +258,19 @@
     "name": "work-item-follow-up",
     "path": "/work-items/WEB-19",
     "heading": "WEB-19"
+  },
+  {
+    "name": "inbox-proposal-open",
+    "path": "/inbox/01a23910-0000-7000-8000-0000000000b1",
+    "heading": "Inbox"
+  },
+  {
+    "name": "work-item-at-its-gate-edit-a-proposal",
+    "path": "/work-items/WEB-11",
+    "heading": "WEB-11",
+    "opens": {
+      "role": "button",
+      "name": "Edit Decision: A saved filter is named by the User"
+    }
   }
 ]

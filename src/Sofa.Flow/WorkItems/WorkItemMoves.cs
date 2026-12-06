@@ -149,6 +149,9 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
                         workItem.Id, workItem.Key, workItem.Title, workItem.DelegatingUserId!.Value, awaiting.Kind, awaiting.Why,
                         awaiting.Url, Now, await RootKeyOfAsync(workItem, cancellation)));
                     break;
+                case LeaveThePlansGate leaving when project.Knowledge is not null:
+                    messages.Add(new PlanLeftItsGate(workItem.WorkspaceId, workItem.Id, leaving.RunId, leaving.Outcome, leaving.ByUserId, leaving.HeldBack, Now));
+                    break;
                 case FlowStep.StopAwaiting stopped:
                     messages.Add(new WorkItemNoLongerAwaitsUser(stopped.WaitId, workItem.WorkspaceId, workItem.Id, Now));
                     break;

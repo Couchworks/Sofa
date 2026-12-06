@@ -7,7 +7,7 @@ public static class GateHandler
 {
     public static Task<(FlowAnswer, OutgoingMessages)> Handle(ApprovePhase command, WorkItemMoves moves, CancellationToken cancellation) =>
         moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
-            (workItem, flow) => workItem.Approve(command.Phase, command.ByUserId, moves.Now, flow), cancellation);
+            (workItem, flow) => workItem.Approve(command.Phase, command.ByUserId, moves.Now, flow, command.HeldBack), cancellation);
 
     public static Task<(FlowAnswer, OutgoingMessages)> Handle(SendPhaseBack command, WorkItemMoves moves, CancellationToken cancellation) =>
         moves.DecideAsync(command.WorkspaceId, command.ProjectKey, command.WorkItemKey,
