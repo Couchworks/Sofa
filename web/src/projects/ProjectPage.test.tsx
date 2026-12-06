@@ -5,6 +5,7 @@ import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway, sent } from '@/test/fakeGateway'
 import { me, workspaceId } from '@/test/signedIn'
 import { aConnectionReaching, theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
+import { aProposal, decision, proposals } from '@/test/proposals'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
@@ -170,4 +171,37 @@ test('a User who is no Admin sees the package hosts but can’t change them', as
   const card = await screen.findByRole('region', { name: 'Package hosts' })
   expect(within(card).getByText('pkgs.example.com')).toBeDefined()
   expect(within(card).queryByRole('button', { name: 'Change package hosts' })).toBeNull()
+})
+
+function theProjectPageProposing(proposed: unknown[]) {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${project}`]: { body: demo },
+    [`GET /api/workspaces/${workspaceId}/work-items`]: { body: [] },
+    [`GET ${project}/proposals`]: { body: proposed },
+  })
+  renderAt('/projects/DEMO')
+}
+
+test('a Project’s page lists its proposals by state, open ones first, each with its Work Item and any reason or pull request', async () => {
+  theProjectPageProposing([
+    aProposal('p1'),
+    aProposal('p4', { decision: decision('Filters show their count'), state: 'Accepted', edited: true }),
+    ...proposals.filter(({ state }) => state !== 'Proposed'),
+  ])
+
+  const list = await screen.findByRole('list', { name: 'Proposals' })
+  const items = within(list).getAllByRole('listitem')
+
+  expect(items.map((item) => item.firstElementChild?.firstElementChild?.textContent)).toEqual(['Proposed', 'Accepted, edited', 'Rejected', 'Published'])
+  expect(within(items[0]).getByText('Decision: Saved filters live in the browser’s storage')).toBeDefined()
+  expect(within(items[0]).getByRole('link', { name: 'DEMO-1' }).getAttribute('href')).toBe('/work-items/DEMO-1')
+  expect(within(items[2]).getByText('A name is asked only once two are saved.')).toBeDefined()
+  expect(within(items[3]).getByRole('link', { name: 'acme/demo#41' }).getAttribute('href')).toBe('https://github.com/acme/demo/pull/41')
+})
+
+test('a Project with nothing proposed says so', async () => {
+  theProjectPageProposing([])
+
+  expect(await screen.findByText(/No decision or Term proposed/)).toBeDefined()
 })

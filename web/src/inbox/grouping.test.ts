@@ -24,6 +24,12 @@ test('the Inbox is grouped by kind, Questions first, keeping its order within ea
   ])
 })
 
+test('proposals come after what holds up a Work Item', () => {
+  const groups = groupsOf([item('a', 'Proposal'), item('b', 'Validation'), item('c', 'SubscriptionSignedOut')] as never)
+
+  expect(groups.map(({ label }) => label)).toEqual(['Validate', 'Proposal', 'Signed out'])
+})
+
 test('a Project chosen keeps only its items', () => {
   expect(groupsOf([item('a', 'Approval', 'WEB'), item('b', 'Approval', 'DOTNET')] as never, 'DOTNET').flatMap(({ items }) => items.map(({ id }) => id))).toEqual(['b'])
 })
