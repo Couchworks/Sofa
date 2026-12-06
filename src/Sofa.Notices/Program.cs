@@ -21,6 +21,8 @@ builder.AddSofaMessaging(SofaServices.Notices, options =>
     SofaEvents.SubscriptionSignInSeen,
     SofaEvents.WorkItemAwaitsUser,
     SofaEvents.WorkItemNoLongerAwaitsUser,
+    SofaEvents.ProposalAwaitsUser,
+    SofaEvents.ProposalNoLongerAwaitsUser,
 ]);
 
 builder.Services.AddSingleton(TimeProvider.System);

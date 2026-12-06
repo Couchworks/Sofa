@@ -17,6 +17,7 @@ using Sofa.Contracts.Connections;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
+using Sofa.Contracts.Knowledge;
 using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -61,6 +62,8 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<LimitRunsAtOnce>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<StopRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<RetryRun>().ToRabbitQueue(SofaServices.Execution);
+    options.PublishMessage<AcceptProposal>().ToRabbitQueue(SofaServices.Knowledge);
+    options.PublishMessage<RejectProposal>().ToRabbitQueue(SofaServices.Knowledge);
 }, eventsSubscribedTo:
 [
     SofaEvents.WorkItemChanged,

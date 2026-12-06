@@ -16,6 +16,7 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
     public DbSet<KeptBinding> Bindings => Set<KeptBinding>();
     public DbSet<HeadRead> Reads => Set<HeadRead>();
     public DbSet<KeptProposal> Proposals => Set<KeptProposal>();
+    public DbSet<PlansGate> PlansGates => Set<PlansGate>();
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -69,6 +70,15 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
             proposal.HasIndex(p => new { p.WorkspaceId, p.WorkItemId });
             proposal.HasIndex(p => new { p.WorkspaceId, p.RunId });
             proposal.HasIndex(p => p.ProjectId);
+            proposal.HasIndex(p => new { p.WorkspaceId, p.WorkItemId, p.WaitsAtTheGate });
+        });
+
+        model.Entity<PlansGate>(gate =>
+        {
+            gate.HasKey(g => g.WorkItemId);
+            gate.Property(g => g.WorkItemId).ValueGeneratedNever();
+            gate.Property(g => g.Outcome).HasConversion<string>().HasMaxLength(20);
+            gate.Property(g => g.Version).IsRowVersion();
         });
     }
 }

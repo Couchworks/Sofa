@@ -41,6 +41,7 @@ public static class ProposalsText
         var state = proposal switch
         {
             { State: ProposalState.Proposed } => "*Proposed: no User has accepted or rejected it yet.*",
+            { State: ProposalState.Accepted, Edited: true } => "*Accepted* as a User edited it, and waiting to be Published.",
             { State: ProposalState.Accepted } => "*Accepted*, and waiting to be Published.",
             { State: ProposalState.Rejected } => $"*Rejected:* {proposal.Reason}",
             { State: ProposalState.Published, PullRequestUrl: { } url } => $"*Published* in {url}.",

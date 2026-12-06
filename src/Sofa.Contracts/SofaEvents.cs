@@ -27,4 +27,7 @@ public static class SofaEvents
     public const string RunRetriedByAUser = "run-retried-by-a-user";
     public const string SubscriptionSignInSeen = "subscription-sign-in-seen";
     public const string InboxChanged = "inbox-changed";
+    public const string PlanLeftItsGate = "plan-left-its-gate";
+    public const string ProposalAwaitsUser = "proposal-awaits-user";
+    public const string ProposalNoLongerAwaitsUser = "proposal-no-longer-awaits-user";
 }

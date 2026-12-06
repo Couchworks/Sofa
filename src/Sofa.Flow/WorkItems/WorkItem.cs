@@ -311,12 +311,16 @@ public sealed class WorkItem
         return UsersDecision.Taken([]);
     }
 
-    public UsersDecision Approve(PhaseName phase, Guid byUserId, DateTimeOffset now, FlowOfAProject flow)
+    public UsersDecision Approve(PhaseName phase, Guid byUserId, DateTimeOffset now, FlowOfAProject flow, IReadOnlyList<Guid>? heldBack = null)
     {
         if (AwaitingApproval(phase) is { } end)
         {
             end.Decide(PhaseEndStanding.Approved, byUserId, null, now);
-            return UsersDecision.Taken([.. StopAwaiting(), .. GoOnFrom(phase, flow, now)]);
+            return UsersDecision.Taken([
+                .. StopAwaiting(),
+                .. LeavingThePlansGate(end, PlanGateOutcome.Approved, byUserId, heldBack ?? []),
+                .. GoOnFrom(phase, flow, now),
+            ]);
         }
 
         if (PhaseEnds.LastOrDefault(e => e.Phase == phase) is { Standing: PhaseEndStanding.Unverified } unverified)
@@ -344,6 +348,7 @@ public sealed class WorkItem
         var runThatWroteIt = Runs.SingleOrDefault(r => r.RunId == end.RunId);
         return UsersDecision.Taken([
             .. StopAwaiting(),
+            .. LeavingThePlansGate(end, PlanGateOutcome.SentBack, byUserId, []),
             .. StartStep(phase, runThatWroteIt?.Step ?? PatternStep.Solo, [flow.PhaseOf(phase).Cast], now, runThatWroteIt?.Round ?? 0),
         ]);
     }
@@ -517,9 +522,13 @@ public sealed class WorkItem
             return steps;
         }
 
+        steps.AddRange(LeavingThePlansGate(end, PlanGateOutcome.WentOn, null, []));
         steps.AddRange(GoOnFrom(phase, flow, now));
         return steps;
     }
+
+    private static IEnumerable<FlowStep> LeavingThePlansGate(PhaseEnd end, PlanGateOutcome outcome, Guid? byUserId, IReadOnlyList<Guid> heldBack) =>
+        end.Phase == PhaseName.Plan ? [new LeaveThePlansGate(end.RunId, outcome, byUserId, heldBack)] : [];
 
     private static string WhyItWaitsForApproval(PhaseName phase, int? objectionsOpenOnRunningOutOfRounds) =>
         objectionsOpenOnRunningOutOfRounds switch

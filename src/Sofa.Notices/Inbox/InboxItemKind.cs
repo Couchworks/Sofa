@@ -15,4 +15,5 @@ public enum InboxItemKind
     PreviewNotReady,
     Validation,
     AcceptedToMerge,
+    Proposal,
 }

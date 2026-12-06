@@ -17,7 +17,7 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206153417_KeepProposals";
+    public override string LastMigrationId => "20261206171442_KeepHowProposalsAreSettledAndThePlansGate";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -94,9 +94,25 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("uuid")
                     .HasColumnName("id");
 
+                b.Property<DateTimeOffset?>("DecidedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("decided_at");
+
+                b.Property<Guid?>("DecidedByUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("decided_by_user_id");
+
                 b.Property<string>("Decision")
                     .HasColumnType("jsonb")
                     .HasColumnName("decision");
+
+                b.Property<bool>("Edited")
+                    .HasColumnType("boolean")
+                    .HasColumnName("edited");
+
+                b.Property<DateTimeOffset?>("InTheInboxSince")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("in_the_inbox_since");
 
                 b.Property<string>("Phase")
                     .IsRequired()
@@ -140,6 +156,10 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("jsonb")
                     .HasColumnName("term");
 
+                b.Property<bool>("WaitsAtTheGate")
+                    .HasColumnType("boolean")
+                    .HasColumnName("waits_at_the_gate");
+
                 b.Property<Guid>("WorkItemId")
                     .HasColumnType("uuid")
                     .HasColumnName("work_item_id");
@@ -165,7 +185,58 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "WorkItemId")
                     .HasDatabaseName("ix_proposals_workspace_id_work_item_id");
 
+                b.HasIndex("WorkspaceId", "WorkItemId", "WaitsAtTheGate")
+                    .HasDatabaseName("ix_proposals_workspace_id_work_item_id_waits_at_the_gate");
+
                 b.ToTable("proposals", "knowledge");
+            });
+
+        modelBuilder.Entity("Sofa.Knowledge.Proposals.PlansGate", b =>
+            {
+                b.Property<Guid>("WorkItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("work_item_id");
+
+                b.Property<Guid?>("ByUserId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("by_user_id");
+
+                b.PrimitiveCollection<List<Guid>>("HeldBack")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("held_back");
+
+                b.Property<DateTimeOffset?>("LeftAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("left_at");
+
+                b.Property<Guid?>("LeftByRunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("left_by_run_id");
+
+                b.Property<string>("Outcome")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("outcome");
+
+                b.Property<int>("PlansHeard")
+                    .HasColumnType("integer")
+                    .HasColumnName("plans_heard");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("WorkItemId")
+                    .HasName("pk_plans_gates");
+
+                b.ToTable("plans_gates", "knowledge");
             });
 
         modelBuilder.Entity("Sofa.Knowledge.Reading.HeadRead", b =>
