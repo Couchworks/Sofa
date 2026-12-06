@@ -1,4 +1,5 @@
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 
 namespace Sofa.Contracts.Execution;
 
@@ -17,4 +18,7 @@ public sealed record RunEnded(
     IReadOnlyList<RaisedFinding>? Findings = null,
     IReadOnlyList<SettlementOfAFinding>? Settlements = null,
     IReadOnlyList<PlannedChild>? Children = null,
-    IReadOnlyList<ShowcaseCheck>? Checks = null);
+    IReadOnlyList<ShowcaseCheck>? Checks = null,
+    Guid? ProjectId = null,
+    string? WorkItemKey = null,
+    Proposals? Proposals = null);

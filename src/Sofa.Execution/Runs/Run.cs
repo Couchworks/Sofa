@@ -1,6 +1,7 @@
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 
 namespace Sofa.Execution.Runs;
 
@@ -29,6 +30,10 @@ public sealed class Run
     public List<PlannedChild>? Children { get; private set; }
 
     public List<ShowcaseCheck>? Checks { get; private set; }
+
+    public bool KeepsKnowledge { get; init; }
+
+    public Proposals? Proposals { get; private set; }
 
     public string? PreviewAddress { get; init; }
 
@@ -115,6 +120,7 @@ public sealed class Run
         StartsFrom = start.StartsFrom,
         AlsoPushes = [.. start.AlsoPushes ?? []],
         PreviewAddress = start.PreviewAddress,
+        KeepsKnowledge = start.KeepsKnowledge,
         RetryLimit = start.RetryLimit,
         RetriesLeft = start.RetryLimit,
         QueuedAt = now,
@@ -153,7 +159,8 @@ public sealed class Run
         IReadOnlyList<RaisedFinding>? findings = null,
         IReadOnlyList<SettlementOfAFinding>? settlements = null,
         IReadOnlyList<PlannedChild>? children = null,
-        IReadOnlyList<ShowcaseCheck>? checks = null)
+        IReadOnlyList<ShowcaseCheck>? checks = null,
+        Proposals? proposals = null)
     {
         if (!EndWhileRunning(RunState.Finished, why: null, now))
         {
@@ -165,6 +172,7 @@ public sealed class Run
         Settlements = settlements is { Count: > 0 } ? [.. settlements] : null;
         Children = children is { Count: > 0 } ? [.. children] : null;
         Checks = checks is { Count: > 0 } ? [.. checks] : null;
+        Proposals = proposals;
         return true;
     }
 
@@ -218,7 +226,8 @@ public sealed class Run
     public Run? RetryForAUser(Guid retryId, DateTimeOffset now) =>
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
-    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children, Checks);
+    public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children, Checks,
+        ProjectId, WorkItemKey, Proposals);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 
@@ -264,6 +273,7 @@ public sealed class Run
             PackageHosts = [.. PackageHosts],
             StartsFrom = StartsFrom,
             PreviewAddress = PreviewAddress,
+            KeepsKnowledge = KeepsKnowledge,
             RetryLimit = RetryLimit,
             RetriesLeft = retriesLeft,
             Attempt = Attempt + 1,
