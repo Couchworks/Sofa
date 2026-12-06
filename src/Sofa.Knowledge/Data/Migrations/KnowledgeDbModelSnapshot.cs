@@ -17,7 +17,7 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206115321_KeepBindingsAndWhatWasReadAtTheHead";
+    public override string LastMigrationId => "20261206153417_KeepProposals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -86,6 +86,86 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_bindings_workspace_id_connection_id");
 
                 b.ToTable("bindings", "knowledge");
+            });
+
+        modelBuilder.Entity("Sofa.Knowledge.Proposals.KeptProposal", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Decision")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("decision");
+
+                b.Property<string>("Phase")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("phase");
+
+                b.Property<int>("Place")
+                    .HasColumnType("integer")
+                    .HasColumnName("place");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
+
+                b.Property<DateTimeOffset>("ProposedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("proposed_at");
+
+                b.Property<string>("PullRequestUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("pull_request_url");
+
+                b.Property<string>("Reason")
+                    .HasMaxLength(10000)
+                    .HasColumnType("character varying(10000)")
+                    .HasColumnName("reason");
+
+                b.Property<Guid>("RunId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("run_id");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.Property<string>("Term")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("term");
+
+                b.Property<Guid>("WorkItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("work_item_id");
+
+                b.Property<string>("WorkItemKey")
+                    .HasMaxLength(21)
+                    .HasColumnType("character varying(21)")
+                    .HasColumnName("work_item_key");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_proposals");
+
+                b.HasIndex("ProjectId")
+                    .HasDatabaseName("ix_proposals_project_id");
+
+                b.HasIndex("WorkspaceId", "RunId")
+                    .HasDatabaseName("ix_proposals_workspace_id_run_id");
+
+                b.HasIndex("WorkspaceId", "WorkItemId")
+                    .HasDatabaseName("ix_proposals_workspace_id_work_item_id");
+
+                b.ToTable("proposals", "knowledge");
             });
 
         modelBuilder.Entity("Sofa.Knowledge.Reading.HeadRead", b =>

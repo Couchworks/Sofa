@@ -5,6 +5,7 @@ using Npgsql;
 using Sofa.Contracts;
 using Sofa.Knowledge.Data;
 using Sofa.Knowledge.GitHub;
+using Sofa.Knowledge.Proposals;
 using Sofa.Knowledge.Reading;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -18,6 +19,7 @@ builder.AddSofaMessaging(SofaServices.Knowledge, options =>
 [
     SofaEvents.GitHubEventReceived,
     SofaEvents.ProjectBound,
+    SofaEvents.RunEnded,
 ]);
 
 builder.Services.AddProblemDetails();
@@ -41,5 +43,6 @@ app.UseExceptionHandler();
 
 app.MapDefaultEndpoints();
 app.MapKnowledge();
+app.MapProposals();
 
 app.Run();
