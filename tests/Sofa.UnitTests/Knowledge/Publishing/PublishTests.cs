@@ -1,12 +1,8 @@
 using Sofa.Contracts.Code;
-using Sofa.Contracts.Execution;
-using Sofa.Contracts.Flow;
 using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Bindings;
-using Sofa.Knowledge.GitHub;
 using Sofa.Knowledge.Proposals;
 using Sofa.Knowledge.Publishing;
-using Sofa.Knowledge.Reading;
 using static Sofa.UnitTests.Contracts.Knowledge.ProposalRulesTests;
 
 namespace Sofa.UnitTests.Knowledge.Publishing;
@@ -21,31 +17,24 @@ public class PublishTests
     private static readonly DateTimeOffset Later = Now.AddMinutes(3);
     private static readonly Guid Ada = Guid.NewGuid();
 
-    private static readonly KeptBinding Binding = new()
-    {
-        ProjectId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectKey = "WEB", Keeps = true, ConnectionId = Guid.NewGuid(),
-        Repository = "acme/web", DecisionsFolder = "docs/adr/", GlossaryFile = "CONTEXT.md",
-    };
-
-    private static readonly KnowledgeOnGitHub AtTheHead = new(Head, Read: true, null, [new DecisionFile("0001-the-list.md", "# The list\n")]);
+    private static readonly KeptBinding Binding = PublishRulesTests.Binding;
 
     private static List<KeptProposal> Accepted()
     {
-        var proposals = KeptProposal.AllOf(new RunEnded(Guid.NewGuid(), Binding.WorkspaceId, Guid.NewGuid(), PhaseName.Spec, RunState.Finished, null, null, null,
-            "specified", null, ProjectId: Binding.ProjectId, WorkItemKey: "WEB-18", Proposals: new([SavedFiltersInStorage], [SavedFilter])), Now);
+        var proposals = PublishRulesTests.Proposed([SavedFiltersInStorage], [SavedFilter]);
         foreach (var proposal in proposals)
         {
             proposal.Accept(Ada, Now, null, null);
         }
 
-        return [.. proposals];
+        return proposals;
     }
 
     private static (Publish Publish, List<KeptProposal> Proposals, PublishKnowledge Sent) Sent()
     {
         var proposals = Accepted();
         var publish = Publish.Of(proposals, Now);
-        var sent = publish.Write(Binding, AtTheHead, proposals);
+        var sent = publish.Write(Binding, PublishRulesTests.Seeded, proposals);
         return (publish, proposals, sent);
     }
 
@@ -67,7 +56,7 @@ public class PublishTests
     {
         var (publish, proposals, sent) = Sent();
 
-        var written = PublishRules.Write(Binding, AtTheHead, proposals);
+        var written = PublishRules.Write(Binding, PublishRulesTests.Seeded, proposals);
         Assert.Equal(
             new PublishKnowledge(publish.Id, Binding.WorkspaceId, Binding.ProjectId, Binding.ConnectionId, "acme/web", "WEB-18", Head, written.Files,
                 PublishRules.TitleOf("WEB-18", proposals), PublishRules.BodyOf("WEB-18", proposals, written.Paths, Head)),

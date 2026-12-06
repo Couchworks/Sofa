@@ -24,15 +24,8 @@ public sealed class GitDataOnFake
         server.MapGet("/repos/{owner}/{repo}/git/commits/{sha}", (string owner, string repo, string sha, HttpRequest request) =>
             byTheInstallation(request) ? Results.Json(new { sha, tree = new { sha = $"{TreeOfCommit}{sha}" } }) : Results.Unauthorized());
 
-        server.MapPost("/repos/{owner}/{repo}/git/trees", async (string owner, string repo, HttpRequest request) =>
+        server.MapPost("/repos/{owner}/{repo}/git/trees", Making(byTheInstallation, (repository, making) =>
         {
-            if (!byTheInstallation(request))
-            {
-                return Results.Unauthorized();
-            }
-
-            var repository = $"{owner}/{repo}";
-            var making = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
             var baseTree = making.GetProperty("base_tree").GetString()!;
             var files = new Dictionary<string, string>(baseTree.StartsWith(TreeOfCommit, StringComparison.Ordinal)
                 ? filesAt(repository, baseTree[TreeOfCommit.Length..])
@@ -44,24 +37,23 @@ public sealed class GitDataOnFake
 
             var tree = $"{Interlocked.Increment(ref _lastTree) + 700_000:D40}".Replace('0', 'f');
             _trees[(repository, tree)] = files;
-            return Results.Json(new { sha = tree }, statusCode: StatusCodes.Status201Created);
-        });
+            return tree;
+        }));
 
-        server.MapPost("/repos/{owner}/{repo}/git/commits", async (string owner, string repo, HttpRequest request) =>
+        server.MapPost("/repos/{owner}/{repo}/git/commits", Making(byTheInstallation, (repository, making) =>
         {
-            if (!byTheInstallation(request))
-            {
-                return Results.Unauthorized();
-            }
-
-            var repository = $"{owner}/{repo}";
-            var making = await JsonSerializer.DeserializeAsync<JsonElement>(request.Body);
             var commit = $"{Interlocked.Increment(ref _lastCommit) + 600_000:D40}".Replace('0', 'd');
             var files = _trees.GetValueOrDefault((repository, making.GetProperty("tree").GetString()!), new Dictionary<string, string>());
             keepFiles(repository, commit, files);
             CommitsMade.Enqueue(new CommitMadeOnFake(repository, commit, making.GetProperty("message").GetString()!,
                 [.. making.GetProperty("parents").EnumerateArray().Select(parent => parent.GetString()!)], files));
-            return Results.Json(new { sha = commit }, statusCode: StatusCodes.Status201Created);
-        });
+            return commit;
+        }));
     }
+
+    private static Func<string, string, HttpRequest, Task<IResult>> Making(Func<HttpRequest, bool> byTheInstallation, Func<string, JsonElement, string> make) =>
+        async (owner, repo, request) => byTheInstallation(request)
+            ? Results.Json(new { sha = make($"{owner}/{repo}", await JsonSerializer.DeserializeAsync<JsonElement>(request.Body)) },
+                statusCode: StatusCodes.Status201Created)
+            : Results.Unauthorized();
 }

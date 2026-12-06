@@ -19,19 +19,19 @@ public class PublishRulesTests
 
     private static readonly DateTimeOffset Now = new(2026, 12, 6, 12, 0, 0, TimeSpan.Zero);
 
-    private static readonly KeptBinding Binding = new()
+    internal static readonly KeptBinding Binding = new()
     {
-        ProjectId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectKey = "WEB", Keeps = true, Repository = "acme/web",
+        ProjectId = Guid.NewGuid(), WorkspaceId = Guid.NewGuid(), ProjectKey = "WEB", Keeps = true, ConnectionId = Guid.NewGuid(), Repository = "acme/web",
         DecisionsFolder = "docs/adr/", GlossaryFile = "CONTEXT.md",
     };
 
-    private static readonly KnowledgeOnGitHub Seeded = new(Head, Read: true, Glossary,
+    internal static readonly KnowledgeOnGitHub Seeded = new(Head, Read: true, Glossary,
     [
         new DecisionFile("0001-the-list-keeps-its-filters-in-the-address.md", TheList),
         new DecisionFile("README.md", "# Decisions\n"),
     ]);
 
-    private static List<KeptProposal> Proposed(IReadOnlyList<ProposedDecision> decisions, IReadOnlyList<ProposedTerm>? terms = null) =>
+    internal static List<KeptProposal> Proposed(IReadOnlyList<ProposedDecision> decisions, IReadOnlyList<ProposedTerm>? terms = null) =>
     [
         .. KeptProposal.AllOf(new RunEnded(Guid.NewGuid(), Binding.WorkspaceId, Guid.NewGuid(), PhaseName.Plan, RunState.Finished, null, null, null, "planned", null,
             ProjectId: Binding.ProjectId, WorkItemKey: "WEB-18", Proposals: new(decisions, terms)), Now),
