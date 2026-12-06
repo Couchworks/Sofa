@@ -83,6 +83,11 @@
     "heading": "WEB-11"
   },
   {
+    "name": "work-item-at-its-gate-spec",
+    "path": "/work-items/WEB-11/spec",
+    "heading": "WEB-11"
+  },
+  {
     "name": "work-item-split-root-children",
     "path": "/work-items/WEB-7/children",
     "heading": "WEB-7"
@@ -90,6 +95,11 @@
   {
     "name": "work-item-reviewed-findings",
     "path": "/work-items/WEB-5/findings",
+    "heading": "WEB-5"
+  },
+  {
+    "name": "work-item-reviewed-plan",
+    "path": "/work-items/WEB-5/plan",
     "heading": "WEB-5"
   },
   {
