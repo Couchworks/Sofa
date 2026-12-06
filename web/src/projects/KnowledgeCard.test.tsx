@@ -12,13 +12,17 @@ const demo = { id: 'p1', ...theDemo, phases: theDefaultFlowWithItsPlanBy([], 0),
 const keeping = { ...demo, knowledge: { connectionId: 'c1', repository: 'acme/docs', decisionsFolder: 'docs/adr/', glossaryFile: 'CONTEXT.md' } }
 const project = `/api/workspaces/${workspaceId}/projects/DEMO`
 
-test('a Project keeps no Knowledge until an Admin turns it on, with the code Repository, docs/adr/ and CONTEXT.md filled in', async () => {
-  const { requests } = fakeGateway({
+function anAdminSettingKnowledgeOf(shown: object, saved: object) {
+  return fakeGateway({
     'GET /api/me': { body: me(true) },
-    [`GET ${project}`]: { body: demo },
+    [`GET ${project}`]: { body: shown },
     ...aConnectionReaching('acme/demo', 'acme/docs'),
-    [`PUT ${project}/knowledge`]: { body: { ...demo, knowledge: { connectionId: 'c1', repository: 'acme/demo', decisionsFolder: 'docs/adr/', glossaryFile: 'CONTEXT.md' } } },
+    [`PUT ${project}/knowledge`]: { body: saved },
   })
+}
+
+test('a Project keeps no Knowledge until an Admin turns it on, with the code Repository, docs/adr/ and CONTEXT.md filled in', async () => {
+  const { requests } = anAdminSettingKnowledgeOf(demo, { ...demo, knowledge: { ...keeping.knowledge, repository: 'acme/demo' } })
   renderAt('/projects/DEMO/settings')
 
   const card = await screen.findByRole('region', { name: 'Knowledge' })
@@ -32,12 +36,7 @@ test('a Project keeps no Knowledge until an Admin turns it on, with the code Rep
 })
 
 test('an Admin moves the Project’s Knowledge to another Repository the Connection reaches', async () => {
-  const { requests } = fakeGateway({
-    'GET /api/me': { body: me(true) },
-    [`GET ${project}`]: { body: demo },
-    ...aConnectionReaching('acme/demo', 'acme/docs'),
-    [`PUT ${project}/knowledge`]: { body: keeping },
-  })
+  const { requests } = anAdminSettingKnowledgeOf(demo, keeping)
   renderAt('/projects/DEMO/settings')
 
   const card = await screen.findByRole('region', { name: 'Knowledge' })
@@ -50,11 +49,7 @@ test('an Admin moves the Project’s Knowledge to another Repository the Connect
 })
 
 test('a Project keeping Knowledge shows where, and an Admin turns it off', async () => {
-  const { requests } = fakeGateway({
-    'GET /api/me': { body: me(true) },
-    [`GET ${project}`]: { body: keeping },
-    [`PUT ${project}/knowledge`]: { body: demo },
-  })
+  const { requests } = anAdminSettingKnowledgeOf(keeping, demo)
   renderAt('/projects/DEMO/settings')
 
   const card = await screen.findByRole('region', { name: 'Knowledge' })

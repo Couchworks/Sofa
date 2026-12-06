@@ -5,15 +5,14 @@ namespace Sofa.UnitTests.Knowledge.Bindings;
 
 public class BindingRulesTests
 {
-    private static readonly Guid Project = Guid.NewGuid();
-    private static readonly Guid Workspace = Guid.NewGuid();
-    private static readonly Guid Connection = Guid.NewGuid();
+    private static readonly (Guid Project, Guid Workspace, Guid Connection) Ids = (Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid());
+    private static readonly Guid Project = Ids.Project;
+    private static readonly Guid Workspace = Ids.Workspace;
+    private static readonly Guid Connection = Ids.Connection;
+    private static readonly KnowledgeBinding Defaults = new(Connection, "acme/web", "docs/adr/", "CONTEXT.md");
 
     private static ProjectBound Bound(long version, KnowledgeBinding? knowledge) =>
-        new(Project, Workspace, "WEB", new RequestProviderBinding(Connection, "acme/web", "sofa"),
-            new CodeProviderBinding(Connection, ["acme/web"]), version, Knowledge: knowledge);
-
-    private static readonly KnowledgeBinding Defaults = new(Connection, "acme/web", "docs/adr/", "CONTEXT.md");
+        new(Project, Workspace, "WEB", null, new CodeProviderBinding(Connection, ["acme/web"]), version, Knowledge: knowledge);
 
     [Fact]
     public void A_Projects_Knowledge_binding_is_copied_from_the_first_ProjectBound_heard_of()
