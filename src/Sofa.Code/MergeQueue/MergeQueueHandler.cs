@@ -130,6 +130,12 @@ public static class MergeQueueHandler
         }
 
         var token = await connections.ToChangeRefsOfAsync(next.ConnectionId, next.Repository, cancellation);
+        if (next.MainBranchAt is not null
+            && MergeQueueRules.MainBranchMovedSince(next, await gitHub.HeadOfBranchAsync(token, next.Repository, next.IntoBranch, cancellation)) is { } moved)
+        {
+            return await new CodesMergeQueue(db, time, logger).ConcludeAsync(next, MergeOutcome.MainBranchMoved, null, moved, null, cancellation);
+        }
+
         var asked = await gitHub.MergeAsync(token, next.Repository, next.Number, next.ExpectedHead, cancellation);
         logger.LogInformation("Code asked GitHub to merge {Key}'s pull request {Repository}#{Number} into {Branch} at {Head}: {Answer}",
             next.WorkItemKey, next.Repository, next.Number, next.IntoBranch, next.ExpectedHead, asked.Refusal ?? (asked.AlreadyMerged ? "already merged" : "accepted"));

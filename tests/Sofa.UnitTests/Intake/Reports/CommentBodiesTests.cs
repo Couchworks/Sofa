@@ -1,5 +1,6 @@
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
+using Sofa.Contracts.Knowledge;
 using Sofa.Intake.IssueState;
 using Sofa.Intake.Reports;
 
@@ -64,6 +65,28 @@ public class CommentBodiesTests
             ### Merged · DEMO-1
 
             https://github.com/acme/demo/pull/7 is merged, so DEMO-1 is done.
+
+            [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
+            """, body);
+    }
+
+    [Fact]
+    public void A_Publish_is_reported_naming_each_proposal_with_a_link_to_its_file()
+    {
+        var body = CommentBodies.PublishReport("DEMO-1", "https://github.com/acme/demo/pull/41",
+        [
+            new PublishedProposal("Decision: Saved filters live in the browser's storage", "docs/adr/0002-saved-filters.md",
+                "https://github.com/acme/demo/blob/e0e0e0e/docs/adr/0002-saved-filters.md"),
+            new PublishedProposal("Term: Saved filter", "CONTEXT.md", "https://github.com/acme/demo/blob/e0e0e0e/CONTEXT.md"),
+        ], InSofa);
+
+        Assert.Equal("""
+            ### Published · DEMO-1
+
+            What was accepted of DEMO-1's proposals is in the Project's Knowledge, merged with https://github.com/acme/demo/pull/41:
+
+            - Decision: Saved filters live in the browser's storage, in [docs/adr/0002-saved-filters.md](https://github.com/acme/demo/blob/e0e0e0e/docs/adr/0002-saved-filters.md)
+            - Term: Saved filter, in [CONTEXT.md](https://github.com/acme/demo/blob/e0e0e0e/CONTEXT.md)
 
             [See DEMO-1 in Sofa](https://sofa.example.com/work-items/DEMO-1)
             """, body);

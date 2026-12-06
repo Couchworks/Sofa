@@ -1,5 +1,6 @@
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
+using Sofa.Contracts.Knowledge;
 
 namespace Sofa.Intake.Reports;
 
@@ -72,6 +73,17 @@ public static class CommentBodies
         ValidationStanding.Unverified => $", Unverified: it waits for a User to validate it in Sofa, and Accept it or file a Correction.",
         _ => ".",
     };
+
+    public static string PublishReport(string workItemKey, string pullRequestUrl, IReadOnlyList<PublishedProposal> proposals, Uri inSofa) =>
+        $"""
+        ### Published · {workItemKey}
+
+        What was accepted of {workItemKey}'s proposals is in the Project's Knowledge, merged with {pullRequestUrl}:
+
+        {string.Join('\n', proposals.Select(p => $"- {Trimmed(p.Heading)}, in [{p.Path}]({p.Url})"))}
+
+        [See {workItemKey} in Sofa]({inSofa})
+        """;
 
     public static string ValidationReport(string workItemKey, ValidationReportKind kind, string head, string by, Uri guideInSofa, string? with = null,
         bool afterItsMerge = false) =>

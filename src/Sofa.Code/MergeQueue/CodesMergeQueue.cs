@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Code.Bindings;
 using Sofa.Code.Data;
 using Sofa.Code.GitHub;
+using Sofa.Code.Publishes;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Contracts.Code;
@@ -41,7 +42,12 @@ public sealed class CodesMergeQueue(CodeDb db, TimeProvider time, ILogger logger
             db.PushesByCode.Add(PushByCode.Leaving(queued.Repository, PushRules.Branches + queued.IntoBranch, mergeCommit, CodesPush.Merge, time.GetUtcNow()));
         }
 
-        var kept = await db.PullRequests.SingleOrDefaultAsync(
+        if (queued.PublishId is { } publishId)
+        {
+            outgoing.AddRange(await new CodesPublishes(db, time, logger).ConcludeAsync(publishId, outcome, why, mergeCommit, cancellation));
+        }
+
+        var kept = queued.PublishId is not null ? null : await db.PullRequests.SingleOrDefaultAsync(
             p => p.ProjectId == queued.ProjectId && p.Repository == queued.Repository && p.Number == queued.Number, cancellation);
         if (outcome == MergeOutcome.Merged && read is not null && kept is not null
             && await db.Bindings.FindAsync([queued.ProjectId], cancellation) is { } binding

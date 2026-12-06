@@ -10,7 +10,8 @@ public class MergeQueueRulesTests
     private const string MovedHead = "5555555555555555555555555555555555555555";
     private static readonly DateTimeOffset Now = new(2026, 11, 30, 12, 0, 0, TimeSpan.Zero);
 
-    public static QueuedMerge Queued(string into, DateTimeOffset? queuedAt = null, DateTimeOffset? mergingSince = null, long number = 7) => new()
+    public static QueuedMerge Queued(
+        string into, DateTimeOffset? queuedAt = null, DateTimeOffset? mergingSince = null, long number = 7, string? mainBranchAt = null) => new()
     {
         Id = Guid.NewGuid(),
         WorkspaceId = Guid.NewGuid(),
@@ -23,6 +24,7 @@ public class MergeQueueRulesTests
         ExpectedHead = Head,
         QueuedAt = queuedAt ?? Now,
         MergingSince = mergingSince,
+        MainBranchAt = mainBranchAt,
     };
 
     private static PullRequestOnGitHub Read(
@@ -109,5 +111,28 @@ public class MergeQueueRulesTests
         Assert.Equal(MergeRefusal.HeadMoved, MergeQueueRules.RefusalOf(MergeOutcome.HeadMoved));
         Assert.Equal(MergeRefusal.Conflicting, MergeQueueRules.RefusalOf(MergeOutcome.Conflicting));
         Assert.Equal(MergeRefusal.NotMerged, MergeQueueRules.RefusalOf(MergeOutcome.NotMerged));
+    }
+
+    [Fact]
+    public void A_Publish_merges_only_while_the_main_branch_is_at_the_head_its_files_were_written_from()
+    {
+        var publish = Queued("main", mainBranchAt: Head);
+
+        Assert.Null(MergeQueueRules.MainBranchMovedSince(publish, Head));
+        Assert.Equal("The main branch moved from 4444444 to 5555555 since the Publish was written, so it is written again.",
+            MergeQueueRules.MainBranchMovedSince(publish, MovedHead));
+        Assert.Equal("The main branch moved from 4444444 to none since the Publish was written, so it is written again.",
+            MergeQueueRules.MainBranchMovedSince(publish, null));
+        Assert.Null(MergeQueueRules.MainBranchMovedSince(Queued("main"), MovedHead));
+    }
+
+    [Fact]
+    public void A_merge_GitHub_refuses_is_explained_by_GitHubs_message_or_else_its_whole_answer()
+    {
+        Assert.Equal("GitHub answered 405 to merging it: At least 1 approving review is required by reviewers with write access.",
+            MergeQueueRules.WhyGitHubRefused(405,
+                """{"message":"At least 1 approving review is required by reviewers with write access.","documentation_url":"https://docs.github.com/rest","status":"405"}"""));
+        Assert.Equal("GitHub answered 502 to merging it: Bad gateway", MergeQueueRules.WhyGitHubRefused(502, "Bad gateway"));
+        Assert.Equal("GitHub answered 422 to merging it: []", MergeQueueRules.WhyGitHubRefused(422, "[]"));
     }
 }

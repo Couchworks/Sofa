@@ -7,4 +7,5 @@ public enum MergeOutcome
     Conflicting,
     StillMerging,
     NotMerged,
+    MainBranchMoved,
 }

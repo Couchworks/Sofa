@@ -53,7 +53,8 @@ public sealed class TestProposals(SofaApp sofa)
         string Title,
         bool WaitsAtTheGate,
         bool Edited,
-        Guid? DecidedByUserId);
+        Guid? DecidedByUserId,
+        string? PullRequestUrl = null);
 
     public sealed record ProposedDecision(string Title, string Context, string Decision, string ConsideredOptions, string Consequences, int? Supersedes);
 

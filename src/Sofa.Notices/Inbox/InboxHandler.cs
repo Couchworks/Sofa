@@ -78,6 +78,31 @@ public static class InboxHandler
     public static Task<OutgoingMessages> Handle(ProposalNoLongerAwaitsUser settled, NoticesDb db, CancellationToken cancellation) =>
         SettleAsync(settled.ProposalId, settled.WorkspaceId, settled.At, db, cancellation);
 
+    public static async Task<OutgoingMessages> Handle(
+        PublishAwaitsAdmin awaits, NoticesDb db, ILogger<PublishAwaitsAdmin> logger, CancellationToken cancellation)
+    {
+        var heard = await db.HeardWaits.FindAsync([awaits.PublishId], cancellation);
+        if (heard is null)
+        {
+            db.HeardWaits.Add(new HeardWait { WaitId = awaits.PublishId, WorkspaceId = awaits.WorkspaceId });
+        }
+
+        if (!InboxRules.StillAwaited(heard)
+            || await db.InboxItems.AnyAsync(i => i.Kind == InboxItemKind.PublishRefused && i.SubjectId == awaits.PublishId, cancellation))
+        {
+            return [];
+        }
+
+        var item = InboxRules.ItemFor(awaits);
+        db.InboxItems.Add(item);
+        logger.LogInformation("Put {Key}'s Publish {PublishId} in the Inbox of Workspace {WorkspaceId}'s Admins: {Why}",
+            awaits.WorkItemKey, awaits.PublishId, awaits.WorkspaceId, awaits.Why);
+        return [InboxRules.ChangeOf(item)];
+    }
+
+    public static Task<OutgoingMessages> Handle(PublishNoLongerAwaitsAdmin settled, NoticesDb db, CancellationToken cancellation) =>
+        SettleAsync(settled.PublishId, settled.WorkspaceId, settled.At, db, cancellation);
+
     private static async Task<OutgoingMessages> SettleAsync(Guid waitId, Guid workspaceId, DateTimeOffset at, NoticesDb db, CancellationToken cancellation)
     {
         var heard = await db.HeardWaits.FindAsync([waitId], cancellation);

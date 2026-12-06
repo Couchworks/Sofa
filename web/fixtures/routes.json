@@ -265,6 +265,11 @@
     "heading": "Inbox"
   },
   {
+    "name": "inbox-publish-refused-open",
+    "path": "/inbox/01a23910-0000-7000-8000-0000000000c1",
+    "heading": "Inbox"
+  },
+  {
     "name": "work-item-at-its-gate-edit-a-proposal",
     "path": "/work-items/WEB-11",
     "heading": "WEB-11",

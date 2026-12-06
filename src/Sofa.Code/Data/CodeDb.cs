@@ -3,6 +3,7 @@ using Npgsql;
 using Sofa.Code.Bindings;
 using Sofa.Code.MergeQueue;
 using Sofa.Code.Previews;
+using Sofa.Code.Publishes;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Code.Repositories;
@@ -27,6 +28,8 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
     public DbSet<IntegrationBranchUnderMerge> IntegrationBranchesUnderMerge => Set<IntegrationBranchUnderMerge>();
 
     public DbSet<KeptPreviewStatus> PreviewStatuses => Set<KeptPreviewStatus>();
+
+    public DbSet<KeptPublish> Publishes => Set<KeptPublish>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -111,6 +114,7 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             queued.Property(q => q.WorkItemKey).HasMaxLength(21);
             queued.Property(q => q.IntoBranch).HasMaxLength(255);
             queued.Property(q => q.ExpectedHead).HasMaxLength(40);
+            queued.Property(q => q.MainBranchAt).HasMaxLength(40);
             queued.Property(q => q.Version).IsRowVersion();
             queued.HasIndex(q => new { q.ProjectId, q.Repository, q.Number }).IsUnique();
             queued.HasIndex(q => new { q.Repository, q.IntoBranch }).IsUnique().HasFilter("merging_since is not null");
@@ -128,6 +132,22 @@ public sealed class CodeDb(DbContextOptions<CodeDb> options) : DbContext(options
             status.Property(s => s.LogUrl).HasMaxLength(2048);
             status.Property(s => s.Description).HasMaxLength(500);
             status.HasIndex(s => new { s.Repository, s.Environment, s.Commit }).IsUnique();
+        });
+
+        model.Entity<KeptPublish>(publish =>
+        {
+            publish.ToTable("publishes");
+            publish.Property(p => p.Id).ValueGeneratedNever();
+            publish.Property(p => p.Repository).HasMaxLength(140);
+            publish.Property(p => p.WorkItemKey).HasMaxLength(21);
+            publish.Property(p => p.Branch).HasMaxLength(255);
+            publish.Property(p => p.FromHead).HasMaxLength(40);
+            publish.Property(p => p.Commit).HasMaxLength(40);
+            publish.Property(p => p.Title).HasMaxLength(1024);
+            publish.Property(p => p.State).HasConversion<string>().HasMaxLength(20);
+            publish.Property(p => p.Url).HasMaxLength(500);
+            publish.Property(p => p.Version).IsRowVersion();
+            publish.HasIndex(p => new { p.Repository, p.Number });
         });
     }
 }

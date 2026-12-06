@@ -153,6 +153,18 @@
    "detail": "Term: Saved filter",
    "url": "/work-items/WEB-11",
    "raisedAt": "2026-12-02T10:12:00Z"
+  },
+  {
+   "id": "01a23910-0000-7000-8000-0000000000c1",
+   "kind": "PublishRefused",
+   "for": "TheWorkspacesAdmins",
+   "subjectId": "01a23880-0000-7000-8000-00000000c001",
+   "projectKey": "WEB",
+   "workItemKey": "WEB-11",
+   "title": "Not Published: Publish WEB-11's decision: Saved filters live in the browser's storage",
+   "detail": "Sofa couldn't merge it: GitHub answered 405 to merging it: At least 1 approving review is required by reviewers with write access. Merge its pull request on GitHub to Publish it.",
+   "url": "https://github.com/Couchworks/sofa-trial-web/pull/31",
+   "raisedAt": "2026-12-02T10:20:00Z"
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-6": {

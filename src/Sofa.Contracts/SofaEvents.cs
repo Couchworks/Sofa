@@ -30,4 +30,7 @@ public static class SofaEvents
     public const string PlanLeftItsGate = "plan-left-its-gate";
     public const string ProposalAwaitsUser = "proposal-awaits-user";
     public const string ProposalNoLongerAwaitsUser = "proposal-no-longer-awaits-user";
+    public const string KnowledgePublished = "knowledge-published";
+    public const string PublishAwaitsAdmin = "publish-awaits-admin";
+    public const string PublishNoLongerAwaitsAdmin = "publish-no-longer-awaits-admin";
 }

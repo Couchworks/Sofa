@@ -17,7 +17,7 @@ partial class CodeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205115011_MakeABlockedRequestsIntegrationBranch";
+    public override string LastMigrationId => "20261206183218_KeepPublishesAndTheHeadTheyWereWrittenFrom";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -132,6 +132,11 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(255)")
                     .HasColumnName("into_branch");
 
+                b.Property<string>("MainBranchAt")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("main_branch_at");
+
                 b.Property<DateTimeOffset?>("MergingSince")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("merging_since");
@@ -143,6 +148,10 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("project_id");
+
+                b.Property<Guid?>("PublishId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("publish_id");
 
                 b.Property<DateTimeOffset>("QueuedAt")
                     .HasColumnType("timestamp with time zone")
@@ -246,6 +255,99 @@ partial class CodeDbModelSnapshot : ModelSnapshot
                     .HasDatabaseName("ix_preview_statuses_repository_environment_commit");
 
                 b.ToTable("preview_statuses", "code");
+            });
+
+        modelBuilder.Entity("Sofa.Code.Publishes.KeptPublish", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<string>("Body")
+                    .IsRequired()
+                    .HasColumnType("text")
+                    .HasColumnName("body");
+
+                b.Property<string>("Branch")
+                    .IsRequired()
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("branch");
+
+                b.Property<string>("Commit")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("commit");
+
+                b.Property<DateTimeOffset>("CommittedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("committed_at");
+
+                b.Property<Guid>("ConnectionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("connection_id");
+
+                b.Property<string>("FromHead")
+                    .IsRequired()
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("from_head");
+
+                b.Property<long?>("Number")
+                    .HasColumnType("bigint")
+                    .HasColumnName("number");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
+
+                b.Property<string>("Repository")
+                    .IsRequired()
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("repository");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("title");
+
+                b.Property<string>("Url")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("url");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("WorkItemKey")
+                    .IsRequired()
+                    .HasMaxLength(21)
+                    .HasColumnType("character varying(21)")
+                    .HasColumnName("work_item_key");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.HasKey("Id")
+                    .HasName("pk_publishes");
+
+                b.HasIndex("Repository", "Number")
+                    .HasDatabaseName("ix_publishes_repository_number");
+
+                b.ToTable("publishes", "code");
             });
 
         modelBuilder.Entity("Sofa.Code.PullRequests.KeptPullRequest", b =>

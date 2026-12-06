@@ -5,6 +5,7 @@ using Sofa.Contracts;
 using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Bindings;
 using Sofa.Knowledge.Proposals;
+using Sofa.Knowledge.Publishing;
 using Sofa.Knowledge.Reading;
 
 namespace Sofa.Knowledge.Data;
@@ -17,6 +18,7 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
     public DbSet<HeadRead> Reads => Set<HeadRead>();
     public DbSet<KeptProposal> Proposals => Set<KeptProposal>();
     public DbSet<PlansGate> PlansGates => Set<PlansGate>();
+    public DbSet<Publish> Publishes => Set<Publish>();
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
@@ -79,6 +81,19 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
             gate.Property(g => g.WorkItemId).ValueGeneratedNever();
             gate.Property(g => g.Outcome).HasConversion<string>().HasMaxLength(20);
             gate.Property(g => g.Version).IsRowVersion();
+        });
+
+        model.Entity<Publish>(publish =>
+        {
+            publish.Property(p => p.Id).ValueGeneratedNever();
+            publish.Property(p => p.WorkItemKey).HasMaxLength(21);
+            publish.Property(p => p.State).HasConversion<string>().HasMaxLength(20);
+            publish.Property(p => p.Title).HasMaxLength(1024);
+            publish.Property(p => p.FromHead).HasMaxLength(40);
+            publish.Property(p => p.PullRequestUrl).HasMaxLength(500);
+            publish.Property(p => p.Version).IsRowVersion();
+            publish.ComplexCollection(p => p.Paths, paths => paths.ToJson());
+            publish.HasIndex(p => new { p.WorkspaceId, p.WorkItemId });
         });
     }
 }

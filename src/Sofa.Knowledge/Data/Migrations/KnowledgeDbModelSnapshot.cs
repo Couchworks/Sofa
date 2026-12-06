@@ -17,7 +17,7 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206171442_KeepHowProposalsAreSettledAndThePlansGate";
+    public override string LastMigrationId => "20261206183220_KeepPublishesOfAcceptedProposals";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -132,6 +132,10 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("proposed_at");
 
+                b.Property<Guid?>("PublishId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("publish_id");
+
                 b.Property<string>("PullRequestUrl")
                     .HasMaxLength(500)
                     .HasColumnType("character varying(500)")
@@ -237,6 +241,105 @@ partial class KnowledgeDbModelSnapshot : ModelSnapshot
                     .HasName("pk_plans_gates");
 
                 b.ToTable("plans_gates", "knowledge");
+            });
+
+        modelBuilder.Entity("Sofa.Knowledge.Publishing.Publish", b =>
+            {
+                b.Property<Guid>("Id")
+                    .HasColumnType("uuid")
+                    .HasColumnName("id");
+
+                b.Property<DateTimeOffset?>("ConcludedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("concluded_at");
+
+                b.Property<string>("FromHead")
+                    .HasMaxLength(40)
+                    .HasColumnType("character varying(40)")
+                    .HasColumnName("from_head");
+
+                b.Property<Guid>("ProjectId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("project_id");
+
+                b.PrimitiveCollection<List<Guid>>("ProposalIds")
+                    .IsRequired()
+                    .HasColumnType("uuid[]")
+                    .HasColumnName("proposal_ids");
+
+                b.Property<string>("PullRequestUrl")
+                    .HasMaxLength(500)
+                    .HasColumnType("character varying(500)")
+                    .HasColumnName("pull_request_url");
+
+                b.Property<DateTimeOffset?>("RefusedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("refused_at");
+
+                b.Property<Guid?>("Replaces")
+                    .HasColumnType("uuid")
+                    .HasColumnName("replaces");
+
+                b.Property<DateTimeOffset>("StartedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("started_at");
+
+                b.Property<string>("State")
+                    .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("state");
+
+                b.Property<string>("Title")
+                    .IsRequired()
+                    .HasMaxLength(1024)
+                    .HasColumnType("character varying(1024)")
+                    .HasColumnName("title");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<string>("WhyRefused")
+                    .HasColumnType("text")
+                    .HasColumnName("why_refused");
+
+                b.Property<Guid>("WorkItemId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("work_item_id");
+
+                b.Property<string>("WorkItemKey")
+                    .HasMaxLength(21)
+                    .HasColumnType("character varying(21)")
+                    .HasColumnName("work_item_key");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.ComplexCollection(typeof(List<Dictionary<string, object>>), "Paths", "Sofa.Knowledge.Publishing.Publish.Paths#PublishedPath", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<string>("Path")
+                            .IsRequired();
+
+                        b1.Property<Guid>("ProposalId");
+
+                        b1
+                            .ToJson("paths")
+                            .HasColumnType("jsonb");
+                    });
+
+                b.HasKey("Id")
+                    .HasName("pk_publishes");
+
+                b.HasIndex("WorkspaceId", "WorkItemId")
+                    .HasDatabaseName("ix_publishes_workspace_id_work_item_id");
+
+                b.ToTable("publishes", "knowledge");
             });
 
         modelBuilder.Entity("Sofa.Knowledge.Reading.HeadRead", b =>

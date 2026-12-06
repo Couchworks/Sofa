@@ -5,4 +5,5 @@ public enum CodesPush
     Undoing,
     IntegrationBranch,
     Merge,
+    Publish,
 }

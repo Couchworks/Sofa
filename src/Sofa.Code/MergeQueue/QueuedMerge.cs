@@ -24,5 +24,9 @@ public sealed class QueuedMerge
 
     public DateTimeOffset? MergingSince { get; set; }
 
+    public Guid? PublishId { get; init; }
+
+    public string? MainBranchAt { get; init; }
+
     public uint Version { get; private set; }
 }

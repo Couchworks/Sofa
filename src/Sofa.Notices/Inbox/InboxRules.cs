@@ -87,6 +87,22 @@ public static class InboxRules
         RaisedAt = awaits.Since,
     };
 
+    public static InboxItem ItemFor(PublishAwaitsAdmin awaits) => new()
+    {
+        Id = Guid.CreateVersion7(),
+        WorkspaceId = awaits.WorkspaceId,
+        Kind = InboxItemKind.PublishRefused,
+        For = InboxAudience.TheWorkspacesAdmins,
+        SubjectId = awaits.PublishId,
+        ProjectId = awaits.ProjectId,
+        ProjectKey = awaits.ProjectKey,
+        WorkItemKey = awaits.WorkItemKey,
+        Title = $"Not Published: {awaits.Title}",
+        Detail = DetailOf($"Sofa couldn't merge it: {awaits.Why.Trim().TrimEnd('.')}. Merge its pull request on GitHub to Publish it."),
+        Url = awaits.PullRequestUrl,
+        RaisedAt = awaits.Since,
+    };
+
     public static HeardWait Settled(HeardWait? heard, Guid waitId, Guid workspaceId, DateTimeOffset at)
     {
         if (heard is null)

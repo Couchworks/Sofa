@@ -110,4 +110,19 @@ public class InboxRulesTests
         Assert.Equal(("WEB", "WEB-15", "/work-items/WEB-15", Now), (item.ProjectKey, item.WorkItemKey, item.Url, item.RaisedAt));
         Assert.Equal(new InboxChanged(awaits.WorkspaceId, null), InboxRules.ChangeOf(item));
     }
+
+    [Fact]
+    public void A_Publish_whose_merge_GitHub_refused_waits_for_the_Workspaces_Admins_with_its_pull_request()
+    {
+        var awaits = new PublishAwaitsAdmin(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "WEB", "WEB-15", "Publish WEB-15's decision: Saved filters",
+            "GitHub answered 405 to merging it: a review is required.", "https://github.com/acme/web/pull/41", Now);
+
+        var item = InboxRules.ItemFor(awaits);
+
+        Assert.Equal((InboxItemKind.PublishRefused, InboxAudience.TheWorkspacesAdmins, (Guid?)null, awaits.PublishId, "Not Published: Publish WEB-15's decision: Saved filters"),
+            (item.Kind, item.For, item.UserId, item.SubjectId, item.Title));
+        Assert.Equal("Sofa couldn't merge it: GitHub answered 405 to merging it: a review is required. Merge its pull request on GitHub to Publish it.", item.Detail);
+        Assert.Equal(("WEB", "WEB-15", "https://github.com/acme/web/pull/41", Now), (item.ProjectKey, item.WorkItemKey, item.Url, item.RaisedAt));
+        Assert.Equal(new InboxChanged(awaits.WorkspaceId, null), InboxRules.ChangeOf(item));
+    }
 }

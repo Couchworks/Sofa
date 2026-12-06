@@ -1,12 +1,16 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Sofa.Code.MergeQueue;
+using Sofa.Contracts.Code;
 
 namespace Sofa.Code.GitHub;
 
 public sealed class GitHubRepositories(HttpClient gitHub)
 {
     public const string NoCommit = "0000000000000000000000000000000000000000";
+
+    private const string AFile = "100644";
 
     private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
     {
@@ -83,6 +87,43 @@ public sealed class GitHubRepositories(HttpClient gitHub)
         return (await response.Content.ReadFromJsonAsync<RefOnGitHub>(Json, cancellation))?.Object?.Sha;
     }
 
+    public async Task<string> TreeOfCommitAsync(string token, string repository, string commit, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Get, $"repos/{repository}/git/commits/{commit}");
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+        return (await response.Content.ReadFromJsonAsync<CommitOnGitHub>(Json, cancellation))?.Tree.Sha
+            ?? throw new InvalidOperationException($"GitHub named no tree of {commit} in {repository}.");
+    }
+
+    public async Task<string> CreateTreeAsync(
+        string token, string repository, string baseTree, IReadOnlyList<KnowledgeFile> files, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Post, $"repos/{repository}/git/trees");
+        request.Content = JsonContent.Create(new
+        {
+            base_tree = baseTree,
+            tree = files.Select(file => new { path = file.Path, mode = AFile, type = "blob", content = file.Content }),
+        });
+        return await ShaOfAsync(request, cancellation);
+    }
+
+    public async Task<string> CreateCommitAsync(
+        string token, string repository, string message, string tree, string parent, CancellationToken cancellation)
+    {
+        using var request = As(token, HttpMethod.Post, $"repos/{repository}/git/commits");
+        request.Content = JsonContent.Create(new { message, tree, parents = new[] { parent } });
+        return await ShaOfAsync(request, cancellation);
+    }
+
+    private async Task<string> ShaOfAsync(HttpRequestMessage request, CancellationToken cancellation)
+    {
+        using var response = await gitHub.SendAsync(request, cancellation);
+        await EnsureSucceeded(response, cancellation);
+        return (await response.Content.ReadFromJsonAsync<GitObjectOnGitHub>(Json, cancellation))?.Sha
+            ?? throw new InvalidOperationException($"GitHub named nothing it made for {request.RequestUri}.");
+    }
+
     public async Task<BranchMerged> MergeBranchAsync(
         string token, string repository, string into, string branch, string message, CancellationToken cancellation)
     {
@@ -110,7 +151,7 @@ public sealed class GitHubRepositories(HttpClient gitHub)
             HttpStatusCode.Accepted or HttpStatusCode.Conflict => new MergeAsked(true, false, null),
             HttpStatusCode.OK => new MergeAsked(true, true, null),
             _ => new MergeAsked(false, false,
-                $"GitHub answered {(int)response.StatusCode} to merging it: {await response.Content.ReadAsStringAsync(cancellation)}"),
+                MergeQueueRules.WhyGitHubRefused((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellation))),
         };
     }
 
