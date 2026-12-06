@@ -159,4 +159,53 @@ public class ProjectRulesTests
         Assert.NotNull(ProjectRules.PreviewEnvironmentOf(new string('p', 256)).Problem);
         Assert.Null(ProjectRules.PreviewEnvironmentOf(new string('p', 255)).Problem);
     }
+
+    private static readonly CodeProviderBinding WebsCode = new(Connection, ["acme/web", "acme/api"]);
+
+    private static readonly string[] Reached = ["acme/web", "acme/api", "acme/Docs"];
+
+    private static SetKnowledge Knowledge(string? repository = null, string? folder = null, string? glossary = null, bool keeps = true) =>
+        new(Guid.NewGuid(), "WEB", keeps, repository, folder, glossary);
+
+    [Fact]
+    public void Knowledge_left_blank_lives_in_the_Projects_first_code_Repository_in_docs_adr_and_CONTEXT_md()
+    {
+        var (binding, problem) = ProjectRules.KnowledgeOf(Knowledge(" ", "", null), WebsCode, Reached);
+
+        Assert.Null(problem);
+        Assert.Equal(new KnowledgeBinding(Connection, "acme/web", "docs/adr/", "CONTEXT.md"), binding);
+    }
+
+    [Fact]
+    public void Knowledge_turned_off_is_no_binding_at_all()
+    {
+        Assert.Equal((null, null), ProjectRules.KnowledgeOf(Knowledge("acme/web", keeps: false), WebsCode, Reached));
+    }
+
+    [Fact]
+    public void Knowledge_is_named_as_the_Connection_names_its_Repository_its_folder_ending_in_a_slash()
+    {
+        var (binding, problem) = ProjectRules.KnowledgeOf(Knowledge(" acme/docs ", " decisions ", " docs/GLOSSARY.md "), WebsCode, Reached);
+
+        Assert.Null(problem);
+        Assert.Equal(new KnowledgeBinding(Connection, "acme/Docs", "decisions/", "docs/GLOSSARY.md"), binding);
+    }
+
+    [Fact]
+    public void Knowledge_in_a_Repository_the_Connection_doesnt_reach_is_refused()
+    {
+        Assert.Equal("The Connection doesn't reach acme/elsewhere.", ProjectRules.KnowledgeOf(Knowledge("acme/elsewhere"), WebsCode, Reached).Problem);
+    }
+
+    [Theory]
+    [InlineData("not a repository", null, null)]
+    [InlineData(null, "/docs/adr/", null)]
+    [InlineData(null, "docs/../adr", null)]
+    [InlineData(null, null, "docs/")]
+    [InlineData(null, null, "./CONTEXT.md")]
+    [InlineData(null, null, "/CONTEXT.md")]
+    public void Knowledge_outside_a_Repository_or_its_paths_is_refused(string? repository, string? folder, string? glossary)
+    {
+        Assert.NotNull(ProjectRules.KnowledgeOf(Knowledge(repository, folder, glossary), WebsCode, Reached).Problem);
+    }
 }

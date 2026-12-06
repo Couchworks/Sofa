@@ -225,4 +225,39 @@ public class DefaultFlowTests
         plan.PanelAgentIds = [];
         return (older, olderPhases);
     }
+
+    [Theory]
+    [InlineData(PhaseName.Spec)]
+    [InlineData(PhaseName.Plan)]
+    [InlineData(PhaseName.Review)]
+    public void Spec_Plan_and_Review_ask_the_Agent_to_follow_what_is_decided_and_use_the_glossarys_Terms(PhaseName phase)
+    {
+        var instructions = DefaultFlow.InstructionsFor(phase);
+
+        Assert.Contains("follow what its decisions decide", instructions);
+        Assert.Contains("glossary's Terms", instructions);
+    }
+
+    [Theory]
+    [InlineData(PhaseName.Spec)]
+    [InlineData(PhaseName.Plan)]
+    [InlineData(PhaseName.Review)]
+    public void A_Phase_of_an_older_Project_still_on_the_earlier_default_instructions_gets_the_new_ones(PhaseName phase)
+    {
+        var older = Default.Phases.Single(p => p.Name == phase);
+        older.Instructions = EarlierDefaultInstructions.Of(phase)!;
+
+        Assert.Equal([phase], EarlierDefaultInstructions.BringUpToDate([older]).Select(p => p.Name));
+        Assert.Equal(DefaultFlow.InstructionsFor(phase), older.Instructions);
+    }
+
+    [Fact]
+    public void A_Phase_whose_instructions_a_User_changed_keeps_them()
+    {
+        var changed = Default.Phases.Single(p => p.Name == PhaseName.Spec);
+        changed.Instructions = "Write a short spec.";
+
+        Assert.Empty(EarlierDefaultInstructions.BringUpToDate([changed]));
+        Assert.Equal("Write a short spec.", changed.Instructions);
+    }
 }

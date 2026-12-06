@@ -75,6 +75,9 @@ public sealed class SofaApp : IAsyncLifetime
         builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Code)
             .WithEnvironment("GitHub__ApiAddress", GitHub.ApiAddress.ToString());
 
+        builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Knowledge)
+            .WithEnvironment("GitHub__ApiAddress", GitHub.ApiAddress.ToString());
+
         builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Flow)
             .WithEnvironment("Previews__WaitAtMost", PreviewWaitsAtMost.ToString());
 

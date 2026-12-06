@@ -7,6 +7,7 @@ using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Hosting.Server;
 using Microsoft.AspNetCore.Hosting.Server.Features;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -90,6 +91,8 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Bex = new(5063, "bex-gh", "Bex", "bex@example.com");
     public static readonly GitHubAccountOnFake Cid = new(5064, "cid-gh", "Cid", "cid@example.com");
     public static readonly GitHubAccountOnFake Dot = new(5065, "dot-gh", "Dot", "dot@example.com");
+    public static readonly GitHubAccountOnFake Eli = new(5066, "eli-gh", "Eli", "eli@example.com");
+    public static readonly GitHubAccountOnFake Fox = new(5067, "fox-gh", "Fox", "fox@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -104,10 +107,11 @@ public sealed class FakeGitHub : IAsyncDisposable
         new("acme/fixes", Private: true),
         new("acme/stacks", Private: true),
         new("acme/follow", Private: true),
+        new("acme/knows", Private: true),
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -152,6 +156,14 @@ public sealed class FakeGitHub : IAsyncDisposable
 
     private readonly ConcurrentDictionary<(string Repository, string Branch), string> _branchHeads = new();
 
+    private readonly ConcurrentDictionary<string, string> _mainHeads = new();
+
+    private readonly ConcurrentDictionary<(string Repository, string Commit), IReadOnlyDictionary<string, string>> _files = new();
+
+    private long _lastCommitToMain;
+
+    public ConcurrentQueue<ContentReadOnFake> ContentsRead { get; } = new();
+
     private long _lastOpenedPullRequestNumber = 70_000;
 
     private long _lastMergeCommit;
@@ -159,7 +171,15 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static string HeadOf(long pullRequest) => $"{pullRequest:D40}";
 
     public string HeadOfBranch(string repository, string branch) =>
-        branch == "main" ? MainHead : _branchHeads.GetValueOrDefault((repository, branch), MainHead);
+        branch == "main" ? _mainHeads.GetValueOrDefault(repository, MainHead) : _branchHeads.GetValueOrDefault((repository, branch), MainHead);
+
+    public string CommitToMain(string repository, IReadOnlyDictionary<string, string> files)
+    {
+        var commit = $"{Interlocked.Increment(ref _lastCommitToMain) + 800_000:D40}".Replace('0', 'c');
+        _files[(repository, commit)] = files;
+        _mainHeads[repository] = commit;
+        return commit;
+    }
 
     public string Merge(string repository, long number)
     {
@@ -495,6 +515,9 @@ public sealed class FakeGitHub : IAsyncDisposable
                 ? Results.Json(new { @ref = $"refs/heads/{branch}", @object = new { sha = HeadOfBranch($"{owner}/{repo}", branch), type = "commit" } })
                 : Results.NotFound());
 
+        _server.MapGet("/repos/{owner}/{repo}/contents/{**path}", (string owner, string repo, string path, [FromQuery(Name = "ref")] string? at, HttpRequest request) =>
+            ByTheInstallation(request) ? ContentsAt($"{owner}/{repo}", path, at ?? HeadOfBranch($"{owner}/{repo}", "main")) : Results.Unauthorized());
+
         _server.MapPost("/repos/{owner}/{repo}/pulls", async (string owner, string repo, HttpRequest request) =>
         {
             if (!ByTheInstallation(request))
@@ -595,6 +618,31 @@ public sealed class FakeGitHub : IAsyncDisposable
                 action = "labeled",
             });
         }
+    }
+
+    private IResult ContentsAt(string repository, string path, string commit)
+    {
+        ContentsRead.Enqueue(new ContentReadOnFake(repository, path, commit));
+        if (!_files.TryGetValue((repository, commit), out var files))
+        {
+            return Results.NotFound();
+        }
+
+        if (files.TryGetValue(path, out var text))
+        {
+            return Results.Json(new
+            {
+                type = "file", name = path.Split('/')[^1], path, encoding = "base64", content = Convert.ToBase64String(Encoding.UTF8.GetBytes(text)),
+            });
+        }
+
+        var inside = files.Keys.Where(file => file.StartsWith($"{path}/", StringComparison.Ordinal))
+            .Select(file => file[(path.Length + 1)..])
+            .Select(rest => (Name: rest.Split('/')[0], Type: rest.Contains('/') ? "dir" : "file"))
+            .Distinct()
+            .Select(entry => new { type = entry.Type, name = entry.Name, path = $"{path}/{entry.Name}" })
+            .ToList();
+        return inside.Count == 0 ? Results.NotFound() : Results.Json(inside);
     }
 
     public string Sign(byte[] body) =>

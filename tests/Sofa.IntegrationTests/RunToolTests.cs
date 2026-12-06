@@ -71,7 +71,7 @@ public class RunToolTests(SofaApp sofa)
         var afterTheEnd = SaidBySystem(transcript, "stub_called_after_the_end");
 
         Assert.Equal("small", run.Outcome);
-        Assert.Equal(["read_work_item", "ask", "finish"], offered.Split(", "));
+        Assert.Equal(["read_work_item", "ask", "finish", "read_glossary", "list_decisions", "read_decision"], offered.Split(", "));
         Assert.Contains(transcript, line => ToolResult(line).Contains("Sofa has no Work Item for this Run", StringComparison.Ordinal));
         Assert.StartsWith("403", afterTheEnd);
         Assert.Contains("The Run has ended", afterTheEnd);
