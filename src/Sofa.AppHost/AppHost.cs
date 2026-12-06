@@ -113,6 +113,7 @@ appGateway.WithReference(identity)
     .WithReference(records)
     .WithReference(code)
     .WithReference(notices)
+    .WithReference(knowledge)
     .WithEnvironment(publicAddress.TellIssuer);
 
 builder.Build().Run();
