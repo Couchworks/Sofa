@@ -1,6 +1,7 @@
 using System.Text.RegularExpressions;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 using Sofa.Execution.Workers;
 
 namespace Sofa.Execution.Runs;
@@ -23,7 +24,12 @@ public static partial class RunRules
     private static partial Regex WorkItemKey();
 
     public static string? ProblemWith(
-        FinishRun finish, PhaseName phase, PatternStep step = PatternStep.Solo, IReadOnlyList<int>? findingsToSettle = null, string? previewAddress = null) =>
+        FinishRun finish,
+        PhaseName phase,
+        PatternStep step = PatternStep.Solo,
+        IReadOnlyList<int>? findingsToSettle = null,
+        string? previewAddress = null,
+        bool keepsKnowledge = false) =>
         PhaseOutcomes.Named(phase, step, finish.Outcome) is null
             ? $"{OutcomesOf(phase, step)} are {string.Join(", ", PhaseOutcomes.Of(phase, step).Select(outcome => $"`{outcome.Name}`"))}; `{finish.Outcome}` is none of them."
         : string.IsNullOrWhiteSpace(finish.Contribution) || finish.Contribution.Length > RunLimits.LongestContribution
@@ -34,7 +40,8 @@ public static partial class RunRules
             ?? ProblemWithTheFindings(finish.Findings ?? [], phase, step)
             ?? ProblemWithTheSettlements(finish.Settlements ?? [], step, findingsToSettle ?? [])
             ?? ProblemWithTheChildren(finish.Children ?? [], phase, step)
-            ?? ShowcaseRules.ProblemWithTheChecks(finish, phase, previewAddress);
+            ?? ShowcaseRules.ProblemWithTheChecks(finish, phase, previewAddress)
+            ?? ProblemWithTheProposals(finish.Proposals, phase, step, keepsKnowledge);
 
     public static bool WritesThePlan(PhaseName phase, PatternStep step) =>
         phase == PhaseName.Plan && step is PatternStep.Solo or PatternStep.Synthesis or PatternStep.Revision;
@@ -43,6 +50,12 @@ public static partial class RunRules
         children.Count == 0 ? null
         : !WritesThePlan(phase, step) ? "Only a Run writing the plan in the Plan Phase lists its children; finish this Run without `children`."
         : PlannedChildren.ProblemWith(children);
+
+    private static string? ProblemWithTheProposals(Proposals? proposals, PhaseName phase, PatternStep step, bool keepsKnowledge) =>
+        ProposalRules.IsNone(proposals) ? null
+        : !ProposalRules.MayPropose(phase, step) ? "Only a Spec or a Run writing the plan proposes decisions and Terms; finish this Run without `proposals`."
+        : !keepsKnowledge ? "The Project keeps no Knowledge, so there is nowhere to propose decisions and Terms to; finish this Run without `proposals`."
+        : ProposalRules.ProblemWith(proposals!);
 
     public static bool RaisesFindings(PhaseName phase, PatternStep step) => phase == PhaseName.Review && step is PatternStep.Panel or PatternStep.Solo;
 
@@ -185,4 +198,7 @@ public static partial class RunRules
                 BlockedBy = [.. c.Blockers.Distinct().Order()],
             })
             .ToList();
+
+    public static Proposals? ProposalsOf(FinishRun finish) =>
+        ProposalRules.IsNone(finish.Proposals) ? null : ProposalRules.Trimmed(finish.Proposals!);
 }

@@ -282,4 +282,13 @@ public class WorkItemTextTests
         Assert.All(parts, part => Assert.InRange(BytesOf(part), 1, 10_000));
         return parts;
     }
+
+    [Fact]
+    public void It_lists_the_decisions_and_Terms_the_Work_Item_proposed_after_its_Findings()
+    {
+        var text = WorkItemText.Of(new WorkItemRead(RunIn(PhaseName.Implement), WorkItem(), IssueNow("T", "B"), [],
+            Proposals: new ProposalsRead.Unread("Knowledge couldn't be reached.")));
+
+        Assert.True(text.IndexOf("## Decisions and Terms it proposed", StringComparison.Ordinal) < text.IndexOf("## Contributions of earlier Runs", StringComparison.Ordinal));
+    }
 }

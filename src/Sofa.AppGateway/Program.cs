@@ -6,6 +6,7 @@ using Sofa.AppGateway.Execution;
 using Sofa.AppGateway.Flow;
 using Sofa.AppGateway.GitHubReturns;
 using Sofa.AppGateway.Identity;
+using Sofa.AppGateway.Knowledge;
 using Sofa.AppGateway.Live;
 using Sofa.AppGateway.Notices;
 using Sofa.AppGateway.Proxy;
@@ -88,6 +89,7 @@ builder.Services.AddHttpClient<ExecutionClient>(http => http.BaseAddress = Execu
 builder.Services.AddHttpClient<RecordsClient>(http => http.BaseAddress = RecordsClient.Address);
 builder.Services.AddHttpClient<CodeClient>(http => http.BaseAddress = CodeClient.Address);
 builder.Services.AddHttpClient<NoticesClient>(http => http.BaseAddress = NoticesClient.Address);
+builder.Services.AddHttpClient<KnowledgeClient>(http => http.BaseAddress = KnowledgeClient.Address);
 builder.Services.AddOptions<GitHubReturnOptions>().BindConfiguration(GitHubReturnOptions.Section);
 builder.Services.AddSingleton<GitHubReturnStates>();
 
@@ -125,6 +127,7 @@ app.MapUsersOfTheWorkspaceOnly()
     .MapPullRequests()
     .MapRunners()
     .MapRuns()
+    .MapProposals()
     .MapInbox()
     .MapUsersOfTheWorkspace()
     .MapLiveUpdates();

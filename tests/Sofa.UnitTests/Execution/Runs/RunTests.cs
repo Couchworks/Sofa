@@ -1,5 +1,6 @@
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 using Sofa.Execution.Runs;
 
 namespace Sofa.UnitTests.Execution.Runs;
@@ -141,7 +142,8 @@ public class RunTests
         failed.Fail("killed", Now);
         var retry = failed.RetryOnItsOwn(Guid.NewGuid(), Now)!;
 
-        Assert.Equal(new RunEnded(failed.Id, failed.WorkspaceId, failed.WorkItemId, PhaseName.Triage, RunState.Failed, "killed", null, retry.Id, null, null, null), failed.Ended);
+        Assert.Equal(new RunEnded(failed.Id, failed.WorkspaceId, failed.WorkItemId, PhaseName.Triage, RunState.Failed, "killed", null, retry.Id, null, null, null,
+            ProjectId: failed.ProjectId), failed.Ended);
     }
 
     [Theory]
@@ -219,5 +221,26 @@ public class RunTests
 
         Assert.Equal(PatternStep.Triage, retry.Step);
         Assert.Equal([4, 5], retry.FindingsToSettle);
+    }
+
+    [Fact]
+    public void A_Run_of_a_Project_keeping_Knowledge_says_what_it_proposed_its_Project_and_Work_Item_when_it_ends_and_its_retry_keeps_Knowledge_too()
+    {
+        var start = new StartRun(
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Spec, Guid.NewGuid(), Vendor.Anthropic, "opus",
+            Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Write the spec.", 2, "WEB-18", KeepsKnowledge: true);
+        var spec = Run.From(start, Now);
+        var failing = Run.From(start with { RunId = Guid.NewGuid() }, Now);
+        var proposals = new Proposals(Terms: [Contracts.Knowledge.ProposalRulesTests.SavedFilter]);
+        spec.StartOn(Guid.NewGuid(), Now);
+        failing.StartOn(Guid.NewGuid(), Now);
+        failing.Fail("Its container ended.", Now);
+
+        spec.Finish("specified", Now, proposals: proposals);
+
+        Assert.True(spec.KeepsKnowledge);
+        Assert.Equal((start.ProjectId, "WEB-18", proposals), (spec.Ended.ProjectId, spec.Ended.WorkItemKey, spec.Ended.Proposals));
+        Assert.True(failing.RetryOnItsOwn(Guid.NewGuid(), Now)!.KeepsKnowledge);
+        Assert.Null(failing.Ended.Proposals);
     }
 }

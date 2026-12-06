@@ -392,7 +392,8 @@ public sealed class WorkItemMoves(FlowDb db, TimeProvider time, IOptions<Preview
             start.Step == PatternStep.Triage ? [.. FindingsTriagedBy(workItem, start).Select(f => f.Number)] : null,
             workItem.MergesIntoAnIntegrationBranch ? workItem.IntegrationBranch : null,
             start.Phase == PhaseName.Integrate ? await BranchesAnIntegratorAlsoPushesAsync(workItem, cancellation) : null,
-            start.Phase == PhaseName.Showcase ? workItem.ShowcasingAddress : null);
+            start.Phase == PhaseName.Showcase ? workItem.ShowcasingAddress : null,
+            project.Knowledge is not null);
     }
 
     private async Task<IntegrationInBrief?> IntegrationOfAsync(WorkItem workItem, StartRunOf start, CancellationToken cancellation)

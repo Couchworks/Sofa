@@ -891,6 +891,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/runs/{runId}/proposals": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The decisions and Terms the Run proposed for its Project's Knowledge, in the order it proposed them, each with its state and any reason. */
+        get: operations["GetProposalsOfARun"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/inbox": {
         parameters: {
             query?: never;
@@ -1301,6 +1318,57 @@ export interface components {
         };
         ProjectsValidationMode: {
             mode: components["schemas"]["ValidationMode"];
+        };
+        ProposalDetails: {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            workItemId: string;
+            workItemKey: null | string;
+            /** Format: uuid */
+            runId: string;
+            phase: components["schemas"]["PhaseName"];
+            /** Format: int32 */
+            place: number | string;
+            decision: null | components["schemas"]["ProposedDecision"];
+            term: null | components["schemas"]["ProposedTerm"];
+            state: components["schemas"]["ProposalState"];
+            reason: null | string;
+            pullRequestUrl: null | string;
+            /** Format: date-time */
+            proposedAt: string;
+            title?: string;
+        };
+        /** @enum {unknown} */
+        ProposalState: "Proposed" | "Accepted" | "Rejected" | "Published";
+        ProposedDecision: {
+            /** @description Its title, on one line, saying what is decided, such as "Saved filters live in the browser's storage". */
+            title: string;
+            /** @description Its context, in Markdown: what made deciding it necessary. */
+            context: string;
+            /** @description What is decided, in Markdown. */
+            decision: string;
+            /** @description The options considered and why each was left, in Markdown, such as a list. */
+            consideredOptions: string;
+            /** @description Its consequences, in Markdown, such as a list. */
+            consequences: string;
+            /**
+             * Format: int32
+             * @description The number of the Project's decision it supersedes, if it supersedes one; none otherwise.
+             */
+            supersedes?: null | number | string;
+        };
+        ProposedTerm: {
+            /** @description The Term, as the glossary would name it, such as "Saved filter". */
+            name: string;
+            /** @description What it means, in a sentence or two. */
+            definition: string;
+            /** @description The words to avoid for it; none if there are none. */
+            avoid: null | string[];
+            /** @description The glossary section it belongs in, as the glossary names it. */
+            section: string;
+            /** @description The existing Term it replaces, by its name, if it redefines one; none otherwise. */
+            redefines?: null | string;
         };
         PullRequestOfWorkItem: {
             /** Format: uuid */
@@ -4774,6 +4842,48 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetProposalsOfARun: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                runId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProposalDetails"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };

@@ -106,7 +106,7 @@ public static class WorkItemText
 
     private static List<string> SectionsOf(WorkItemRead read)
     {
-        var (run, workItem, request, contributions, root) = read;
+        var (run, workItem, request, contributions, root, proposals) = read;
         var sections = new List<string>();
         var text = new StringBuilder();
         text.AppendLine($"# {workItem.Key}: {workItem.Title}");
@@ -180,6 +180,8 @@ public static class WorkItemText
                 text.AppendLine();
             }
         }
+
+        text.Append(ProposalsText.Of(proposals));
 
         if (root is { SpecAndPlan.Count: > 0 })
         {

@@ -273,6 +273,24 @@ if (!initialized.error) {
       blockedBy: child[2] ? child[2].split(",").map((place) => Number(place.trim())) : [],
     }));
   if (children.length > 0 && brief.includes("## Splitting the work into child Work Items")) finishing.children = children;
+  const decisions = [...brief.matchAll(/STUB: propose decision (.+?)(?: superseding (\d+))?$/gm)]
+    .map((decision) => ({
+      title: decision[1].trim(),
+      context: `The stub needed to decide: ${decision[1].trim()}.`,
+      decision: `${decision[1].trim()}.`,
+      consideredOptions: "- Deciding otherwise",
+      consequences: "- The stub's work follows it",
+      ...(decision[2] ? { supersedes: Number(decision[2]) } : {}),
+    }));
+  const terms = [...brief.matchAll(/STUB: propose term (.+?)(?: redefining (.+))?$/gm)]
+    .map((term) => ({
+      name: term[1].trim(),
+      definition: `What the stub calls ${term[1].trim()}.`,
+      avoid: ["thing"],
+      section: "Language",
+      ...(term[2] ? { redefines: term[2].trim() } : {}),
+    }));
+  if (decisions.length + terms.length > 0) finishing.proposals = { decisions, terms };
   if (offeredOutcomes.includes("showcased")) {
     const preview = /The Preview of .+? is at (\S+): the Project/.exec(brief)?.[1] ?? null;
     mkdirSync("/work/shots", { recursive: true });
@@ -297,6 +315,10 @@ if (!initialized.error) {
     print({ type: "system", subtype: "stub_finish_refused", content: refusal[1] });
     if (brief.includes("STUB: correct the children")) {
       ended = await callTool("finish", { ...finishing, children: children.map((child) => ({ ...child, blockedBy: [] })) });
+    }
+    if (finishing.proposals && brief.includes("STUB: drop the proposals")) {
+      const { proposals, ...withoutProposals } = finishing;
+      ended = await callTool("finish", withoutProposals);
     }
     if (forgetting !== finishing) {
       ended = await callTool("finish", finishing);

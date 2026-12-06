@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261204133548_KeepAShowcasesPreviewAndChecks";
+    public override string LastMigrationId => "20261206153159_KeepWhatARunProposesAndWhetherItsProjectKeepsKnowledge";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -169,6 +169,12 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasColumnName("findings_to_settle")
                     .HasDefaultValueSql("'{}'::integer[]");
 
+                b.Property<bool>("KeepsKnowledge")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("keeps_knowledge");
+
                 b.Property<string>("Model")
                     .IsRequired()
                     .HasMaxLength(100)
@@ -205,6 +211,10 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("project_id");
+
+                b.Property<string>("Proposals")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("proposals");
 
                 b.Property<string>("Question")
                     .HasMaxLength(4000)

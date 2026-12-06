@@ -238,14 +238,22 @@ public class DefaultFlowTests
         Assert.Contains("glossary's Terms", instructions);
     }
 
+    [Fact]
+    public void Plans_instructions_ask_for_new_decisions_in_finishs_proposals_not_marked_new_in_the_plan()
+    {
+        Assert.DoesNotContain("marked as new", DefaultFlow.PlanInstructions);
+        Assert.Contains("finish's `proposals`", DefaultFlow.PlanInstructions);
+    }
+
+    public static TheoryData<PhaseName, string> EarlierDefaults =>
+        new(EarlierDefaultInstructions.All.SelectMany(earlier => earlier.Value.Select(instructions => (earlier.Key, instructions))));
+
     [Theory]
-    [InlineData(PhaseName.Spec)]
-    [InlineData(PhaseName.Plan)]
-    [InlineData(PhaseName.Review)]
-    public void A_Phase_of_an_older_Project_still_on_the_earlier_default_instructions_gets_the_new_ones(PhaseName phase)
+    [MemberData(nameof(EarlierDefaults))]
+    public void A_Phase_of_an_older_Project_still_on_earlier_default_instructions_gets_the_new_ones(PhaseName phase, string earlier)
     {
         var older = Default.Phases.Single(p => p.Name == phase);
-        older.Instructions = EarlierDefaultInstructions.Of(phase)!;
+        older.Instructions = earlier;
 
         Assert.Equal([phase], EarlierDefaultInstructions.BringUpToDate([older]).Select(p => p.Name));
         Assert.Equal(DefaultFlow.InstructionsFor(phase), older.Instructions);

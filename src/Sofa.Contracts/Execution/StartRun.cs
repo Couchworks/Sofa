@@ -22,4 +22,5 @@ public sealed record StartRun(
     IReadOnlyList<int>? FindingsToSettle = null,
     string? StartsFrom = null,
     IReadOnlyList<string>? AlsoPushes = null,
-    string? PreviewAddress = null);
+    string? PreviewAddress = null,
+    bool KeepsKnowledge = false);

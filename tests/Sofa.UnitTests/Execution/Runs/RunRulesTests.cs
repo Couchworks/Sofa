@@ -1,6 +1,8 @@
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 using Sofa.Execution.Runs;
+using static Sofa.UnitTests.Contracts.Knowledge.ProposalRulesTests;
 
 namespace Sofa.UnitTests.Execution.Runs;
 
@@ -154,6 +156,56 @@ public class RunRulesTests
         var cycle = Planning("planned", new PlannedChild("Settings page", "The page.", BlockedBy: [2]), new PlannedChild("Theme switch", "The switch.", BlockedBy: [1]));
 
         Assert.StartsWith("Children 1 and 2 block each other in a cycle", RunRules.ProblemWith(cycle, PhaseName.Plan, PatternStep.Synthesis));
+    }
+
+    private static FinishRun Proposing(string outcome, Proposals proposals) =>
+        new(Guid.NewGuid(), Guid.NewGuid(), outcome, "The plan.", [], Proposals: proposals);
+
+    private static readonly Proposals ADecisionAndATerm = new([SavedFiltersInStorage], [SavedFilter]);
+
+    [Theory]
+    [InlineData(PhaseName.Spec, PatternStep.Solo, "specified")]
+    [InlineData(PhaseName.Plan, PatternStep.Solo, "planned")]
+    [InlineData(PhaseName.Plan, PatternStep.Synthesis, "planned")]
+    [InlineData(PhaseName.Plan, PatternStep.Revision, "revised")]
+    public void Spec_and_a_Run_writing_the_plan_of_a_Project_keeping_Knowledge_propose_decisions_and_Terms(PhaseName phase, PatternStep step, string outcome)
+    {
+        Assert.Null(RunRules.ProblemWith(Proposing(outcome, ADecisionAndATerm), phase, step, keepsKnowledge: true));
+    }
+
+    [Fact]
+    public void A_Planner_of_a_Panel_and_every_other_Run_propose_nothing()
+    {
+        const string ProposesNothing = "Only a Spec or a Run writing the plan proposes decisions and Terms; finish this Run without `proposals`.";
+
+        Assert.Equal(ProposesNothing, RunRules.ProblemWith(Proposing("planned", ADecisionAndATerm), PhaseName.Plan, PatternStep.Panel, keepsKnowledge: true));
+        Assert.Equal(ProposesNothing, RunRules.ProblemWith(Proposing("agrees", ADecisionAndATerm), PhaseName.Plan, PatternStep.Comment, keepsKnowledge: true));
+        Assert.Equal(ProposesNothing, RunRules.ProblemWith(Proposing("implemented", ADecisionAndATerm), PhaseName.Implement, keepsKnowledge: true));
+    }
+
+    [Fact]
+    public void A_Run_of_a_Project_keeping_no_Knowledge_proposes_nothing()
+    {
+        Assert.Equal("The Project keeps no Knowledge, so there is nowhere to propose decisions and Terms to; finish this Run without `proposals`.",
+            RunRules.ProblemWith(Proposing("specified", ADecisionAndATerm), PhaseName.Spec));
+        Assert.Null(RunRules.ProblemWith(Proposing("specified", new Proposals([], [])), PhaseName.Spec));
+    }
+
+    [Fact]
+    public void A_proposal_missing_what_it_needs_is_refused_at_finish()
+    {
+        Assert.Equal($"Term 1 needs its definition, of 1 to {ProposalRules.LongestText} characters.",
+            RunRules.ProblemWith(Proposing("specified", new Proposals(Terms: [SavedFilter with { Definition = "" }])), PhaseName.Spec, keepsKnowledge: true));
+    }
+
+    [Fact]
+    public void A_finished_Runs_proposals_are_trimmed_and_none_are_kept_as_none()
+    {
+        var proposed = RunRules.ProposalsOf(Proposing("specified", new Proposals(Terms: [SavedFilter with { Name = " Saved filter " }])));
+
+        Assert.Equal("Saved filter", proposed!.TermsProposed.Single().Name);
+        Assert.Null(RunRules.ProposalsOf(Proposing("specified", new Proposals([], []))));
+        Assert.Null(RunRules.ProposalsOf(Finishing()));
     }
 
     [Fact]

@@ -20,6 +20,15 @@ public static class EarlierDefaultInstructions
         "clones Sofa made. Start your Contribution with a one-paragraph summary, which is posted on the Request's issue as the " +
         "plan's Report, then give the whole plan, and finish with `planned`.";
 
+    public const string PlanBeforeProposals =
+        "Write the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: " +
+        "the steps in order, the parts of the code each touches, how the change is tested, its risks, whether it fits one " +
+        "pull request or splits into child Work Items of one pull request each, naming which builds on which, and every " +
+        "decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code " +
+        "of the clones Sofa made. When the Project keeps Knowledge, as the Brief then says, follow what its decisions " +
+        "decide and use its glossary's Terms in the plan. Start your Contribution with a one-paragraph summary, which is " +
+        "posted on the Request's issue as the plan's Report, then give the whole plan, and finish with `planned`.";
+
     public const string ReviewBeforeKnowledge =
         "Review the change the Work Item's pull request makes, in the clone Sofa checked out on its branch: read its diff " +
         "against the main branch with `git diff origin/HEAD...` or `gh pr diff`, and the code around it, and run nothing " +
@@ -28,17 +37,16 @@ public static class EarlierDefaultInstructions
         "the main branch without it fixed. Raise none when you find none. Your Contribution says what you looked at and " +
         "what you found. Finish with `reviewed`.";
 
-    public static string? Of(PhaseName phase) => phase switch
+    public static IReadOnlyDictionary<PhaseName, IReadOnlyList<string>> All { get; } = new Dictionary<PhaseName, IReadOnlyList<string>>
     {
-        PhaseName.Spec => SpecBeforeKnowledge,
-        PhaseName.Plan => PlanBeforeKnowledge,
-        PhaseName.Review => ReviewBeforeKnowledge,
-        _ => null,
+        [PhaseName.Spec] = [SpecBeforeKnowledge],
+        [PhaseName.Plan] = [PlanBeforeKnowledge, PlanBeforeProposals],
+        [PhaseName.Review] = [ReviewBeforeKnowledge],
     };
 
     public static IReadOnlyList<Phase> BringUpToDate(IEnumerable<Phase> phases)
     {
-        var brought = phases.Where(phase => Of(phase.Name) == phase.Instructions).ToList();
+        var brought = phases.Where(phase => All.TryGetValue(phase.Name, out var earlier) && earlier.Contains(phase.Instructions)).ToList();
         foreach (var phase in brought)
         {
             phase.Instructions = DefaultFlow.InstructionsFor(phase.Name);

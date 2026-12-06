@@ -68,11 +68,12 @@ public static class DefaultFlow
     public const string PlanInstructions =
         "Write the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: " +
         "the steps in order, the parts of the code each touches, how the change is tested, its risks, whether it fits one " +
-        "pull request or splits into child Work Items of one pull request each, naming which builds on which, and every " +
-        "decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code " +
-        "of the clones Sofa made. When the Project keeps Knowledge, as the Brief then says, follow what its decisions " +
-        "decide and use its glossary's Terms in the plan. Start your Contribution with a one-paragraph summary, which is " +
-        "posted on the Request's issue as the plan's Report, then give the whole plan, and finish with `planned`.";
+        "pull request or splits into child Work Items of one pull request each, naming which builds on which, and the " +
+        "Project's existing conventions it follows. Ground it in the code of the clones Sofa made. When the Project keeps " +
+        "Knowledge, as the Brief then says, follow what its decisions decide and use its glossary's Terms in the plan, and " +
+        "propose each new decision the plan makes in finish's `proposals` rather than marking it new in the plan. Start " +
+        "your Contribution with a one-paragraph summary, which is posted on the Request's issue as the plan's Report, then " +
+        "give the whole plan, and finish with `planned`.";
 
     public const string ImplementInstructions =
         "Build the change the plan describes, in the clone Sofa checked out on your own branch: make the change with " +

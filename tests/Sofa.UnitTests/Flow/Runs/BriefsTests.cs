@@ -423,8 +423,7 @@ public class BriefsTests
         Assert.Contains("read its diff against the Integration branch with `git diff origin/sofa/DEMO-1...`", reviewing);
     }
 
-    [Fact]
-    public void A_Brief_names_the_Knowledge_tools_and_where_Knowledge_lives_when_the_Project_keeps_it()
+    private static Project KeepingKnowledge()
     {
         var keeping = new Project
         {
@@ -433,9 +432,20 @@ public class BriefsTests
             CodeRepositories = Demo.CodeRepositories,
         };
         keeping.KeepKnowledgeIn(new KnowledgeBinding(Demo.CodeConnectionId, "acme/docs", "docs/adr/", "CONTEXT.md"));
-        var phase = Default.Phases.Single(p => p.Name == PhaseName.Spec);
+        return keeping;
+    }
 
-        var brief = Briefs.For(new BriefOfARun(keeping, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId)));
+    private static string BriefKeepingKnowledge(PhaseName name, PatternStep step = PatternStep.Solo)
+    {
+        var phase = Default.Phases.Single(p => p.Name == name);
+        return Briefs.For(new BriefOfARun(KeepingKnowledge(), DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId), step,
+            Discussion: step == PatternStep.Revision ? new DiscussionRound(1, 2, Guid.NewGuid(), []) : null));
+    }
+
+    [Fact]
+    public void A_Brief_names_the_Knowledge_tools_and_where_Knowledge_lives_when_the_Project_keeps_it()
+    {
+        var brief = BriefKeepingKnowledge(PhaseName.Spec);
 
         Assert.Contains("## The Project's Knowledge", brief);
         Assert.Contains("acme/docs", brief);
@@ -454,5 +464,34 @@ public class BriefsTests
             Assert.DoesNotContain("read_glossary", BriefOf(phase));
             Assert.DoesNotContain("## The Project's Knowledge", BriefOf(phase));
         });
+    }
+
+    [Theory]
+    [MemberData(nameof(Contracts.Knowledge.ProposalRulesTests.Proposing), MemberType = typeof(Contracts.Knowledge.ProposalRulesTests))]
+    public void A_Spec_or_a_Run_writing_the_plan_of_a_Project_keeping_Knowledge_is_told_to_propose_new_decisions_and_Terms_in_finish(PhaseName phase, PatternStep step)
+    {
+        var brief = BriefKeepingKnowledge(phase, step);
+
+        Assert.Contains("## Proposing decisions and Terms", brief);
+        Assert.Contains("finish's `proposals`", brief);
+        Assert.Contains("`supersedes`", brief);
+        Assert.Contains("`redefines`", brief);
+    }
+
+    [Theory]
+    [InlineData(PhaseName.Plan, PatternStep.Panel)]
+    [InlineData(PhaseName.Plan, PatternStep.Comment)]
+    [InlineData(PhaseName.Implement, PatternStep.Solo)]
+    [InlineData(PhaseName.Review, PatternStep.Solo)]
+    public void A_Planner_on_the_Panel_and_every_other_Run_proposes_nothing(PhaseName phase, PatternStep step)
+    {
+        Assert.DoesNotContain("## Proposing decisions and Terms", BriefKeepingKnowledge(phase, step));
+    }
+
+    [Fact]
+    public void A_Spec_of_a_Project_keeping_no_Knowledge_proposes_nothing()
+    {
+        Assert.DoesNotContain("## Proposing decisions and Terms", BriefOf(PhaseName.Spec));
+        Assert.DoesNotContain("## Proposing decisions and Terms", BriefOf(PhaseName.Plan));
     }
 }

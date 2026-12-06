@@ -1,7 +1,10 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Bindings;
+using Sofa.Knowledge.Proposals;
 using Sofa.Knowledge.Reading;
 
 namespace Sofa.Knowledge.Data;
@@ -12,6 +15,9 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
 
     public DbSet<KeptBinding> Bindings => Set<KeptBinding>();
     public DbSet<HeadRead> Reads => Set<HeadRead>();
+    public DbSet<KeptProposal> Proposals => Set<KeptProposal>();
+
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web);
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -46,6 +52,23 @@ public sealed class KnowledgeDb(DbContextOptions<KnowledgeDb> options) : DbConte
             read.Property(r => r.GlossaryFile).HasMaxLength(255);
             read.Property(r => r.Commit).HasMaxLength(40);
             read.ComplexCollection(r => r.Decisions, decisions => decisions.ToJson());
+        });
+
+        model.Entity<KeptProposal>(proposal =>
+        {
+            proposal.Property(p => p.Id).ValueGeneratedNever();
+            proposal.Property(p => p.WorkItemKey).HasMaxLength(21);
+            proposal.Property(p => p.Phase).HasConversion<string>().HasMaxLength(20);
+            proposal.Property(p => p.State).HasConversion<string>().HasMaxLength(20);
+            proposal.Property(p => p.Reason).HasMaxLength(ProposalRules.LongestText);
+            proposal.Property(p => p.PullRequestUrl).HasMaxLength(500);
+            proposal.Property(p => p.Decision).HasColumnType("jsonb").HasConversion(
+                decision => JsonSerializer.Serialize(decision, Json), json => JsonSerializer.Deserialize<ProposedDecision>(json, Json));
+            proposal.Property(p => p.Term).HasColumnType("jsonb").HasConversion(
+                term => JsonSerializer.Serialize(term, Json), json => JsonSerializer.Deserialize<ProposedTerm>(json, Json));
+            proposal.HasIndex(p => new { p.WorkspaceId, p.WorkItemId });
+            proposal.HasIndex(p => new { p.WorkspaceId, p.RunId });
+            proposal.HasIndex(p => p.ProjectId);
         });
     }
 }
