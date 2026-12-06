@@ -278,6 +278,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/knowledge": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Turns the Project's Knowledge on, naming the Repository its Connection reaches, its decisions folder and its glossary file, each its code Repository, docs/adr/ and CONTEXT.md when left empty; or off. */
+        put: operations["SetKnowledge"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/validation-mode": {
         parameters: {
             query?: never;
@@ -1093,6 +1110,13 @@ export interface components {
             raisedAt: string;
         };
         JsonElement: unknown;
+        KnowledgeBinding: {
+            /** Format: uuid */
+            connectionId: string;
+            repository: string;
+            decisionsFolder: string;
+            glossaryFile: string;
+        };
         ListedWorkItem: {
             key: string;
             title: string;
@@ -1259,6 +1283,13 @@ export interface components {
             packageHosts: string[];
             previewEnvironment?: null | string;
             validationMode?: components["schemas"]["ValidationMode"];
+            knowledge?: null | components["schemas"]["KnowledgeBinding"];
+        };
+        ProjectsKnowledge: {
+            keeps: boolean;
+            repository: null | string;
+            decisionsFolder: null | string;
+            glossaryFile: null | string;
         };
         ProjectSummary: {
             /** Format: uuid */
@@ -2550,6 +2581,70 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["PreviewEnvironment"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    SetKnowledge: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectsKnowledge"];
             };
         };
         responses: {

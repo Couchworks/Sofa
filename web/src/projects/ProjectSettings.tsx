@@ -3,6 +3,7 @@ import { BindingCard } from './BindingCard'
 import { PackageHostsCard } from './PackageHostsCard'
 import { PreviewEnvironmentCard } from './PreviewEnvironmentCard'
 import { ValidationModeCard } from './ValidationModeCard'
+import { KnowledgeCard } from './KnowledgeCard'
 import { FlowCard } from './FlowCard'
 import { AgentsTable } from './AgentsTable'
 
@@ -16,6 +17,7 @@ export function ProjectSettings({ workspaceId, isAdmin, projectKey }: { workspac
           <PackageHostsCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <PreviewEnvironmentCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <ValidationModeCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
+          <KnowledgeCard workspaceId={workspaceId} project={project} isAdmin={isAdmin} />
           <FlowCard project={project} />
           <AgentsTable workspaceId={workspaceId} projectKey={project.key} agents={project.agents} />
         </>
