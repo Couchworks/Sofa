@@ -62,6 +62,12 @@ export function useContribution(workspaceId: string, runId: string) {
   })
 }
 
+export function useProposals(workspaceId: string, runId: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runs/{runId}/proposals', {
+    params: { path: { workspaceId, runId } },
+  })
+}
+
 function readAsAddress(file: Blob) {
   return new Promise<string>((resolve, reject) => {
     const reader = new FileReader()

@@ -6,6 +6,7 @@ import { Markdown } from './Markdown'
 import { summaryOf } from './summaries'
 import { useContribution } from './queries'
 import { AttachmentView } from './AttachmentView'
+import { ProposalList } from './ProposalList'
 
 export function Contribution({ workspaceId, runId, summarised = false }: { workspaceId: string; runId: string; summarised?: boolean }) {
   const contribution = useContribution(workspaceId, runId)
@@ -34,6 +35,7 @@ export function Contribution({ workspaceId, runId, summarised = false }: { works
           ))}
         </ul>
       )}
+      <ProposalList workspaceId={workspaceId} runId={runId} />
     </div>
   )
 }
