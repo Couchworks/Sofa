@@ -1,6 +1,7 @@
 using System.Net;
 using System.Net.Http.Headers;
 using System.Text.Json;
+using Sofa.Code.MergeQueue;
 using Sofa.Contracts.Code;
 
 namespace Sofa.Code.GitHub;
@@ -150,7 +151,7 @@ public sealed class GitHubRepositories(HttpClient gitHub)
             HttpStatusCode.Accepted or HttpStatusCode.Conflict => new MergeAsked(true, false, null),
             HttpStatusCode.OK => new MergeAsked(true, true, null),
             _ => new MergeAsked(false, false,
-                $"GitHub answered {(int)response.StatusCode} to merging it: {await response.Content.ReadAsStringAsync(cancellation)}"),
+                MergeQueueRules.WhyGitHubRefused((int)response.StatusCode, await response.Content.ReadAsStringAsync(cancellation))),
         };
     }
 

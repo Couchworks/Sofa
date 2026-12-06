@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Sofa.Code.GitHub;
 using Sofa.Contracts.Code;
 
@@ -59,6 +60,25 @@ public static class MergeQueueRules
 
     private static string HeadMoved(string expected, string head) =>
         $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} since it was queued to merge.";
+
+    public static string WhyGitHubRefused(int status, string answer) =>
+        $"GitHub answered {status} to merging it: {MessageIn(answer) ?? answer}";
+
+    private static string? MessageIn(string answer)
+    {
+        try
+        {
+            using var read = JsonDocument.Parse(answer);
+            return read.RootElement.ValueKind == JsonValueKind.Object && read.RootElement.TryGetProperty("message", out var message)
+                && message.ValueKind == JsonValueKind.String
+                    ? message.GetString()
+                    : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     public static string? MainBranchMovedSince(QueuedMerge merging, string? mainHead) =>
         merging.MainBranchAt is { } at && mainHead != at
