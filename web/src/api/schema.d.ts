@@ -3325,9 +3325,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": null | components["schemas"]["Approval"];
+                "application/json": components["schemas"]["Approval"];
             };
         };
         responses: {
@@ -5165,9 +5165,9 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: {
+        requestBody: {
             content: {
-                "application/json": null | components["schemas"]["ProposalEdit"];
+                "application/json": components["schemas"]["ProposalEdit"];
             };
         };
         responses: {

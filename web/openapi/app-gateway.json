@@ -2028,17 +2028,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/Approval"
-                  }
-                ]
+                "$ref": "#/components/schemas/Approval"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {
@@ -4764,17 +4758,11 @@
           "content": {
             "application/json": {
               "schema": {
-                "oneOf": [
-                  {
-                    "type": "null"
-                  },
-                  {
-                    "$ref": "#/components/schemas/ProposalEdit"
-                  }
-                ]
+                "$ref": "#/components/schemas/ProposalEdit"
               }
             }
-          }
+          },
+          "required": true
         },
         "responses": {
           "200": {

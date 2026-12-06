@@ -67,8 +67,8 @@ public static class ProposalEndpoints
             : NoSuchProposal;
 
     private static Task<Results<Ok<ProposalDetails>, ProblemHttpResult>> AcceptProposal(
-        Guid proposalId, ProposalEdit? edit, SignedInWorkspaceUser user, KnowledgeClient knowledge, IMessageBus bus, CancellationToken cancellation) =>
-        DecideAsync(new AcceptProposal(user.WorkspaceId, proposalId, user.UserId, edit?.Decision, edit?.Term), user, proposalId, knowledge, bus, cancellation);
+        Guid proposalId, ProposalEdit edit, SignedInWorkspaceUser user, KnowledgeClient knowledge, IMessageBus bus, CancellationToken cancellation) =>
+        DecideAsync(new AcceptProposal(user.WorkspaceId, proposalId, user.UserId, edit.Decision, edit.Term), user, proposalId, knowledge, bus, cancellation);
 
     private static Task<Results<Ok<ProposalDetails>, ProblemHttpResult>> RejectProposal(
         Guid proposalId, ProposalRejection rejection, SignedInWorkspaceUser user, KnowledgeClient knowledge, IMessageBus bus, CancellationToken cancellation) =>
