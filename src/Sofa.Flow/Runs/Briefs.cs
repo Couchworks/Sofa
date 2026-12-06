@@ -1,5 +1,7 @@
+using Sofa.Contracts.AgentGateway;
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Flow;
+using Sofa.Flow.Projects;
 
 namespace Sofa.Flow.Runs;
 
@@ -19,9 +21,19 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{FollowingUp(followUp)}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}
+            {phase.Instructions.Trim()}{FollowingUp(followUp)}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}{TheProjectsKnowledge(project)}
             """;
     }
+
+    private static string TheProjectsKnowledge(Project project) =>
+        project.Knowledge is not { } knowledge
+            ? ""
+            : $"""
+
+              ## The Project's Knowledge
+
+              Project {project.Key} keeps what it decided and the Terms it uses in {knowledge.Repository}: its decisions in `{knowledge.DecisionsFolder}`, each a numbered file, and its glossary in `{knowledge.GlossaryFile}`. Read them as they are on the main branch with Sofa's tools: {SofaTools.ReadGlossaryName} for the glossary, {SofaTools.ListDecisionsName} for each decision's number and title, and {SofaTools.ReadDecisionName} with a number for one decision. Read the glossary and the list before you write, and every decision touching your work; follow what is decided, and name things by the glossary's Terms, avoiding the words it says to avoid.
+              """;
 
     private static string ThePreviewToShow(PhaseName phase, WorkItems.WorkItem workItem) => (phase, workItem.ShowcasingAddress) switch
     {
