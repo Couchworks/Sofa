@@ -247,7 +247,7 @@ public sealed class WorkItem
         if (ended is { State: RunState.Finished, Question: { } question })
         {
             run.AskedQuestionId = question.QuestionId;
-            run.NeedsAUserBecause = $"Its {phase} Run asked: {question.Text}";
+            run.NeedsAUserBecause = WorkItemRules.WhyOf($"Its {phase} Run asked: {question.Text}");
         }
         else if (ended.State == RunState.Finished && PhaseOutcomes.Named(phase, run.Step, ended.Outcome) is { } outcome)
         {
@@ -258,7 +258,7 @@ public sealed class WorkItem
         }
         else
         {
-            run.NeedsAUserBecause = $"Its {phase} Run ended {ended.State}{(ended.Why is { Length: > 0 } why ? $": {why}" : ".")}";
+            run.NeedsAUserBecause = WorkItemRules.WhyOf($"Its {phase} Run ended {ended.State}{(ended.Why is { Length: > 0 } why ? $": {why}" : ".")}");
         }
 
         if (RunsUnderWay.Count > 0)
