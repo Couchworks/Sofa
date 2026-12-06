@@ -125,4 +125,14 @@ public class MergeQueueRulesTests
             MergeQueueRules.MainBranchMovedSince(publish, null));
         Assert.Null(MergeQueueRules.MainBranchMovedSince(Queued("main"), MovedHead));
     }
+
+    [Fact]
+    public void A_merge_GitHub_refuses_is_explained_by_GitHubs_message_or_else_its_whole_answer()
+    {
+        Assert.Equal("GitHub answered 405 to merging it: At least 1 approving review is required by reviewers with write access.",
+            MergeQueueRules.WhyGitHubRefused(405,
+                """{"message":"At least 1 approving review is required by reviewers with write access.","documentation_url":"https://docs.github.com/rest","status":"405"}"""));
+        Assert.Equal("GitHub answered 502 to merging it: Bad gateway", MergeQueueRules.WhyGitHubRefused(502, "Bad gateway"));
+        Assert.Equal("GitHub answered 422 to merging it: []", MergeQueueRules.WhyGitHubRefused(422, "[]"));
+    }
 }
