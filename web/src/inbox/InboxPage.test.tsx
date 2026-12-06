@@ -215,6 +215,30 @@ test('a Request waiting for a delegating User and a sign-in ending say what to d
   expect(screen.getByRole('link', { name: 'Your Runners' }).getAttribute('href')).toBe('/runners')
 })
 
+test('a Publish whose merge GitHub refused waits for the Admins with its pull request and its Work Item', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${inbox}`]: {
+      body: [
+        item('PublishRefused', {
+          for: 'TheWorkspacesAdmins',
+          subjectId: 'publish-1',
+          title: "Not Published: Publish DEMO-1's decision: Saved filters live in the browser's storage",
+          detail: "Sofa couldn't merge it: GitHub answered 405 to merging it: a review is required. Merge its pull request on GitHub to Publish it.",
+          url: 'https://github.com/acme/demo/pull/41',
+        }),
+      ],
+    },
+  })
+  renderAt('/inbox/item-PublishRefused')
+
+  const card = await screen.findByRole('region', { name: "Not Published: Publish DEMO-1's decision: Saved filters live in the browser's storage" })
+  expect(within(card).getByText(/^Not Published · since/)).toBeDefined()
+  expect(within(card).getByRole('link', { name: /Not Published: Publish DEMO-1/ }).getAttribute('href')).toBe('/work-items/DEMO-1')
+  expect(within(card).getByText(/Merge its pull request on GitHub to Publish it/)).toBeDefined()
+  expect(within(card).getByRole('link', { name: 'The pull request on GitHub' }).getAttribute('href')).toBe('https://github.com/acme/demo/pull/41')
+})
+
 test('an item whose Work Item no longer waits for it says so', async () => {
   fakeGateway({
     'GET /api/me': { body: me(false) },

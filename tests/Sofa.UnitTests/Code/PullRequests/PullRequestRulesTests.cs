@@ -15,6 +15,7 @@ public class PullRequestRulesTests
     [InlineData("XDEMO-1 is another Project's", "main", null)]
     [InlineData("DEMO-10x", "main", null)]
     [InlineData("DEMO-0", "main", null)]
+    [InlineData("Publish DEMO-4's decision: Saved filters", "sofa/knowledge/0193a1b2-0000-7000-8000-000000000001", null)]
     public void A_pull_request_names_the_Work_Item_whose_key_is_in_its_title_or_else_its_branch(
         string title, string branch, string? key)
     {

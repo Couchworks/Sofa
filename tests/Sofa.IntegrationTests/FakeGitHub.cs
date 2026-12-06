@@ -98,6 +98,9 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Ivy = new(5070, "ivy-gh", "Ivy", "ivy@example.com");
     public static readonly GitHubAccountOnFake Jem = new(5071, "jem-gh", "Jem", "jem@example.com");
     public static readonly GitHubAccountOnFake Kes = new(5072, "kes-gh", "Kes", "kes@example.com");
+    public static readonly GitHubAccountOnFake Lux = new(5073, "lux-gh", "Lux", "lux@example.com");
+    public static readonly GitHubAccountOnFake Mel = new(5074, "mel-gh", "Mel", "mel@example.com");
+    public static readonly GitHubAccountOnFake Nik = new(5075, "nik-gh", "Nik", "nik@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -113,10 +116,13 @@ public sealed class FakeGitHub : IAsyncDisposable
         new("acme/stacks", Private: true),
         new("acme/follow", Private: true),
         new("acme/knows", Private: true),
+        new("acme/publish", Private: true),
+        new("acme/moved", Private: true),
+        new("acme/rules", Private: true),
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes, Lux, Mel, Nik }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
@@ -167,6 +173,10 @@ public sealed class FakeGitHub : IAsyncDisposable
 
     private long _lastCommitToMain;
 
+    public GitDataOnFake GitData { get; } = new();
+
+    public ConcurrentDictionary<string, string> MergesRefusedIn { get; } = new();
+
     public ConcurrentQueue<ContentReadOnFake> ContentsRead { get; } = new();
 
     private long _lastOpenedPullRequestNumber = 70_000;
@@ -196,6 +206,18 @@ public sealed class FakeGitHub : IAsyncDisposable
     }
 
     public void PushBranch(string repository, string branch, string head) => _branchHeads[(repository, branch)] = head;
+
+    public string MergeIntoMain(string repository, long number)
+    {
+        var mergeCommit = Merge(repository, number);
+        var pull = PullRequests[(repository, number)];
+        _files[(repository, mergeCommit)] = _files.GetValueOrDefault((repository, pull.HeadSha ?? ""), new Dictionary<string, string>());
+        _mainHeads[repository] = mergeCommit;
+        return mergeCommit;
+    }
+
+    public IReadOnlyDictionary<string, string> FilesAt(string repository, string commit) =>
+        _files.GetValueOrDefault((repository, commit), new Dictionary<string, string>());
 
     private string NextMergeCommit() => $"{Interlocked.Increment(ref _lastMergeCommit) + 900_000:D40}".Replace('0', 'e');
 
@@ -590,6 +612,11 @@ public sealed class FakeGitHub : IAsyncDisposable
             MergesAsked.Enqueue(new MergeAskedOnFake($"{owner}/{repo}", number,
                 asking.TryGetProperty("sha", out var sha) ? sha.GetString() : null,
                 asking.TryGetProperty("merge_action", out var action) ? action.GetString() : null));
+            if (MergesRefusedIn.TryGetValue($"{owner}/{repo}", out var refusal))
+            {
+                return Results.Json(new { message = refusal }, statusCode: StatusCodes.Status405MethodNotAllowed);
+            }
+
             return pull.Merged
                 ? Results.Json(new { id = Guid.NewGuid(), status = "merged" })
                 : Results.Json(new { id = Guid.NewGuid(), status = "pending" }, statusCode: StatusCodes.Status202Accepted);
@@ -601,6 +628,7 @@ public sealed class FakeGitHub : IAsyncDisposable
         var gitHub = new FakeGitHub();
         gitHub.ServeRefsAndPullRequests();
         gitHub.Deployments.Serve(gitHub._server, ByTheInstallation);
+        gitHub.GitData.Serve(gitHub._server, ByTheInstallation, gitHub.FilesAt, (repository, commit, files) => gitHub._files[(repository, commit)] = files);
         await gitHub._server.StartAsync(cancellation);
         var address = gitHub._server.Services.GetRequiredService<IServer>()
             .Features.Get<IServerAddressesFeature>()!.Addresses.Single();
