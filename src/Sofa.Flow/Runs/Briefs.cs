@@ -1,6 +1,7 @@
 using Sofa.Contracts.AgentGateway;
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Flow;
+using Sofa.Contracts.Knowledge;
 using Sofa.Flow.Projects;
 
 namespace Sofa.Flow.Runs;
@@ -21,7 +22,7 @@ public static class Briefs
 
             ## In the {phase.Name} Phase
 
-            {phase.Instructions.Trim()}{FollowingUp(followUp)}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}{TheProjectsKnowledge(project)}
+            {phase.Instructions.Trim()}{FollowingUp(followUp)}{PartOf(part)}{IntegrationBranchOf(phase.Name, part)}{StepOf(phase.Name, step, panel ?? [], review)}{DiscussionOf(step, discussion)}{ReviewOf(phase.Name, step, review)}{TheWorkItBuildsOn(phase.Name, workItem.Key, buildsOn)}{ResolvingTheConflictOf(resolvingConflictOf, part?.IntegrationBranch)}{TheConflictToResolve(integration, workItem.Key)}{SplittingTheWork(phase.Name, step)}{ThePreviewToShow(phase.Name, workItem)}{TheProjectsKnowledge(project)}{ProposingKnowledge(project, phase.Name, step)}
             """;
     }
 
@@ -33,6 +34,16 @@ public static class Briefs
               ## The Project's Knowledge
 
               Project {project.Key} keeps what it decided and the Terms it uses in {knowledge.Repository}: its decisions in `{knowledge.DecisionsFolder}`, each a numbered file, and its glossary in `{knowledge.GlossaryFile}`. Read them as they are on the main branch with Sofa's tools: {SofaTools.ReadGlossaryName} for the glossary, {SofaTools.ListDecisionsName} for each decision's number and title, and {SofaTools.ReadDecisionName} with a number for one decision. Read the glossary and the list before you write, and every decision touching your work; follow what is decided, and name things by the glossary's Terms, avoiding the words it says to avoid.
+              """;
+
+    private static string ProposingKnowledge(Project project, PhaseName phase, PatternStep step) =>
+        project.Knowledge is null || !ProposalRules.MayPropose(phase, step)
+            ? ""
+            : """
+
+              ## Proposing decisions and Terms
+
+              Propose each new decision your work makes, and each new Term it names, in finish's `proposals`, not only in your Contribution: a decision with its title, context, what it decides, the options considered and its consequences, and in `supersedes` the number of a decision it replaces; a Term with its name, definition, the words to avoid and the glossary section it belongs in, and in `redefines` the name of a Term it replaces. Propose only what the Project's Knowledge doesn't already hold, and name your proposals in your Contribution too. A User accepts or rejects each; until then, nothing waits for them.
               """;
 
     private static string ThePreviewToShow(PhaseName phase, WorkItems.WorkItem workItem) => (phase, workItem.ShowcasingAddress) switch
