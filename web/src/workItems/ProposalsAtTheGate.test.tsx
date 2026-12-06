@@ -77,7 +77,10 @@ test('the plan’s Gate lists the proposals waiting at it, each ticked, and the 
 test('approving the plan with every proposal ticked holds none back', async () => {
   const requests = await atTheGate([inTheBrowser, named])
 
-  expect(await (await approvingThePlan(requests)).text()).toBe('')
+  const approved = await approvingThePlan(requests)
+
+  expect(approved.headers.get('content-type')).toBe('application/json')
+  expect(await approved.json()).toEqual({ heldBack: [] })
 })
 
 test('a proposal unticked is held back when the plan is approved', async () => {
