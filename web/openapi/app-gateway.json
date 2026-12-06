@@ -1202,6 +1202,97 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/knowledge": {
+      "put": {
+        "tags": [
+          "ProjectAdminEndpoints"
+        ],
+        "summary": "Turns the Project's Knowledge on, naming the Repository its Connection reaches, its decisions folder and its glossary file, each its code Repository, docs/adr/ and CONTEXT.md when left empty; or off.",
+        "operationId": "SetKnowledge",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectsKnowledge"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/validation-mode": {
       "put": {
         "tags": [
@@ -5208,6 +5299,30 @@
         }
       },
       "JsonElement": { },
+      "KnowledgeBinding": {
+        "required": [
+          "connectionId",
+          "repository",
+          "decisionsFolder",
+          "glossaryFile"
+        ],
+        "type": "object",
+        "properties": {
+          "connectionId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "repository": {
+            "type": "string"
+          },
+          "decisionsFolder": {
+            "type": "string"
+          },
+          "glossaryFile": {
+            "type": "string"
+          }
+        }
+      },
       "ListedWorkItem": {
         "required": [
           "key",
@@ -5993,6 +6108,48 @@
           },
           "validationMode": {
             "$ref": "#/components/schemas/ValidationMode"
+          },
+          "knowledge": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/KnowledgeBinding"
+              }
+            ]
+          }
+        }
+      },
+      "ProjectsKnowledge": {
+        "required": [
+          "keeps",
+          "repository",
+          "decisionsFolder",
+          "glossaryFile"
+        ],
+        "type": "object",
+        "properties": {
+          "keeps": {
+            "type": "boolean"
+          },
+          "repository": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "decisionsFolder": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "glossaryFile": {
+            "type": [
+              "null",
+              "string"
+            ]
           }
         }
       },

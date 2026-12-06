@@ -1,12 +1,45 @@
+using JasperFx.CodeGeneration.Model;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
+using Npgsql;
 using Sofa.Contracts;
+using Sofa.Knowledge.Data;
+using Sofa.Knowledge.GitHub;
+using Sofa.Knowledge.Reading;
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.AddServiceDefaults();
-builder.AddSofaMessaging(SofaServices.Knowledge);
+builder.AddSofaMessaging(SofaServices.Knowledge, options =>
+{
+    options.ServiceLocationPolicy = ServiceLocationPolicy.AlwaysAllowed;
+    options.CodeGeneration.AlwaysUseServiceLocationFor<KnowledgeDb>();
+}, eventsSubscribedTo:
+[
+    SofaEvents.GitHubEventReceived,
+    SofaEvents.ProjectBound,
+]);
+
+builder.Services.AddProblemDetails();
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddDbContext<KnowledgeDb>((services, options) =>
+    KnowledgeDb.Configure(options, services.GetRequiredService<NpgsqlDataSource>()));
+builder.Services.AddOptions<GitHubApiOptions>().BindConfiguration(GitHubApiOptions.Section);
+builder.Services.AddHttpClient<ConnectionsTokens>(connections => connections.BaseAddress = ConnectionsTokens.Address);
+builder.Services.AddHttpClient<GitHubContents>((services, gitHub) =>
+    GitHubContents.Configure(gitHub, services.GetRequiredService<IOptions<GitHubApiOptions>>().Value));
+builder.Services.AddScoped<KnowledgeAtTheHead>();
 
 var app = builder.Build();
 
+await using (var scope = app.Services.CreateAsyncScope())
+{
+    await scope.ServiceProvider.GetRequiredService<KnowledgeDb>().Database.MigrateAsync();
+}
+
+app.UseExceptionHandler();
+
 app.MapDefaultEndpoints();
+app.MapKnowledge();
 
 app.Run();

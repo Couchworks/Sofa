@@ -30,6 +30,14 @@ public sealed class Project
 
     public ValidationMode ValidationMode { get; set; } = ValidationMode.Gated;
 
+    public Guid? KnowledgeConnectionId { get; set; }
+
+    public string? KnowledgeRepository { get; set; }
+
+    public string? KnowledgeDecisionsFolder { get; set; }
+
+    public string? KnowledgeGlossaryFile { get; set; }
+
     public long BindingVersion { get; set; } = 1;
 
     public int LastWorkItemNumber { get; set; }
@@ -40,7 +48,12 @@ public sealed class Project
 
     public CodeProviderBinding Code => new(CodeConnectionId, CodeRepositories);
 
-    public ProjectBound Bound => new(Id, WorkspaceId, Key, Requests, Code, BindingVersion, PreviewEnvironment);
+    public KnowledgeBinding? Knowledge =>
+        (KnowledgeConnectionId, KnowledgeRepository, KnowledgeDecisionsFolder, KnowledgeGlossaryFile) is ({ } connectionId, { } repository, { } folder, { } glossary)
+            ? new KnowledgeBinding(connectionId, repository, folder, glossary)
+            : null;
+
+    public ProjectBound Bound => new(Id, WorkspaceId, Key, Requests, Code, BindingVersion, PreviewEnvironment, Knowledge);
 
     public void BindTo(RequestProviderBinding requests, CodeProviderBinding code)
     {
@@ -56,6 +69,15 @@ public sealed class Project
     public void PreviewIn(string? environment)
     {
         PreviewEnvironment = environment;
+        BindingVersion++;
+    }
+
+    public void KeepKnowledgeIn(KnowledgeBinding? knowledge)
+    {
+        KnowledgeConnectionId = knowledge?.ConnectionId;
+        KnowledgeRepository = knowledge?.Repository;
+        KnowledgeDecisionsFolder = knowledge?.DecisionsFolder;
+        KnowledgeGlossaryFile = knowledge?.GlossaryFile;
         BindingVersion++;
     }
 }

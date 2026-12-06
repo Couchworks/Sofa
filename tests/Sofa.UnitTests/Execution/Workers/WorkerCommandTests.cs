@@ -128,7 +128,8 @@ public class WorkerCommandTests
     {
         var tools = AllowedTools(SpecOf(RunIn(Sandbox.ReadOnly), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey)));
 
-        Assert.Equal(["mcp__sofa__read_work_item", "mcp__sofa__ask", "mcp__sofa__finish", "Read", "Glob", "Grep"], tools.Take(6));
+        Assert.Equal(["mcp__sofa__read_work_item", "mcp__sofa__ask", "mcp__sofa__finish",
+            "mcp__sofa__read_glossary", "mcp__sofa__list_decisions", "mcp__sofa__read_decision", "Read", "Glob", "Grep"], tools.Take(9));
         Assert.Contains("Bash(git clone:*)", tools);
         Assert.DoesNotContain("Edit", tools);
         Assert.DoesNotContain("Bash(git commit:*)", tools);
@@ -183,6 +184,7 @@ public class WorkerCommandTests
         Assert.Contains("- mcp__sofa__ask: ends this Run with a Question", spec.Environment["SOFA_BRIEF"]);
         Assert.Contains("- mcp__sofa__finish: ends this Run with one of its Phase's Outcomes", spec.Environment["SOFA_BRIEF"]);
         Assert.DoesNotContain("end_test_run", spec.Environment["SOFA_BRIEF"]);
+        Assert.DoesNotContain("read_glossary", spec.Environment["SOFA_BRIEF"]);
     }
 
     [Fact]

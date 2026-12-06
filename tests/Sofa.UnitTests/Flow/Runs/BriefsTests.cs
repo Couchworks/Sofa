@@ -422,4 +422,37 @@ public class BriefsTests
         Assert.Contains("`gh pr create --base sofa/DEMO-1 --title … --body …`", building);
         Assert.Contains("read its diff against the Integration branch with `git diff origin/sofa/DEMO-1...`", reviewing);
     }
+
+    [Fact]
+    public void A_Brief_names_the_Knowledge_tools_and_where_Knowledge_lives_when_the_Project_keeps_it()
+    {
+        var keeping = new Project
+        {
+            Id = Demo.Id, WorkspaceId = Demo.WorkspaceId, Key = Demo.Key, Name = Demo.Name, RequestConnectionId = Demo.RequestConnectionId,
+            RequestRepository = Demo.RequestRepository, RequestLabel = Demo.RequestLabel, CodeConnectionId = Demo.CodeConnectionId,
+            CodeRepositories = Demo.CodeRepositories,
+        };
+        keeping.KeepKnowledgeIn(new KnowledgeBinding(Demo.CodeConnectionId, "acme/docs", "docs/adr/", "CONTEXT.md"));
+        var phase = Default.Phases.Single(p => p.Name == PhaseName.Spec);
+
+        var brief = Briefs.For(new BriefOfARun(keeping, DemoOne(), phase, Default.Agents.Single(a => a.Id == phase.CastAgentId)));
+
+        Assert.Contains("## The Project's Knowledge", brief);
+        Assert.Contains("acme/docs", brief);
+        Assert.Contains("`docs/adr/`", brief);
+        Assert.Contains("`CONTEXT.md`", brief);
+        Assert.Contains("read_glossary", brief);
+        Assert.Contains("list_decisions", brief);
+        Assert.Contains("read_decision", brief);
+    }
+
+    [Fact]
+    public void A_Brief_of_a_Project_keeping_no_Knowledge_names_no_Knowledge_tools()
+    {
+        Assert.All(Enum.GetValues<PhaseName>().Where(p => p != PhaseName.Validate), phase =>
+        {
+            Assert.DoesNotContain("read_glossary", BriefOf(phase));
+            Assert.DoesNotContain("## The Project's Knowledge", BriefOf(phase));
+        });
+    }
 }

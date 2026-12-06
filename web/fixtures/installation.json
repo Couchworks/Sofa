@@ -1043,7 +1043,13 @@
   ],
   "packageHosts": [],
   "previewEnvironment": "preview",
-  "validationMode": "Gated"
+  "validationMode": "Gated",
+  "knowledge": {
+   "connectionId": "01a222fd-4a42-7d13-b688-6f13abf4cd75",
+   "repository": "Couchworks/sofa-trial-web",
+   "decisionsFolder": "docs/adr/",
+   "glossaryFile": "CONTEXT.md"
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items": [
   {

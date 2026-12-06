@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261205173159_FollowUpsAsWorkItems";
+    public override string LastMigrationId => "20261206115112_KeepTheKnowledgeBinding";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -198,6 +198,25 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(10)
                     .HasColumnType("character varying(10)")
                     .HasColumnName("key");
+
+                b.Property<Guid?>("KnowledgeConnectionId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("knowledge_connection_id");
+
+                b.Property<string>("KnowledgeDecisionsFolder")
+                    .HasMaxLength(256)
+                    .HasColumnType("character varying(256)")
+                    .HasColumnName("knowledge_decisions_folder");
+
+                b.Property<string>("KnowledgeGlossaryFile")
+                    .HasMaxLength(255)
+                    .HasColumnType("character varying(255)")
+                    .HasColumnName("knowledge_glossary_file");
+
+                b.Property<string>("KnowledgeRepository")
+                    .HasMaxLength(140)
+                    .HasColumnType("character varying(140)")
+                    .HasColumnName("knowledge_repository");
 
                 b.Property<int>("LastWorkItemNumber")
                     .HasColumnType("integer")

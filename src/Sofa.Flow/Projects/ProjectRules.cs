@@ -15,6 +15,9 @@ public static partial class ProjectRules
     public const int LongestHostName = 253;
     public const int LongestEnvironment = 255;
     public const string NewProjectsPreviewEnvironment = "preview";
+    public const string DefaultDecisionsFolder = "docs/adr/";
+    public const string DefaultGlossaryFile = "CONTEXT.md";
+    public const int LongestPath = 255;
     public const int LargestPanel = 5;
     public const int MostDiscussionRounds = 3;
     public const int MostFixRounds = 3;
@@ -41,6 +44,40 @@ public static partial class ProjectRules
             { Length: > LongestEnvironment } => (null, $"A Preview environment is named in at most {LongestEnvironment} characters, as on GitHub."),
             var named => (named, null),
         };
+
+    public static (KnowledgeBinding? Knowledge, string? Problem) KnowledgeOf(
+        SetKnowledge command, CodeProviderBinding code, IReadOnlyList<string> repositoriesTheConnectionReaches)
+    {
+        if (!command.Keeps)
+        {
+            return (null, null);
+        }
+
+        var repository = string.IsNullOrWhiteSpace(command.Repository) ? code.Repositories[0] : command.Repository.Trim();
+        if (!IsRepository(repository))
+        {
+            return (null, "Knowledge lives in one Repository, named as owner/name.");
+        }
+
+        if (repositoriesTheConnectionReaches.FirstOrDefault(name => name.Equals(repository, StringComparison.OrdinalIgnoreCase)) is not { } reached)
+        {
+            return (null, $"The Connection doesn't reach {repository}.");
+        }
+
+        var folder = string.IsNullOrWhiteSpace(command.DecisionsFolder) ? DefaultDecisionsFolder : command.DecisionsFolder.Trim();
+        if (!IsPathInARepository(folder.TrimEnd('/')))
+        {
+            return (null, $"The decisions folder is a folder inside the Repository, such as {DefaultDecisionsFolder}.");
+        }
+
+        var glossary = string.IsNullOrWhiteSpace(command.GlossaryFile) ? DefaultGlossaryFile : command.GlossaryFile.Trim();
+        return IsPathInARepository(glossary)
+            ? (new KnowledgeBinding(code.ConnectionId, reached, $"{folder.TrimEnd('/')}/", glossary), null)
+            : (null, $"The glossary file is a file inside the Repository, such as {DefaultGlossaryFile}.");
+    }
+
+    private static bool IsPathInARepository(string path) =>
+        path.Length is > 0 and <= LongestPath && path.Split('/').All(segment => PathSegment().IsMatch(segment) && segment is not ("." or ".."));
 
     private static bool IsHostName(string host) =>
         host.Length <= LongestHostName && HostName().IsMatch(host) && !host.Split('.')[^1].All(char.IsAsciiDigit);
@@ -179,6 +216,9 @@ public static partial class ProjectRules
 
     [GeneratedRegex("^[A-Za-z0-9][A-Za-z0-9-]*/[A-Za-z0-9._-]+$")]
     private static partial Regex Repository();
+
+    [GeneratedRegex("^[A-Za-z0-9._-]+$")]
+    private static partial Regex PathSegment();
 
     [GeneratedRegex("^([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\\.)+[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$")]
     private static partial Regex HostName();

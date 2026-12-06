@@ -47,6 +47,11 @@ export function useChangingThePreviewEnvironment() {
   })
 }
 
+export function useChangingTheKnowledge() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${projectApi}/knowledge`, { onSuccess: confirming('Knowledge saved.', () => invalidate(isAboutProjects)) })
+}
+
 export function useChangingTheValidationMode() {
   const invalidate = useInvalidation()
   return api.useMutation('put', `${projectApi}/validation-mode`, { onSuccess: confirming('Validation mode saved.', () => invalidate(isAboutProjects)) })

@@ -45,10 +45,14 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             project.Property(p => p.RequestLabel).HasMaxLength(ProjectRules.LongestLabel);
             project.Property(p => p.PreviewEnvironment).HasMaxLength(ProjectRules.LongestEnvironment);
             project.Property(p => p.ValidationMode).HasConversion<string>().HasMaxLength(20).HasDefaultValue(ValidationMode.Gated);
+            project.Property(p => p.KnowledgeRepository).HasMaxLength(ProjectRules.LongestRepository);
+            project.Property(p => p.KnowledgeDecisionsFolder).HasMaxLength(ProjectRules.LongestPath + 1);
+            project.Property(p => p.KnowledgeGlossaryFile).HasMaxLength(ProjectRules.LongestPath);
             project.HasIndex(p => new { p.WorkspaceId, p.Key }).IsUnique();
             project.Ignore(p => p.Requests);
             project.Ignore(p => p.Code);
             project.Ignore(p => p.Bound);
+            project.Ignore(p => p.Knowledge);
         });
 
         model.Entity<WorkItem>(workItem =>

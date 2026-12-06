@@ -9,9 +9,20 @@ public class SofaToolsTests
     [InlineData(Sandbox.ReadOnly)]
     [InlineData(Sandbox.OwnBranch)]
     [InlineData(Sandbox.IntegrationBranch)]
-    public void Every_Sandbox_of_milestone_1_allows_reading_the_Work_Item_asking_and_finishing(Sandbox sandbox)
+    [InlineData(Sandbox.ReadOnlyOnItsBranch)]
+    [InlineData(Sandbox.Showcase)]
+    public void Every_Sandbox_allows_reading_the_Work_Item_asking_finishing_and_reading_Knowledge(Sandbox sandbox)
     {
-        Assert.Equal(["read_work_item", "ask", "finish"], SofaTools.AllowedIn(sandbox).Select(tool => tool.Name));
+        Assert.Equal(["read_work_item", "ask", "finish", "read_glossary", "list_decisions", "read_decision"],
+            SofaTools.AllowedIn(sandbox).Select(tool => tool.Name));
+    }
+
+    [Theory]
+    [InlineData(Sandbox.ReadOnly)]
+    [InlineData(Sandbox.Showcase)]
+    public void Every_Brief_lists_the_Work_Items_tools_and_leaves_Knowledges_to_a_Project_keeping_it(Sandbox sandbox)
+    {
+        Assert.Equal(["read_work_item", "ask", "finish"], SofaTools.ListedInEveryBrief(sandbox).Select(tool => tool.Name));
     }
 
     [Fact]

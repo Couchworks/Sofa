@@ -144,6 +144,25 @@ public class WorkItemFlowTests : TestWorkItems
     }
 
     [Fact]
+    public void A_Question_or_a_Runs_end_longer_than_a_Work_Item_keeps_why_is_cut_to_fit()
+    {
+        var asked = StartedOnTheFullTrack();
+        var askedRun = UnderWay(asked);
+        var goneWrong = StartedOnTheFullTrack();
+        var goneWrongRun = UnderWay(goneWrong);
+
+        asked.HearRunEnded(Asking(asked, Guid.NewGuid()) with { Question = new AskedQuestion(Guid.NewGuid(), new string('q', 2242)) }, TheDefaultFlow, Now);
+        goneWrong.HearRunEnded(GoneWrong(goneWrong, RunState.Failed) with { Why = new string('w', 2242) }, TheDefaultFlow, Now);
+
+        Assert.All([asked.Runs.Single(r => r.RunId == askedRun), goneWrong.Runs.Single(r => r.RunId == goneWrongRun)], run =>
+        {
+            Assert.Equal(WorkItemRules.LongestWhy, run.NeedsAUserBecause!.Length);
+            Assert.EndsWith("…", run.NeedsAUserBecause);
+        });
+        Assert.StartsWith("Its Spec Run asked: qqq", asked.Runs.Single(r => r.RunId == askedRun).NeedsAUserBecause);
+    }
+
+    [Fact]
     public void A_Question_waits_for_its_answer_and_the_answer_starts_a_new_Run_of_the_same_Phase()
     {
         var workItem = StartedOnTheFullTrack();

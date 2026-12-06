@@ -85,12 +85,16 @@ var execution = AddService(SofaServices.Execution, "Sofa.Execution")
     .WithEnvironment("Execution__ClientSecret", executionClientSecret)
     .WithEnvironment("Execution__ConnectionsSecret", executionsSecretForConnections);
 
+var knowledge = AddService(SofaServices.Knowledge, "Sofa.Knowledge")
+    .WithReference(connections);
+
 var agentGateway = AddService(SofaServices.AgentGateway, "Sofa.AgentGateway")
     .WithReference(identity)
     .WithReference(execution)
     .WithReference(flow)
     .WithReference(intake)
     .WithReference(records)
+    .WithReference(knowledge)
     .WithEnvironment(publicAddress.TellIssuer)
     .WithExternalHttpEndpoints()
     .WithEndpoint("http", reachedByWorkerContainers => reachedByWorkerContainers.TargetHost = "0.0.0.0");
@@ -110,7 +114,5 @@ appGateway.WithReference(identity)
     .WithReference(code)
     .WithReference(notices)
     .WithEnvironment(publicAddress.TellIssuer);
-
-AddService(SofaServices.Knowledge, "Sofa.Knowledge");
 
 builder.Build().Run();

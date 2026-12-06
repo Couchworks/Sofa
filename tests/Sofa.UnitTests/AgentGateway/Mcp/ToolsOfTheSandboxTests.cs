@@ -9,6 +9,9 @@ public class ToolsOfTheSandboxTests
     [InlineData("read_work_item")]
     [InlineData("ask")]
     [InlineData("finish")]
+    [InlineData("read_glossary")]
+    [InlineData("list_decisions")]
+    [InlineData("read_decision")]
     public void A_read_only_Run_may_call_Sofas_tools(string tool)
     {
         Assert.True(ToolsOfTheSandbox.Allows(Sandbox.ReadOnly, tool));

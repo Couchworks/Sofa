@@ -219,6 +219,14 @@ if (!initialized.error) {
     }),
   });
 
+  if (brief.includes("STUB: read knowledge")) {
+    await callTool("read_glossary", {});
+    await callTool("list_decisions", {});
+  }
+  for (const reading of brief.matchAll(/STUB: read decision (\d+)/g)) {
+    await callTool("read_decision", { number: Number(reading[1]) });
+  }
+
   const askingOnce = /STUB: ask once (.+)/.exec(brief);
   const asking = askingOnce
     ? (workItemText.includes("**Answered") ? null : askingOnce)

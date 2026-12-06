@@ -16,7 +16,8 @@ public sealed class OlderProjectsOnStart(IServiceScopeFactory scopes, TimeProvid
             var agents = await db.Agents.Where(a => a.ProjectId == project.Id).ToListAsync(stopping);
             var phases = await db.Phases.Where(p => p.ProjectId == project.Id).ToListAsync(stopping);
             var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(agents, phases, time.GetUtcNow());
-            if (added.Count == 0 && addedPhases.Count == 0)
+            var broughtUpToDate = EarlierDefaultInstructions.BringUpToDate(phases);
+            if (added.Count == 0 && addedPhases.Count == 0 && broughtUpToDate.Count == 0)
             {
                 continue;
             }
@@ -29,6 +30,17 @@ public sealed class OlderProjectsOnStart(IServiceScopeFactory scopes, TimeProvid
             }
 
             await outbox.SaveChangesAndFlushMessagesAsync(stopping);
+            if (broughtUpToDate.Count > 0)
+            {
+                logger.LogInformation("Gave Project {Key}'s {Phases} the default instructions of today, as they had an earlier default's",
+                    project.Key, string.Join(", ", broughtUpToDate.Select(p => p.Name)));
+            }
+
+            if (added.Count == 0 && addedPhases.Count == 0)
+            {
+                continue;
+            }
+
             logger.LogInformation("Gave Project {Key} the default Flow's {Agents} and {Phases}, asking Identity to register each Agent",
                 project.Key, string.Join(", ", added.Select(a => a.Name)), string.Join(", ", addedPhases.Select(p => p.Name)));
         }
