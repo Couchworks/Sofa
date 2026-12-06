@@ -14,6 +14,7 @@ export const kinds: Record<string, string> = {
   PreviewNotReady: 'No Preview to show',
   Validation: 'Validate',
   AcceptedToMerge: 'Accepted, merging',
+  Proposal: 'Proposal',
   RequestAwaitingDelegation: 'Waiting for a delegating User',
   SubscriptionSignInEnding: 'Sign-in ending',
   SubscriptionSignedOut: 'Signed out',

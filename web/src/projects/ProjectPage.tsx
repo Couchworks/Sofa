@@ -4,6 +4,7 @@ import { Settings } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 import { Page } from '@/shell/Page'
 import { useWorkspace } from '@/shell/queries'
+import { ProposalsOfTheProject } from '@/workItems/ProposalsOfTheProject'
 import { WorkItemsList } from '@/workItems/WorkItemsList'
 import { LoadedProject } from './LoadedProject'
 
@@ -38,6 +39,7 @@ export function ProjectPage({
                 {project.name}: issues in {project.requests.repository} labelled {project.requests.label}
               </p>
               <WorkItemsList workspaceId={workspace.id} search={search} onSearchChange={onSearchChange} project={projectKey} />
+              <ProposalsOfTheProject workspaceId={workspace.id} projectKey={projectKey} />
             </>
           )}
         </LoadedProject>

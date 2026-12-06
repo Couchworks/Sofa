@@ -3,6 +3,7 @@ import { ChevronLeft } from 'lucide-react'
 import type { components } from '@/api/schema'
 import { momentOf } from '@/lib/moments'
 import { OutsideAWorkItem } from './OutsideAWorkItem'
+import { ProposalWait } from './ProposalWait'
 import { kinds } from './words'
 import { WorkItemWait } from './WorkItemWait'
 
@@ -28,7 +29,13 @@ export function InboxItemView({ workspaceId, item, project }: { workspaceId: str
           )}
         </h2>
       </div>
-      {item.workItemKey ? <WorkItemWait workspaceId={workspaceId} item={item} workItemKey={item.workItemKey} /> : <OutsideAWorkItem item={item} />}
+      {item.kind === 'Proposal' ? (
+        <ProposalWait workspaceId={workspaceId} item={item} />
+      ) : item.workItemKey ? (
+        <WorkItemWait workspaceId={workspaceId} item={item} workItemKey={item.workItemKey} />
+      ) : (
+        <OutsideAWorkItem item={item} />
+      )}
     </section>
   )
 }
