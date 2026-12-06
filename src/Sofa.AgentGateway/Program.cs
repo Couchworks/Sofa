@@ -1,5 +1,6 @@
 using ModelContextProtocol.AspNetCore;
 using Sofa.AgentGateway.Diagnostics;
+using Sofa.AgentGateway.Knowledge;
 using Sofa.AgentGateway.Mcp;
 using Sofa.AgentGateway.Runs;
 using Sofa.AgentGateway.WorkItems;
@@ -23,9 +24,11 @@ builder.Services.AddHttpClient<ExecutionRuns>(execution => execution.BaseAddress
 builder.Services.AddHttpClient<FlowWorkItems>(flow => flow.BaseAddress = FlowWorkItems.Address);
 builder.Services.AddHttpClient<IntakeRequests>(intake => intake.BaseAddress = IntakeRequests.Address);
 builder.Services.AddHttpClient<RecordsContributions>(records => records.BaseAddress = RecordsContributions.Address);
+builder.Services.AddHttpClient<KnowledgeReads>(knowledge => knowledge.BaseAddress = KnowledgeReads.Address);
 builder.Services.AddMcpServer(server => server.ServerInfo = new() { Name = SofaTools.Server, Version = "1" })
     .WithHttpTransport(transport => transport.SessionMode = HttpServerSessionMode.Stateless)
     .WithTools<RunTools>()
+    .WithTools<KnowledgeTools>()
     .OfferOnlyTheToolsOfEachRunsSandbox();
 
 var app = builder.Build();
