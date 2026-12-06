@@ -107,7 +107,7 @@ A User's handing of a Request to the agents, after which its Flow runs without t
 _Avoid_: Assignment, dispatch, hand-off
 
 **Runner**:
-A set of credentials Sofa may start Runs with, for one vendor: an API key, or a subscription signed in on a Worker. A **personal** Runner spends one User's credentials and runs only the Runs of Requests that User delegated; a **team** Runner spends a Team's API key, for anyone in the Team. Each has its own limit on Runs at once; Runs beyond it wait, highest Priority first.
+A set of credentials Sofa may start Runs with, for one vendor: an API key, or a subscription signed in on a Worker. A **personal** Runner spends one User's credentials and runs only the Runs of Requests that User delegated; a **team** Runner spends a Team's API key, for anyone in the Team. Each has its own limit on Runs at once; Runs beyond it wait, highest Priority first. It may also have a monthly budget, which warns as it is reached and holds nothing back.
 _Avoid_: Provider, backend, engine
 
 **Local-only**:
@@ -149,8 +149,12 @@ Final, agreed material that every User should find without Sofa, such as accepte
 _Avoid_: Docs, wiki, documentation
 
 **Publish**:
-Sofa handing a proposal from the Working Record to a Knowledge Provider once it is agreed, such as an accepted decision or a new Term. A decision a plan marks as new is Published when a User approves the plan with it unchanged; any other waits in the Inbox for its own acceptance.
+Sofa handing a Proposal to a Knowledge Provider once it is accepted. A Proposal of a plan is accepted when a User approves the plan with it unchanged; any other waits in the Inbox to be accepted on its own.
 _Avoid_: Export, sync, promote
+
+**Proposal**:
+A new decision or Term a Spec or a plan puts forward for its Project's Knowledge, kept in the Working Record until a User accepts it, edits and accepts it, or rejects it with a reason. No Work Item waits for one.
+_Avoid_: Suggestion, draft, candidate
 
 **Usage**:
 What Sofa counts about the work it does: Runs, their cost, screenshots taken, Previews opened and the like, per Workspace, Team, Project, Agent and Runner, so limits and spending can be seen before they are hit.
