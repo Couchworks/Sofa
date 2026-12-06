@@ -60,6 +60,13 @@ public static class MergeQueueRules
     private static string HeadMoved(string expected, string head) =>
         $"Its head moved from {expected[..Math.Min(7, expected.Length)]} to {head[..Math.Min(7, head.Length)]} since it was queued to merge.";
 
+    public static string? MainBranchMovedSince(QueuedMerge merging, string? mainHead) =>
+        merging.MainBranchAt is { } at && mainHead != at
+            ? $"The main branch moved from {Short(at)} to {(mainHead is null ? "none" : Short(mainHead))} since the Publish was written, so it is written again."
+            : null;
+
+    private static string Short(string commit) => commit[..Math.Min(7, commit.Length)];
+
     public static string? HeadMovedBeforeQueueing(string? expectedHead, PullRequestOnGitHub read) =>
         expectedHead is not null && read.Head?.Sha is { } head && head != expectedHead
             ? $"Its head moved from {expectedHead[..Math.Min(7, expectedHead.Length)]} to {head[..Math.Min(7, head.Length)]} before it was queued to merge."

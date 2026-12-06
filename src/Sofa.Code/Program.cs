@@ -7,6 +7,7 @@ using Sofa.Code.Data;
 using Sofa.Code.GitHub;
 using Sofa.Code.MergeQueue;
 using Sofa.Code.Previews;
+using Sofa.Code.Publishes;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Repositories;
 using Sofa.Contracts;
@@ -40,6 +41,9 @@ builder.AddSofaMessaging(SofaServices.Code, options =>
     options.PublishMessage<CreateIntegrationBranchOnGitHub>().ToLocalQueue(IntegrationBranchHandler.Queue).UseDurableInbox();
     options.PublishMessage<JudgeThePushAgain>().ToLocalQueue(GitHubEventHandler.PushesAwaitingAMerge).UseDurableInbox();
     options.PublishMessage<PutThePushBack>().ToLocalQueue(GitHubEventHandler.PushesPutBack).UseDurableInbox();
+    options.PublishMessage<PublishAnswer>().ToRabbitQueue(SofaServices.Knowledge);
+    options.PublishMessage<OpenThePublish>().ToLocalQueue(PublishHandler.Queue).UseDurableInbox();
+    options.PublishMessage<WithdrawThePublish>().ToLocalQueue(PublishHandler.Queue).UseDurableInbox();
     options.Policies.OnException<HttpRequestException>().RetryWithCooldown(
         TimeSpan.FromSeconds(1), TimeSpan.FromSeconds(5), TimeSpan.FromSeconds(30));
     options.Policies.OnException<PostgresException>(refused => refused.SqlState == PostgresErrorCodes.TooManyConnections).RetryWithCooldown(

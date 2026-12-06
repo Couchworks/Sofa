@@ -31,7 +31,7 @@ export function InboxItemView({ workspaceId, item, project }: { workspaceId: str
       </div>
       {item.kind === 'Proposal' ? (
         <ProposalWait workspaceId={workspaceId} item={item} />
-      ) : item.workItemKey ? (
+      ) : item.workItemKey && item.kind !== 'PublishRefused' ? (
         <WorkItemWait workspaceId={workspaceId} item={item} workItemKey={item.workItemKey} />
       ) : (
         <OutsideAWorkItem item={item} />

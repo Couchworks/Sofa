@@ -1,5 +1,6 @@
 using System.Text.RegularExpressions;
 using Sofa.Code.GitHub;
+using Sofa.Code.Publishes;
 using Sofa.Contracts.Code;
 
 namespace Sofa.Code.PullRequests;
@@ -22,6 +23,11 @@ public static class PullRequestRules
 
     public static string? WorkItemKeyIn(string projectKey, string title, string headBranch)
     {
+        if (PublishRules.IsAPublishBranch(headBranch))
+        {
+            return null;
+        }
+
         var key = new Regex($@"(?<![A-Za-z0-9]){Regex.Escape(projectKey)}-(?<number>[1-9][0-9]*)(?![A-Za-z0-9])", RegexOptions.IgnoreCase);
         var match = key.Match(title) is { Success: true } inTitle ? inTitle : key.Match(headBranch);
         return match.Success ? $"{projectKey.ToUpperInvariant()}-{match.Groups["number"].Value}" : null;

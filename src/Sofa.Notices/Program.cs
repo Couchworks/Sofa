@@ -23,6 +23,8 @@ builder.AddSofaMessaging(SofaServices.Notices, options =>
     SofaEvents.WorkItemNoLongerAwaitsUser,
     SofaEvents.ProposalAwaitsUser,
     SofaEvents.ProposalNoLongerAwaitsUser,
+    SofaEvents.PublishAwaitsAdmin,
+    SofaEvents.PublishNoLongerAwaitsAdmin,
 ]);
 
 builder.Services.AddSingleton(TimeProvider.System);

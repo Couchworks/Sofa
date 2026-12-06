@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Data;
+using Sofa.Knowledge.Publishing;
 using Wolverine;
 
 namespace Sofa.Knowledge.Proposals;
@@ -9,7 +10,7 @@ namespace Sofa.Knowledge.Proposals;
 public static class PlanLeftItsGateHandler
 {
     public static async Task<OutgoingMessages> Handle(
-        PlanLeftItsGate left, KnowledgeDb db, ProposalLookups projects, ILogger<PlanLeftItsGate> logger, CancellationToken cancellation)
+        PlanLeftItsGate left, KnowledgeDb db, ProposalLookups projects, Publishes publishes, ILogger<PlanLeftItsGate> logger, CancellationToken cancellation)
     {
         var gate = await projects.GateOfAsync(left.WorkspaceId, left.WorkItemId, cancellation);
         if (!gate.Hear(left))
@@ -34,6 +35,11 @@ public static class PlanLeftItsGateHandler
             awaiting.Count(a => a is not null));
         var messages = new OutgoingMessages();
         messages.AddRange(awaiting.OfType<ProposalAwaitsUser>());
+        if (publishes.Start(accepted, left.At) is { } writing)
+        {
+            messages.Add(writing);
+        }
+
         return messages;
     }
 }

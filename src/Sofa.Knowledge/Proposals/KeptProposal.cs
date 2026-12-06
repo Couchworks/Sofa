@@ -44,6 +44,8 @@ public sealed class KeptProposal
 
     public DateTimeOffset? DecidedAt { get; private set; }
 
+    public Guid? PublishId { get; private set; }
+
     public string Heading => Decision is { } decision ? $"Decision: {decision.Title}" : $"Term: {Term!.Name}";
 
     public int OpenFirst => State switch
@@ -118,6 +120,24 @@ public sealed class KeptProposal
         Reason = reason.Trim();
         Decide(ProposalState.Rejected, byUserId, now);
         return null;
+    }
+
+    public void PublishWith(Guid publishId) => PublishId = publishId;
+
+    public void PublishingIn(string? pullRequestUrl)
+    {
+        if (State == ProposalState.Accepted)
+        {
+            PullRequestUrl = pullRequestUrl;
+        }
+    }
+
+    public void Published(string pullRequestUrl)
+    {
+        if (State == ProposalState.Accepted)
+        {
+            (State, PullRequestUrl) = (ProposalState.Published, pullRequestUrl);
+        }
     }
 
     private string? ProblemDecidingIt => State == ProposalState.Proposed ? null : $"{Heading} is already {State.ToString().ToLowerInvariant()}.";

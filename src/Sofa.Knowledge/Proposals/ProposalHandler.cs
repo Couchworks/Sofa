@@ -1,24 +1,36 @@
 using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Data;
+using Sofa.Knowledge.Publishing;
 using Wolverine;
 
 namespace Sofa.Knowledge.Proposals;
 
 public static class ProposalHandler
 {
-    public static Task<(ProposalAnswer, OutgoingMessages)> Handle(
-        AcceptProposal command, KnowledgeDb db, TimeProvider time, ILogger<AcceptProposal> logger, CancellationToken cancellation) =>
-        DecideAsync(command.WorkspaceId, command.ProposalId, db, cancellation, proposal =>
+    public static async Task<(ProposalAnswer, OutgoingMessages)> Handle(
+        AcceptProposal command, KnowledgeDb db, Publishes publishes, TimeProvider time, ILogger<AcceptProposal> logger, CancellationToken cancellation)
+    {
+        var now = time.GetUtcNow();
+        KeptProposal? accepted = null;
+        var (answer, messages) = await DecideAsync(command.WorkspaceId, command.ProposalId, db, cancellation, proposal =>
         {
-            var problem = proposal.Accept(command.ByUserId, time.GetUtcNow(), command.EditedDecision, command.EditedTerm);
+            var problem = proposal.Accept(command.ByUserId, now, command.EditedDecision, command.EditedTerm);
             if (problem is null)
             {
-                logger.LogInformation("User {UserId} accepted {Heading} of {WorkItemKey}{Edited}",
+                accepted = proposal;
+                logger.LogInformation("User {UserId} accepted {Heading} of {WorkItemKey}{Edited}, which Knowledge Publishes",
                     command.ByUserId, proposal.Heading, proposal.WorkItemKey, proposal.Edited ? ", edited" : "");
             }
 
             return problem;
         });
+        if (accepted is not null && publishes.Start([accepted], now) is { } writing)
+        {
+            messages.Add(writing);
+        }
+
+        return (answer, messages);
+    }
 
     public static Task<(ProposalAnswer, OutgoingMessages)> Handle(
         RejectProposal command, KnowledgeDb db, TimeProvider time, ILogger<RejectProposal> logger, CancellationToken cancellation) =>

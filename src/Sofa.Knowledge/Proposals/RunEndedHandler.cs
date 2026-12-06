@@ -3,6 +3,7 @@ using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Knowledge;
 using Sofa.Knowledge.Data;
+using Sofa.Knowledge.Publishing;
 using Wolverine;
 
 namespace Sofa.Knowledge.Proposals;
@@ -10,7 +11,8 @@ namespace Sofa.Knowledge.Proposals;
 public static class RunEndedHandler
 {
     public static async Task<OutgoingMessages> Handle(
-        RunEnded ended, KnowledgeDb db, ProposalLookups projects, TimeProvider time, ILogger<RunEnded> logger, CancellationToken cancellation)
+        RunEnded ended, KnowledgeDb db, ProposalLookups projects, Publishes publishes, TimeProvider time, ILogger<RunEnded> logger,
+        CancellationToken cancellation)
     {
         var now = time.GetUtcNow();
         var proposals = KeptProposal.AllOf(ended, now);
@@ -41,6 +43,11 @@ public static class RunEndedHandler
         awaiting.AddRange(ofAnEarlierPlan.Select(p => p.ToTheInbox(projectKey, now))
             .Concat(leaving is null ? [] : proposals.Select(p => p.LeaveTheGate(leaving, projectKey)))
             .OfType<ProposalAwaitsUser>());
+        if (leaving is not null && publishes.Start(proposals, now) is { } writing)
+        {
+            awaiting.Add(writing);
+        }
+
         return awaiting;
     }
 }

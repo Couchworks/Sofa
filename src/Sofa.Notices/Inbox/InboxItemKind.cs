@@ -16,4 +16,5 @@ public enum InboxItemKind
     Validation,
     AcceptedToMerge,
     Proposal,
+    PublishRefused,
 }

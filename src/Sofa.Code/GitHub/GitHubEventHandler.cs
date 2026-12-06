@@ -3,6 +3,7 @@ using Sofa.Code.Bindings;
 using Sofa.Code.Data;
 using Sofa.Code.MergeQueue;
 using Sofa.Code.Previews;
+using Sofa.Code.Publishes;
 using Sofa.Code.PullRequests;
 using Sofa.Code.Pushes;
 using Sofa.Contracts.Code;
@@ -95,6 +96,7 @@ public static class GitHubEventHandler
         }
 
         outgoing.AddRange(await new CodesMergeQueue(db, time, logger).HearAsync(changed, cancellation));
+        outgoing.AddRange(await new CodesPublishes(db, time, logger).HearAsync(changed, cancellation));
         return outgoing;
     }
 
