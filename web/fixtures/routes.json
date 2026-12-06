@@ -58,6 +58,11 @@
     "heading": "Settings"
   },
   {
+    "name": "project-dotnet-settings",
+    "path": "/projects/DOTNET/settings",
+    "heading": "Settings"
+  },
+  {
     "name": "phase-plan",
     "path": "/projects/WEB/settings/phases/Plan",
     "heading": "Plan Phase"
