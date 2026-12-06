@@ -33,6 +33,12 @@ public static class ProjectAdminEndpoints
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
+        workspace.MapPut("/projects/{key}/knowledge", SetKnowledge)
+            .WithName("SetKnowledge")
+            .WithSummary("Turns the Project's Knowledge on, naming the Repository its Connection reaches, its decisions folder and its glossary file, each its code Repository, docs/adr/ and CONTEXT.md when left empty; or off.")
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status404NotFound);
+
         workspace.MapPut("/projects/{key}/validation-mode", SetValidationMode)
             .WithName("SetValidationMode")
             .WithSummary("Sets how the Project's finished work reaches its main branch: Gated, waiting for a User's Accept, or Autonomous, merging when its Flow ends. Roots waiting in Validate that don't choose their own follow it at once.")
@@ -74,6 +80,12 @@ public static class ProjectAdminEndpoints
         string key, PreviewEnvironment preview, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
         await ProjectChanges.ChangeAsync(new SetPreviewEnvironment(admin.WorkspaceId, key, preview.Environment), admin.WorkspaceId, key, flow, bus,
             cancellation);
+
+    private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> SetKnowledge(
+        string key, ProjectsKnowledge knowledge, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>
+        await ProjectChanges.ChangeAsync(
+            new SetKnowledge(admin.WorkspaceId, key, knowledge.Keeps, knowledge.Repository, knowledge.DecisionsFolder, knowledge.GlossaryFile),
+            admin.WorkspaceId, key, flow, bus, cancellation);
 
     private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> SetValidationMode(
         string key, ProjectsValidationMode mode, SignedInAdmin admin, FlowClient flow, IMessageBus bus, CancellationToken cancellation) =>

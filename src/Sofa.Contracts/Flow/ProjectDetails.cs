@@ -10,4 +10,5 @@ public sealed record ProjectDetails(
     IReadOnlyList<AgentDetails> Agents,
     IReadOnlyList<string> PackageHosts,
     string? PreviewEnvironment = null,
-    ValidationMode ValidationMode = ValidationMode.Gated);
+    ValidationMode ValidationMode = ValidationMode.Gated,
+    KnowledgeBinding? Knowledge = null);

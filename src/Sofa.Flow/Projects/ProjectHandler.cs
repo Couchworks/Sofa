@@ -174,6 +174,37 @@ public static class ProjectHandler
     }
 
     public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
+        SetKnowledge command, FlowDb db, ConnectionsRepositories connections, CancellationToken cancellation)
+    {
+        if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
+        {
+            return (NoSuchProject, []);
+        }
+
+        var reached = command.Keeps
+            ? await connections.ReachedByAsync(command.WorkspaceId, [project.CodeConnectionId], cancellation)
+            : new RepositoriesReached(new Dictionary<Guid, IReadOnlyList<string>>(), null);
+        if (reached.Problem is { } unreachable)
+        {
+            return (FlowAnswer.Refused(FlowRefusal.Invalid, unreachable), []);
+        }
+
+        var (knowledge, problem) = ProjectRules.KnowledgeOf(command, project.Code, reached.ByConnection.GetValueOrDefault(project.CodeConnectionId) ?? []);
+        if (problem is not null)
+        {
+            return (FlowAnswer.Refused(FlowRefusal.Invalid, problem), []);
+        }
+
+        if (knowledge == project.Knowledge)
+        {
+            return (FlowAnswer.Done, []);
+        }
+
+        project.KeepKnowledgeIn(knowledge);
+        return (FlowAnswer.Done, [project.Bound]);
+    }
+
+    public static async Task<(FlowAnswer, OutgoingMessages)> Handle(
         SetValidationMode command, FlowDb db, WorkItemMoves moves, CancellationToken cancellation)
     {
         if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
