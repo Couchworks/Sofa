@@ -7,17 +7,17 @@ public sealed class KeptPublish
 {
     public required Guid Id { get; init; }
 
-    public required Guid WorkspaceId { get; init; }
-
-    public required Guid ProjectId { get; init; }
-
-    public required Guid ConnectionId { get; init; }
+    public required string Branch { get; init; }
 
     public required string Repository { get; init; }
 
     public required string WorkItemKey { get; init; }
 
-    public required string Branch { get; init; }
+    public required Guid WorkspaceId { get; init; }
+
+    public required Guid ProjectId { get; init; }
+
+    public required Guid ConnectionId { get; init; }
 
     public required string FromHead { get; init; }
 

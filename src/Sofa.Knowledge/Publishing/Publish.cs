@@ -12,15 +12,15 @@ public sealed class Publish
 
     public required Guid Id { get; init; }
 
-    public required Guid WorkspaceId { get; init; }
-
-    public required Guid ProjectId { get; init; }
-
-    public required Guid WorkItemId { get; init; }
+    public List<Guid> ProposalIds { get; private set; } = [];
 
     public string? WorkItemKey { get; init; }
 
-    public List<Guid> ProposalIds { get; private set; } = [];
+    public required Guid WorkItemId { get; init; }
+
+    public required Guid WorkspaceId { get; init; }
+
+    public required Guid ProjectId { get; init; }
 
     public PublishState State { get; private set; } = PublishState.Writing;
 
