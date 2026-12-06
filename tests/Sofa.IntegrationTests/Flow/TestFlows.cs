@@ -220,7 +220,7 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
 
     public sealed record PullRequest(long Number, string Url, string State);
 
-    public sealed record InboxItem(Guid Id, string Kind, string? WorkItemKey, string Title, string Detail, string Url);
+    public sealed record InboxItem(Guid Id, string Kind, string? WorkItemKey, string Title, string Detail, string Url, Guid SubjectId = default);
 
     private sealed record RunWithItsBrief(Guid Id, string Brief);
 }

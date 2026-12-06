@@ -1,5 +1,6 @@
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Intake;
+using Sofa.Contracts.Knowledge;
 using Sofa.Contracts.Notices;
 using Sofa.Notices.Inbox;
 
@@ -87,10 +88,26 @@ public class InboxRulesTests
     [Fact]
     public void A_wait_settled_keeps_when_it_was_first_settled_and_is_heard_even_before_it_was_awaited()
     {
-        var settled = new WorkItemNoLongerAwaitsUser(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Now);
-        var heard = new HeardWait { WaitId = settled.WaitId, WorkspaceId = settled.WorkspaceId, SettledAt = Now.AddMinutes(-5) };
+        var (waitId, workspaceId) = (Guid.NewGuid(), Guid.NewGuid());
+        var heard = new HeardWait { WaitId = waitId, WorkspaceId = workspaceId, SettledAt = Now.AddMinutes(-5) };
 
-        Assert.Equal(Now.AddMinutes(-5), InboxRules.Settled(heard, settled).SettledAt);
-        Assert.Equal((settled.WaitId, Now), (InboxRules.Settled(null, settled).WaitId, InboxRules.Settled(null, settled).SettledAt));
+        var settledAgain = InboxRules.Settled(heard, waitId, workspaceId, Now);
+        var settledFirst = InboxRules.Settled(null, waitId, workspaceId, Now);
+
+        Assert.Equal(Now.AddMinutes(-5), settledAgain.SettledAt);
+        Assert.Equal((waitId, Now), (settledFirst.WaitId, settledFirst.SettledAt));
+    }
+
+    [Fact]
+    public void A_proposal_awaiting_a_User_is_filed_for_every_User_of_the_Project_as_a_proposal_from_its_Work_Item()
+    {
+        var awaits = new ProposalAwaitsUser(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), "WEB", "WEB-15", "Term: Saved filter", Now);
+
+        var item = InboxRules.ItemFor(awaits);
+
+        Assert.Equal((InboxItemKind.Proposal, InboxAudience.TheProjectsUsers, (Guid?)null, awaits.ProposalId, "Proposal from WEB-15", "Term: Saved filter"),
+            (item.Kind, item.For, item.UserId, item.SubjectId, item.Title, item.Detail));
+        Assert.Equal(("WEB", "WEB-15", "/work-items/WEB-15", Now), (item.ProjectKey, item.WorkItemKey, item.Url, item.RaisedAt));
+        Assert.Equal(new InboxChanged(awaits.WorkspaceId, null), InboxRules.ChangeOf(item));
     }
 }

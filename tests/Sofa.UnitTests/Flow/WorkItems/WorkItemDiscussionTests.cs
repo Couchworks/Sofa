@@ -171,7 +171,13 @@ public class WorkItemDiscussionTests : TestWorkItems
         var rewritten = UnderWay(workItem);
         var steps = workItem.HearRunEnded(Finishing(workItem, rewritten, "revised"), TheDefaultFlow, Now);
 
-        Assert.Equal([new FlowStep.StopAwaiting(firstRevision), new StartRunOf(PhaseName.Plan, rewritten, Lead, PatternStep.Revision, Round: 1)], decision.Steps);
+        Assert.Equal(
+            [
+                new FlowStep.StopAwaiting(firstRevision),
+                new LeaveThePlansGate(firstRevision, PlanGateOutcome.SentBack, Ada, []),
+                new StartRunOf(PhaseName.Plan, rewritten, Lead, PatternStep.Revision, Round: 1),
+            ],
+            decision.Steps);
         Assert.Equal(
             [new ReportPhase(PhaseName.Plan, rewritten), new AwaitUser(rewritten, WaitKind.Approval, "Its Plan waits for a User's approval.", workItem.RequestUrl)],
             steps);

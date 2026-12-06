@@ -47,7 +47,8 @@ public class SplitFlowTests : TestWorkItems
         var approving = root.Approve(PhaseName.Plan, Ada, Now, WithAReview);
 
         Assert.Null(approving.Refusal);
-        Assert.Equal([new FlowStep.StopAwaiting(root.PhaseEnds.Last().RunId), new SplitInto(3)], approving.Steps);
+        var plan = root.PhaseEnds.Last().RunId;
+        Assert.Equal([new FlowStep.StopAwaiting(plan), new LeaveThePlansGate(plan, PlanGateOutcome.Approved, Ada, []), new SplitInto(3)], approving.Steps);
         Assert.Equal((WorkItemState.AwaitsChildren, PhaseName.Plan), (root.State, root.Phase));
         Assert.Empty(root.RunsUnderWay);
     }

@@ -61,7 +61,11 @@ public class PanelFlowTests : TestWorkItems
         var decision = workItem.SendBack(PhaseName.Plan, Ada, "Keep the filter above the list.", undiscussed, Now);
 
         Assert.Equal(
-            [new FlowStep.StopAwaiting(synthesis), new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis)],
+            [
+                new FlowStep.StopAwaiting(synthesis),
+                new LeaveThePlansGate(synthesis, PlanGateOutcome.SentBack, Ada, []),
+                new StartRunOf(PhaseName.Plan, UnderWay(workItem), Lead, PatternStep.Synthesis),
+            ],
             decision.Steps);
     }
 

@@ -54,7 +54,12 @@ public class WorkItemFlowTests : TestWorkItems
 
         Assert.Equal([new EnterPhase(PhaseName.Plan), new StartRunOf(PhaseName.Plan, planRun, Lead)], toPlan);
         Assert.Equal(
-            [new ReportPhase(PhaseName.Plan, planRun), new EnterPhase(PhaseName.Implement), new StartRunOf(PhaseName.Implement, UnderWay(workItem), Builder)],
+            [
+                new ReportPhase(PhaseName.Plan, planRun),
+                new LeaveThePlansGate(planRun, PlanGateOutcome.WentOn, null, []),
+                new EnterPhase(PhaseName.Implement),
+                new StartRunOf(PhaseName.Implement, UnderWay(workItem), Builder),
+            ],
             toImplement);
         var plan = workItem.PhaseEnds.Single(e => e.Phase == PhaseName.Plan);
         Assert.Equal((Gate.ReviewAfterwards, PhaseEndStanding.Unverified), (plan.Gate, plan.Standing));
