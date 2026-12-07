@@ -74,7 +74,7 @@ public static class RunnerEndpoints
     {
         var answer = await bus.InvokeAsync<RunnerAnswer>(
             new LimitRunsAtOnce(user.WorkspaceId, runnerId, change.RunsAtOnce, user.UserId), cancellation, ExecutionClient.AnswersWithin);
-        if (Refused(answer) is { } refused)
+        if (RunnerRefusals.ProblemOf(answer) is { } refused)
         {
             return refused;
         }
@@ -86,7 +86,7 @@ public static class RunnerEndpoints
         object command, Guid runnerId, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
     {
         var answer = await bus.InvokeAsync<RunnerAnswer>(command, cancellation, ExecutionClient.AnswersWithin);
-        if (Refused(answer) is { } refused)
+        if (RunnerRefusals.ProblemOf(answer) is { } refused)
         {
             return refused;
         }
@@ -94,13 +94,4 @@ public static class RunnerEndpoints
         var created = (await execution.RunnersSeenBy(user, cancellation)).Single(runner => runner.Id == runnerId);
         return TypedResults.Created((string?)null, created);
     }
-
-    private static ProblemHttpResult? Refused(RunnerAnswer answer) =>
-        answer.Refusal switch
-        {
-            null => null,
-            RunnerRefusal.NotFound => TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: answer.Problem),
-            RunnerRefusal.NotTheirs => TypedResults.Problem(statusCode: StatusCodes.Status403Forbidden, title: answer.Problem),
-            _ => TypedResults.Problem(statusCode: StatusCodes.Status400BadRequest, title: answer.Problem),
-        };
 }
