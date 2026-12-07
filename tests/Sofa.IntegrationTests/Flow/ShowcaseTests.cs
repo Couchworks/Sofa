@@ -1,3 +1,5 @@
+using System.Net;
+using System.Net.Http.Json;
 using System.Text.Json;
 using Sofa.Contracts;
 using static Sofa.IntegrationTests.Flow.TestFlows;
@@ -13,9 +15,12 @@ public class ShowcaseTests(SofaApp sofa)
 
     private readonly TestFlows _flows = new(sofa);
     private readonly TestRuns _runs = new(sofa);
+    private readonly TestUsage _usage = new(sofa);
+
+    private static CancellationToken Cancellation => TestContext.Current.CancellationToken;
 
     [Fact]
-    public async Task A_Preview_deployed_before_the_root_enters_Showcase_starts_the_Showcaser_at_once_whose_checks_without_a_screenshot_are_refused_until_it_attaches_them()
+    public async Task A_Preview_deployed_before_the_root_enters_Showcase_starts_the_Showcaser_at_once_whose_checks_without_a_screenshot_are_refused_until_it_attaches_them_and_whose_screenshots_and_Previews_opened_count_against_its_Project()
     {
         const long issue = 960;
         const long pullRequest = 961;
@@ -37,6 +42,11 @@ public class ShowcaseTests(SofaApp sofa)
         var report = await _flows.ReportOnAsync(issue, "Showcase");
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, pullRequest, "closed", "SHOW-1: Add a theme switch", "sofa/SHOW-1", merged: true, headSha: head);
         var done = await _flows.WorkItemUntilAsync(lia, project, "SHOW-1", w => w.State == "Done");
+        var opened = await OpenThePreviewAsync(lia, "SHOW", "SHOW-1", guideRunId: null);
+        var openedFromItsGuide = await OpenThePreviewAsync(lia, "SHOW", "SHOW-1", showcaser.RunId);
+        var ofNoSuchWorkItem = await OpenThePreviewAsync(lia, "SHOW", "SHOW-404", guideRunId: null);
+        var usage = await _usage.UntilAsync(lia, TestUsage.DayOf(DateTimeOffset.UtcNow), "Project",
+            u => u.Rows.SingleOrDefault(row => row.Name == "SHOW") is { Figures.PreviewsOpened: 2 } shown && shown.Figures.Runs == done.Runs.Count);
 
         Assert.Equal("Review", readyDuringItsReview.Phase);
         Assert.Contains("The Preview of commit 5b0a000 is at https://7777.sofa-trial.pages.dev: ", brief);
@@ -55,6 +65,12 @@ public class ShowcaseTests(SofaApp sofa)
             + "2. **The stub's second criterion is met.**\n   Its screenshot, check-2.png, is seen in Sofa.\n\n", report.Body);
         Assert.EndsWith("/work-items/SHOW-1/validation)", report.Body);
         Assert.Equal("Done", done.State);
+        Assert.Equal((HttpStatusCode.OK, "https://7777.sofa-trial.pages.dev"), opened);
+        Assert.Equal((HttpStatusCode.OK, "https://7777.sofa-trial.pages.dev"), openedFromItsGuide);
+        Assert.Equal((HttpStatusCode.NotFound, (string?)null), ofNoSuchWorkItem);
+        var show = usage.Rows.Single(row => row.Name == "SHOW").Figures;
+        Assert.Equal((done.Runs.Count, 0, StubWorker.CostOfARun * done.Runs.Count, 2, 2),
+            (show.Runs, show.RunsWithoutFigures, show.Cost, show.Screenshots, show.PreviewsOpened));
     }
 
     [Fact]
@@ -199,7 +215,16 @@ public class ShowcaseTests(SofaApp sofa)
         await followed;
     }
 
+    private async Task<(HttpStatusCode Status, string? Address)> OpenThePreviewAsync(WebClientSignIn user, string key, string workItemKey, Guid? guideRunId)
+    {
+        using var opened = await user.PostAsJsonAsync(
+            $"{await _runs.WorkspaceApiAsync()}/projects/{key}/work-items/{workItemKey}/preview/openings", new { guideRunId }, Cancellation);
+        return (opened.StatusCode, opened.IsSuccessStatusCode ? (await opened.Content.ReadFromJsonAsync<OpenedPreview>(Cancellation))!.Address : null);
+    }
+
     private Task<WorkItem> ShowcasedAsync(WebClientSignIn user, JsonElement project, string key, int runs, TestFlows? flows = null) =>
         (flows ?? _flows).WorkItemUntilAsync(user, project, key,
             w => w is { Phase: "Validate", State: "AwaitsValidation" } && w.Runs.Count(r => r.Phase == "Showcase" && r.EndedAs == "Finished: showcased") == runs);
+
+    private sealed record OpenedPreview(string Address);
 }

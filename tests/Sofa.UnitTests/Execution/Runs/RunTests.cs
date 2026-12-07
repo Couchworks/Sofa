@@ -143,7 +143,21 @@ public class RunTests
         var retry = failed.RetryOnItsOwn(Guid.NewGuid(), Now)!;
 
         Assert.Equal(new RunEnded(failed.Id, failed.WorkspaceId, failed.WorkItemId, PhaseName.Triage, RunState.Failed, "killed", null, retry.Id, null, null, null,
-            ProjectId: failed.ProjectId), failed.Ended);
+            ProjectId: failed.ProjectId, AgentId: failed.AgentId, RunnerId: failed.RunnerId, EndedAt: Now), failed.Ended);
+    }
+
+    [Fact]
+    public void A_Run_ended_names_the_Agent_and_the_Runner_it_ran_on_and_when_it_ended_and_one_stopped_while_waiting_no_Runner()
+    {
+        var runnerId = Guid.NewGuid();
+        var ran = Waiting();
+        ran.StartOn(runnerId, Now);
+        ran.Stop("Stopped by a User", Now.AddMinutes(3));
+        var neverRan = Waiting();
+        neverRan.Stop("Stopped by a User", Now);
+
+        Assert.Equal((ran.AgentId, runnerId, Now.AddMinutes(3)), (ran.Ended.AgentId!.Value, ran.Ended.RunnerId!.Value, ran.Ended.EndedAt!.Value));
+        Assert.Null(neverRan.Ended.RunnerId);
     }
 
     [Theory]
