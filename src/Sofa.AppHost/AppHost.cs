@@ -104,7 +104,9 @@ execution.WithEnvironment("Workers__AgentGatewayAddress", ReferenceExpression.Cr
 execution.WithEnvironment("Workers__Network", ReferenceExpression.Create(
     $"{WorkerContainers.NetworkPrefix}{agentGateway.GetEndpoint("http").Property(EndpointProperty.Port)}"));
 
-var notices = AddService(SofaServices.Notices, "Sofa.Notices");
+var notices = AddService(SofaServices.Notices, "Sofa.Notices")
+    .WithReference(identity)
+    .WithReference(execution);
 
 appGateway.WithReference(identity)
     .WithReference(connections)

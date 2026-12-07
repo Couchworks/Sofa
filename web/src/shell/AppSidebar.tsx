@@ -1,6 +1,6 @@
 import { Link } from '@tanstack/react-router'
 import { useState } from 'react'
-import { Bot, FolderKanban, House, Inbox, ListChecks, Play, Plug, Plus, UserRound, Users } from 'lucide-react'
+import { Bot, FolderKanban, Gauge, House, Inbox, ListChecks, Play, Plug, Plus, UserRound, Users } from 'lucide-react'
 import {
   Sidebar,
   SidebarContent,
@@ -28,6 +28,7 @@ const pages = [
   { to: '/runs', label: 'Runs', icon: Play },
   { to: '/projects', label: 'Projects', icon: FolderKanban },
   { to: '/runners', label: 'Runners', icon: Bot },
+  { to: '/usage', label: 'Usage', icon: Gauge },
 ] as const
 
 const adminPages = [

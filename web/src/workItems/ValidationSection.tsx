@@ -42,7 +42,7 @@ export function ValidationSection({
           <CardTitle>Validation guide</CardTitle>
         </CardHeader>
         <CardContent className="mt-3 flex flex-col gap-4">
-          {current ? <GuideView workspaceId={workspaceId} guide={current} /> : <StateOfTheShowcase item={item} />}
+          {current ? <GuideView workspaceId={workspaceId} workItemKey={item.key} guide={current} /> : <StateOfTheShowcase item={item} />}
           {item.pullRequest && (
             <p className="flex flex-wrap gap-x-4 gap-y-1 text-sm">
               <a className="underline underline-offset-4" href={item.pullRequest.url}>
@@ -69,7 +69,7 @@ export function ValidationSection({
               <details>
                 <summary className="text-muted-foreground cursor-pointer text-sm">Its guide</summary>
                 <div className="mt-3">
-                  <GuideView workspaceId={workspaceId} guide={guide} />
+                  <GuideView workspaceId={workspaceId} workItemKey={item.key} guide={guide} />
                 </div>
               </details>
             </div>

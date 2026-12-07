@@ -11,6 +11,10 @@ public static class RunnerEndpoints
     public static IEndpointRouteBuilder MapRunners(this IEndpointRouteBuilder endpoints)
     {
         endpoints.MapGet("/workspaces/{workspaceId:guid}/users/{userId:guid}/runners", RunnersSeenBy);
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/runners", async (Guid workspaceId, ExecutionDb db, CancellationToken cancellation) =>
+            (await db.Runners.AsNoTracking().Where(r => r.WorkspaceId == workspaceId).OrderBy(r => r.Name).ToListAsync(cancellation))
+            .Select(runner => runner.Details)
+            .ToList());
         endpoints.MapGet("/runners/{runnerId:guid}/sign-in", RunnerToSignIn);
         endpoints.MapPut("/runners/{runnerId:guid}/sign-in", RecordSignIn);
         return endpoints;

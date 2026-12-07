@@ -1027,6 +1027,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/usage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner. */
+        get: operations["GetUsage"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/openings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Counts the Work Item's Preview as opened, against its Project, and answers where it is: the Preview of its head, or the one a guide of it was shown in. */
+        post: operations["OpenThePreview"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/user-names": {
         parameters: {
             query?: never;
@@ -1277,6 +1311,21 @@ export interface components {
             agentName: null | string;
             runnerName: null | string;
         };
+        NamedUsage: {
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            by: components["schemas"]["UsageBreakdown"];
+            rows: components["schemas"]["NamedUsageRow"][];
+            total: components["schemas"]["UsageFigures"];
+        };
+        NamedUsageRow: {
+            /** Format: uuid */
+            id: null | string;
+            name: string;
+            figures: components["schemas"]["UsageFigures"];
+        };
         NewApiKeyRunner: {
             name: null | string;
             apiKey: null | string;
@@ -1300,6 +1349,9 @@ export interface components {
         };
         NewUser: {
             gitHubLogin: string;
+        };
+        OpenedPreview: {
+            address: string;
         };
         PackageHosts: {
             hosts: null | string[];
@@ -1386,6 +1438,10 @@ export interface components {
         };
         /** @enum {unknown} */
         PreviewState: "Ready" | "Failed";
+        PreviewToOpen: {
+            /** Format: uuid */
+            guideRunId: null | string;
+        };
         /** @enum {unknown} */
         Priority: "Urgent" | "High" | "Medium" | "Low" | "None";
         ProblemDetails: {
@@ -1753,6 +1809,30 @@ export interface components {
         };
         /** @enum {unknown} */
         TranscriptRole: "User" | "Assistant" | "System";
+        /** @enum {unknown} */
+        UsageBreakdown: "Project" | "Agent" | "Runner" | "Team";
+        UsageFigures: {
+            /** Format: int32 */
+            runs: number | string;
+            /** Format: int32 */
+            runsWithoutFigures: number | string;
+            /** Format: int64 */
+            durationMs: number | string;
+            /** Format: int64 */
+            inputTokens: number | string;
+            /** Format: int64 */
+            outputTokens: number | string;
+            /** Format: int64 */
+            cacheReadTokens: number | string;
+            /** Format: int64 */
+            cacheWrittenTokens: number | string;
+            /** Format: double */
+            cost: number | string;
+            /** Format: int32 */
+            screenshots: number | string;
+            /** Format: int32 */
+            previewsOpened: number | string;
+        };
         UserAdded: {
             /** Format: uuid */
             userId: string;
@@ -5412,6 +5492,116 @@ export interface operations {
             };
             /** @description Forbidden */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetUsage: {
+        parameters: {
+            query: {
+                from: string;
+                to: string;
+                by: components["schemas"]["UsageBreakdown"];
+            };
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NamedUsage"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    OpenThePreview: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PreviewToOpen"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OpenedPreview"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

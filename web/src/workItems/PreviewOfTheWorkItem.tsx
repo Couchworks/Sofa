@@ -1,15 +1,16 @@
 import type { components } from '@/api/schema'
+import { PreviewLink } from './PreviewLink'
 import { shortCommit } from './words'
 
 type Preview = components['schemas']['WorkItemPreview']
 
-export function PreviewOfTheWorkItem({ preview }: { preview: Preview }) {
+export function PreviewOfTheWorkItem({ workItemKey, preview }: { workItemKey: string; preview: Preview }) {
   const named = `Preview of ${shortCommit(preview.commit)}`
   if (preview.state === 'Ready' && preview.address) {
     return (
-      <a className="underline underline-offset-4" href={preview.address}>
+      <PreviewLink className="underline underline-offset-4" workItemKey={workItemKey} address={preview.address}>
         {named}
-      </a>
+      </PreviewLink>
     )
   }
 

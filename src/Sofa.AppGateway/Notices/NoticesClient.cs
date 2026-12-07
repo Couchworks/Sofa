@@ -1,3 +1,4 @@
+using Sofa.AppGateway.Connections;
 using Sofa.Contracts;
 using Sofa.Contracts.Notices;
 
@@ -12,4 +13,12 @@ public sealed class NoticesClient(HttpClient notices)
 
     public async Task<List<InboxItemSummary>> AdminsInboxAsync(Guid workspaceId, CancellationToken cancellation) =>
         (await notices.GetFromJsonAsync<List<InboxItemSummary>>($"/workspaces/{workspaceId}/inbox/admins", cancellation))!;
+
+    public async Task<ServiceAnswer<UsageReport>> UsageSeenByAsync(
+        Guid workspaceId, Guid userId, DateOnly from, DateOnly to, UsageBreakdown by, CancellationToken cancellation)
+    {
+        using var response = await notices.GetAsync(
+            $"/workspaces/{workspaceId}/users/{userId}/usage?from={from:yyyy-MM-dd}&to={to:yyyy-MM-dd}&by={by}", cancellation);
+        return await ServiceAnswer<UsageReport>.ReadAsync(response, cancellation);
+    }
 }

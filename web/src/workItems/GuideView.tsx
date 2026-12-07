@@ -1,13 +1,14 @@
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { Markdown } from './Markdown'
+import { PreviewLink } from './PreviewLink'
 import { useContribution } from './queries'
 import { ScreenshotView } from './ScreenshotView'
 import { shortCommit } from './words'
 
 type Guide = components['schemas']['ValidationGuide']
 
-export function GuideView({ workspaceId, guide }: { workspaceId: string; guide: Guide }) {
+export function GuideView({ workspaceId, workItemKey, guide }: { workspaceId: string; workItemKey: string; guide: Guide }) {
   const contribution = useContribution(workspaceId, guide.runId)
   const attachments = contribution.data?.attachments ?? []
 
@@ -18,9 +19,9 @@ export function GuideView({ workspaceId, guide }: { workspaceId: string; guide: 
         {guide.previewAddress ? (
           <>
             Shown in the Preview{guide.commit && <> of {shortCommit(guide.commit)}</>} at{' '}
-            <a className="break-all underline underline-offset-4" href={guide.previewAddress}>
+            <PreviewLink className="break-all underline underline-offset-4" workItemKey={workItemKey} address={guide.previewAddress} guideRunId={guide.runId}>
               {guide.previewAddress}
-            </a>
+            </PreviewLink>
           </>
         ) : (
           <>No Preview{guide.commit && <> of {shortCommit(guide.commit)}</>} was seen: shown from the code alone.</>

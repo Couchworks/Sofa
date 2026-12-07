@@ -1,4 +1,4 @@
-const features = 'projects|workItems|inbox|runners|team|admin'
+const features = 'projects|workItems|inbox|runners|team|admin|usage'
 const checked = '^(?:src|test/planted)/'
 
 module.exports = {

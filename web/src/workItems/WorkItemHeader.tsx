@@ -38,7 +38,7 @@ export function WorkItemHeader({
         )}
         <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
         <WorkItemSpent workspaceId={workspaceId} projectKey={projectKey} workItemKey={item.key} hasChildren={(item.children?.length ?? 0) > 0} />
-        {item.preview && <PreviewOfTheWorkItem preview={item.preview} />}
+        {item.preview && <PreviewOfTheWorkItem workItemKey={item.key} preview={item.preview} />}
       </div>
     </div>
   )

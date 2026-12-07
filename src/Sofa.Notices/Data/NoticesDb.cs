@@ -3,6 +3,7 @@ using Npgsql;
 using Sofa.Contracts;
 using Sofa.Notices.Inbox;
 using Sofa.Notices.SignIns;
+using Sofa.Notices.Usage;
 
 namespace Sofa.Notices.Data;
 
@@ -13,6 +14,8 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
     public DbSet<InboxItem> InboxItems => Set<InboxItem>();
     public DbSet<RunnerSignIn> RunnerSignIns => Set<RunnerSignIn>();
     public DbSet<HeardWait> HeardWaits => Set<HeardWait>();
+    public DbSet<UsageDay> UsageDays => Set<UsageDay>();
+    public DbSet<Counted> Counted => Set<Counted>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -47,6 +50,18 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
             wait.HasKey(w => w.WaitId);
             wait.Property(w => w.WaitId).ValueGeneratedNever();
         });
+
+        model.Entity<UsageDay>(day =>
+        {
+            day.Property(d => d.Id).ValueGeneratedNever();
+            day.Property(d => d.KeptBy).HasConversion<string>().HasMaxLength(20);
+            day.ComplexProperty(d => d.Figures);
+            day.Property(d => d.Version).IsRowVersion();
+            day.HasIndex(d => new { d.WorkspaceId, d.KeptBy, d.SubjectId, d.Day }).IsUnique();
+            day.HasIndex(d => new { d.WorkspaceId, d.KeptBy, d.Day });
+        });
+
+        model.Entity<Counted>(counted => counted.Property(c => c.Id).ValueGeneratedNever());
 
         model.Entity<RunnerSignIn>(signIn =>
         {

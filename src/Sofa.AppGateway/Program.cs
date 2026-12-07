@@ -18,6 +18,7 @@ using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Identity;
 using Sofa.Contracts.Knowledge;
+using Sofa.Contracts.Notices;
 using Wolverine.RabbitMQ;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -64,6 +65,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<RetryRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<AcceptProposal>().ToRabbitQueue(SofaServices.Knowledge);
     options.PublishMessage<RejectProposal>().ToRabbitQueue(SofaServices.Knowledge);
+    options.PublishMessage<CountPreviewOpened>().ToRabbitQueue(SofaServices.Notices);
 }, eventsSubscribedTo:
 [
     SofaEvents.WorkItemChanged,
@@ -86,6 +88,7 @@ builder.Services.AddHttpClient<IdentityUsers>(identity => identity.BaseAddress =
 builder.Services.AddScoped<WorkspaceAdmins>();
 builder.Services.AddScoped<WorkspaceUserInTheRoute>();
 builder.Services.AddScoped<RunNames>();
+builder.Services.AddScoped<UsageNames>();
 builder.Services.AddHttpClient<ConnectionsClient>(http => http.BaseAddress = ConnectionsClient.Address);
 builder.Services.AddHttpClient<FlowClient>(http => http.BaseAddress = FlowClient.Address);
 builder.Services.AddHttpClient<ExecutionClient>(http => http.BaseAddress = ExecutionClient.Address);
@@ -133,6 +136,8 @@ app.MapUsersOfTheWorkspaceOnly()
     .MapWorkItemFigures()
     .MapProposals()
     .MapInbox()
+    .MapUsage()
+    .MapPreviewOpenings()
     .MapUsersOfTheWorkspace()
     .MapLiveUpdates();
 app.MapReturnsFromGitHubAnAdminStarted()
