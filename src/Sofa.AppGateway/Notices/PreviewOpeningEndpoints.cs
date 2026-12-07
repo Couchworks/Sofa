@@ -3,14 +3,11 @@ using Sofa.AppGateway.Access;
 using Sofa.AppGateway.Flow;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Notices;
-using Wolverine;
 
 namespace Sofa.AppGateway.Notices;
 
 public static class PreviewOpeningEndpoints
 {
-    private static readonly TimeSpan CountedWithin = TimeSpan.FromSeconds(10);
-
     public static RouteGroupBuilder MapPreviewOpenings(this RouteGroupBuilder workspace)
     {
         workspace.MapPost("/projects/{key}/work-items/{workItemKey}/preview/openings", OpenThePreview)
@@ -27,7 +24,7 @@ public static class PreviewOpeningEndpoints
         PreviewToOpen opening,
         SignedInWorkspaceUser user,
         FlowClient flow,
-        IMessageBus bus,
+        PreviewOpeningCounts counts,
         TimeProvider time,
         CancellationToken cancellation)
     {
@@ -41,8 +38,7 @@ public static class PreviewOpeningEndpoints
             return TypedResults.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Work Item has no Preview to open.");
         }
 
-        await bus.InvokeAsync(
-            new CountPreviewOpened(Guid.CreateVersion7(), user.WorkspaceId, workItem.ProjectId, workItem.Id, time.GetUtcNow()), cancellation, CountedWithin);
+        await counts.CountAsync(new CountPreviewOpened(Guid.CreateVersion7(), user.WorkspaceId, workItem.ProjectId, workItem.Id, time.GetUtcNow()));
         return TypedResults.Ok(new OpenedPreview(address));
     }
 

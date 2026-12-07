@@ -89,6 +89,7 @@ builder.Services.AddScoped<WorkspaceAdmins>();
 builder.Services.AddScoped<WorkspaceUserInTheRoute>();
 builder.Services.AddScoped<RunNames>();
 builder.Services.AddScoped<UsageNames>();
+builder.Services.AddScoped<PreviewOpeningCounts>();
 builder.Services.AddHttpClient<ConnectionsClient>(http => http.BaseAddress = ConnectionsClient.Address);
 builder.Services.AddHttpClient<FlowClient>(http => http.BaseAddress = FlowClient.Address);
 builder.Services.AddHttpClient<ExecutionClient>(http => http.BaseAddress = ExecutionClient.Address);
