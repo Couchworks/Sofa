@@ -1,7 +1,8 @@
 import { useTable } from '@tanstack/react-table'
 import type { components } from '@/api/schema'
+import { TableHeaders } from '@/components/TableHeaders'
 import { TableRows } from '@/components/TableRows'
-import { Table, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { Table } from '@/components/ui/table'
 import { runColumns, runTableFeatures } from './runColumns'
 
 type NamedRun = components['schemas']['NamedRun']
@@ -14,17 +15,7 @@ export function RunsTable({ runs }: { runs: NamedRun[] }) {
   return (
     <div className="overflow-hidden rounded-lg border">
       <Table aria-label="Runs">
-        <TableHeader className="bg-muted/50">
-          {table.getHeaderGroups().map((group) => (
-            <TableRow key={group.id}>
-              {group.headers.map((header) => (
-                <TableHead key={header.id} className={hiddenOnPhones.has(header.column.id) ? 'hidden md:table-cell' : ''}>
-                  <table.FlexRender header={header} />
-                </TableHead>
-              ))}
-            </TableRow>
-          ))}
-        </TableHeader>
+        <TableHeaders table={table} hiddenOnPhones={hiddenOnPhones} />
         <TableRows table={table} hiddenOnPhones={hiddenOnPhones} />
       </Table>
     </div>

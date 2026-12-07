@@ -5045,6 +5045,184 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/usage": {
+      "get": {
+        "tags": [
+          "UsageEndpoints"
+        ],
+        "summary": "What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner.",
+        "operationId": "GetUsage",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "from",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "to",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "date"
+            }
+          },
+          {
+            "name": "by",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/UsageBreakdown"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NamedUsage"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/preview/openings": {
+      "post": {
+        "tags": [
+          "PreviewOpeningEndpoints"
+        ],
+        "summary": "Counts the Work Item's Preview as opened, against its Project, and answers where it is: the Preview of its head, or the one a guide of it was shown in.",
+        "operationId": "OpenThePreview",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "workItemKey",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PreviewToOpen"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OpenedPreview"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/user-names": {
       "get": {
         "tags": [
@@ -6102,6 +6280,61 @@
           }
         }
       },
+      "NamedUsage": {
+        "required": [
+          "from",
+          "to",
+          "by",
+          "rows",
+          "total"
+        ],
+        "type": "object",
+        "properties": {
+          "from": {
+            "type": "string",
+            "format": "date"
+          },
+          "to": {
+            "type": "string",
+            "format": "date"
+          },
+          "by": {
+            "$ref": "#/components/schemas/UsageBreakdown"
+          },
+          "rows": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/NamedUsageRow"
+            }
+          },
+          "total": {
+            "$ref": "#/components/schemas/UsageFigures"
+          }
+        }
+      },
+      "NamedUsageRow": {
+        "required": [
+          "id",
+          "name",
+          "figures"
+        ],
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          },
+          "name": {
+            "type": "string"
+          },
+          "figures": {
+            "$ref": "#/components/schemas/UsageFigures"
+          }
+        }
+      },
       "NewApiKeyRunner": {
         "required": [
           "name",
@@ -6221,6 +6454,17 @@
         "type": "object",
         "properties": {
           "gitHubLogin": {
+            "type": "string"
+          }
+        }
+      },
+      "OpenedPreview": {
+        "required": [
+          "address"
+        ],
+        "type": "object",
+        "properties": {
+          "address": {
             "type": "string"
           }
         }
@@ -6594,6 +6838,21 @@
           "Ready",
           "Failed"
         ]
+      },
+      "PreviewToOpen": {
+        "required": [
+          "guideRunId"
+        ],
+        "type": "object",
+        "properties": {
+          "guideRunId": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "uuid"
+          }
+        }
       },
       "Priority": {
         "enum": [
@@ -8049,6 +8308,111 @@
           "System"
         ]
       },
+      "UsageBreakdown": {
+        "enum": [
+          "Project",
+          "Agent",
+          "Runner",
+          "Team"
+        ]
+      },
+      "UsageFigures": {
+        "required": [
+          "runs",
+          "runsWithoutFigures",
+          "durationMs",
+          "inputTokens",
+          "outputTokens",
+          "cacheReadTokens",
+          "cacheWrittenTokens",
+          "cost",
+          "screenshots",
+          "previewsOpened"
+        ],
+        "type": "object",
+        "properties": {
+          "runs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "runsWithoutFigures": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "durationMs": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "inputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "outputTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cacheReadTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cacheWrittenTokens": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int64"
+          },
+          "cost": {
+            "pattern": "^-?(?:0|[1-9]\\d*)(?:\\.\\d+)?$",
+            "type": [
+              "number",
+              "string"
+            ],
+            "format": "double"
+          },
+          "screenshots": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          },
+          "previewsOpened": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        }
+      },
       "UserAdded": {
         "required": [
           "userId",
@@ -8842,6 +9206,9 @@
       "name": "InboxEndpoints"
     },
     {
+      "name": "PreviewOpeningEndpoints"
+    },
+    {
       "name": "ProjectAdminEndpoints"
     },
     {
@@ -8867,6 +9234,9 @@
     },
     {
       "name": "TeamEndpoints"
+    },
+    {
+      "name": "UsageEndpoints"
     },
     {
       "name": "UserNameEndpoints"

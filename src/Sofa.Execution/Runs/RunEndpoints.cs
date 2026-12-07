@@ -18,8 +18,16 @@ public static class RunEndpoints
                 ? Results.Ok(run.Details)
                 : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Run."));
         endpoints.MapGet("/workspaces/{workspaceId:guid}/figures", FiguresOf);
+        endpoints.MapGet("/runs/ended", Ended);
         return endpoints;
     }
+
+    private static async Task<List<RunEnded>> Ended(ExecutionDb db, CancellationToken cancellation) =>
+        (await db.Runs.AsNoTracking()
+            .Where(r => r.StartedAt != null && r.State != RunState.Waiting && r.State != RunState.Running && (r.OutputEnded || !r.EndedByItsAgent))
+            .ToListAsync(cancellation))
+        .Select(run => run.Ended)
+        .ToList();
 
     private static async Task<WorkItemFigures> FiguresOf(
         Guid workspaceId, [FromQuery] Guid[] workItemId, ExecutionDb db, CancellationToken cancellation) =>

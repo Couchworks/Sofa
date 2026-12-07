@@ -3,7 +3,7 @@ import { createColumnHelper, tableFeatures } from '@tanstack/react-table'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { momentOf } from '@/lib/moments'
-import { costOf, tokenCountOf, tokensOf } from './figures'
+import { costOf, tokenCountOf, tokensOf } from '@/lib/figures'
 import { runStates } from './words'
 
 type NamedRun = components['schemas']['NamedRun']

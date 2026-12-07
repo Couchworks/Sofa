@@ -6,6 +6,7 @@ const answers = installation as Record<string, unknown>
 const workItemsOfTheWorkspace = /^\/api\/workspaces\/[^/]+\/work-items$/
 const runsOfTheWorkspace = /^\/api\/workspaces\/[^/]+\/runs$/
 const aRun = /^\/api\/workspaces\/[^/]+\/runs\/[^/]+$/
+const usageOfTheWorkspace = /^\/api\/workspaces\/[^/]+\/usage$/
 
 type Run = { id: string; state: string; runnerId: string | null }
 type Detailed = { key: string; runs: { runId: string; agentName: string | null }[] }
@@ -23,6 +24,10 @@ export function installationAnswerOf(url: URL): { status: number; body: unknown 
     const states = url.searchParams.getAll('state')
     const runs = (answers[url.pathname] as Run[]).filter((run) => states.length === 0 || states.includes(run.state))
     return { status: 200, body: runs.map((run) => named(run, url.pathname)) }
+  }
+  if (usageOfTheWorkspace.test(url.pathname)) {
+    const usage = answers[`${url.pathname}?by=${url.searchParams.get('by') ?? ''}`] as Record<string, unknown> | undefined
+    return usage ? { status: 200, body: { ...usage, from: url.searchParams.get('from'), to: url.searchParams.get('to') } } : notFound
   }
   if (aRun.test(url.pathname) && answers[url.pathname]) return { status: 200, body: named(answers[url.pathname] as Run, url.pathname.replace(/\/[^/]+$/, '')) }
   const body = answers[url.pathname]

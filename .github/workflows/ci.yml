@@ -94,6 +94,7 @@ jobs:
               Sofa.IntegrationTests.SignInTests
               Sofa.IntegrationTests.StartupTests
               Sofa.IntegrationTests.TeamTests
+              Sofa.IntegrationTests.UsageTests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 

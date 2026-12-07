@@ -34,6 +34,30 @@
     "heading": "Work Items"
   },
   {
+    "name": "usage",
+    "path": "/usage",
+    "heading": "Usage"
+  },
+  {
+    "name": "usage-by-agent",
+    "path": "/usage?by=agent",
+    "heading": "Usage"
+  },
+  {
+    "name": "usage-by-team-over-a-range",
+    "path": "/usage?from=2026-12-01&to=2026-12-07&by=team",
+    "heading": "Usage"
+  },
+  {
+    "name": "usage-period-dropdown",
+    "path": "/usage",
+    "heading": "Usage",
+    "opens": {
+      "role": "combobox",
+      "name": "Period"
+    }
+  },
+  {
     "name": "projects",
     "path": "/projects",
     "heading": "Projects"

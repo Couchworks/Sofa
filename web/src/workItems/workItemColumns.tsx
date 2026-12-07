@@ -4,6 +4,7 @@ import { ChevronRight, ExternalLink } from 'lucide-react'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { momentOf } from '@/lib/moments'
+import { PreviewLink } from './PreviewLink'
 import { isWaitingOnAUser, workItemStates } from './words'
 
 type ListedWorkItem = components['schemas']['ListedWorkItem']
@@ -73,9 +74,9 @@ export const workItemColumns = column.columns([
     enableSorting: false,
     cell: ({ row }) =>
       row.original.previewAddress && (
-        <a href={row.original.previewAddress} aria-label={`Preview of ${row.original.key}`} className="inline-flex underline-offset-4 hover:underline">
+        <PreviewLink workItemKey={row.original.key} address={row.original.previewAddress} aria-label={`Preview of ${row.original.key}`} className="inline-flex underline-offset-4 hover:underline">
           <ExternalLink aria-hidden className="size-4" />
-        </a>
+        </PreviewLink>
       ),
   }),
   column.accessor('openedAt', {

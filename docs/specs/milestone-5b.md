@@ -41,7 +41,8 @@ The integration suite covers, with the stub Runner: a Run that ends with no `res
 ### 2. Usage in Notices and its page
 
 - Notices hears `RunEnded` and adds up, per day in UTC, by Workspace, Team, Project, Agent and Runner: Runs, Runs with no figures, duration, tokens by kind, estimated cost and screenshots.
-- A Preview's link in the web client goes through `/api/workspaces/{id}/work-items/{key}/preview`: the App Gateway reads its address from Code, sends Notices `CountPreviewOpened` and redirects. Notices counts it against the Work Item's Project.
+- A Preview's link in the web client goes through `/api/workspaces/{id}/projects/{key}/work-items/{workItemKey}/preview/openings`: the App Gateway reads its address from the Work Item Flow keeps, sends Notices `CountPreviewOpened` and answers the address, which the web client opens, as a link can't carry the User's token (ADR 0096). Notices counts it against the Work Item's Project.
+- Runs that ended before Notices heard `RunEnded` are counted when it starts, from Execution's ended Runs (ADR 0096).
 - A **Usage** page in the sidebar shows a period (this month by default, or any month or range) and a breakdown (Project, Agent, Runner, and Team for Admins), each row with its figures and the total, both in the address (ADR 0080). A User sees the Projects they reach and the Runners they own or their Team's; an Admin the whole Workspace.
 - The page is screenshotted in light, dark and at 390 px from the fake API (ADR 0082).
 

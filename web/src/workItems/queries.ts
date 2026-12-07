@@ -47,6 +47,10 @@ export function useWorkItem(workspaceId: string, projectKey: string, workItemKey
   return api.useQuery('get', workItemPath, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
 }
 
+export function useOpenThePreview() {
+  return api.useMutation('post', `${workItemPath}/preview/openings`)
+}
+
 export function useWorkItemFigures(workspaceId: string, projectKey: string, workItemKey: string) {
   return api.useQuery('get', `${workItemPath}/figures`, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
 }

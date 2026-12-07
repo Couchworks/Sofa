@@ -23,4 +23,7 @@ public sealed record RunEnded(
     string? WorkItemKey = null,
     Proposals? Proposals = null,
     RunFigures? Figures = null,
-    int Screenshots = 0);
+    int Screenshots = 0,
+    Guid? AgentId = null,
+    Guid? RunnerId = null,
+    DateTimeOffset? EndedAt = null);

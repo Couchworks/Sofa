@@ -1,9 +1,13 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
+import { bodySent } from '@/test/fakeGateway'
+import { navigation } from '@/test/navigation'
 import { openTheWorkItem } from '@/test/workItemPage'
-import { api, awaitingTheSpec } from '@/test/workItems'
+import { api, awaitingTheSpec, workItemApi } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
+
+vi.mock('@/lib/navigation', async () => (await import('@/test/navigation')).navigation)
 
 const address = 'https://7c3e1a9b.sofa-trial-web.pages.dev'
 const head = '7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c'
@@ -36,7 +40,7 @@ const contribution = (runId: string, markdown: string, attachments: unknown[] = 
 const darkShot = { id: 'att-dark', name: 'dark.png', contentType: 'image/png', size: 3 }
 
 function validationOf(workItem: Record<string, unknown>, more: Record<string, { body: unknown }> = {}, at = '/work-items/DEMO-1/validation') {
-  openTheWorkItem({ phase: 'Showcase', waiting: null, pullRequest, ...workItem }, { at, more })
+  return openTheWorkItem({ phase: 'Showcase', waiting: null, pullRequest, ...workItem }, { at, more })
 }
 
 const showcased = { state: 'AwaitsPullRequest', runs: [...awaitingTheSpec.runs, showcaseRun('run-showcase', '2026-12-04T09:44:00Z')], guide }
@@ -147,4 +151,14 @@ test('a child links to its root’s Validation guide', async () => {
   )
 
   expect((await screen.findByRole('link', { name: 'DEMO-7’s Validation guide' })).getAttribute('href')).toBe('/work-items/DEMO-7/validation')
+})
+
+test('opening the Preview a guide was shown in goes through Sofa, naming the guide', async () => {
+  const { requests } = validationOf(showcased, { ...contribution('run-showcase', 'Shown.'), [`POST ${workItemApi}/preview/openings`]: { body: { address } } })
+
+  const validation = await screen.findByRole('region', { name: 'Validation' })
+  fireEvent.click(within(validation).getByRole('link', { name: address }))
+
+  expect(await bodySent(requests, 'POST')).toEqual({ guideRunId: 'run-showcase' })
+  await waitFor(() => expect(navigation.goTo).toHaveBeenCalledWith(address))
 })
