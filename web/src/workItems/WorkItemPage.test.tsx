@@ -56,6 +56,26 @@ test('shows the Work Item’s state, Request, delegating User, Track and each Ph
   expect(within(phases[2]).getByText('No Run yet.')).toBeDefined()
 })
 
+test('a split Work Item shows what it and its children spent, and how many Runs kept no figures', async () => {
+  gateway(split, {
+    [`GET ${workItemApi}/figures`]: {
+      body: { runs: 14, runsWithoutFigures: 2, total: { turns: 120, durationMs: 1_800_000, cost: 4.1234, atApiPrices: true, models: [{ model: 'claude-opus-5-5', input: 100, output: 50_000, cacheRead: 1_100_000, cacheWritten: 90_000 }] } },
+    },
+  })
+
+  renderAt('/work-items/DEMO-1')
+
+  expect(await screen.findByText('spent ≈ $4.12 at API prices and 1.2M tokens over 14 Runs, its children’s included, 2 with no figures')).toBeDefined()
+})
+
+test('a Work Item whose Runs kept no figures says so', async () => {
+  gateway(awaitingTheSpec, { [`GET ${workItemApi}/figures`]: { body: { runs: 2, runsWithoutFigures: 2, total: null } } })
+
+  renderAt('/work-items/DEMO-1')
+
+  expect(await screen.findByText('2 Runs, with no figures')).toBeDefined()
+})
+
 async function stepsOfThePlan(workItem: Parameters<typeof gateway>[0]) {
   gateway(workItem)
   renderAt('/work-items/DEMO-1')

@@ -3502,7 +3502,22 @@
    "queuedAt": "2026-12-02T20:32:51.068532+00:00",
    "startedAt": "2026-12-02T20:32:51.076806+00:00",
    "endedAt": "2026-12-02T20:34:27.359921+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 43,
+    "durationMs": 181058,
+    "cost": 0.706,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 13,
+      "output": 9724,
+      "cacheRead": 354693,
+      "cacheWritten": 45686
+     }
+    ]
+   }
   },
   {
    "id": "01a23875-06f3-7f18-922e-a979335ed4f5",
@@ -3529,7 +3544,22 @@
    "queuedAt": "2026-12-02T20:32:03.346515+00:00",
    "startedAt": "2026-12-02T20:32:22.859217+00:00",
    "endedAt": "2026-12-02T20:32:51.037025+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 38,
+    "durationMs": 287964,
+    "cost": 0.7576,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 40,
+      "output": 10062,
+      "cacheRead": 244127,
+      "cacheWritten": 61407
+     }
+    ]
+   }
   },
   {
    "id": "01a23875-06f3-7ef0-b061-bfe3cfada2d9",
@@ -3556,7 +3586,22 @@
    "queuedAt": "2026-12-02T20:32:03.340038+00:00",
    "startedAt": "2026-12-02T20:32:03.377614+00:00",
    "endedAt": "2026-12-02T20:32:22.849709+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 17,
+    "durationMs": 221922,
+    "cost": 0.314,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 9,
+      "output": 10808,
+      "cacheRead": 140351,
+      "cacheWritten": 29259
+     }
+    ]
+   }
   },
   {
    "id": "01a23875-06f3-7ed0-a32b-4e62b0e1db80",
@@ -3583,7 +3628,22 @@
    "queuedAt": "2026-12-02T20:32:03.339563+00:00",
    "startedAt": "2026-12-02T20:32:03.373844+00:00",
    "endedAt": "2026-12-02T20:32:39.555755+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 4,
+    "durationMs": 37464,
+    "cost": 0.9412,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 18,
+      "output": 4395,
+      "cacheRead": 1164754,
+      "cacheWritten": 39825
+     }
+    ]
+   }
   },
   {
    "id": "01a23873-9aeb-7b28-a261-e165745c6f98",
@@ -3610,7 +3670,22 @@
    "queuedAt": "2026-12-02T20:30:30.140946+00:00",
    "startedAt": "2026-12-02T20:30:30.150849+00:00",
    "endedAt": "2026-12-02T20:32:03.281637+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 6,
+    "durationMs": 224602,
+    "cost": 0.7036,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 49,
+      "output": 2789,
+      "cacheRead": 1144886,
+      "cacheWritten": 9783
+     }
+    ]
+   }
   },
   {
    "id": "01a23872-6c6d-723d-9d25-b7f782e5ddd6",
@@ -3637,7 +3712,22 @@
    "queuedAt": "2026-12-02T20:29:12.720385+00:00",
    "startedAt": "2026-12-02T20:29:32.018318+00:00",
    "endedAt": "2026-12-02T20:30:30.104231+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 24,
+    "durationMs": 231849,
+    "cost": 0.9806,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 9,
+      "output": 916,
+      "cacheRead": 1374584,
+      "cacheWritten": 43252
+     }
+    ]
+   }
   },
   {
    "id": "01a23872-6c6d-7577-bb89-bb13fe92fc95",
@@ -3664,7 +3754,22 @@
    "queuedAt": "2026-12-02T20:29:12.715376+00:00",
    "startedAt": "2026-12-02T20:29:12.740875+00:00",
    "endedAt": "2026-12-02T20:29:52.780283+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 42,
+    "durationMs": 319510,
+    "cost": 1.1932,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 40,
+      "output": 6661,
+      "cacheRead": 1001164,
+      "cacheWritten": 84147
+     }
+    ]
+   }
   },
   {
    "id": "01a23872-6c6d-75b8-862c-fe35d128fe19",
@@ -3691,7 +3796,22 @@
    "queuedAt": "2026-12-02T20:29:12.71536+00:00",
    "startedAt": "2026-12-02T20:29:12.737327+00:00",
    "endedAt": "2026-12-02T20:29:32.007385+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 38,
+    "durationMs": 55064,
+    "cost": 0.3355,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 26,
+      "output": 4029,
+      "cacheRead": 188355,
+      "cacheWritten": 58267
+     }
+    ]
+   }
   },
   {
    "id": "01a23870-d71a-728f-a581-41f049a144e6",
@@ -3718,7 +3838,22 @@
    "queuedAt": "2026-12-02T20:27:28.939688+00:00",
    "startedAt": "2026-12-02T20:27:28.948999+00:00",
    "endedAt": "2026-12-02T20:29:12.646824+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 12,
+    "durationMs": 165450,
+    "cost": 0.7345,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 42,
+      "output": 10966,
+      "cacheRead": 577510,
+      "cacheWritten": 27424
+     }
+    ]
+   }
   },
   {
    "id": "01a2386e-d2cd-75c9-97e1-83efa24c683b",
@@ -3745,7 +3880,22 @@
    "queuedAt": "2026-12-02T20:25:16.795893+00:00",
    "startedAt": "2026-12-02T20:27:03.003183+00:00",
    "endedAt": "2026-12-02T20:27:28.905859+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 4,
+    "durationMs": 265291,
+    "cost": 0.3999,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 11,
+      "output": 6871,
+      "cacheRead": 786483,
+      "cacheWritten": 16216
+     }
+    ]
+   }
   },
   {
    "id": "01a2386e-d2cd-714d-8533-b510098b534a",
@@ -3772,7 +3922,22 @@
    "queuedAt": "2026-12-02T20:25:16.785348+00:00",
    "startedAt": "2026-12-02T20:25:16.831924+00:00",
    "endedAt": "2026-12-02T20:27:02.985441+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 30,
+    "durationMs": 238800,
+    "cost": 0.9886,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 28,
+      "output": 11591,
+      "cacheRead": 417534,
+      "cacheWritten": 78391
+     }
+    ]
+   }
   },
   {
    "id": "01a2386e-d2cd-7315-b965-39816049a1a8",
@@ -3799,7 +3964,22 @@
    "queuedAt": "2026-12-02T20:25:16.785084+00:00",
    "startedAt": "2026-12-02T20:25:16.825835+00:00",
    "endedAt": "2026-12-02T20:27:19.394277+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 37,
+    "durationMs": 106205,
+    "cost": 0.5343,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 33,
+      "output": 1538,
+      "cacheRead": 93053,
+      "cacheWritten": 71871
+     }
+    ]
+   }
   },
   {
    "id": "01a2386d-d853-7c66-8b23-a45f31aa0691",
@@ -3826,7 +4006,22 @@
    "queuedAt": "2026-12-02T20:24:12.655295+00:00",
    "startedAt": "2026-12-02T20:24:12.671978+00:00",
    "endedAt": "2026-12-02T20:25:16.717065+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 43,
+    "durationMs": 213970,
+    "cost": 0.558,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 18,
+      "output": 972,
+      "cacheRead": 142944,
+      "cacheWritten": 73939
+     }
+    ]
+   }
   },
   {
    "id": "01a2386d-a6ef-7397-beb9-75800c22e482",
@@ -3853,7 +4048,22 @@
    "queuedAt": "2026-12-02T20:24:00.812664+00:00",
    "startedAt": "2026-12-02T20:24:00.994974+00:00",
    "endedAt": "2026-12-02T20:24:12.518984+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 16,
+    "durationMs": 259950,
+    "cost": 0.2586,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-haiku-5-5",
+      "input": 28,
+      "output": 5421,
+      "cacheRead": 1426324,
+      "cacheWritten": 71065
+     }
+    ]
+   }
   },
   {
    "id": "01a23180-1e54-74da-9fe1-f96a4ee106a3",
@@ -3880,7 +4090,22 @@
    "queuedAt": "2026-12-01T12:06:49.708677+00:00",
    "startedAt": "2026-12-01T12:06:49.737347+00:00",
    "endedAt": "2026-12-01T12:07:01.845546+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 29,
+    "durationMs": 130499,
+    "cost": 1.2076,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 56,
+      "output": 7635,
+      "cacheRead": 1127605,
+      "cacheWritten": 72429
+     }
+    ]
+   }
   },
   {
    "id": "01a23180-1e54-7a1d-be41-b6a504a06656",
@@ -3907,7 +4132,22 @@
    "queuedAt": "2026-12-01T12:06:49.708605+00:00",
    "startedAt": "2026-12-01T12:06:49.732849+00:00",
    "endedAt": "2026-12-01T12:06:56.023073+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 19,
+    "durationMs": 244985,
+    "cost": 0.769,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 53,
+      "output": 5679,
+      "cacheRead": 1479165,
+      "cacheWritten": 63987
+     }
+    ]
+   }
   },
   {
    "id": "01a2317f-6e8c-72ac-baff-8b5cf1c77eb4",
@@ -3934,7 +4174,22 @@
    "queuedAt": "2026-12-01T12:06:04.708094+00:00",
    "startedAt": "2026-12-01T12:06:04.714794+00:00",
    "endedAt": "2026-12-01T12:06:49.670369+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 7,
+    "durationMs": 171874,
+    "cost": 0.894,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 36,
+      "output": 9709,
+      "cacheRead": 418843,
+      "cacheWritten": 70666
+     }
+    ]
+   }
   },
   {
    "id": "01a2317f-2ce3-7e67-a19c-98d91809b19e",
@@ -3961,7 +4216,22 @@
    "queuedAt": "2026-12-01T12:05:47.896174+00:00",
    "startedAt": "2026-12-01T12:05:47.902288+00:00",
    "endedAt": "2026-12-01T12:06:04.669485+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 25,
+    "durationMs": 153683,
+    "cost": 1.0592,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 24,
+      "output": 9298,
+      "cacheRead": 677678,
+      "cacheWritten": 78044
+     }
+    ]
+   }
   },
   {
    "id": "01a2317f-0adb-70ed-8e6d-49f12ace8a80",
@@ -3988,7 +4258,22 @@
    "queuedAt": "2026-12-01T12:05:39.183407+00:00",
    "startedAt": "2026-12-01T12:05:39.198744+00:00",
    "endedAt": "2026-12-01T12:05:47.858823+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 42,
+    "durationMs": 44504,
+    "cost": 0.1935,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-haiku-5-5",
+      "input": 42,
+      "output": 10250,
+      "cacheRead": 360902,
+      "cacheWritten": 84930
+     }
+    ]
+   }
   },
   {
    "id": "01a2317a-44f3-76ad-bd9a-78050a2598fc",
@@ -4015,7 +4300,22 @@
    "queuedAt": "2026-12-01T12:00:26.379618+00:00",
    "startedAt": "2026-12-01T12:00:26.389512+00:00",
    "endedAt": "2026-12-01T12:00:58.276458+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 15,
+    "durationMs": 128178,
+    "cost": 0.4344,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 59,
+      "output": 7988,
+      "cacheRead": 788386,
+      "cacheWritten": 20783
+     }
+    ]
+   }
   },
   {
    "id": "01a23179-3451-7a55-9f26-4c95d5f32ea5",
@@ -4042,7 +4342,22 @@
    "queuedAt": "2026-12-01T11:59:16.585938+00:00",
    "startedAt": "2026-12-01T11:59:16.597851+00:00",
    "endedAt": "2026-12-01T11:59:29.299412+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 7,
+    "durationMs": 85324,
+    "cost": 0.712,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 18,
+      "output": 9884,
+      "cacheRead": 1483895,
+      "cacheWritten": 31616
+     }
+    ]
+   }
   },
   {
    "id": "01a23179-3451-714b-8a54-47d9fb85d2bd",
@@ -4069,7 +4384,22 @@
    "queuedAt": "2026-12-01T11:59:16.585931+00:00",
    "startedAt": "2026-12-01T11:59:16.594481+00:00",
    "endedAt": "2026-12-01T11:59:42.193616+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 18,
+    "durationMs": 310939,
+    "cost": 1.1671,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 21,
+      "output": 9467,
+      "cacheRead": 795190,
+      "cacheWritten": 85231
+     }
+    ]
+   }
   },
   {
    "id": "01a23177-9eb2-77c2-b7f6-b4adeec2e15b",
@@ -4096,7 +4426,22 @@
    "queuedAt": "2026-12-01T11:57:32.740684+00:00",
    "startedAt": "2026-12-01T11:57:32.749773+00:00",
    "endedAt": "2026-12-01T11:59:16.545887+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 35,
+    "durationMs": 224427,
+    "cost": 1.2781,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 52,
+      "output": 10842,
+      "cacheRead": 973703,
+      "cacheWritten": 83195
+     }
+    ]
+   }
   },
   {
    "id": "01a23177-3a1c-713c-a348-596b0d7de148",
@@ -4123,7 +4468,22 @@
    "queuedAt": "2026-12-01T11:57:07.009883+00:00",
    "startedAt": "2026-12-01T11:57:07.03889+00:00",
    "endedAt": "2026-12-01T11:57:19.006674+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 15,
+    "durationMs": 284960,
+    "cost": 0.2631,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 18,
+      "output": 10019,
+      "cacheRead": 210954,
+      "cacheWritten": 13202
+     }
+    ]
+   }
   },
   {
    "id": "01a23177-3a1c-7c9b-87df-2c66c85140ba",
@@ -4150,7 +4510,22 @@
    "queuedAt": "2026-12-01T11:57:07.009793+00:00",
    "startedAt": "2026-12-01T11:57:07.031893+00:00",
    "endedAt": "2026-12-01T11:57:26.746712+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 39,
+    "durationMs": 150737,
+    "cost": 0.8773,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 29,
+      "output": 8179,
+      "cacheRead": 1074478,
+      "cacheWritten": 21665
+     }
+    ]
+   }
   },
   {
    "id": "01a23176-7d53-7902-b04c-1bd8ea524778",
@@ -4177,7 +4552,22 @@
    "queuedAt": "2026-12-01T11:56:18.672583+00:00",
    "startedAt": "2026-12-01T11:56:18.68594+00:00",
    "endedAt": "2026-12-01T11:57:06.95291+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 40,
+    "durationMs": 176338,
+    "cost": 0.6797,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 48,
+      "output": 10940,
+      "cacheRead": 438089,
+      "cacheWritten": 29912
+     }
+    ]
+   }
   },
   {
    "id": "01a23176-02a4-7f72-9a36-82ac63815ab9",
@@ -4204,7 +4594,22 @@
    "queuedAt": "2026-12-01T11:55:47.256393+00:00",
    "startedAt": "2026-12-01T11:55:47.267532+00:00",
    "endedAt": "2026-12-01T11:56:18.607325+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 15,
+    "durationMs": 137883,
+    "cost": 0.8166,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 25,
+      "output": 1093,
+      "cacheRead": 573924,
+      "cacheWritten": 80348
+     }
+    ]
+   }
   },
   {
    "id": "01a23175-425c-717b-9919-641aace47aea",
@@ -4231,7 +4636,22 @@
    "queuedAt": "2026-12-01T11:54:58.115809+00:00",
    "startedAt": "2026-12-01T11:55:35.012315+00:00",
    "endedAt": "2026-12-01T11:55:47.221124+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 32,
+    "durationMs": 184261,
+    "cost": 0.2833,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 37,
+      "output": 977,
+      "cacheRead": 492123,
+      "cacheWritten": 32237
+     }
+    ]
+   }
   },
   {
    "id": "01a23175-425c-7413-970d-81752ed7c522",
@@ -4258,7 +4678,22 @@
    "queuedAt": "2026-12-01T11:54:58.109776+00:00",
    "startedAt": "2026-12-01T11:54:58.166058+00:00",
    "endedAt": "2026-12-01T11:55:36.690279+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 24,
+    "durationMs": 184382,
+    "cost": 1.2599,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 46,
+      "output": 6949,
+      "cacheRead": 1101498,
+      "cacheWritten": 85639
+     }
+    ]
+   }
   },
   {
    "id": "01a23174-e4cd-770a-8620-46bf2c79fc7a",
@@ -4285,7 +4720,22 @@
    "queuedAt": "2026-12-01T11:54:34.10006+00:00",
    "startedAt": "2026-12-01T11:54:54.587698+00:00",
    "endedAt": "2026-12-01T11:55:34.971422+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 14,
+    "durationMs": 115452,
+    "cost": 0.9115,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 23,
+      "output": 11869,
+      "cacheRead": 264865,
+      "cacheWritten": 77152
+     }
+    ]
+   }
   },
   {
    "id": "01a23174-e4cd-75f3-b91d-f655702d0270",
@@ -4312,7 +4762,22 @@
    "queuedAt": "2026-12-01T11:54:34.099972+00:00",
    "startedAt": "2026-12-01T11:54:34.119022+00:00",
    "endedAt": "2026-12-01T11:54:54.569154+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 5,
+    "durationMs": 213639,
+    "cost": 0.6863,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 35,
+      "output": 9224,
+      "cacheRead": 1492558,
+      "cacheWritten": 26680
+     }
+    ]
+   }
   },
   {
    "id": "01a23173-1111-7165-b2e9-e406f2682bd6",
@@ -4339,7 +4804,22 @@
    "queuedAt": "2026-12-01T11:52:34.348169+00:00",
    "startedAt": "2026-12-01T11:52:34.368419+00:00",
    "endedAt": "2026-12-01T11:54:34.040452+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 31,
+    "durationMs": 277339,
+    "cost": 1.112,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 48,
+      "output": 11735,
+      "cacheRead": 1132443,
+      "cacheWritten": 40349
+     }
+    ]
+   }
   },
   {
    "id": "01a23173-1101-7e38-a702-353d44c697cb",
@@ -4366,7 +4846,22 @@
    "queuedAt": "2026-12-01T11:52:34.348116+00:00",
    "startedAt": "2026-12-01T11:52:34.363184+00:00",
    "endedAt": "2026-12-01T11:54:57.962976+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 21,
+    "durationMs": 100689,
+    "cost": 1.2339,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 13,
+      "output": 8050,
+      "cacheRead": 1023860,
+      "cacheWritten": 83304
+     }
+    ]
+   }
   },
   {
    "id": "01a23172-2ae1-7c09-8fca-f3777f1408a0",
@@ -4393,7 +4888,22 @@
    "queuedAt": "2026-12-01T11:51:35.437048+00:00",
    "startedAt": "2026-12-01T11:51:46.319419+00:00",
    "endedAt": "2026-12-01T11:52:12.064028+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 26,
+    "durationMs": 145614,
+    "cost": 1.0031,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 38,
+      "output": 10776,
+      "cacheRead": 363165,
+      "cacheWritten": 88303
+     }
+    ]
+   }
   },
   {
    "id": "01a23172-2ae1-7374-b340-e01471eb7ef2",
@@ -4420,7 +4930,22 @@
    "queuedAt": "2026-12-01T11:51:35.427294+00:00",
    "startedAt": "2026-12-01T11:51:35.448652+00:00",
    "endedAt": "2026-12-01T11:51:46.305429+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 28,
+    "durationMs": 137143,
+    "cost": 0.3693,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 28,
+      "output": 4448,
+      "cacheRead": 736817,
+      "cacheWritten": 21727
+     }
+    ]
+   }
   },
   {
    "id": "01a23172-2ae1-7f9b-bb2f-d96ca70d2a99",
@@ -4447,7 +4972,22 @@
    "queuedAt": "2026-12-01T11:51:35.42729+00:00",
    "startedAt": "2026-12-01T11:51:35.444087+00:00",
    "endedAt": "2026-12-01T11:52:02.288898+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 36,
+    "durationMs": 78601,
+    "cost": 1.1407,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 35,
+      "output": 7850,
+      "cacheRead": 929296,
+      "cacheWritten": 76746
+     }
+    ]
+   }
   },
   {
    "id": "01a23170-bb05-717c-8e9e-e7e428231428",
@@ -4474,7 +5014,22 @@
    "queuedAt": "2026-12-01T11:50:01.244911+00:00",
    "startedAt": "2026-12-01T11:50:01.266452+00:00",
    "endedAt": "2026-12-01T11:51:35.365973+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 7,
+    "durationMs": 113264,
+    "cost": 0.8122,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 15,
+      "output": 10518,
+      "cacheRead": 576701,
+      "cacheWritten": 41727
+     }
+    ]
+   }
   },
   {
    "id": "01a2316f-99c6-76e4-86a9-76b8ebf27fc2",
@@ -4501,7 +5056,22 @@
    "queuedAt": "2026-12-01T11:48:47.205548+00:00",
    "startedAt": "2026-12-01T11:49:42.050402+00:00",
    "endedAt": "2026-12-01T11:50:01.198464+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 7,
+    "durationMs": 133729,
+    "cost": 0.7705,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-sonnet-5-5",
+      "input": 9,
+      "output": 11511,
+      "cacheRead": 1056079,
+      "cacheWritten": 74926
+     }
+    ]
+   }
   },
   {
    "id": "01a2316f-99c6-7d43-97c8-ca675fcfb8b3",
@@ -4528,7 +5098,22 @@
    "queuedAt": "2026-12-01T11:48:47.205523+00:00",
    "startedAt": "2026-12-01T11:48:47.234034+00:00",
    "endedAt": "2026-12-01T11:49:42.036198+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 13,
+    "durationMs": 121205,
+    "cost": 0.8604,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 11,
+      "output": 5958,
+      "cacheRead": 1034097,
+      "cacheWritten": 31100
+     }
+    ]
+   }
   },
   {
    "id": "01a2316f-99c6-776c-ac5e-4ddb96581ef3",
@@ -4555,7 +5140,22 @@
    "queuedAt": "2026-12-01T11:48:47.205508+00:00",
    "startedAt": "2026-12-01T11:48:47.229382+00:00",
    "endedAt": "2026-12-01T11:49:58.132128+00:00",
-   "brief": null
+   "brief": null,
+   "figures": {
+    "turns": 8,
+    "durationMs": 274439,
+    "cost": 0.396,
+    "atApiPrices": true,
+    "models": [
+     {
+      "model": "claude-opus-5-5",
+      "input": 35,
+      "output": 1233,
+      "cacheRead": 91123,
+      "cacheWritten": 51107
+     }
+    ]
+   }
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-c16c-7c66-a3fe-c20ae1344ac2": {
@@ -4583,7 +5183,22 @@
   "queuedAt": "2026-12-02T20:32:51.068532+00:00",
   "startedAt": "2026-12-02T20:32:51.076806+00:00",
   "endedAt": "2026-12-02T20:34:27.359921+00:00",
-  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh"
+  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh",
+  "figures": {
+   "turns": 43,
+   "durationMs": 181058,
+   "cost": 0.706,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 13,
+     "output": 9724,
+     "cacheRead": 354693,
+     "cacheWritten": 45686
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-06f3-7f18-922e-a979335ed4f5": {
   "id": "01a23875-06f3-7f18-922e-a979335ed4f5",
@@ -4610,7 +5225,22 @@
   "queuedAt": "2026-12-02T20:32:03.346515+00:00",
   "startedAt": "2026-12-02T20:32:22.859217+00:00",
   "endedAt": "2026-12-02T20:32:51.037025+00:00",
-  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i"
+  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i",
+  "figures": {
+   "turns": 38,
+   "durationMs": 287964,
+   "cost": 0.7576,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 40,
+     "output": 10062,
+     "cacheRead": 244127,
+     "cacheWritten": 61407
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-06f3-7ef0-b061-bfe3cfada2d9": {
   "id": "01a23875-06f3-7ef0-b061-bfe3cfada2d9",
@@ -4637,7 +5267,22 @@
   "queuedAt": "2026-12-02T20:32:03.340038+00:00",
   "startedAt": "2026-12-02T20:32:03.377614+00:00",
   "endedAt": "2026-12-02T20:32:22.849709+00:00",
-  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the"
+  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the",
+  "figures": {
+   "turns": 17,
+   "durationMs": 221922,
+   "cost": 0.314,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 9,
+     "output": 10808,
+     "cacheRead": 140351,
+     "cacheWritten": 29259
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-06f3-7ed0-a32b-4e62b0e1db80": {
   "id": "01a23875-06f3-7ed0-a32b-4e62b0e1db80",
@@ -4664,7 +5309,22 @@
   "queuedAt": "2026-12-02T20:32:03.339563+00:00",
   "startedAt": "2026-12-02T20:32:03.373844+00:00",
   "endedAt": "2026-12-02T20:32:39.555755+00:00",
-  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones "
+  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones ",
+  "figures": {
+   "turns": 4,
+   "durationMs": 37464,
+   "cost": 0.9412,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 18,
+     "output": 4395,
+     "cacheRead": 1164754,
+     "cacheWritten": 39825
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23873-9aeb-7b28-a261-e165745c6f98": {
   "id": "01a23873-9aeb-7b28-a261-e165745c6f98",
@@ -4691,7 +5351,22 @@
   "queuedAt": "2026-12-02T20:30:30.140946+00:00",
   "startedAt": "2026-12-02T20:30:30.150849+00:00",
   "endedAt": "2026-12-02T20:32:03.281637+00:00",
-  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh"
+  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh",
+  "figures": {
+   "turns": 6,
+   "durationMs": 224602,
+   "cost": 0.7036,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 49,
+     "output": 2789,
+     "cacheRead": 1144886,
+     "cacheWritten": 9783
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23872-6c6d-723d-9d25-b7f782e5ddd6": {
   "id": "01a23872-6c6d-723d-9d25-b7f782e5ddd6",
@@ -4718,7 +5393,22 @@
   "queuedAt": "2026-12-02T20:29:12.720385+00:00",
   "startedAt": "2026-12-02T20:29:32.018318+00:00",
   "endedAt": "2026-12-02T20:30:30.104231+00:00",
-  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones "
+  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones ",
+  "figures": {
+   "turns": 24,
+   "durationMs": 231849,
+   "cost": 0.9806,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 9,
+     "output": 916,
+     "cacheRead": 1374584,
+     "cacheWritten": 43252
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23872-6c6d-7577-bb89-bb13fe92fc95": {
   "id": "01a23872-6c6d-7577-bb89-bb13fe92fc95",
@@ -4745,7 +5435,22 @@
   "queuedAt": "2026-12-02T20:29:12.715376+00:00",
   "startedAt": "2026-12-02T20:29:12.740875+00:00",
   "endedAt": "2026-12-02T20:29:52.780283+00:00",
-  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i"
+  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i",
+  "figures": {
+   "turns": 42,
+   "durationMs": 319510,
+   "cost": 1.1932,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 40,
+     "output": 6661,
+     "cacheRead": 1001164,
+     "cacheWritten": 84147
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23872-6c6d-75b8-862c-fe35d128fe19": {
   "id": "01a23872-6c6d-75b8-862c-fe35d128fe19",
@@ -4772,7 +5477,22 @@
   "queuedAt": "2026-12-02T20:29:12.71536+00:00",
   "startedAt": "2026-12-02T20:29:12.737327+00:00",
   "endedAt": "2026-12-02T20:29:32.007385+00:00",
-  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the"
+  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the",
+  "figures": {
+   "turns": 38,
+   "durationMs": 55064,
+   "cost": 0.3355,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 26,
+     "output": 4029,
+     "cacheRead": 188355,
+     "cacheWritten": 58267
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23870-d71a-728f-a581-41f049a144e6": {
   "id": "01a23870-d71a-728f-a581-41f049a144e6",
@@ -4799,7 +5519,22 @@
   "queuedAt": "2026-12-02T20:27:28.939688+00:00",
   "startedAt": "2026-12-02T20:27:28.948999+00:00",
   "endedAt": "2026-12-02T20:29:12.646824+00:00",
-  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh"
+  "brief": "You are the Lead of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones Sofa made. Start your Contribution with a one-paragraph summary, wh",
+  "figures": {
+   "turns": 12,
+   "durationMs": 165450,
+   "cost": 0.7345,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 42,
+     "output": 10966,
+     "cacheRead": 577510,
+     "cacheWritten": 27424
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2386e-d2cd-75c9-97e1-83efa24c683b": {
   "id": "01a2386e-d2cd-75c9-97e1-83efa24c683b",
@@ -4826,7 +5561,22 @@
   "queuedAt": "2026-12-02T20:25:16.795893+00:00",
   "startedAt": "2026-12-02T20:27:03.003183+00:00",
   "endedAt": "2026-12-02T20:27:28.905859+00:00",
-  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the"
+  "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the",
+  "figures": {
+   "turns": 4,
+   "durationMs": 265291,
+   "cost": 0.3999,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 11,
+     "output": 6871,
+     "cacheRead": 786483,
+     "cacheWritten": 16216
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2386e-d2cd-714d-8533-b510098b534a": {
   "id": "01a2386e-d2cd-714d-8533-b510098b534a",
@@ -4853,7 +5603,22 @@
   "queuedAt": "2026-12-02T20:25:16.785348+00:00",
   "startedAt": "2026-12-02T20:25:16.831924+00:00",
   "endedAt": "2026-12-02T20:27:02.985441+00:00",
-  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i"
+  "brief": "You are the Experience Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Experience Planner\n\nYou plan from the experience of the people using the Project's software first: what they see and do, step by step, its states such as empty, loading and failed, accessibility, and the wording, before how the code makes it so.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it i",
+  "figures": {
+   "turns": 30,
+   "durationMs": 238800,
+   "cost": 0.9886,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 28,
+     "output": 11591,
+     "cacheRead": 417534,
+     "cacheWritten": 78391
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2386e-d2cd-7315-b965-39816049a1a8": {
   "id": "01a2386e-d2cd-7315-b965-39816049a1a8",
@@ -4880,7 +5645,22 @@
   "queuedAt": "2026-12-02T20:25:16.785084+00:00",
   "startedAt": "2026-12-02T20:25:16.825835+00:00",
   "endedAt": "2026-12-02T20:27:19.394277+00:00",
-  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones "
+  "brief": "You are the Robust Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Robust Planner\n\nYou plan a change that holds up and is ready to grow: its edge cases and failures, how it is tested, how it is rolled out safely, and where the code will need to change next, so the change leaves room for it.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the clones ",
+  "figures": {
+   "turns": 37,
+   "durationMs": 106205,
+   "cost": 0.5343,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 33,
+     "output": 1538,
+     "cacheRead": 93053,
+     "cacheWritten": 71871
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2386d-d853-7c66-8b23-a45f31aa0691": {
   "id": "01a2386d-d853-7c66-8b23-a45f31aa0691",
@@ -4907,7 +5687,22 @@
   "queuedAt": "2026-12-02T20:24:12.655295+00:00",
   "startedAt": "2026-12-02T20:24:12.671978+00:00",
   "endedAt": "2026-12-02T20:25:16.717065+00:00",
-  "brief": "You are the Lead of Project WEB, on a Run of its Spec Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Spec Phase\n\nWrite the spec of what the Request asks for: what changes for its users, what stays out, and numbered acceptance criteria a reviewer can check one by one. Read the code the change touches in the clones Sofa made. When the Request leaves open something you can't settle from the code, ask one Question with Sofa's ask tool, saying what you would choose and why; a new Run reads the answer. A Request detailed e"
+  "brief": "You are the Lead of Project WEB, on a Run of its Spec Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Lead\n\nYou lead the design of the Work Item: you write its spec and its plan, and ask a User only what the Request, the code and the Project's conventions can't settle.\n\n## In the Spec Phase\n\nWrite the spec of what the Request asks for: what changes for its users, what stays out, and numbered acceptance criteria a reviewer can check one by one. Read the code the change touches in the clones Sofa made. When the Request leaves open something you can't settle from the code, ask one Question with Sofa's ask tool, saying what you would choose and why; a new Run reads the answer. A Request detailed e",
+  "figures": {
+   "turns": 43,
+   "durationMs": 213970,
+   "cost": 0.558,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 18,
+     "output": 972,
+     "cacheRead": 142944,
+     "cacheWritten": 73939
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a2386d-a6ef-7397-beb9-75800c22e482": {
   "id": "01a2386d-a6ef-7397-beb9-75800c22e482",
@@ -4934,7 +5729,22 @@
   "queuedAt": "2026-12-02T20:24:00.812664+00:00",
   "startedAt": "2026-12-02T20:24:00.994974+00:00",
   "endedAt": "2026-12-02T20:24:12.518984+00:00",
-  "brief": "You are the Triager of Project WEB, on a Run of its Triage Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Triager\n\nYou judge how much of the Flow a Request needs, quickly, and always give your reasons.\n\n## In the Triage Phase\n\nRead the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards instead of approving first) for a small change whose intent is clear, or Full (a spec and a plan, each approved by a User before the work goes on) for anything larger or less clear. Read the clones Sofa made if the code helps you judge. Note in your Contribution any issue of the Repository this one may duplicate, any Request whose work this one needs, and the Priority you would give it, for a User to act on. Ask no Question: finish with `small` or `"
+  "brief": "You are the Triager of Project WEB, on a Run of its Triage Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Triager\n\nYou judge how much of the Flow a Request needs, quickly, and always give your reasons.\n\n## In the Triage Phase\n\nRead the Request and pick its Track on your own: Small (no spec, and one plan that a User reviews afterwards instead of approving first) for a small change whose intent is clear, or Full (a spec and a plan, each approved by a User before the work goes on) for anything larger or less clear. Read the clones Sofa made if the code helps you judge. Note in your Contribution any issue of the Repository this one may duplicate, any Request whose work this one needs, and the Priority you would give it, for a User to act on. Ask no Question: finish with `small` or `",
+  "figures": {
+   "turns": 16,
+   "durationMs": 259950,
+   "cost": 0.2586,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 28,
+     "output": 5421,
+     "cacheRead": 1426324,
+     "cacheWritten": 71065
+    }
+   ]
+  }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-c16c-7c66-a3fe-c20ae1344ac2/transcript": {
   "runId": "01a23875-c16c-7c66-a3fe-c20ae1344ac2",
@@ -7368,5 +8178,344 @@
    "decidedAt": "2026-11-27T11:02:00Z"
   }
  ],
- "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/proposals": []
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/proposals": [],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-6/figures": {
+  "runs": 5,
+  "runsWithoutFigures": 5,
+  "total": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-4/figures": {
+  "runs": 2,
+  "runsWithoutFigures": 2,
+  "total": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-11/figures": {
+  "runs": 14,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 354,
+   "durationMs": 2809099,
+   "cost": 9.4056,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 28,
+     "output": 5421,
+     "cacheRead": 1426324,
+     "cacheWritten": 71065
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 290,
+     "output": 59614,
+     "cacheRead": 6515249,
+     "cacheWritten": 535725
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 46,
+     "output": 21708,
+     "cacheRead": 1115189,
+     "cacheWritten": 103742
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-1/figures": {
+  "runs": 1,
+  "runsWithoutFigures": 1,
+  "total": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-7/figures": {
+  "runs": 21,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 433,
+   "durationMs": 3483624,
+   "cost": 14.9989,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 57,
+     "output": 7570,
+     "cacheRead": 575875,
+     "cacheWritten": 20221
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 442,
+     "output": 99870,
+     "cacheRead": 11572541,
+     "cacheWritten": 715587
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 151,
+     "output": 34943,
+     "cacheRead": 3284359,
+     "cacheWritten": 162875
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-8/figures": {
+  "runs": 7,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 186,
+   "durationMs": 1219250,
+   "cost": 5.4138,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 161,
+     "output": 35211,
+     "cacheRead": 4211849,
+     "cacheWritten": 300868
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 55,
+     "output": 10996,
+     "cacheRead": 703077,
+     "cacheWritten": 45439
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-5/figures": {
+  "runs": 19,
+  "runsWithoutFigures": 19,
+  "total": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/DOTNET/work-items/DOTNET-2/figures": {
+  "runs": 5,
+  "runsWithoutFigures": 5,
+  "total": null
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-12/figures": {
+  "runs": 7,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 153,
+   "durationMs": 1166821,
+   "cost": 3.1838,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 14,
+     "output": 6621,
+     "cacheRead": 209789,
+     "cacheWritten": 86780
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 138,
+     "output": 21210,
+     "cacheRead": 1525330,
+     "cacheWritten": 167550
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 45,
+     "output": 8778,
+     "cacheRead": 1178085,
+     "cacheWritten": 52046
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-13/figures": {
+  "runs": 5,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 136,
+   "durationMs": 667904,
+   "cost": 3.6367,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 44,
+     "output": 8738,
+     "cacheRead": 501672,
+     "cacheWritten": 28294
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 197,
+     "output": 28952,
+     "cacheRead": 3209656,
+     "cacheWritten": 188439
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-14/figures": {
+  "runs": 5,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 115,
+   "durationMs": 657877,
+   "cost": 3.0673,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 40,
+     "output": 6734,
+     "cacheRead": 1270188,
+     "cacheWritten": 52591
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 117,
+     "output": 36698,
+     "cacheRead": 1858651,
+     "cacheWritten": 158951
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-15/figures": {
+  "runs": 6,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 85,
+   "durationMs": 933256,
+   "cost": 4.909,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 38,
+     "output": 11873,
+     "cacheRead": 1371558,
+     "cacheWritten": 65113
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 149,
+     "output": 29278,
+     "cacheRead": 2472712,
+     "cacheWritten": 325766
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 30,
+     "output": 4653,
+     "cacheRead": 986406,
+     "cacheWritten": 69351
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-16/figures": {
+  "runs": 1,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 16,
+   "durationMs": 238650,
+   "cost": 0.2224,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 12,
+     "output": 9428,
+     "cacheRead": 689272,
+     "cacheWritten": 85063
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-17/figures": {
+  "runs": 7,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 153,
+   "durationMs": 1166821,
+   "cost": 3.1838,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 14,
+     "output": 6621,
+     "cacheRead": 209789,
+     "cacheWritten": 86780
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 138,
+     "output": 21210,
+     "cacheRead": 1525330,
+     "cacheWritten": 167550
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 45,
+     "output": 8778,
+     "cacheRead": 1178085,
+     "cacheWritten": 52046
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-18/figures": {
+  "runs": 6,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 85,
+   "durationMs": 933256,
+   "cost": 4.909,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-haiku-5-5",
+     "input": 38,
+     "output": 11873,
+     "cacheRead": 1371558,
+     "cacheWritten": 65113
+    },
+    {
+     "model": "claude-opus-5-5",
+     "input": 149,
+     "output": 29278,
+     "cacheRead": 2472712,
+     "cacheWritten": 325766
+    },
+    {
+     "model": "claude-sonnet-5-5",
+     "input": 30,
+     "output": 4653,
+     "cacheRead": 986406,
+     "cacheWritten": 69351
+    }
+   ]
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-19/figures": {
+  "runs": 1,
+  "runsWithoutFigures": 0,
+  "total": {
+   "turns": 22,
+   "durationMs": 244456,
+   "cost": 0.7227,
+   "atApiPrices": true,
+   "models": [
+    {
+     "model": "claude-opus-5-5",
+     "input": 19,
+     "output": 10803,
+     "cacheRead": 545962,
+     "cacheWritten": 28727
+    }
+   ]
+  }
+ }
 }

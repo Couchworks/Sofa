@@ -76,3 +76,43 @@ test('a Run Sofa has no such of says so', async () => {
   expect(await screen.findByText('The Workspace has no such Run.')).toBeDefined()
   expect(screen.getByRole('link', { name: 'Go to Home' })).toBeDefined()
 })
+
+const figures = {
+  turns: 42,
+  durationMs: 252_000,
+  cost: 0.9896,
+  atApiPrices: true,
+  models: [{ model: 'claude-opus-5-5', input: 20, output: 8_000, cacheRead: 900_000, cacheWritten: 60_000 }],
+}
+
+test("a finished Run on a subscription shows its turns, duration, tokens by kind and cost at API prices", async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${api}/runs/run-spec-2`]: { body: named(runDetails('run-spec-2', { figures })) },
+    [`GET ${api}/runs/run-spec-2/contribution`]: { body: theSpec },
+    [`GET ${api}/runs/run-spec-2/transcript`]: { body: { runId: 'run-spec-2', readUpToLine: 0, entries: [] } },
+  })
+
+  renderAt('/runs/run-spec-2')
+
+  const spent = await screen.findByRole('region', { name: 'What the Run spent' })
+  expect(within(spent).getByText('≈ $0.99 at API prices')).toBeDefined()
+  expect(within(spent).getByText('42')).toBeDefined()
+  expect(within(spent).getByText('4 min 12 s')).toBeDefined()
+  const opus = within(spent).getByRole('table', { name: 'Tokens of claude-opus-5-5' })
+  expect(within(opus).getAllByRole('row').map((row) => row.textContent)).toEqual(['Input20', 'Output8,000', 'Cache read900,000', 'Cache written60,000'])
+})
+
+test('a stopped Run says it kept no figures', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${api}/runs/run-1`]: { body: named(runDetails('run-1', { state: 'Stopped', outcome: null, why: 'Stopped by a User.', figures: null })) },
+    [`GET ${api}/runs/run-1/transcript`]: { body: { runId: 'run-1', readUpToLine: 0, entries: [] } },
+  })
+
+  renderAt('/runs/run-1')
+
+  const spent = await screen.findByRole('region', { name: 'What the Run spent' })
+  expect(within(spent).getByText('No figures: Claude Code ended this Run without its result.')).toBeDefined()
+  expect(within(spent).queryByText(/≈/)).toBeNull()
+})
