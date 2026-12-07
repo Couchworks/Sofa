@@ -1,4 +1,4 @@
-import { costOf, tokenCountOf, tokensOf } from './figures'
+import { costOf, tokenCountOf, tokensOf } from '@/lib/figures'
 import { useWorkItemFigures } from './queries'
 
 const runsOf = (count: number) => `${String(count)} Run${count === 1 ? '' : 's'}`

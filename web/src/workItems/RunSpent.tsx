@@ -1,5 +1,5 @@
 import type { components } from '@/api/schema'
-import { costOf, countOf, durationOf } from './figures'
+import { costOf, countOf, durationOf } from '@/lib/figures'
 import { isUnderWay } from './runs'
 
 type RunDetails = components['schemas']['RunDetails']
