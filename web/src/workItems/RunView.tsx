@@ -5,6 +5,7 @@ import { Contribution } from './Contribution'
 import { Markdown } from './Markdown'
 import { RunActions } from './RunActions'
 import { RunFacts } from './RunFacts'
+import { RunSpent } from './RunSpent'
 import { isUnderWay } from './runs'
 import { TranscriptView } from './TranscriptView'
 import { runStates } from './words'
@@ -54,6 +55,7 @@ export function RunView({ workspaceId, named }: { workspaceId: string; named: Na
       </div>
       <aside>
         <RunFacts named={named} />
+        <RunSpent run={run} />
       </aside>
     </div>
   )

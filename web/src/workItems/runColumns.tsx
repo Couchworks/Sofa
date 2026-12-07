@@ -3,6 +3,7 @@ import { createColumnHelper, tableFeatures } from '@tanstack/react-table'
 import type { components } from '@/api/schema'
 import { Badge } from '@/components/ui/badge'
 import { momentOf } from '@/lib/moments'
+import { costOf, tokenCountOf, tokensOf } from './figures'
 import { runStates } from './words'
 
 type NamedRun = components['schemas']['NamedRun']
@@ -45,6 +46,24 @@ export const runColumns = column.columns([
         {row.original.run.why && <span className="text-muted-foreground text-xs">{row.original.run.why}</span>}
       </span>
     ),
+  }),
+  column.display({
+    id: 'cost',
+    header: 'Cost',
+    cell: ({ row: { original: { run } } }) =>
+      run.figures ? (
+        <span className="flex flex-col whitespace-nowrap">
+          {costOf({ ...run.figures, atApiPrices: false })}
+          {run.figures.atApiPrices && <span className="text-muted-foreground text-xs">at API prices</span>}
+        </span>
+      ) : (
+        '—'
+      ),
+  }),
+  column.display({
+    id: 'tokens',
+    header: 'Tokens',
+    cell: ({ row: { original: { run } } }) => (run.figures ? <span className="tabular-nums">{tokenCountOf(tokensOf(run.figures))}</span> : '—'),
   }),
   column.display({ id: 'runner', header: 'Runner', cell: ({ row }) => row.original.runnerName ?? '—' }),
   column.display({
