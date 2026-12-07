@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Knowledge;
 using Sofa.Execution.Runners;
@@ -65,6 +66,10 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
                 .HasConversion(KeptAsJson.Converter<List<ShowcaseCheck>>(), KeptAsJson.Comparer<List<ShowcaseCheck>>());
             run.Property(r => r.Proposals).HasColumnType("jsonb")
                 .HasConversion(KeptAsJson.Converter<Proposals>(), KeptAsJson.Comparer<Proposals>());
+            run.Property(r => r.Figures).HasColumnType("jsonb")
+                .HasConversion(KeptAsJson.Converter<RunFigures>(), KeptAsJson.Comparer<RunFigures>());
+            run.Property(r => r.EndedByItsAgent).HasDefaultValue(false);
+            run.Property(r => r.OutputEnded).HasDefaultValue(false);
             run.Property(r => r.KeepsKnowledge).HasDefaultValue(false);
             run.Property(r => r.PreviewAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             run.Property(r => r.Vendor).HasConversion<string>().HasMaxLength(20);
@@ -84,6 +89,7 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
             run.Property(r => r.Version).IsRowVersion();
             run.Ignore(r => r.OwnBranch);
             run.Ignore(r => r.HasEnded);
+            run.Ignore(r => r.EndIsKnown);
             run.Ignore(r => r.IsRetriedOnItsOwn);
             run.Ignore(r => r.MayBeRetriedByAUser);
             run.Ignore(r => r.Ended);

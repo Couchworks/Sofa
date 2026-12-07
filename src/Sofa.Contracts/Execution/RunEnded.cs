@@ -21,4 +21,6 @@ public sealed record RunEnded(
     IReadOnlyList<ShowcaseCheck>? Checks = null,
     Guid? ProjectId = null,
     string? WorkItemKey = null,
-    Proposals? Proposals = null);
+    Proposals? Proposals = null,
+    RunFigures? Figures = null,
+    int Screenshots = 0);

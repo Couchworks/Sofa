@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206153159_KeepWhatARunProposesAndWhetherItsProjectKeepsKnowledge";
+    public override string LastMigrationId => "20261207115958_KeepARunsFiguresAndWhenItsOutputEnded";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -158,6 +158,16 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("ended_at");
 
+                b.Property<bool>("EndedByItsAgent")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("ended_by_its_agent");
+
+                b.Property<string>("Figures")
+                    .HasColumnType("jsonb")
+                    .HasColumnName("figures");
+
                 b.Property<string>("Findings")
                     .HasColumnType("jsonb")
                     .HasColumnName("findings");
@@ -185,6 +195,12 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(50)
                     .HasColumnType("character varying(50)")
                     .HasColumnName("outcome");
+
+                b.Property<bool>("OutputEnded")
+                    .ValueGeneratedOnAdd()
+                    .HasColumnType("boolean")
+                    .HasDefaultValue(false)
+                    .HasColumnName("output_ended");
 
                 b.PrimitiveCollection<List<string>>("PackageHosts")
                     .IsRequired()

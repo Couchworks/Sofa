@@ -17,8 +17,17 @@ public static class RunEndpoints
             await db.Runs.AsNoTracking().SingleOrDefaultAsync(r => r.WorkspaceId == workspaceId && r.Id == runId, cancellation) is { } run
                 ? Results.Ok(run.Details)
                 : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "The Workspace has no such Run."));
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/figures", FiguresOf);
         return endpoints;
     }
+
+    private static async Task<WorkItemFigures> FiguresOf(
+        Guid workspaceId, [FromQuery] Guid[] workItemId, ExecutionDb db, CancellationToken cancellation) =>
+        FiguresTotal.Of(await db.Runs.AsNoTracking()
+            .Where(r => r.WorkspaceId == workspaceId && workItemId.Contains(r.WorkItemId) && r.StartedAt != null
+                && r.State != RunState.Waiting && r.State != RunState.Running)
+            .Select(r => r.Figures)
+            .ToListAsync(cancellation));
 
     private static async Task<List<RunDetails>> RunsOf(
         Guid workspaceId, [FromQuery] RunState[]? state, ExecutionDb db, CancellationToken cancellation) =>

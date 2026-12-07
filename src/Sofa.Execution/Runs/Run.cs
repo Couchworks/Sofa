@@ -89,11 +89,19 @@ public sealed class Run
 
     public DateTimeOffset? EndedAt { get; private set; }
 
+    public bool EndedByItsAgent { get; private set; }
+
+    public bool OutputEnded { get; private set; }
+
+    public RunFigures? Figures { get; private set; }
+
     public uint Version { get; private set; }
 
     public string OwnBranch => OwnBranches.Of(WorkItemKey, Id);
 
     public bool HasEnded => State is not (RunState.Waiting or RunState.Running);
+
+    public bool EndIsKnown => HasEnded && (OutputEnded || !EndedByItsAgent);
 
     public bool IsRetriedOnItsOwn => State is (RunState.Failed or RunState.Lost) && RetriesLeft > 0;
 
@@ -167,6 +175,7 @@ public sealed class Run
             return false;
         }
 
+        EndedByItsAgent = true;
         Outcome = outcome;
         Findings = findings is { Count: > 0 } ? [.. findings] : null;
         Settlements = settlements is { Count: > 0 } ? [.. settlements] : null;
@@ -183,9 +192,27 @@ public sealed class Run
             return false;
         }
 
+        EndedByItsAgent = true;
         QuestionId = questionId;
         Question = question;
         return true;
+    }
+
+    public bool EndOutput(RunFigures? figures)
+    {
+        if (OutputEnded)
+        {
+            return false;
+        }
+
+        var endWasKnown = EndIsKnown;
+        OutputEnded = true;
+        if (!endWasKnown)
+        {
+            Figures = figures;
+        }
+
+        return !endWasKnown;
     }
 
     public bool Fail(string why, DateTimeOffset now) => EndWhileRunning(RunState.Failed, why, now);
@@ -227,13 +254,13 @@ public sealed class Run
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
     public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children, Checks,
-        ProjectId, WorkItemKey, Proposals);
+        ProjectId, WorkItemKey, Proposals, Figures, Checks?.Count(check => check.Screenshot is not null) ?? 0);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 
     public RunDetails Details => new(
         Id, WorkspaceId, ProjectId, WorkItemId, Phase, AgentId, Model, Sandbox, DelegatingUserId, Priority, State, Why, RefusedAs,
-        RunnerId, Attempt, RetriesLeft, RetryOf, RetriedBy, WaitsForRetry, Outcome, Asked, QueuedAt, StartedAt, EndedAt, Brief);
+        RunnerId, Attempt, RetriesLeft, RetryOf, RetriedBy, WaitsForRetry, Outcome, Asked, QueuedAt, StartedAt, EndedAt, Brief, Figures);
 
     private bool EndWhileRunning(RunState state, string? why, DateTimeOffset now)
     {

@@ -112,7 +112,7 @@ public sealed class RunsInContainers(
             var refreshing = KeepTheRepositoryTokenFreshAsync(run, secrets.Repositories.ExpiresAt, container, tokenKeptFresh.Token);
             try
             {
-                await WatchAsync(run, runner, container, cancellation);
+                await WatchAsync(run, runner, container, watched, cancellation);
             }
             finally
             {
@@ -137,6 +137,7 @@ public sealed class RunsInContainers(
         }
         finally
         {
+            await EndTheOutputAsync(run, watched);
             await StopLettingItThroughAsync(run);
             _watched.TryRemove(run.Id, out _);
             watched.Done();
@@ -192,7 +193,10 @@ public sealed class RunsInContainers(
         return new RunSecrets(runToken, apiKey, repositoryToken);
     }
 
-    private async Task WatchAsync(Run run, Runner runner, DockerWorkerContainer container, CancellationToken cancellation)
+    private Task EndTheOutputAsync(Run run, WatchedRun watched) =>
+        changes.ChangeAsync(run.Id, (r, _) => r.EndOutput(watched.Figures), CancellationToken.None);
+
+    private async Task WatchAsync(Run run, Runner runner, DockerWorkerContainer container, WatchedRun watched, CancellationToken cancellation)
     {
         using var longestRun = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         longestRun.CancelAfter(options.Value.LongestRun);
@@ -210,6 +214,7 @@ public sealed class RunsInContainers(
                     continue;
                 }
 
+                watched.Figures = ClaudeCodeResult.FiguresIn(line, atApiPrices: runner.Kind == RunnerKind.Subscription) ?? watched.Figures;
                 transcript.Add(line);
             }
         }
@@ -217,12 +222,14 @@ public sealed class RunsInContainers(
         {
             await container.StopAsync(CancellationToken.None);
             await transcript.DisposeAsync();
+            await EndTheOutputAsync(run, watched);
             await changes.ChangeAsync(run.Id, (r, now) => r.Fail($"It ran longer than {options.Value.LongestRun}, so it was stopped.", now), CancellationToken.None);
             return;
         }
 
         var exit = await container.WaitForExitAsync(cancellation);
         await transcript.DisposeAsync();
+        await EndTheOutputAsync(run, watched);
         if (!startedClaudeCode)
         {
             return;
@@ -344,6 +351,8 @@ public sealed class RunsInContainers(
         }
 
         public volatile bool StopAsked;
+
+        public RunFigures? Figures { get; set; }
 
         public DockerWorkerContainer? Container { get; set; }
 
