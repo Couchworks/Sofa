@@ -1,13 +1,13 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent } from '@/test/fakeGateway'
+import { navigation } from '@/test/navigation'
 import { openTheWorkItem } from '@/test/workItemPage'
 import { api, awaitingTheSpec, workItemApi } from '@/test/workItems'
 
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
-const navigation = vi.hoisted(() => ({ goTo: vi.fn() }))
-vi.mock('@/lib/navigation', () => navigation)
+vi.mock('@/lib/navigation', async () => (await import('@/test/navigation')).navigation)
 
 const address = 'https://7c3e1a9b.sofa-trial-web.pages.dev'
 const head = '7c3e1a9b5d2f4e6a8c0b1d3f5a7c9e2b4d6f8a0c'

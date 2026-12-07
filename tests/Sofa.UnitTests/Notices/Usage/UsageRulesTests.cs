@@ -15,7 +15,19 @@ public class UsageRulesTests
     private static readonly Guid Bea = Guid.NewGuid();
     private static readonly Guid Engines = Guid.NewGuid();
     private static readonly Guid Wheels = Guid.NewGuid();
+    private static readonly Guid AdasOwn = Guid.NewGuid();
+    private static readonly Guid BeasOwn = Guid.NewGuid();
+    private static readonly Guid EnginesKey = Guid.NewGuid();
+    private static readonly Guid WheelsKey = Guid.NewGuid();
     private static readonly DateOnly December7 = new(2026, 12, 7);
+
+    private static readonly Dictionary<Guid, RunnerOwner> Owners = new()
+    {
+        [AdasOwn] = RunnerOwner.User(Ada),
+        [BeasOwn] = RunnerOwner.User(Bea),
+        [EnginesKey] = RunnerOwner.Team(Engines),
+        [WheelsKey] = RunnerOwner.Team(Wheels),
+    };
     private static readonly DateTimeOffset HeardAt = new(2026, 12, 7, 12, 0, 0, TimeSpan.Zero);
 
     private static readonly RunFigures TwoModels = new(9, 60_000, 0.45m, AtApiPrices: true,
@@ -118,47 +130,27 @@ public class UsageRulesTests
     [Fact]
     public void By_Runner_a_User_sees_the_Runners_they_own_and_their_Teams_and_an_Admin_every_Runner()
     {
-        var adasOwn = Guid.NewGuid();
-        var beasOwn = Guid.NewGuid();
-        var enginesKey = Guid.NewGuid();
-        var wheelsKey = Guid.NewGuid();
-        var owners = new Dictionary<Guid, RunnerOwner>
-        {
-            [adasOwn] = RunnerOwner.User(Ada),
-            [beasOwn] = RunnerOwner.User(Bea),
-            [enginesKey] = RunnerOwner.Team(Engines),
-            [wheelsKey] = RunnerOwner.Team(Wheels),
-        };
-        var days = owners.Keys.Select(runner => Day(UsageBreakdown.Runner, runner, Figures(runs: 1, cost: 0.1m))).ToList();
+        var days = Owners.Keys.Select(runner => Day(UsageBreakdown.Runner, runner, Figures(runs: 1, cost: 0.1m))).ToList();
 
-        var seenByBea = UsageRules.ReportOf(December7, December7, UsageBreakdown.Runner, days, owners, Bea, new WorkspaceStanding(IsAdmin: false, [Engines]));
-        var seenByAnAdmin = UsageRules.ReportOf(December7, December7, UsageBreakdown.Runner, days, owners, Ada, new WorkspaceStanding(IsAdmin: true, []));
+        var seenByBea = UsageRules.ReportOf(December7, December7, UsageBreakdown.Runner, days, Owners, Bea, new WorkspaceStanding(IsAdmin: false, [Engines]));
+        var seenByAnAdmin = UsageRules.ReportOf(December7, December7, UsageBreakdown.Runner, days, Owners, Ada, new WorkspaceStanding(IsAdmin: true, []));
 
-        Assert.Equal([beasOwn, enginesKey], seenByBea.Rows.Select(row => row.Id!.Value).Order());
+        Assert.Equal(new[] { BeasOwn, EnginesKey }.Order(), seenByBea.Rows.Select(row => row.Id!.Value).Order());
         Assert.Equal(Figures(runs: 2, cost: 0.2m), seenByBea.Total);
-        Assert.Equal(owners.Keys.Order(), seenByAnAdmin.Rows.Select(row => row.Id!.Value).Order());
+        Assert.Equal(Owners.Keys.Order(), seenByAnAdmin.Rows.Select(row => row.Id!.Value).Order());
     }
 
     [Fact]
     public void By_Team_a_team_Runners_days_count_against_its_Team_and_personal_Runners_together_under_none()
     {
-        var adasOwn = Guid.NewGuid();
-        var beasOwn = Guid.NewGuid();
-        var enginesKey = Guid.NewGuid();
-        var owners = new Dictionary<Guid, RunnerOwner>
-        {
-            [adasOwn] = RunnerOwner.User(Ada),
-            [beasOwn] = RunnerOwner.User(Bea),
-            [enginesKey] = RunnerOwner.Team(Engines),
-        };
         var days = new[]
         {
-            Day(UsageBreakdown.Runner, adasOwn, Figures(runs: 1, cost: 0.25m)),
-            Day(UsageBreakdown.Runner, beasOwn, Figures(runs: 2, cost: 0.25m)),
-            Day(UsageBreakdown.Runner, enginesKey, Figures(runs: 1, cost: 1m)),
+            Day(UsageBreakdown.Runner, AdasOwn, Figures(runs: 1, cost: 0.25m)),
+            Day(UsageBreakdown.Runner, BeasOwn, Figures(runs: 2, cost: 0.25m)),
+            Day(UsageBreakdown.Runner, EnginesKey, Figures(runs: 1, cost: 1m)),
         };
 
-        var report = UsageRules.ReportOf(December7, December7, UsageBreakdown.Team, days, owners, Ada, new WorkspaceStanding(IsAdmin: true, []));
+        var report = UsageRules.ReportOf(December7, December7, UsageBreakdown.Team, days, Owners, Ada, new WorkspaceStanding(IsAdmin: true, []));
 
         Assert.Equal([new UsageRow(Engines, Figures(runs: 1, cost: 1m)), new UsageRow(null, Figures(runs: 3, cost: 0.5m))], report.Rows);
     }
