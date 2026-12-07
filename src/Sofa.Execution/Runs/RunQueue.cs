@@ -52,6 +52,16 @@ public sealed class RunQueue(
             await changes.ChangeAsync(runId,
                 (run, now) => run.Lose("Execution restarted while it ran, and no longer watched its container.", now), cancellation);
         }
+
+        var outputsLeftUnread = await scope.ServiceProvider.GetRequiredService<ExecutionDb>().Runs
+            .Where(run => run.EndedByItsAgent && !run.OutputEnded)
+            .Select(run => run.Id)
+            .ToListAsync(cancellation);
+        foreach (var runId in outputsLeftUnread)
+        {
+            await containers.RemoveAsync(WorkerCommand.ContainerNameOf(runId), cancellation);
+            await changes.ChangeAsync(runId, (run, _) => run.EndOutput(figures: null), cancellation);
+        }
     }
 
     private async Task LookAsync(CancellationToken cancellation)

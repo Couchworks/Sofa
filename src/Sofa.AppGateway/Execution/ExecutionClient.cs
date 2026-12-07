@@ -18,6 +18,11 @@ public sealed class ExecutionClient(HttpClient execution)
     public async Task<List<RunDetails>> RunsOf(Guid workspaceId, QueryString states, CancellationToken cancellation) =>
         (await execution.GetFromJsonAsync<List<RunDetails>>($"/workspaces/{workspaceId}/runs{states}", cancellation))!;
 
+    public async Task<WorkItemFigures> FiguresOf(Guid workspaceId, IEnumerable<Guid> workItemIds, CancellationToken cancellation) =>
+        (await execution.GetFromJsonAsync<WorkItemFigures>(
+            $"/workspaces/{workspaceId}/figures{QueryString.Create(workItemIds.Select(id => KeyValuePair.Create("workItemId", (string?)id.ToString())))}",
+            cancellation))!;
+
     public async Task<RunDetails?> RunAsync(Guid workspaceId, Guid runId, CancellationToken cancellation)
     {
         using var response = await execution.GetAsync($"/workspaces/{workspaceId}/runs/{runId}", cancellation);

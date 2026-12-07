@@ -891,6 +891,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/work-items/{workItemKey}/figures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** What the Work Item's ended Runs and its children's spent, added up from Claude Code's results as estimates, and how many kept no figures. */
+        get: operations["GetWorkItemFigures"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/runs/{runId}/proposals": {
         parameters: {
             query?: never;
@@ -1242,6 +1259,17 @@ export interface components {
             previewAddress: null | string;
             followsUpKey?: null | string;
         };
+        ModelTokens: {
+            model: string;
+            /** Format: int64 */
+            input: number | string;
+            /** Format: int64 */
+            output: number | string;
+            /** Format: int64 */
+            cacheRead: number | string;
+            /** Format: int64 */
+            cacheWritten: number | string;
+        };
         NamedRun: {
             run: components["schemas"]["RunDetails"];
             workItemKey: null | string;
@@ -1591,6 +1619,17 @@ export interface components {
             /** Format: date-time */
             endedAt: null | string;
             brief?: null | string;
+            figures?: null | components["schemas"]["RunFigures"];
+        };
+        RunFigures: {
+            /** Format: int32 */
+            turns: number | string;
+            /** Format: int64 */
+            durationMs: number | string;
+            /** Format: double */
+            cost: number | string;
+            atApiPrices: boolean;
+            models: components["schemas"]["ModelTokens"][];
         };
         RunnerDetails: {
             /** Format: uuid */
@@ -1816,6 +1855,13 @@ export interface components {
             stack?: null | components["schemas"]["RequestStack"];
             followsUp?: null | components["schemas"]["FollowUpOfAFinding"];
             followUps?: null | components["schemas"]["RequestFollowUp"][];
+        };
+        WorkItemFigures: {
+            /** Format: int32 */
+            runs: number | string;
+            /** Format: int32 */
+            runsWithoutFigures: number | string;
+            total: null | components["schemas"]["RunFigures"];
         };
         WorkItemPreview: {
             state: components["schemas"]["PreviewState"];
@@ -4949,6 +4995,58 @@ export interface operations {
             };
             /** @description Conflict */
             409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetWorkItemFigures: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+                key: string;
+                workItemKey: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorkItemFigures"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };

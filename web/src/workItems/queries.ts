@@ -47,6 +47,10 @@ export function useWorkItem(workspaceId: string, projectKey: string, workItemKey
   return api.useQuery('get', workItemPath, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
 }
 
+export function useWorkItemFigures(workspaceId: string, projectKey: string, workItemKey: string) {
+  return api.useQuery('get', `${workItemPath}/figures`, { params: { path: { workspaceId, key: projectKey, workItemKey } } })
+}
+
 export function useRuns(workspaceId: string, state: RunState[]) {
   return api.useQuery('get', '/api/workspaces/{workspaceId}/runs', { params: { path: { workspaceId }, query: { state } } }, { placeholderData: keepPreviousData })
 }

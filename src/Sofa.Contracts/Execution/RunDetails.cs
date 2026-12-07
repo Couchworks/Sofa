@@ -27,4 +27,5 @@ public sealed record RunDetails(
     DateTimeOffset QueuedAt,
     DateTimeOffset? StartedAt,
     DateTimeOffset? EndedAt,
-    string? Brief = null);
+    string? Brief = null,
+    RunFigures? Figures = null);

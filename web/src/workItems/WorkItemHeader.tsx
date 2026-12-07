@@ -4,6 +4,7 @@ import { Badge } from '@/components/ui/badge'
 import { PreviewOfTheWorkItem } from './PreviewOfTheWorkItem'
 import { TrackMenu } from './TrackMenu'
 import { ValidationModeMenu } from './ValidationModeMenu'
+import { WorkItemSpent } from './WorkItemSpent'
 import { isWaitingOnAUser, workItemStates } from './words'
 
 type WorkItem = components['schemas']['WorkItemDetails']
@@ -36,6 +37,7 @@ export function WorkItemHeader({
           </Link>
         )}
         <span>{item.delegatingUserId ? `delegated by ${nameOf(item.delegatingUserId)}` : 'no one delegated it yet'}</span>
+        <WorkItemSpent workspaceId={workspaceId} projectKey={projectKey} workItemKey={item.key} hasChildren={(item.children?.length ?? 0) > 0} />
         {item.preview && <PreviewOfTheWorkItem preview={item.preview} />}
       </div>
     </div>

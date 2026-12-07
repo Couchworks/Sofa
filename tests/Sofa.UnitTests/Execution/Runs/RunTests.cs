@@ -243,4 +243,82 @@ public class RunTests
         Assert.True(failing.RetryOnItsOwn(Guid.NewGuid(), Now)!.KeepsKnowledge);
         Assert.Null(failing.Ended.Proposals);
     }
+
+    private static readonly RunFigures Spent = new(12, 90000, 1.25m, AtApiPrices: true, [new ModelTokens("claude-opus-5-5", 10, 2000, 300000, 40000)]);
+
+    [Fact]
+    public void A_Run_its_Agent_ends_is_known_to_have_ended_only_once_its_output_ends_keeping_the_figures_of_its_result()
+    {
+        var finished = Running();
+        var asking = Running();
+
+        finished.Finish("small", Now);
+        asking.EndWithQuestion(Guid.NewGuid(), "Follow the system?", Now);
+
+        Assert.Equal((true, false), (finished.HasEnded, finished.EndIsKnown));
+        Assert.False(asking.EndIsKnown);
+        Assert.True(finished.EndOutput(Spent));
+        Assert.True(asking.EndOutput(null));
+        Assert.Equal((true, Spent), (finished.EndIsKnown, finished.Ended.Figures));
+        Assert.Equal(Spent, finished.Details.Figures);
+        Assert.Equal((true, (RunFigures?)null), (asking.EndIsKnown, asking.Ended.Figures));
+        Assert.False(finished.EndOutput(null));
+        Assert.Equal(Spent, finished.Figures);
+    }
+
+    [Fact]
+    public void A_Run_whose_output_ends_with_a_result_before_it_fails_keeps_the_figures_when_it_fails()
+    {
+        var crashed = Running();
+
+        Assert.True(crashed.EndOutput(Spent));
+        Assert.False(crashed.EndIsKnown);
+        crashed.Fail("Its container ended with exit code 1.", Now);
+
+        Assert.Equal((true, Spent), (crashed.EndIsKnown, crashed.Ended.Figures));
+    }
+
+    [Fact]
+    public void A_Run_that_ended_otherwise_keeps_no_figures_from_a_result_coming_after()
+    {
+        var stopped = Running();
+        var refused = Running();
+        stopped.Stop("Stopped by a User.", Now);
+        refused.Refuse(RefusedAs.SignInAgain, "Sign in again", Now);
+
+        Assert.True(stopped.EndIsKnown);
+        Assert.True(refused.EndIsKnown);
+        stopped.EndOutput(Spent);
+        refused.EndOutput(Spent);
+        Assert.Equal(((RunFigures?)null, (RunFigures?)null), (stopped.Figures, refused.Figures));
+    }
+
+    [Fact]
+    public void A_Run_its_Agent_ends_after_its_output_ended_is_known_to_have_ended_at_once()
+    {
+        var running = Running();
+
+        Assert.True(running.EndOutput(null));
+        running.Finish("small", Now);
+
+        Assert.True(running.EndIsKnown);
+        Assert.Null(running.Ended.Figures);
+    }
+
+    [Fact]
+    public void A_Showcase_Run_says_how_many_screenshots_its_checks_took_when_it_ends()
+    {
+        var showcase = Running();
+        var checks = new[]
+        {
+            new ShowcaseCheck("The page turns dark.", "https://preview.example/", ["Open the page."], "dark.png"),
+            new ShowcaseCheck("The page turns light.", "https://preview.example/", ["Open the page."], "light.png"),
+            new ShowcaseCheck("The page reads aloud.", null, ["Open the page."]),
+        };
+
+        showcase.Finish("showcased", Now, checks: checks);
+
+        Assert.Equal(2, showcase.Ended.Screenshots);
+        Assert.Equal(0, Running().Ended.Screenshots);
+    }
 }

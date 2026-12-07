@@ -19,6 +19,7 @@ public sealed class RunChanges(IServiceScopeFactory scopes, TimeProvider time, R
             }
 
             var hadEnded = run.HasEnded;
+            var endWasKnown = run.EndIsKnown;
             if (!change(run, now))
             {
                 return (run, false);
@@ -33,7 +34,7 @@ public sealed class RunChanges(IServiceScopeFactory scopes, TimeProvider time, R
                 await outbox.PublishAsync(retry.Changed);
             }
 
-            if (endedNow)
+            if (!endWasKnown && run.EndIsKnown)
             {
                 await outbox.PublishAsync(run.Ended);
                 logger.LogInformation("Run {RunId} (attempt {Attempt}) ended {State}: {Why}{Retry}",
