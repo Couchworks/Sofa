@@ -4,11 +4,20 @@ import { confirming } from '@/lib/confirming'
 import { pathOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
 
 export function isAboutRunners(query: Query) {
-  return pathOf(query) === `${workspaceApi}/runners`
+  return [`${workspaceApi}/runners`, `${workspaceApi}/runners/budgets`].includes(pathOf(query))
 }
 
 export function useRunners(workspaceId: string) {
   return api.useQuery('get', '/api/workspaces/{workspaceId}/runners', { params: { path: { workspaceId } } })
+}
+
+export function useRunnerBudgets(workspaceId: string) {
+  return api.useQuery('get', '/api/workspaces/{workspaceId}/runners/budgets', { params: { path: { workspaceId } } })
+}
+
+export function useSettingABudget() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', '/api/workspaces/{workspaceId}/runners/{runnerId}/budget', { onSuccess: confirming('Monthly budget saved.', () => invalidate(isAboutRunners)) })
 }
 
 export function useLimitingRunsAtOnce() {

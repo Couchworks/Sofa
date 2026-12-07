@@ -19,10 +19,13 @@ export const kinds: Record<string, string> = {
   RequestAwaitingDelegation: 'Waiting for a delegating User',
   SubscriptionSignInEnding: 'Sign-in ending',
   SubscriptionSignedOut: 'Signed out',
+  RunnerBudgetNearlySpent: 'Budget nearly spent',
+  RunnerBudgetSpent: 'Budget spent',
 }
 
 export function linkTextOf(item: InboxItem) {
   if (item.kind === 'RequestAwaitingDelegation') return 'The issue on GitHub'
   if (item.kind === 'PublishRefused') return 'The pull request on GitHub'
+  if (item.kind.startsWith('RunnerBudget')) return 'Its budget on Runners'
   return item.url === runnersPath ? 'Your Runners' : 'Open it'
 }
