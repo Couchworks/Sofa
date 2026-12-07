@@ -2,19 +2,31 @@ using System.Globalization;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Notices;
 using Sofa.Notices.Data;
+using Sofa.Notices.Inbox;
+using Wolverine;
 
 namespace Sofa.Notices.Usage;
 
 public static class UsageHandler
 {
-    public static async Task Handle(RunEnded ended, NoticesDb db, TimeProvider time, ILogger<RunEnded> logger, CancellationToken cancellation)
+    public static async Task<OutgoingMessages> Handle(RunEnded ended, NoticesDb db, TimeProvider time, ILogger<RunEnded> logger, CancellationToken cancellation)
     {
-        if (await UsageCounts.CountRunAsync(db, ended, time.GetUtcNow(), cancellation))
+        if (await UsageCounts.CountRunAsync(db, ended, time.GetUtcNow(), cancellation) is not { } warnings)
         {
-            logger.LogInformation("Counted Run {RunId} of {Key} on Runner {RunnerId} in Usage, {Figures}",
-                ended.RunId, ended.WorkItemKey ?? "a test Run", ended.RunnerId,
-                ended.Figures is null ? "with no figures" : $"costing about ${ended.Figures.Cost.ToString(CultureInfo.InvariantCulture)}");
+            return [];
         }
+
+        logger.LogInformation("Counted Run {RunId} of {Key} on Runner {RunnerId} in Usage, {Figures}",
+            ended.RunId, ended.WorkItemKey ?? "a test Run", ended.RunnerId,
+            ended.Figures is null ? "with no figures" : $"costing about ${ended.Figures.Cost.ToString(CultureInfo.InvariantCulture)}");
+        foreach (var warning in warnings)
+        {
+            logger.LogInformation("Put a budget warning in the Inbox: {Title}", warning.Title);
+        }
+
+        var changed = new OutgoingMessages();
+        changed.AddRange(warnings.Select(InboxRules.ChangeOf).Distinct());
+        return changed;
     }
 
     public static async Task Handle(CountPreviewOpened opened, NoticesDb db, TimeProvider time, ILogger<CountPreviewOpened> logger, CancellationToken cancellation)

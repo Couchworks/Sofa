@@ -17,7 +17,7 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207124941_AddUpUsagePerDay";
+    public override string LastMigrationId => "20261207145016_KeepARunnersMonthlyBudget";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,65 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Sofa.Notices.Budgets.RunnerBudget", b =>
+            {
+                b.Property<Guid>("RunnerId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("runner_id");
+
+                b.Property<decimal>("MonthlyBudget")
+                    .HasPrecision(12, 2)
+                    .HasColumnType("numeric(12,2)")
+                    .HasColumnName("monthly_budget");
+
+                b.Property<string>("RunnerName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("runner_name");
+
+                b.Property<uint>("Version")
+                    .IsConcurrencyToken()
+                    .ValueGeneratedOnAddOrUpdate()
+                    .HasColumnType("xid")
+                    .HasColumnName("xmin");
+
+                b.Property<int>("WarnedAtPercent")
+                    .HasColumnType("integer")
+                    .HasColumnName("warned_at_percent");
+
+                b.Property<DateOnly?>("WarnedInMonth")
+                    .HasColumnType("date")
+                    .HasColumnName("warned_in_month");
+
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.ComplexProperty(typeof(Dictionary<string, object>), "Owner", "Sofa.Notices.Budgets.RunnerBudget.Owner#RunnerOwner", b1 =>
+                    {
+                        b1.IsRequired();
+
+                        b1.Property<Guid>("Id")
+                            .HasColumnType("uuid")
+                            .HasColumnName("owner_id");
+
+                        b1.Property<string>("Kind")
+                            .IsRequired()
+                            .HasMaxLength(10)
+                            .HasColumnType("character varying(10)")
+                            .HasColumnName("owner_kind");
+                    });
+
+                b.HasKey("RunnerId")
+                    .HasName("pk_runner_budgets");
+
+                b.HasIndex("WorkspaceId")
+                    .HasDatabaseName("ix_runner_budgets_workspace_id");
+
+                b.ToTable("runner_budgets", "notices");
+            });
 
         modelBuilder.Entity("Sofa.Notices.Inbox.HeardWait", b =>
             {

@@ -17,4 +17,6 @@ public enum InboxItemKind
     AcceptedToMerge,
     Proposal,
     PublishRefused,
+    RunnerBudgetNearlySpent,
+    RunnerBudgetSpent,
 }

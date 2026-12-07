@@ -14,6 +14,9 @@ public sealed class NoticesClient(HttpClient notices)
     public async Task<List<InboxItemSummary>> AdminsInboxAsync(Guid workspaceId, CancellationToken cancellation) =>
         (await notices.GetFromJsonAsync<List<InboxItemSummary>>($"/workspaces/{workspaceId}/inbox/admins", cancellation))!;
 
+    public async Task<List<RunnerBudgetSummary>> BudgetsAsync(Guid workspaceId, CancellationToken cancellation) =>
+        (await notices.GetFromJsonAsync<List<RunnerBudgetSummary>>($"/workspaces/{workspaceId}/runners/budgets", cancellation))!;
+
     public async Task<ServiceAnswer<UsageReport>> UsageSeenByAsync(
         Guid workspaceId, Guid userId, DateOnly from, DateOnly to, UsageBreakdown by, CancellationToken cancellation)
     {

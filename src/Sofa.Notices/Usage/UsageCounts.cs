@@ -1,17 +1,19 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Notices;
+using Sofa.Notices.Budgets;
 using Sofa.Notices.Data;
+using Sofa.Notices.Inbox;
 
 namespace Sofa.Notices.Usage;
 
 public static class UsageCounts
 {
-    public static async Task<bool> CountRunAsync(NoticesDb db, RunEnded ended, DateTimeOffset now, CancellationToken cancellation)
+    public static async Task<IReadOnlyList<InboxItem>?> CountRunAsync(NoticesDb db, RunEnded ended, DateTimeOffset now, CancellationToken cancellation)
     {
         if (UsageRules.FiguresOf(ended) is not { } figures || !await CountOnceAsync(db, ended.RunId, now, cancellation))
         {
-            return false;
+            return null;
         }
 
         var day = UsageRules.DayOf(ended, now);
@@ -20,7 +22,7 @@ public static class UsageCounts
             await AddAsync(db, ended.WorkspaceId, day, by, subjectId, figures, cancellation);
         }
 
-        return true;
+        return await BudgetSpending.WarnAsync(db, ended.WorkspaceId, ended.RunnerId!.Value, ended.RunId, day, figures.Cost, now, cancellation);
     }
 
     public static async Task<bool> CountPreviewAsync(NoticesDb db, CountPreviewOpened opened, DateTimeOffset now, CancellationToken cancellation)

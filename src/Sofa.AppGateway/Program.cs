@@ -66,6 +66,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<AcceptProposal>().ToRabbitQueue(SofaServices.Knowledge);
     options.PublishMessage<RejectProposal>().ToRabbitQueue(SofaServices.Knowledge);
     options.PublishMessage<CountPreviewOpened>().ToRabbitQueue(SofaServices.Notices);
+    options.PublishMessage<SetRunnerBudget>().ToRabbitQueue(SofaServices.Notices);
 }, eventsSubscribedTo:
 [
     SofaEvents.WorkItemChanged,
@@ -133,6 +134,7 @@ app.MapUsersOfTheWorkspaceOnly()
     .MapWorkItems()
     .MapPullRequests()
     .MapRunners()
+    .MapRunnerBudgets()
     .MapRuns()
     .MapWorkItemFigures()
     .MapProposals()
