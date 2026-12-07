@@ -83,6 +83,7 @@ jobs:
               Sofa.IntegrationTests.AdminTests
               Sofa.IntegrationTests.AgentRegistrationTests
               Sofa.IntegrationTests.BehindATunnelTests
+              Sofa.IntegrationTests.BudgetTests
               Sofa.IntegrationTests.GitHubAppTests
               Sofa.IntegrationTests.GitHubSignInTests
               Sofa.IntegrationTests.PostgresVolumeTests
