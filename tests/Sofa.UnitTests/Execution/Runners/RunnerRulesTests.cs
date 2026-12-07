@@ -57,8 +57,8 @@ public class RunnerRulesTests
 
         Assert.True(RunnerRules.IsSeenBy(adas, Ada, [], isAdmin: false));
         Assert.False(RunnerRules.IsSeenBy(adas, Bea, [Engines], isAdmin: true));
-        Assert.Null(RunnerRules.WhyTheyMayNotChange(adas, Ada, isAdmin: false));
-        Assert.NotNull(RunnerRules.WhyTheyMayNotChange(adas, Bea, isAdmin: true));
+        Assert.Null(adas.Owner.WhyTheyMayNotChange(Ada, isAdmin: false));
+        Assert.NotNull(adas.Owner.WhyTheyMayNotChange(Bea, isAdmin: true));
     }
 
     [Fact]
@@ -69,8 +69,8 @@ public class RunnerRulesTests
         Assert.True(RunnerRules.IsSeenBy(teams, Bea, [Engines], isAdmin: false));
         Assert.False(RunnerRules.IsSeenBy(teams, Bea, [], isAdmin: false));
         Assert.True(RunnerRules.IsSeenBy(teams, Ada, [], isAdmin: true));
-        Assert.NotNull(RunnerRules.WhyTheyMayNotChange(teams, Bea, isAdmin: false));
-        Assert.Null(RunnerRules.WhyTheyMayNotChange(teams, Ada, isAdmin: true));
+        Assert.NotNull(teams.Owner.WhyTheyMayNotChange(Bea, isAdmin: false));
+        Assert.Null(teams.Owner.WhyTheyMayNotChange(Ada, isAdmin: true));
     }
 
     [Fact]

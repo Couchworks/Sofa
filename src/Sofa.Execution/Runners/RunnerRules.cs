@@ -30,14 +30,6 @@ public static class RunnerRules
             ? null
             : $"A Runner runs 1 to {RunnerLimits.MostRunsAtOnce} Runs at once.";
 
-    public static string? WhyTheyMayNotChange(Runner runner, Guid userId, bool isAdmin) =>
-        runner.Owner.Kind switch
-        {
-            RunnerOwnerKind.User when runner.OwnerUserId != userId => "Only its own User changes a personal Runner.",
-            RunnerOwnerKind.Team when !isAdmin => "Only an Admin changes a team Runner.",
-            _ => null,
-        };
-
     public static bool IsSeenBy(Runner runner, Guid userId, IReadOnlyCollection<Guid> teamIds, bool isAdmin) =>
         runner.Owner.Kind == RunnerOwnerKind.User
             ? runner.OwnerUserId == userId
