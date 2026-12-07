@@ -301,5 +301,10 @@
       "role": "button",
       "name": "Edit Decision: A saved filter is named by the User"
     }
+  },
+  {
+    "name": "inbox-budget-spent-open",
+    "path": "/inbox/01a23910-0000-7000-8000-0000000000d2",
+    "heading": "Inbox"
   }
 ]

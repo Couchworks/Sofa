@@ -165,6 +165,30 @@
    "detail": "Sofa couldn't merge it: GitHub answered 405 to merging it: At least 1 approving review is required by reviewers with write access. Merge its pull request on GitHub to Publish it.",
    "url": "https://github.com/Couchworks/sofa-trial-web/pull/31",
    "raisedAt": "2026-12-02T10:20:00Z"
+  },
+  {
+   "id": "01a23910-0000-7000-8000-0000000000d2",
+   "kind": "RunnerBudgetSpent",
+   "for": "TheUser",
+   "subjectId": "01a23910-0000-7000-8000-0000000000e2",
+   "projectKey": "",
+   "workItemKey": null,
+   "title": "Ada Lovelace's subscription has spent its budget",
+   "detail": "It has spent ≈ $20.84 of its $20.00 monthly budget in December 2026. Its Runs go on, as a budget only warns.",
+   "url": "/runners",
+   "raisedAt": "2026-12-05T11:20:00Z"
+  },
+  {
+   "id": "01a23910-0000-7000-8000-0000000000d1",
+   "kind": "RunnerBudgetNearlySpent",
+   "for": "TheUser",
+   "subjectId": "01a23910-0000-7000-8000-0000000000e1",
+   "projectKey": "",
+   "workItemKey": null,
+   "title": "Ada Lovelace's subscription has spent 80% of its budget",
+   "detail": "It has spent ≈ $16.12 of its $20.00 monthly budget in December 2026. Its Runs go on, as a budget only warns.",
+   "url": "/runners",
+   "raisedAt": "2026-12-05T10:05:00Z"
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/projects/WEB/work-items/WEB-6": {
@@ -1741,6 +1765,20 @@
     "endsAt": "2026-12-28T04:58:53.906+00:00",
     "checkedAt": "2026-12-02T20:32:51.704915+00:00"
    }
+  },
+  {
+   "id": "01a2510a-0000-7000-8000-0000000000d1",
+   "name": "Couchworks' API key",
+   "kind": "ApiKey",
+   "vendor": "Anthropic",
+   "owner": {
+    "kind": "Team",
+    "id": "01a222fb-8e53-7b3e-938d-c35a343b0c34"
+   },
+   "runsAtOnce": 4,
+   "hasApiKey": true,
+   "workerVolume": null,
+   "signIn": null
   }
  ],
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/teams": [
@@ -8833,5 +8871,12 @@
    "screenshots": 5,
    "previewsOpened": 0
   }
- }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runners/budgets": [
+  {
+   "runnerId": "01a222fe-c957-718b-b46c-270051c970e4",
+   "monthlyBudget": 20,
+   "spentThisMonth": 20.84
+  }
+ ]
 }
