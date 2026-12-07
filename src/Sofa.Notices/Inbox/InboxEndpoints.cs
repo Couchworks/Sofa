@@ -1,5 +1,6 @@
 using Microsoft.EntityFrameworkCore;
 using Sofa.Contracts.Notices;
+using Sofa.Notices.Budgets;
 using Sofa.Notices.Data;
 using Sofa.Notices.SignIns;
 
@@ -11,8 +12,8 @@ public static class InboxEndpoints
 
     public static IEndpointRouteBuilder MapInbox(this IEndpointRouteBuilder endpoints)
     {
-        endpoints.MapGet("/workspaces/{workspaceId:guid}/inbox/admins", (Guid workspaceId, NoticesDb db, CancellationToken cancellation) =>
-            UnsettledAsync(db.InboxItems.Where(i => i.WorkspaceId == workspaceId && i.For == InboxAudience.TheWorkspacesAdmins), cancellation));
+        endpoints.MapGet("/workspaces/{workspaceId:guid}/inbox/admins", (Guid workspaceId, NoticesDb db, TimeProvider time, CancellationToken cancellation) =>
+            UnsettledAsync(db.InboxItems.Where(i => i.WorkspaceId == workspaceId && i.For == InboxAudience.TheWorkspacesAdmins), time.GetUtcNow(), cancellation));
         endpoints.MapGet("/workspaces/{workspaceId:guid}/inbox/users/{userId:guid}", InboxOfAsync);
         return endpoints;
     }
@@ -20,13 +21,13 @@ public static class InboxEndpoints
     private static async Task<List<InboxItemSummary>> InboxOfAsync(
         Guid workspaceId, Guid userId, NoticesDb db, TimeProvider time, CancellationToken cancellation)
     {
+        var now = time.GetUtcNow();
         var items = await UnsettledAsync(
             db.InboxItems.Where(i => i.WorkspaceId == workspaceId
-                && ((i.For == InboxAudience.TheUser && i.UserId == userId) || i.For == InboxAudience.TheProjectsUsers)), cancellation);
+                && ((i.For == InboxAudience.TheUser && i.UserId == userId) || i.For == InboxAudience.TheProjectsUsers)), now, cancellation);
         var signIns = await db.RunnerSignIns.AsNoTracking()
             .Where(s => s.WorkspaceId == workspaceId && s.UserId == userId)
             .ToListAsync(cancellation);
-        var now = time.GetUtcNow();
         items.AddRange(signIns.Select(signIn => SignInItem(signIn, now)).OfType<InboxItemSummary>());
         return items.OrderByDescending(i => i.RaisedAt).ToList();
     }
@@ -54,11 +55,12 @@ public static class InboxEndpoints
         return null;
     }
 
-    private static async Task<List<InboxItemSummary>> UnsettledAsync(IQueryable<InboxItem> items, CancellationToken cancellation) =>
+    private static async Task<List<InboxItemSummary>> UnsettledAsync(IQueryable<InboxItem> items, DateTimeOffset now, CancellationToken cancellation) =>
         (await items.AsNoTracking()
             .Where(i => i.SettledAt == null)
             .OrderByDescending(i => i.RaisedAt)
             .ToListAsync(cancellation))
+        .Where(i => BudgetRules.IsShown(i, now))
         .Select(i => new InboxItemSummary(
             i.Id, i.Kind.ToString(), i.For.ToString(), i.SubjectId, i.ProjectKey, i.WorkItemKey, i.Title, i.Detail, i.Url, i.RaisedAt))
         .ToList();

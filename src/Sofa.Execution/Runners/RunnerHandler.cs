@@ -43,7 +43,7 @@ public static class RunnerHandler
         }
 
         var standing = await identity.StandingOfAsync(command.ByUserId, command.WorkspaceId, cancellation);
-        if (RunnerRules.WhyTheyMayNotChange(runner, command.ByUserId, standing.IsAdmin) is { } notTheirs)
+        if (runner.Owner.WhyTheyMayNotChange(command.ByUserId, standing.IsAdmin) is { } notTheirs)
         {
             return RunnerAnswer.Refused(RunnerRefusal.NotTheirs, notTheirs);
         }

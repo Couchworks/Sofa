@@ -1,6 +1,6 @@
 import { renderAt } from '@/test/renderAt'
 import { choose, optionsOf } from '@/test/choose'
-import { fireEvent, screen, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway } from '@/test/fakeGateway'
 import { me, teamId, workspaceId } from '@/test/signedIn'
@@ -140,4 +140,56 @@ test('a User who is no Admin is offered no Team API key to add', async () => {
 
   const kinds = await optionsOf(await screen.findByLabelText('Which kind'))
   expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key'])
+})
+
+test('a Runner with a monthly budget shows what it spent of it this month, and one without shows none', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${runners}`]: { body: [subscription, teamKey] },
+    [`GET ${runners}/budgets`]: { body: [{ runnerId: subscription.id, monthlyBudget: 10, spentThisMonth: 8.4123 }] },
+  })
+  renderAt('/runners')
+
+  const card = (await screen.findByText("Ada's Max")).closest('[data-slot=card]') as HTMLElement
+  expect(await within(card).findByText('$8.41 of $10.00 this month')).toBeDefined()
+  expect((within(card).getByLabelText('Monthly budget ($)') as HTMLInputElement).value).toBe('10')
+  const teams = screen.getByText('Engines’ key').closest('[data-slot=card]') as HTMLElement
+  expect(within(teams).queryByText(/this month/)).toBeNull()
+  expect((within(teams).getByLabelText('Monthly budget ($)') as HTMLInputElement).value).toBe('')
+})
+
+test('a monthly budget is saved in dollars, and emptied it is cleared', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${runners}`]: { body: [teamKey] },
+    [`GET ${runners}/budgets`]: { body: [{ runnerId: teamKey.id, monthlyBudget: 10, spentThisMonth: 2 }] },
+    [`PUT ${runners}/${teamKey.id}/budget`]: { status: 204 },
+  })
+  renderAt('/runners')
+
+  const budget = await screen.findByLabelText('Monthly budget ($)')
+  await waitFor(() => expect((budget as HTMLInputElement).value).toBe('10'))
+  fireEvent.change(budget, { target: { value: '25.50' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save budget' }))
+  expect(await bodySent(requests, 'PUT')).toEqual({ monthlyBudget: 25.5 })
+
+  requests.length = 0
+  fireEvent.change(budget, { target: { value: '' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save budget' }))
+  expect(await bodySent(requests, 'PUT')).toEqual({ monthlyBudget: null })
+})
+
+test('a budget the Runner may not take says why', async () => {
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${runners}`]: { body: [subscription] },
+    [`GET ${runners}/budgets`]: { body: [] },
+    [`PUT ${runners}/${subscription.id}/budget`]: { status: 400, body: { title: 'A monthly budget is at most $1,000,000.', status: 400 } },
+  })
+  renderAt('/runners')
+
+  fireEvent.change(await screen.findByLabelText('Monthly budget ($)'), { target: { value: '2000000' } })
+  fireEvent.click(screen.getByRole('button', { name: 'Save budget' }))
+
+  expect(await screen.findByText('A monthly budget is at most $1,000,000.')).toBeDefined()
 })

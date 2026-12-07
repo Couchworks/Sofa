@@ -1,6 +1,7 @@
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
+using Sofa.Notices.Budgets;
 using Sofa.Notices.Inbox;
 using Sofa.Notices.SignIns;
 using Sofa.Notices.Usage;
@@ -16,6 +17,7 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
     public DbSet<HeardWait> HeardWaits => Set<HeardWait>();
     public DbSet<UsageDay> UsageDays => Set<UsageDay>();
     public DbSet<Counted> Counted => Set<Counted>();
+    public DbSet<RunnerBudget> RunnerBudgets => Set<RunnerBudget>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -62,6 +64,17 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
         });
 
         model.Entity<Counted>(counted => counted.Property(c => c.Id).ValueGeneratedNever());
+
+        model.Entity<RunnerBudget>(budget =>
+        {
+            budget.HasKey(b => b.RunnerId);
+            budget.Property(b => b.RunnerId).ValueGeneratedNever();
+            budget.Property(b => b.RunnerName).HasMaxLength(100);
+            budget.ComplexProperty(b => b.Owner, owner => owner.Property(o => o.Kind).HasConversion<string>().HasMaxLength(10));
+            budget.Property(b => b.MonthlyBudget).HasPrecision(12, 2);
+            budget.Property(b => b.Version).IsRowVersion();
+            budget.HasIndex(b => b.WorkspaceId);
+        });
 
         model.Entity<RunnerSignIn>(signIn =>
         {

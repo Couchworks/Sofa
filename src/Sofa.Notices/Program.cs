@@ -3,6 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Npgsql;
 using Sofa.Contracts;
 using Sofa.Contracts.Notices;
+using Sofa.Notices.Budgets;
 using Sofa.Notices.Data;
 using Sofa.Notices.Inbox;
 using Sofa.Notices.Usage;
@@ -47,5 +48,6 @@ await using (var scope = app.Services.CreateAsyncScope())
 app.MapDefaultEndpoints();
 app.MapInbox();
 app.MapUsage();
+app.MapBudgets();
 
 app.Run();

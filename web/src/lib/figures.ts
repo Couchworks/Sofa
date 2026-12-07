@@ -12,6 +12,10 @@ export function countOf(count: number | string) {
   return counts.format(Number(count))
 }
 
+export function dollarsOf(amount: number | string) {
+  return dollars.format(Number(amount))
+}
+
 export function costOf({ cost, atApiPrices }: Pick<RunFigures, 'cost' | 'atApiPrices'>) {
   const dollarsSpent = Number(cost)
   const amount = dollarsSpent > 0 && dollarsSpent < 0.01 ? centsAndBelow.format(dollarsSpent) : dollars.format(dollarsSpent)

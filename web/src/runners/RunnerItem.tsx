@@ -1,22 +1,25 @@
 import { Link } from '@tanstack/react-router'
 import { useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
+import { dollarsOf } from '@/lib/figures'
 import { problemOf } from '@/lib/problems'
 import { Field } from '@/components/Field'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
+import { BudgetForm } from './BudgetForm'
 import { signInCommand } from './signIns'
 import { useLimitingRunsAtOnce } from './queries'
 import { SignInState } from './SignInState'
 import { SignInWarning } from './SignInWarning'
 
 type Runner = components['schemas']['RunnerDetails']
+type Budget = components['schemas']['RunnerBudgetSummary']
 
 type RunsAtOnce = { runsAtOnce: string }
 
-export function RunnerItem({ workspaceId, runner, running }: { workspaceId: string; runner: Runner; running?: number }) {
+export function RunnerItem({ workspaceId, runner, running, budget }: { workspaceId: string; runner: Runner; running?: number; budget?: Budget }) {
   const form = useForm<RunsAtOnce>({ defaultValues: { runsAtOnce: String(runner.runsAtOnce) } })
   const runsAtOnce = useWatch({ control: form.control, name: 'runsAtOnce' })
   const limiting = useLimitingRunsAtOnce()
@@ -42,6 +45,9 @@ export function RunnerItem({ workspaceId, runner, running }: { workspaceId: stri
             its Runs
           </Link>
         </p>
+        {budget && (
+          <p className="text-sm tabular-nums">{`${dollarsOf(budget.spentThisMonth)} of ${dollarsOf(budget.monthlyBudget)} this month`}</p>
+        )}
         {runner.kind === 'Subscription' && <SignInWarning runner={runner} />}
         {runner.kind === 'Subscription' && (
           <div className="flex flex-col gap-1">
@@ -62,6 +68,7 @@ export function RunnerItem({ workspaceId, runner, running }: { workspaceId: stri
             {problemOf(limiting.error, 'The limit couldn’t be changed.')}
           </p>
         )}
+        <BudgetForm workspaceId={workspaceId} runnerId={runner.id} budget={budget} />
       </CardContent>
     </Card>
   )

@@ -50,8 +50,8 @@ The integration suite covers, with the stub Runner: a Run that ends with no `res
 
 ### 3. A Runner's budget
 
-- A Runner's dialog gains a monthly budget in dollars, empty by default, set by whoever may change the Runner and kept by Notices. Runners shows "$X of $Y this month" beside each Runner with one.
-- When a Runner's estimated cost this calendar month (UTC) first reaches 80%, and then 100%, of its budget, Notices puts a warning in the Inbox of its owner, or of the Admins for a team Runner, naming the Runner, what it spent and its budget. Runs go on.
+- A Runner's card on Runners gains a monthly budget in dollars, empty by default, set by whoever may change the Runner and kept by Notices. Runners shows "$X of $Y this month" beside each Runner with one.
+- When a Runner's estimated cost this calendar month (UTC) first reaches 80%, and then 100%, of its budget, Notices puts a warning in the Inbox of its owner, or of the Admins for a team Runner, naming the Runner, what it spent and its budget. Runs go on. The budget is checked as each Run's figures are counted; a budget set, lowered or raised above what was spent warns again for what it reaches after (ADR 0096).
 - The budget, the warning and the Runners column are screenshotted in light, dark and at 390 px from the fake API (ADR 0082).
 
 **Shown when:** step 3 of the demo, and with the stub Runner one Run crossing both thresholds warns twice and a new month warns afresh.

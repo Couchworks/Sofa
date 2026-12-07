@@ -24,7 +24,7 @@ public sealed class CountEndedRunsOnStart(IServiceScopeFactory scopes, TimeProvi
                 var db = counting.ServiceProvider.GetRequiredService<NoticesDb>();
                 try
                 {
-                    if (await UsageCounts.CountRunAsync(db, run, time.GetUtcNow(), stopping))
+                    if (await UsageCounts.CountRunAsync(db, run, time.GetUtcNow(), stopping) is not null)
                     {
                         await db.SaveChangesAsync(stopping);
                         caughtUp++;
