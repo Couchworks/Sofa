@@ -332,5 +332,13 @@ if (!initialized.error) {
 }
 
 const failed = Boolean(ended.error || ended.result?.isError);
-print({ type: "result", subtype: failed ? "error_during_execution" : "success", is_error: failed, num_turns: 3 });
+print({
+  type: "result",
+  subtype: failed ? "error_during_execution" : "success",
+  is_error: failed,
+  num_turns: 3,
+  duration_ms: 4200,
+  total_cost_usd: 0.0123,
+  modelUsage: { [model]: { inputTokens: 12, outputTokens: 345, cacheReadInputTokens: 6789, cacheCreationInputTokens: 1011, costUSD: 0.0123 } },
+});
 process.exit(failed ? 1 : 0);

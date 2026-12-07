@@ -102,6 +102,14 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         }
     }
 
+    public async Task<TestRuns.WorkItemFigures> FiguresAsync(WebClientSignIn user, JsonElement project, string key)
+    {
+        using var read = await user.GetWithTokenAsync(
+            $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/figures", Cancellation);
+        read.EnsureSuccessStatusCode();
+        return (await read.Content.ReadFromJsonAsync<TestRuns.WorkItemFigures>(Cancellation))!;
+    }
+
     public async Task<HttpResponseMessage> DecideAsync(WebClientSignIn user, JsonElement project, string key, string decision, object body) =>
         await user.PostAsJsonAsync(
             $"{await _runs.WorkspaceApiAsync()}/projects/{project.GetProperty("key").GetString()}/work-items/{key}/{decision}", body, Cancellation);

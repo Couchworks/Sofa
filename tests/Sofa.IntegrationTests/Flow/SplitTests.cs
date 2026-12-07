@@ -48,6 +48,9 @@ public class SplitTests(SofaApp sofa)
         await GitHubWebhooks.PullRequestAsync(sofa, Demo, rootPullRequest.Number, "closed", rootPullRequest.Title, "sofa/SPLIT-1", merged: true);
         var done = await _flows.WorkItemUntilAsync(jun, project, "SPLIT-1", w => w.State == "Done");
         await EventuallyAsync(() => Task.FromResult(sofa.GitHub.ChangesOf(Demo, issue).Contains("closed as completed") ? true : (bool?)null));
+        var children = await Task.WhenAll(new[] { "SPLIT-2", "SPLIT-3", "SPLIT-4" }.Select(key => _flows.WorkItemUntilAsync(jun, project, key, _ => true)));
+        var rootFigures = await _flows.FiguresAsync(jun, project, "SPLIT-1");
+        var settingsPageFigures = await _flows.FiguresAsync(jun, project, "SPLIT-2");
 
         Assert.Equal(["Settings page", "Theme switch", "Font size"], plan.Children!.Select(c => c.Title));
         Assert.Equal([[], [], [1, 2]], plan.Children!.Select(c => c.BlockedBy ?? []));
@@ -75,6 +78,11 @@ public class SplitTests(SofaApp sofa)
 
         Assert.Equal("Done", done.State);
         Assert.All(done.Children!, c => Assert.Equal("Done", c.State));
+        var runsOfTheRootAndItsChildren = done.Runs.Count + children.Sum(c => c.Runs.Count);
+        Assert.Equal((runsOfTheRootAndItsChildren, 0), (rootFigures.Runs, rootFigures.RunsWithoutFigures));
+        Assert.Equal((StubWorker.CostOfARun * runsOfTheRootAndItsChildren, 3 * runsOfTheRootAndItsChildren, false),
+            (rootFigures.Total!.Cost, rootFigures.Total.Turns, rootFigures.Total.AtApiPrices));
+        Assert.Equal(children[0].Runs.Count, settingsPageFigures.Runs);
         Assert.DoesNotContain(sofa.GitHub.RefChanges, c => c.Ref == "refs/heads/sofa/SPLIT-1" && c.Method is "PATCH" or "DELETE");
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Implement · ", StringComparison.Ordinal));
         Assert.DoesNotContain(sofa.GitHub.CommentsOn(Demo, issue), c => c.Body.StartsWith("### Merged · SPLIT-2", StringComparison.Ordinal));

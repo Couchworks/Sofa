@@ -107,7 +107,14 @@ public sealed class TestRuns(SofaApp sofa)
         bool WaitsForRetry,
         string? Outcome,
         DateTimeOffset? StartedAt,
-        DateTimeOffset? EndedAt);
+        DateTimeOffset? EndedAt,
+        Figures? Figures = null);
+
+    public sealed record Figures(int Turns, long DurationMs, decimal Cost, bool AtApiPrices, List<ModelTokens> Models);
+
+    public sealed record ModelTokens(string Model, long Input, long Output, long CacheRead, long CacheWritten);
+
+    public sealed record WorkItemFigures(int Runs, int RunsWithoutFigures, Figures? Total);
 
     public sealed record Transcript(Guid RunId, List<TranscriptEntry> Entries, int ReadUpToLine);
 

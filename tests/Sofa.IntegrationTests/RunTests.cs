@@ -18,7 +18,7 @@ public class RunTests(SofaApp sofa)
         await StubWorker.SignInOnTheVolumeAsync(runner.WorkerVolume!, Cancellation);
 
         var runId = await StartTestRunAsync(fayId, "Triage");
-        var run = await RunUntilAsync(fay, runId, r => r.State == "Finished");
+        var run = await RunUntilAsync(fay, runId, r => r is { State: "Finished", Figures: not null });
         var transcript = await WholeTranscriptAsync(fay, runId);
         var start = StartOf(transcript);
         var signedIn = (await RunnersSeenByAsync(fay)).Single(r => r.Id == runner.Id).SignIn!;
@@ -34,6 +34,7 @@ public class RunTests(SofaApp sofa)
         Assert.DoesNotContain(transcript, entry => entry.Everything.Contains("stub@example.com", StringComparison.Ordinal));
         Assert.True(signedIn.SignedIn);
         Assert.Equal(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero), signedIn.EndsAt);
+        Assert.Equivalent(StubWorker.Figures("haiku", atApiPrices: true), run.Figures, strict: true);
     }
 
     [Fact]
@@ -44,13 +45,14 @@ public class RunTests(SofaApp sofa)
         var runner = await AddRunnerAsync(gus, "api-key", new { name = "Gus's key", apiKey, forTheTeam = false });
 
         var runId = await StartTestRunAsync(gusId, "Spec");
-        var run = await RunUntilAsync(gus, runId, r => r.State == "Finished");
+        var run = await RunUntilAsync(gus, runId, r => r is { State: "Finished", Figures: not null });
         var transcript = await WholeTranscriptAsync(gus, runId);
 
         Assert.Equal(runner.Id, run.RunnerId);
         Assert.Contains("started on opus.", StartOf(transcript));
         Assert.Contains("Credentials: ANTHROPIC_API_KEY.", StartOf(transcript));
         Assert.DoesNotContain(transcript, entry => entry.Everything.Contains(apiKey, StringComparison.Ordinal));
+        Assert.Equivalent(StubWorker.Figures("opus", atApiPrices: false), run.Figures, strict: true);
     }
 
     [Fact]
@@ -116,6 +118,8 @@ public class RunTests(SofaApp sofa)
         using var stoppingTheFourth = await jo.PostAsJsonAsync($"{await WorkspaceApiAsync()}/runs/{fourth.Id}/stop", null, Cancellation);
 
         Assert.Contains("exit code 137", failed.Why);
+        Assert.Null(failed.Figures);
+        Assert.Null(thirdStopped.Figures);
         Assert.Equal((2, retry, false), (failed.Attempt + 1, failed.RetriedBy, failed.WaitsForRetry));
         Assert.Equal((2, first, true, (Guid?)null), (failedAgain.Attempt, failedAgain.RetryOf, failedAgain.WaitsForRetry, failedAgain.RetriedBy));
         Assert.Equal(HttpStatusCode.OK, retriedByJo.StatusCode);

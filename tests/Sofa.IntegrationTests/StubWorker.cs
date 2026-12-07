@@ -7,7 +7,12 @@ public static class StubWorker
 {
     public const string Image = "sofa-stub-worker";
 
+    public const decimal CostOfARun = 0.0123m;
+
     private static readonly ConcurrentBag<string> VolumesMade = [];
+
+    public static TestRuns.Figures Figures(string model, bool atApiPrices) =>
+        new(3, 4200, CostOfARun, atApiPrices, [new TestRuns.ModelTokens(model, 12, 345, 6789, 1011)]);
 
     public static async Task BuildAsync(CancellationToken cancellation)
     {
