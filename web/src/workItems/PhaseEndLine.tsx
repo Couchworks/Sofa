@@ -46,7 +46,7 @@ export function PhaseEndLine({
           <Button
             variant="outline"
             disabled={lookingAt.isPending}
-            onClick={() => lookingAt.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key, phase: end.phase } } })}
+            onClick={() => lookingAt.mutate({ params: { path: { workspaceId, key: projectKey, workItemKey: workItem.key, phase: end.phase } }, body: { heldBack: [] } })}
           >
             Mark the {end.phase} as looked at
           </Button>

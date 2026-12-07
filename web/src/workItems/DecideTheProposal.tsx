@@ -29,7 +29,7 @@ export function DecideTheProposal({ workspaceId, proposal }: { workspaceId: stri
   return (
     <div className="flex flex-col gap-3 border-t pt-4">
       <div className="flex flex-wrap gap-2">
-        <Button disabled={accepting.isPending} onClick={() => accepting.mutate({ params: { path: { workspaceId, proposalId: proposal.id } } })}>
+        <Button disabled={accepting.isPending} onClick={() => accepting.mutate({ params: { path: { workspaceId, proposalId: proposal.id } }, body: { decision: null, term: null } })}>
           Accept
         </Button>
         <EditAndAccept workspaceId={workspaceId} proposal={proposal} label="Edit and accept…" />

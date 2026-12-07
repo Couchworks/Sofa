@@ -134,12 +134,12 @@ public static class WorkItemEndpoints
         string key,
         string workItemKey,
         PhaseName phase,
-        [FromBody] Approval? approval,
+        [FromBody] Approval approval,
         SignedInWorkspaceUser user,
         FlowClient flow,
         IMessageBus bus,
         CancellationToken cancellation) =>
-        DecideAsync(new ApprovePhase(user.WorkspaceId, key, workItemKey, phase, user.UserId, approval?.HeldBack ?? []),
+        DecideAsync(new ApprovePhase(user.WorkspaceId, key, workItemKey, phase, user.UserId, approval.HeldBack ?? []),
             user, key, workItemKey, flow, bus, cancellation);
 
     private static Task<Results<Ok<WorkItemDetails>, ProblemHttpResult>> SendPhaseBack(

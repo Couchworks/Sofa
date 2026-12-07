@@ -149,7 +149,9 @@ test('a Plan left Unverified is marked as looked at', async () => {
 
   fireEvent.click(await screen.findByRole('button', { name: 'Mark the Plan as looked at' }))
 
-  await sent(requests, 'POST')
+  const lookedAt = await sent(requests, 'POST')
+  expect(lookedAt.headers.get('content-type')).toBe('application/json')
+  expect(await lookedAt.json()).toEqual({ heldBack: [] })
   expect(screen.getByText('skipped on the Small Track')).toBeDefined()
   expect(screen.getByRole('link', { name: 'Pull request' }).getAttribute('href')).toBe('/work-items/DEMO-1/pull-request')
 })

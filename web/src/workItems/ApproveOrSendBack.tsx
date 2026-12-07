@@ -30,7 +30,7 @@ export function ApproveOrSendBack({ workspaceId, projectKey, workItem, wait, the
   const deciding = approving.isPending || sendingBack.isPending
   const [writingBack, setWritingBack] = useState(showsTheDocument)
   const { onTheGate, unticked, heldBack, toggle, holdBack } = useProposalsAtTheGate(workspaceId, projectKey, workItem, wait.waitId)
-  const approve = () => approving.mutate({ params: { path }, body: heldBack.length > 0 ? { heldBack } : undefined })
+  const approve = () => approving.mutate({ params: { path }, body: { heldBack } })
   const sendBack = form.handleSubmit((values) => sendingBack.mutate({ params: { path }, body: { comment: values.comment.trim() } }))
 
   return (

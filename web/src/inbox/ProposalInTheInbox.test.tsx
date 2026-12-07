@@ -58,7 +58,8 @@ test('a proposal in the Inbox shows itself in full and the Work Item and Phase i
 
   const accepted = await sent(requests, 'POST')
   expect(new URL(accepted.url).pathname).toBe(`${proposalApi}/acceptance`)
-  expect(await accepted.text()).toBe('')
+  expect(accepted.headers.get('content-type')).toBe('application/json')
+  expect(await accepted.json()).toEqual({ decision: null, term: null })
 })
 
 test('a proposal is edited, then accepted as edited', async () => {
