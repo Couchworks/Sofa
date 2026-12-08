@@ -99,8 +99,12 @@ _Avoid_: Update, sync, comment (for the whole thing)
 ### Agents and Runs
 
 **Agent**:
-A configured AI participant: a role and its instructions, and the vendor's agent and model it runs on, such as Claude Code on Opus. It belongs to a User or a Team. Which Runner a Run of it spends is chosen when the Run starts.
+A configured AI participant: a role and its instructions, its Level, and the vendor it is pinned to, if any. It belongs to a User or a Team. Which vendor and Runner a Run of it spends, and so which vendor's agent and model it runs on, is chosen when the Run starts.
 _Avoid_: Bot, persona, agent profile
+
+**Level**:
+How demanding an Agent's work is: **Easy**, **Medium** or **Hard**. Each Workspace maps every Level to a model and reasoning effort per vendor, so an Agent names no vendor's model.
+_Avoid_: Tier, model, size, effort
 
 **Delegation**:
 A User's handing of a Request to the agents, after which its Flow runs without them. The delegating User is the one whose personal Runners its Runs spend.
