@@ -5,7 +5,7 @@ using Sofa.Contracts.Flow;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 
-namespace Sofa.Execution.Workers;
+namespace Sofa.Execution.Workers.Codex;
 
 public static class CodexCommand
 {

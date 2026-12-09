@@ -3,7 +3,7 @@ using System.Text.Json;
 using Sofa.Contracts.AgentGateway;
 using Sofa.Contracts.Flow;
 
-namespace Sofa.Execution.Workers;
+namespace Sofa.Execution.Workers.Codex;
 
 public static class CodexConfiguration
 {

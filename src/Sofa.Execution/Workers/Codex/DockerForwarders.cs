@@ -1,6 +1,6 @@
 using Microsoft.Extensions.Options;
 
-namespace Sofa.Execution.Workers;
+namespace Sofa.Execution.Workers.Codex;
 
 public sealed class DockerForwarders(IOptions<WorkerOptions> options, DockerWorkerNetwork network, ILogger<DockerForwarders> logger)
 {

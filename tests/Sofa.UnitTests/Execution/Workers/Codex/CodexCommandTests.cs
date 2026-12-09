@@ -3,9 +3,10 @@ using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
+using Sofa.Execution.Workers.Codex;
 using Sofa.Execution.Workers;
 
-namespace Sofa.UnitTests.Execution.Workers;
+namespace Sofa.UnitTests.Execution.Workers.Codex;
 
 public class CodexCommandTests
 {

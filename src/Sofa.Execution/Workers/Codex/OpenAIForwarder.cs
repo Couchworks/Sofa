@@ -1,7 +1,7 @@
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 
-namespace Sofa.Execution.Workers;
+namespace Sofa.Execution.Workers.Codex;
 
 public static partial class OpenAIForwarder
 {

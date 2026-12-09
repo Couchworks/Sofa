@@ -1,7 +1,7 @@
 using Sofa.Contracts.Flow;
-using Sofa.Execution.Workers;
+using Sofa.Execution.Workers.Codex;
 
-namespace Sofa.UnitTests.Execution.Workers;
+namespace Sofa.UnitTests.Execution.Workers.Codex;
 
 public class CodexConfigurationTests
 {
