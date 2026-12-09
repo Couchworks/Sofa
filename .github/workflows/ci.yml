@@ -161,6 +161,11 @@ jobs:
         working-directory: web
         run: npm run lint:comments
 
+      - name: No vendor or model named outside the Runner, mapping and Run components
+        if: success() || failure()
+        working-directory: web
+        run: npm run lint:vendors
+
       - name: No clone within a project
         if: success() || failure()
         working-directory: web

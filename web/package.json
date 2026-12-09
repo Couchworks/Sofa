@@ -12,6 +12,7 @@
     "lint": "oxlint",
     "lint:deps": "depcruise src --config .dependency-cruiser.cjs",
     "lint:comments": "node conventions/comments.ts src",
+    "lint:vendors": "node conventions/vendors.ts src",
     "lint:clones": "cd .. && node web/conventions/clones.ts src/Sofa.* tests/Sofa.* tools/Sofa.Conventions web/src",
     "typecheck": "tsc -b",
     "test": "vitest run",
