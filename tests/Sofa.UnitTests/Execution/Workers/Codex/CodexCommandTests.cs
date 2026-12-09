@@ -84,13 +84,57 @@ public class CodexCommandTests
             WorkerCommand.For(CodexRunIn(Sandbox.ReadOnly), OpenAIRunner(), new RunSecrets(RunToken, ApiKey, ReadOnly), Placement, Options));
     }
 
-    [Fact]
-    public void Codex_on_a_ChatGPT_plan_isnt_run_yet()
-    {
-        var refused = Assert.Throws<InvalidOperationException>(() =>
-            WorkerCommand.For(CodexRunIn(Sandbox.ReadOnly), OpenAIRunner(RunnerKind.Subscription), new RunSecrets(RunToken, null, ReadOnly), Placement, Options));
+    private static WorkerContainerSpec OnAChatGptPlan(Sandbox sandbox = Sandbox.ReadOnly) =>
+        WorkerCommand.For(CodexRunIn(sandbox), OpenAIRunner(RunnerKind.Subscription), new RunSecrets(RunToken, null, ReadOnly), Placement, Options);
 
-        Assert.Equal("Sofa doesn't run Codex on a ChatGPT plan yet; an OpenAI API key Runner runs it.", refused.Message);
+    [Fact]
+    public void A_Run_on_a_ChatGPT_plan_mounts_its_Runners_volume_as_Codexs_home_and_starts_no_forwarder()
+    {
+        var spec = OnAChatGptPlan();
+        var configuration = spec.Environment["SOFA_CODEX_CONFIG"];
+
+        Assert.Equal(new WorkerVolume("sofa-worker-chatgpt", CodexCommand.Home), spec.Volume);
+        Assert.Equal(CodexCommand.Home, spec.Environment["CODEX_HOME"]);
+        Assert.Equal("yes", spec.Environment["SOFA_CHECK_SIGN_IN"]);
+        Assert.DoesNotContain(CodexConfiguration.ForwarderSecretVariable, spec.Environment.Keys);
+        Assert.DoesNotContain("model_provider", configuration);
+        Assert.Contains("forced_login_method = \"chatgpt\"", configuration);
+        Assert.Contains("cli_auth_credentials_store = \"file\"", configuration);
+        Assert.Contains("model = \"gpt-6.1-terra\"", configuration);
+    }
+
+    [Fact]
+    public void A_Run_on_an_API_key_doesnt_check_a_sign_in_and_one_on_a_ChatGPT_plan_never_holds_a_key_or_a_forwarder()
+    {
+        Assert.DoesNotContain("SOFA_CHECK_SIGN_IN", SpecOf(Sandbox.ReadOnly).Environment.Keys);
+        Assert.Throws<InvalidOperationException>(() =>
+            WorkerCommand.For(CodexRunIn(Sandbox.ReadOnly), OpenAIRunner(RunnerKind.Subscription), new RunSecrets(RunToken, ApiKey, ReadOnly), Placement, Options));
+        Assert.Throws<InvalidOperationException>(() =>
+            WorkerCommand.For(CodexRunIn(Sandbox.ReadOnly), OpenAIRunner(RunnerKind.Subscription), new RunSecrets(RunToken, null, ReadOnly), Placement, Options, Forwarder));
+    }
+
+    [Fact]
+    public void The_container_prints_the_sign_ins_state_before_it_writes_Codexs_home_then_waits_for_the_go_ahead()
+    {
+        var script = CodexCommand.Script;
+
+        Assert.Contains("if [ \"${SOFA_CHECK_SIGN_IN:-}\" = yes ]; then", script);
+        Assert.Contains("codex login status", script);
+        Assert.True(script.IndexOf("codex login status", StringComparison.Ordinal) < script.IndexOf("config.toml", StringComparison.Ordinal));
+        Assert.True(script.IndexOf("config.toml", StringComparison.Ordinal) < script.IndexOf("read -r go", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public void A_Run_on_a_ChatGPT_plan_also_reaches_ChatGPT_and_OpenAIs_sign_in_and_one_on_an_API_key_neither()
+    {
+        var run = CodexRunIn(Sandbox.ReadOnly);
+
+        Assert.Equal(["chatgpt.com", "auth.openai.com"], WhatWorkersReach.SignInOf(Vendor.OpenAI));
+        Assert.Empty(WhatWorkersReach.SignInOf(Vendor.Anthropic));
+        Assert.DoesNotContain("chatgpt.com", WhatWorkersReach.Hosts);
+        Assert.DoesNotContain("auth.openai.com", WhatWorkersReach.Hosts);
+        Assert.Equal(["chatgpt.com", "auth.openai.com"], WorkerCommand.HostsBeyondTheDefaultsOf(run, OpenAIRunner(RunnerKind.Subscription)));
+        Assert.Empty(WorkerCommand.HostsBeyondTheDefaultsOf(run, OpenAIRunner()));
     }
 
     [Fact]

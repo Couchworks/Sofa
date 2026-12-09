@@ -1,12 +1,27 @@
 #!/usr/bin/env node
-import { readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { setTimeout as sleep } from "node:timers/promises";
 import { mcpClient, print, probe, probesIn } from "./stub.mjs";
 
 const args = process.argv.slice(2);
 
 if (args[0] === "--version") {
   console.log("codex-cli 0.0.0 (stub of Codex)");
+  process.exit(0);
+}
+
+const signIn = `${process.env.CODEX_HOME}/auth.json`;
+const signedInToChatGpt = () => existsSync(signIn) && JSON.parse(readFileSync(signIn, "utf8")).auth_mode === "chatgpt";
+
+if (args[0] === "login" && args[1] === "status") {
+  console.error(signedInToChatGpt() ? "Logged in using ChatGPT" : "Not logged in");
+  process.exit(signedInToChatGpt() ? 0 : 1);
+}
+
+if (args[0] === "sign-in-on-the-volume") {
+  const tokens = { id_token: "stub-id-token", access_token: "stub-access-token", refresh_token: "stub-refresh-token", account_id: "stub" };
+  writeFileSync(signIn, JSON.stringify({ auth_mode: "chatgpt", OPENAI_API_KEY: null, tokens, last_refresh: args[1] }, null, 2));
   process.exit(0);
 }
 
@@ -39,6 +54,15 @@ if (brief.includes("STUB: write the clone")) {
   } catch (error) {
     said(`write to the clone ${process.cwd()}: refused (${error.code})`);
   }
+}
+
+if (brief.includes("STUB: tell its sign-in")) {
+  said(`signed in to ChatGPT in its home: ${signedInToChatGpt() ? "yes" : "no"}, on ${valueIn(configuration, "model_provider") ?? "the built-in provider"}`);
+}
+
+const takes = /STUB: take (\d+)s/.exec(brief);
+if (takes) {
+  await sleep(Number(takes[1]) * 1000);
 }
 
 if (brief.includes("STUB: tell its secrets")) {

@@ -112,6 +112,9 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Xu = new(5084, "xu-gh", "Xu", "xu@example.com");
     public static readonly GitHubAccountOnFake Yeo = new(5085, "yeo-gh", "Yeo", "yeo@example.com");
     public static readonly GitHubAccountOnFake Zia = new(5086, "zia-gh", "Zia", "zia@example.com");
+    public static readonly GitHubAccountOnFake Aki = new(5087, "aki-gh", "Aki", "aki@example.com");
+    public static readonly GitHubAccountOnFake Bly = new(5088, "bly-gh", "Bly", "bly@example.com");
+    public static readonly GitHubAccountOnFake Cas = new(5089, "cas-gh", "Cas", "cas@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -133,7 +136,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes, Lux, Mel, Nik, Ott, Pru, Rio, Sky, Tia, Ugo, Vin, Wyn, Xu, Yeo, Zia }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes, Lux, Mel, Nik, Ott, Pru, Rio, Sky, Tia, Ugo, Vin, Wyn, Xu, Yeo, Zia, Aki, Bly, Cas }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;
