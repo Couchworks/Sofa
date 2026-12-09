@@ -25,6 +25,25 @@ public class ApiKeyRulesTests
         Assert.NotNull(ApiKeyRules.ProblemWith(Vendor.Anthropic, apiKey));
     }
 
+    [Theory]
+    [InlineData("sk-proj-abc_DEF-123")]
+    [InlineData("sk-svcacct-abc123")]
+    [InlineData("sk-abc123")]
+    public void An_OpenAI_API_key_is_taken(string apiKey)
+    {
+        Assert.Null(ApiKeyRules.ProblemWith(Vendor.OpenAI, $" {apiKey} "));
+    }
+
+    [Theory]
+    [InlineData("sk-ant-api03-anthropic", "An OpenAI API key starts with sk-, and an Anthropic one isn't one.")]
+    [InlineData("proj-abc", "An OpenAI API key starts with sk-, and an Anthropic one isn't one.")]
+    [InlineData("sk-proj-\"quoted\"", "An OpenAI API key has only letters, digits, - and _.")]
+    [InlineData("sk-proj-semi;colon", "An OpenAI API key has only letters, digits, - and _.")]
+    public void An_OpenAI_API_key_of_another_shape_is_refused_as_its_forwarder_couldnt_carry_it(string apiKey, string problem)
+    {
+        Assert.Equal(problem, ApiKeyRules.ProblemWith(Vendor.OpenAI, apiKey));
+    }
+
     [Fact]
     public async Task A_sealed_API_key_opens_only_as_the_key_it_was_sealed_for()
     {

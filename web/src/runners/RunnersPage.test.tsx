@@ -44,7 +44,7 @@ test('shows each Runner with its kind and owner, and how to sign a subscription 
   expect(await screen.findByText(`sofa runner login ${subscription.id}`)).toBeDefined()
   expect(screen.getByText(/Signed in until/)).toBeDefined()
   expect(screen.getByText('Its API key is saved, and never shown again.')).toBeDefined()
-  expect(screen.queryByText('The Team’s API key')).toBeNull()
+  expect(screen.queryByText('The Team’s Anthropic API key')).toBeNull()
 })
 
 test('an API key is sent once and gone from the page once saved', async () => {
@@ -56,7 +56,7 @@ test('an API key is sent once and gone from the page once saved', async () => {
   renderAt('/runners')
 
   await toAdd('Your Anthropic API key')
-  const card = (await screen.findByText('Your API key')).closest('[data-slot=card]') as HTMLElement
+  const card = (await screen.findByText('Your Anthropic API key', { selector: '[data-slot=card-title]' })).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Mine' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-secret' } })
   fireEvent.click(within(card).getByRole('button', { name: 'Add API key Runner' }))
@@ -65,8 +65,27 @@ test('an API key is sent once and gone from the page once saved', async () => {
   expect((within(card).getByLabelText('API key') as HTMLInputElement).value).toBe('')
   expect(document.body.textContent).not.toContain('sk-ant-api03-secret')
   expect(await requests.find((request) => request.method === 'POST')!.json()).toEqual({
-    name: 'Mine', apiKey: 'sk-ant-api03-secret', runsAtOnce: 2, forTheTeam: false,
+    name: 'Mine', apiKey: 'sk-ant-api03-secret', runsAtOnce: 2, forTheTeam: false, vendor: 'Anthropic',
   })
+})
+
+test('an OpenAI API key Runner is added for OpenAI, its key reaching OpenAI only through its Run’s forwarder', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${runners}`]: { body: [] },
+    [`POST ${runners}/api-key`]: { status: 201, body: { ...teamKey, name: 'OpenAI', vendor: 'OpenAI' } },
+  })
+  renderAt('/runners')
+
+  await toAdd("The Team's OpenAI API key")
+  const card = (await screen.findByText('The Team’s OpenAI API key', { selector: '[data-slot=card-title]' })).closest('[data-slot=card]') as HTMLElement
+  expect(within(card).getByText(/never enters a Run’s container/)).toBeDefined()
+  expect((within(card).getByLabelText('API key') as HTMLInputElement).placeholder).toBe('sk-proj-…')
+  fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'OpenAI' } })
+  fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-proj-team' } })
+  fireEvent.click(within(card).getByRole('button', { name: 'Add team Runner' }))
+
+  expect(await bodySent(requests, 'POST')).toEqual({ name: 'OpenAI', apiKey: 'sk-proj-team', runsAtOnce: 2, forTheTeam: true, vendor: 'OpenAI' })
 })
 
 test('an Admin adds the Team’s API key Runner', async () => {
@@ -78,7 +97,7 @@ test('an Admin adds the Team’s API key Runner', async () => {
   renderAt('/runners')
 
   await toAdd("The Team's Anthropic API key")
-  const card = (await screen.findByText('The Team’s API key')).closest('[data-slot=card]') as HTMLElement
+  const card = (await screen.findByText('The Team’s Anthropic API key', { selector: '[data-slot=card-title]' })).closest('[data-slot=card]') as HTMLElement
   fireEvent.change(within(card).getByLabelText('Name'), { target: { value: 'Engines’ key' } })
   fireEvent.change(within(card).getByLabelText('API key'), { target: { value: 'sk-ant-api03-team' } })
   fireEvent.click(within(card).getByRole('button', { name: 'Add team Runner' }))
@@ -139,7 +158,7 @@ test('a User who is no Admin is offered no Team API key to add', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
 
   const kinds = await optionsOf(await screen.findByLabelText('Which kind'))
-  expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key'])
+  expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key', 'Your OpenAI API key'])
 })
 
 test('a Runner with a monthly budget shows what it spent of it this month, and one without shows none', async () => {

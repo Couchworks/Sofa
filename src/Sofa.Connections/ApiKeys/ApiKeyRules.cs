@@ -1,13 +1,15 @@
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.RegularExpressions;
 using Sofa.Connections.Credentials;
 using Sofa.Contracts.Flow;
 
 namespace Sofa.Connections.ApiKeys;
 
-public static class ApiKeyRules
+public static partial class ApiKeyRules
 {
     public const string AnthropicKeyPrefix = "sk-ant-";
+    public const string OpenAIKeyPrefix = "sk-";
     public const int Longest = 512;
 
     public static string? ProblemWith(Vendor vendor, string? apiKey)
@@ -28,9 +30,17 @@ public static class ApiKeyRules
             Vendor.Anthropic when !key.StartsWith(AnthropicKeyPrefix, StringComparison.Ordinal) =>
                 $"An Anthropic API key starts with {AnthropicKeyPrefix}.",
             Vendor.Anthropic => null,
+            Vendor.OpenAI when !key.StartsWith(OpenAIKeyPrefix, StringComparison.Ordinal) || key.StartsWith(AnthropicKeyPrefix, StringComparison.Ordinal) =>
+                $"An OpenAI API key starts with {OpenAIKeyPrefix}, and an Anthropic one isn't one.",
+            Vendor.OpenAI when !WhatAForwarderCarries().IsMatch(key) =>
+                "An OpenAI API key has only letters, digits, - and _.",
+            Vendor.OpenAI => null,
             _ => "Sofa doesn't know that vendor.",
         };
     }
+
+    [GeneratedRegex("^[A-Za-z0-9_-]+$")]
+    private static partial Regex WhatAForwarderCarries();
 
     public static CredentialPurpose PurposeOf(Guid apiKeyId) => new($"api-key:{apiKeyId}");
 

@@ -1,16 +1,17 @@
+using JasperFx.CodeGeneration.Model;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
+using Sofa.Contracts.Execution;
+using Sofa.Contracts.Records;
 using Sofa.Contracts;
 using Sofa.Execution.Data;
 using Sofa.Execution.Diagnostics;
 using Sofa.Execution.Levels;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
+using Sofa.Execution.Workers.Codex;
 using Sofa.Execution.Workers;
-using Sofa.Contracts.Execution;
-using Sofa.Contracts.Records;
 using Wolverine.RabbitMQ;
-using JasperFx.CodeGeneration.Model;
 
 var builder = WebApplication.CreateBuilder(args);
 
@@ -44,6 +45,7 @@ builder.Services.AddHttpClient<RecordsContributions>(records =>
 builder.Services.AddOptions<WorkerOptions>().BindConfiguration(WorkerOptions.Section);
 builder.Services.AddSingleton<DockerWorkerContainers>();
 builder.Services.AddSingleton<DockerWorkerNetwork>();
+builder.Services.AddSingleton<DockerForwarders>();
 builder.Services.AddSingleton<RunQueueSignal>();
 builder.Services.AddSingleton<RunChanges>();
 builder.Services.AddSingleton<RunsInContainers>();

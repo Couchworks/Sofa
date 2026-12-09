@@ -6,9 +6,15 @@ public sealed class WorkerOptions
 
     public string Image { get; set; } = "sofa-worker";
 
+    public string CodexImage { get; set; } = "sofa-worker-codex";
+
+    public Uri OpenAIApi { get; set; } = new("https://api.openai.com");
+
     public string? AgentGatewayAddress { get; set; }
 
     public string Network { get; set; } = "sofa-workers";
+
+    public string EgressNetwork => $"{Network}-egress";
 
     public string RelayImage { get; set; } = "nginx:1.27-alpine";
 

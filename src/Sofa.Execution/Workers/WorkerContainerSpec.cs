@@ -7,4 +7,5 @@ public sealed record WorkerContainerSpec(
     IReadOnlyDictionary<string, string> Environment,
     IReadOnlyList<string> Command,
     IReadOnlyDictionary<string, string> Labels,
-    WorkerNetwork Network);
+    WorkerNetwork Network,
+    string? User = null);

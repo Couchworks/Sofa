@@ -16,6 +16,7 @@ This milestone makes Agents vendor-neutral and adds OpenAI's Codex as the second
 | 0098 | For an agent that can't keep Sofa's tool rules, such as Codex in a container, the Sandbox rests on the fresh container, the clone mounted read-only where nothing is pushed, the scoped repository token and Code's undo, and the relay |
 | 0099 | An OpenAI API key reaches the vendor through a forwarder Execution starts beside the Run, which swaps the Run's own secret for the key; the key never enters the Worker. A ChatGPT sign-in stays in its container, an accepted risk of its User's own Runner |
 | 0100 | Execution fills in the duration, turns, model and cost a vendor's agent doesn't report, the cost from a price table per model in its configuration |
+| 0101 | A Codex Run's container starts as root, clones, leaves the clone root's where nothing is pushed and hands it to `worker` where it is, and runs Codex as `worker` with no new privileges |
 
 ## The demo
 
@@ -47,7 +48,7 @@ The integration suite covers, with the stub Runner: an unpinned Run taking the P
 - `Vendor` gains **OpenAI**; Runners can add an OpenAI API key, personal or team, saved in Connections as Anthropic's are (ADR 0032).
 - A Worker image per vendor, built from a shared base: the existing one with Claude Code, and one with Codex at a pinned version.
 - Execution starts a Codex Run with `codex exec --json`, the Brief as its prompt and Sofa's Sandbox rules in `developer_instructions`; its configuration in a per-Run `CODEX_HOME` gives the Agent Gateway as an HTTP MCP server with the Run token by `bearer_token_env_var`, `approval_policy = never`, `danger-full-access`, no `--trust`, the environment scrubbed of keys and tokens for its commands, rules forbidding `git config` and reading its home, and analytics off (ADR 0098).
-- In a Sandbox that pushes nothing, the clone is mounted read-only; Implement and Integrate keep it writable. Showcase's browser tools reach Codex as a stdio MCP server, as they reach Claude Code.
+- In a Sandbox that pushes nothing, the clone is read-only, root's while Codex runs as `worker` (ADR 0101); Implement and Integrate keep it writable. Showcase's browser tools reach Codex as a stdio MCP server, as they reach Claude Code.
 - For an API key, Execution starts the Run's **forwarder** beside it, holding the key and a secret of the Run's, and points Codex at it as the `sofa` provider; the relay allows a Codex Worker the forwarder, GitHub and the Agent Gateway, and not `api.openai.com`. Both containers end together (ADR 0099).
 - Records converts Codex's JSONL items (messages, reasoning, commands, file changes, MCP tool calls and their results) into the same Transcript entries as Claude Code's, scrubbing OpenAI's key and token patterns (ADR 0043).
 - The README lists, per vendor, what its agent keeps of the Sandbox on top of the container.

@@ -1,7 +1,7 @@
 using System.Globalization;
-using System.Text.Json;
 using System.Text.Json.Nodes;
 using Sofa.Contracts.Records;
+using static Sofa.Records.Transcripts.TranscriptJson;
 
 namespace Sofa.Records.Transcripts;
 
@@ -16,19 +16,9 @@ public static class ClaudeCodeStreamJson
             return ConvertedLine.Nothing;
         }
 
-        JsonObject? parsed;
-        try
+        if (TranscriptJson.ObjectIn(line) is not { } parsed)
         {
-            parsed = JsonNode.Parse(line) as JsonObject;
-        }
-        catch (JsonException)
-        {
-            parsed = null;
-        }
-
-        if (parsed is null)
-        {
-            return new ConvertedLine([new ConvertedEntry(TranscriptRole.System, Text: line.Trim())], [], null);
+            return TranscriptJson.KeptAsSaid(line);
         }
 
         var at = TimeOf(parsed["timestamp"]);
@@ -136,25 +126,4 @@ public static class ClaudeCodeStreamJson
 
         return new ConvertedLine(entries, results, at);
     }
-
-    public static string ResultText(JsonNode? content) => content switch
-    {
-        null => "",
-        JsonValue value when value.GetValueKind() == JsonValueKind.String => value.GetValue<string>(),
-        JsonArray blocks => string.Join('\n', blocks.Select(block => block switch
-        {
-            JsonObject { } part when StringOf(part["type"]) == "text" => StringOf(part["text"]) ?? "",
-            JsonObject { } part when StringOf(part["type"]) is { } kind => $"[{kind}]",
-            _ => "",
-        })),
-        _ => content.ToJsonString(),
-    };
-
-    private static string? StringOf(JsonNode? node) =>
-        node is JsonValue value && value.GetValueKind() == JsonValueKind.String ? value.GetValue<string>() : null;
-
-    private static DateTimeOffset? TimeOf(JsonNode? node) =>
-        StringOf(node) is { } text && DateTimeOffset.TryParse(text, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var at)
-            ? at.ToUniversalTime()
-            : null;
 }

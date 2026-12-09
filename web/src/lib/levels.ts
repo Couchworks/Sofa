@@ -2,7 +2,7 @@ import type { components } from '@/api/schema'
 
 type Level = components['schemas']['Level']
 type ReasoningEffort = NonNullable<components['schemas']['ReasoningEffort']>
-type Vendor = NonNullable<components['schemas']['Vendor']>
+export type Vendor = NonNullable<components['schemas']['Vendor']>
 
 export const levels = ['Easy', 'Medium', 'Hard'] satisfies Level[]
 

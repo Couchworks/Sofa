@@ -18,6 +18,11 @@ public sealed class DockerWorkerContainers
             arguments.AddRange(["--label", $"{name}={value}"]);
         }
 
+        if (spec.User is { } user)
+        {
+            arguments.AddRange(["--user", user]);
+        }
+
         if (spec.Volume is { } volume)
         {
             arguments.AddRange(["--volume", $"{volume.Name}:{volume.MountedAt}"]);

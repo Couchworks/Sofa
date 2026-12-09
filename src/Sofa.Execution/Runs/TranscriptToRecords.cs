@@ -1,5 +1,8 @@
 using System.Threading.Channels;
+using Sofa.Contracts.Flow;
 using Sofa.Contracts.Records;
+using Sofa.Execution.Workers.Codex;
+using Sofa.Execution.Workers;
 using Wolverine;
 
 namespace Sofa.Execution.Runs;
@@ -9,17 +12,15 @@ public sealed class TranscriptToRecords : IAsyncDisposable
     private const int MostLinesAtOnce = 100;
 
     private readonly Channel<string> _lines = Channel.CreateUnbounded<string>(new UnboundedChannelOptions { SingleReader = true });
-    private readonly Guid _runId;
-    private readonly Guid _workspaceId;
+    private readonly Run _run;
     private readonly IReadOnlyList<string> _toolsAllowed;
     private readonly IServiceScopeFactory _scopes;
     private readonly Task _sent;
 
-    public TranscriptToRecords(Guid runId, Guid workspaceId, IReadOnlyList<string> toolsAllowed, IServiceScopeFactory scopes)
+    public TranscriptToRecords(Run run, IServiceScopeFactory scopes)
     {
-        _runId = runId;
-        _workspaceId = workspaceId;
-        _toolsAllowed = toolsAllowed;
+        _run = run;
+        _toolsAllowed = run.Vendor == Vendor.OpenAI ? CodexCommand.ToolsAllowedIn(run.Sandbox) : SandboxTools.AllowedIn(run.Sandbox);
         _scopes = scopes;
         _sent = SendAsTheyComeAsync();
     }
@@ -45,7 +46,7 @@ public sealed class TranscriptToRecords : IAsyncDisposable
 
             await using var scope = _scopes.CreateAsyncScope();
             await scope.ServiceProvider.GetRequiredService<IMessageBus>()
-                .SendAsync(new AppendTranscript(_runId, _workspaceId, nextLine, batch, _toolsAllowed));
+                .SendAsync(new AppendTranscript(_run.Id, _run.WorkspaceId, nextLine, batch, _toolsAllowed, _run.Vendor ?? Vendor.Anthropic, _run.Model));
             nextLine += batch.Count;
         }
     }

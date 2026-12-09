@@ -35,11 +35,11 @@ public static class SandboxTools
 
     private static readonly string[] ReadingItsPullRequest = ["Bash(gh pr view:*)", "Bash(gh pr diff:*)"];
 
-    private static readonly string[] BrowsingThePreview =
-    [
-        .. new[] { "navigate", "click", "type", "press_key", "wait_for", "snapshot", "take_screenshot" }
-            .Select(tool => $"mcp__{WorkerCommand.BrowserServer}__browser_{tool}"),
-    ];
+    public static readonly IReadOnlyList<string> BrowserToolsThatRunNoCode =
+        [.. new[] { "navigate", "click", "type", "press_key", "wait_for", "snapshot", "take_screenshot" }.Select(tool => $"browser_{tool}")];
+
+    public static readonly IReadOnlyList<string> BrowsingThePreview =
+        [.. BrowserToolsThatRunNoCode.Select(tool => $"mcp__{WorkerCommand.BrowserServer}__{tool}")];
 
     public static IReadOnlyList<string> AllowedIn(Sandbox sandbox) =>
     [

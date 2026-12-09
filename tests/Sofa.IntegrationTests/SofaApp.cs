@@ -30,6 +30,8 @@ public sealed class SofaApp : IAsyncLifetime
 
     public FakeGitHub GitHub { get; private set; } = null!;
 
+    public FakeOpenAI OpenAI { get; private set; } = null!;
+
     public SofaDatabase Database => new(this);
 
     public string RecordsFiles { get; } = Path.Combine(Path.GetTempPath(), $"sofa-records-{Guid.NewGuid():N}");
@@ -38,6 +40,7 @@ public sealed class SofaApp : IAsyncLifetime
     {
         using var cancellation = new CancellationTokenSource(StartTimeout);
         GitHub = await FakeGitHub.Start(cancellation.Token);
+        OpenAI = await FakeOpenAI.StartAsync(cancellation.Token);
         await StubWorker.BuildAsync(cancellation.Token);
         var builder = await DistributedApplicationTestingBuilder.CreateAsync<Projects.Sofa_AppHost>(
             [EachTestRunStartsFresh], cancellation.Token);
@@ -86,6 +89,8 @@ public sealed class SofaApp : IAsyncLifetime
 
         builder.CreateResourceBuilder<DotnetProjectResource>(SofaServices.Execution)
             .WithEnvironment("Workers__Image", StubWorker.Image)
+            .WithEnvironment("Workers__CodexImage", StubWorker.Image)
+            .WithEnvironment("Workers__OpenAIApi", OpenAI.AsAContainerReachesIt.ToString())
             .WithEnvironment("Workers__QueueLooksAgainEvery", QuickQueueLooks.ToString())
             .WithEnvironment("Workers__RefreshRepositoryTokenBefore", RefreshedTwelveSecondsAfterTheFakesHourLongTokensAreIssued.ToString());
 
@@ -233,6 +238,11 @@ public sealed class SofaApp : IAsyncLifetime
         if (GitHub is not null)
         {
             await GitHub.DisposeAsync();
+        }
+
+        if (OpenAI is not null)
+        {
+            await OpenAI.DisposeAsync();
         }
 
         await StubWorker.RemoveTheVolumesMadeAsync();

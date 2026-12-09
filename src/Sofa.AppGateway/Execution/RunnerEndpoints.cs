@@ -24,7 +24,7 @@ public static class RunnerEndpoints
 
         workspace.MapPost("/runners/api-key", AddApiKeyRunner)
             .WithName("AddApiKeyRunner")
-            .WithSummary("Adds a Runner on an API key, personal or, for an Admin, the Team's. The key is never returned.")
+            .WithSummary("Adds a Runner on an API key of a vendor, Anthropic unless it says, personal or, for an Admin, the Team's. The key is never returned.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         workspace.MapPut("/runners/{runnerId:guid}/runs-at-once", LimitRunsAtOnce)
@@ -53,7 +53,8 @@ public static class RunnerEndpoints
         IMessageBus bus,
         CancellationToken cancellation)
     {
-        var saved = await connections.SaveApiKey(user.WorkspaceId, new ApiKeyToSave(Vendor.Anthropic, runner.ApiKey ?? ""), cancellation);
+        var vendor = runner.Vendor ?? Vendor.Anthropic;
+        var saved = await connections.SaveApiKey(user.WorkspaceId, new ApiKeyToSave(vendor, runner.ApiKey ?? ""), cancellation);
         if (saved.Value is not { } apiKey)
         {
             return TypedResults.Problem(statusCode: saved.Status, title: saved.Problem);
@@ -63,8 +64,8 @@ public static class RunnerEndpoints
         var name = runner.Name ?? "";
         var runsAtOnce = runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce;
         object command = runner.ForTheTeam
-            ? new CreateTeamRunner(runnerId, user.WorkspaceId, name, Vendor.Anthropic, user.UserId, runsAtOnce, apiKey.ApiKeyId)
-            : new CreateRunner(runnerId, user.WorkspaceId, name, RunnerKind.ApiKey, Vendor.Anthropic, user.UserId, runsAtOnce, apiKey.ApiKeyId);
+            ? new CreateTeamRunner(runnerId, user.WorkspaceId, name, vendor, user.UserId, runsAtOnce, apiKey.ApiKeyId)
+            : new CreateRunner(runnerId, user.WorkspaceId, name, RunnerKind.ApiKey, vendor, user.UserId, runsAtOnce, apiKey.ApiKeyId);
         return await CreateAsync(command, runnerId, user, execution, bus, cancellation);
     }
 

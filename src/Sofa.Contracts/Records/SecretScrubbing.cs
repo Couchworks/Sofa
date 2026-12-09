@@ -15,6 +15,8 @@ public static partial class SecretScrubbing
         GitHubTokens(),
         GitHubFineGrainedTokens(),
         AnthropicKeysAndOAuthTokens(),
+        OpenAIKeys(),
+        RefreshTokensNamedAsSuch(),
         AwsAccessKeyIds(),
         AwsSecretAccessKeysNamedAsSuch(),
         SlackTokens(),
@@ -71,6 +73,12 @@ public static partial class SecretScrubbing
 
     [GeneratedRegex(@"sk-ant-[A-Za-z0-9_-]{20,}")]
     private static partial Regex AnthropicKeysAndOAuthTokens();
+
+    [GeneratedRegex(@"\bsk-(?:proj-|svcacct-|admin-)?[A-Za-z0-9_-]{20,}")]
+    private static partial Regex OpenAIKeys();
+
+    [GeneratedRegex(@"(?<=refresh_token[""']?\s*[:=]\s*[""']?)[A-Za-z0-9._~+/=-]{16,}", RegexOptions.IgnoreCase)]
+    private static partial Regex RefreshTokensNamedAsSuch();
 
     [GeneratedRegex(@"\b(?:AKIA|ASIA)[0-9A-Z]{16}\b")]
     private static partial Regex AwsAccessKeyIds();

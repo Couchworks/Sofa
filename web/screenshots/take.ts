@@ -12,8 +12,8 @@ const looks = [
   { name: 'phone', viewport: { width: 390, height: 844 }, colorScheme: 'light' },
 ] as const
 
-type Opener = { role: 'button' | 'combobox'; name: string }
-type Route = { name: string; path: string; heading: string; opens?: Opener }
+type Opener = { role: 'button' | 'combobox' | 'option'; name: string }
+type Route = { name: string; path: string; heading: string; opens?: Opener | Opener[] }
 
 const wcag = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']
 const out = join(import.meta.dirname, 'out')
@@ -38,7 +38,7 @@ for (const look of looks) {
     await page.goto(origin + path)
     await page.getByRole('heading', { level: 1, name: heading }).waitFor()
     await page.waitForFunction(() => !document.querySelector('[data-slot=skeleton]'))
-    if (opens) await open(page, opens)
+    for (const step of opens ? [opens].flat() : []) await open(page, step)
     const height = opens ? look.viewport.height : await page.evaluate(() => document.documentElement.scrollHeight)
     await page.setViewportSize({ width: look.viewport.width, height: Math.max(height, look.viewport.height) })
     await page.screenshot({ path: join(out, `${name}-${look.name}.png`), timeout: 120_000 })
@@ -63,7 +63,7 @@ if (problems.length > 0) {
 
 async function open(page: Page, { role, name }: Opener) {
   const opener = page.getByRole(role, { name, exact: true })
-  if (!(await opener.isVisible())) await page.getByRole('button', { name: 'Show or hide the navigation' }).click()
+  if (role === 'button' && !(await opener.isVisible())) await page.getByRole('button', { name: 'Show or hide the navigation' }).click()
   await opener.click()
   const opened = page.locator('[role=dialog], [role=listbox]').filter({ visible: true }).last()
   await opened.waitFor()
