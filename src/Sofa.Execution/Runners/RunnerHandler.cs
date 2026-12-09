@@ -48,7 +48,7 @@ public static class RunnerHandler
             return RunnerAnswer.Refused(RunnerRefusal.NotTheirs, notTheirs);
         }
 
-        if (RunnerRules.RunsAtOnceProblem(command.RunsAtOnce) is { } problem)
+        if (RunnerRules.RunsAtOnceProblem(runner.Kind, runner.Vendor, command.RunsAtOnce) is { } problem)
         {
             return RunnerAnswer.Refused(RunnerRefusal.Invalid, problem);
         }

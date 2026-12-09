@@ -46,7 +46,11 @@ public static class WorkerCommand
 
     public static string ContainerNameOf(Guid runId) => $"{ContainerNamePrefix}{runId}";
 
-    public static IReadOnlyList<string> HostsBeyondTheDefaultsOf(Run run) => WhatWorkersReach.HostsBeyondTheDefaultsFor(run.Sandbox, run.PackageHosts, run.PreviewAddress);
+    public static IReadOnlyList<string> HostsBeyondTheDefaultsOf(Run run, Runner runner) =>
+    [
+        .. runner.Kind == RunnerKind.Subscription ? WhatWorkersReach.SignInOf(runner.Vendor) : [],
+        .. WhatWorkersReach.HostsBeyondTheDefaultsFor(run.Sandbox, run.PackageHosts, run.PreviewAddress),
+    ];
 
     public static string KeepingTheRepositoryToken(string variable) =>
         $$"""

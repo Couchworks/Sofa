@@ -1,4 +1,5 @@
 using Sofa.Contracts.Execution;
+using Sofa.Contracts.Flow;
 
 namespace Sofa.Execution.Runners;
 
@@ -10,7 +11,7 @@ public static class RunnerRules
 
     public static string? ProblemWith(CreateRunner command) =>
         NameProblem(command.Name)
-        ?? RunsAtOnceProblem(command.RunsAtOnce)
+        ?? RunsAtOnceProblem(command.Kind, command.Vendor, command.RunsAtOnce)
         ?? command.Kind switch
         {
             RunnerKind.Subscription when command.ApiKeyId is not null =>
@@ -25,10 +26,14 @@ public static class RunnerRules
         : name.Trim().Length > RunnerLimits.LongestName ? $"A Runner's name has at most {RunnerLimits.LongestName} characters."
         : null;
 
-    public static string? RunsAtOnceProblem(int runsAtOnce) =>
-        runsAtOnce is >= 1 and <= RunnerLimits.MostRunsAtOnce
-            ? null
-            : $"A Runner runs 1 to {RunnerLimits.MostRunsAtOnce} Runs at once.";
+    public static string? RunsAtOnceProblem(RunnerKind kind, Vendor vendor, int runsAtOnce) =>
+        RunnerLimits.FixedRunsAtOnce(kind, vendor) is { } fixedAt
+            ? runsAtOnce == fixedAt
+                ? null
+                : $"An {vendor} subscription Runner runs one Run at once: its sign-in's refresh token rotates, and two Runs at once could sign it out."
+            : runsAtOnce is >= 1 and <= RunnerLimits.MostRunsAtOnce
+                ? null
+                : $"A Runner runs 1 to {RunnerLimits.MostRunsAtOnce} Runs at once.";
 
     public static bool IsSeenBy(Runner runner, Guid userId, IReadOnlyCollection<Guid> teamIds, bool isAdmin) =>
         runner.Owner.Kind == RunnerOwnerKind.User

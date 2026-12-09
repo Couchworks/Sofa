@@ -56,5 +56,6 @@ public sealed class Runner
         RunsAtOnce,
         HasApiKey: ApiKeyId is not null,
         WorkerVolume,
-        Kind == RunnerKind.Subscription ? new SubscriptionSignIn(SignedIn, SignInEndsAt, SignInCheckedAt) : null);
+        Kind == RunnerKind.Subscription ? new SubscriptionSignIn(SignedIn, SignInEndsAt, SignInCheckedAt) : null,
+        RunsAtOnceIsFixed: RunnerLimits.FixedRunsAtOnce(Kind, Vendor) is not null);
 }

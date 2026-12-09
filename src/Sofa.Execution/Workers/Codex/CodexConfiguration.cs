@@ -19,13 +19,16 @@ public static class CodexConfiguration
     private static readonly string[] WhatCodexsHomeHolds =
         [CodexCommand.Home, $"{CodexCommand.Home}/", $"{CodexCommand.Home}/auth.json", $"{CodexCommand.Home}/config.toml"];
 
+    private static readonly string[] OnTheVolumesChatGptSignIn =
+        ["forced_login_method = \"chatgpt\"", "cli_auth_credentials_store = \"file\""];
+
     public static readonly string Rules = $"""
         prefix_rule(pattern = ["git", "config"], decision = "forbidden", justification = "Sofa set git up for this Run; a Run never changes git's configuration.")
         prefix_rule(pattern = ["git", ["-c", "--config-env"]], decision = "forbidden", justification = "Sofa set git up for this Run; a Run never changes git's configuration.")
         prefix_rule(pattern = [{Strings(CommandsThatRead)}, {Strings(WhatCodexsHomeHolds)}], decision = "forbidden", justification = "Codex's home is Sofa's, not the Run's to read.")
         """;
 
-    public static string For(string model, string? reasoningEffort, Sandbox sandbox, bool clonesWritable, Uri agentGateway, Uri forwarder)
+    public static string For(string model, string? reasoningEffort, Sandbox sandbox, bool clonesWritable, Uri agentGateway, Uri? forwarder)
     {
         var lines = new List<string>
         {
@@ -36,22 +39,32 @@ public static class CodexConfiguration
             lines.Add($"model_reasoning_effort = {String(reasoningEffort)}");
         }
 
+        lines.AddRange(forwarder is null ? OnTheVolumesChatGptSignIn : [$"model_provider = {String(Provider)}"]);
         lines.AddRange(
         [
-            $"model_provider = {String(Provider)}",
             "approval_policy = \"never\"",
             "sandbox_mode = \"danger-full-access\"",
             "check_for_update_on_startup = false",
             $"developer_instructions = {String(SandboxRules(clonesWritable))}",
-            "",
-            $"[model_providers.{Provider}]",
-            "name = \"Sofa's forwarder\"",
-            $"base_url = {String(forwarder.ToString())}",
-            $"env_key = {String(ForwarderSecretVariable)}",
-            "wire_api = \"responses\"",
-            "",
-            $"[model_providers.{Provider}.capabilities]",
-            "remote_compaction = \"v2\"",
+        ]);
+        if (forwarder is not null)
+        {
+            lines.AddRange(
+            [
+                "",
+                $"[model_providers.{Provider}]",
+                "name = \"Sofa's forwarder\"",
+                $"base_url = {String(forwarder.ToString())}",
+                $"env_key = {String(ForwarderSecretVariable)}",
+                "wire_api = \"responses\"",
+                "",
+                $"[model_providers.{Provider}.capabilities]",
+                "remote_compaction = \"v2\"",
+            ]);
+        }
+
+        lines.AddRange(
+        [
             "",
             "[shell_environment_policy]",
             "inherit = \"all\"",

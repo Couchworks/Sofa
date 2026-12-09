@@ -19,7 +19,7 @@ public static class RunnerEndpoints
 
         workspace.MapPost("/runners/subscription", AddSubscriptionRunner)
             .WithName("AddSubscriptionRunner")
-            .WithSummary("Adds a personal Runner on the signed-in User's own subscription, signed in later on the box with `sofa runner login`.")
+            .WithSummary("Adds a personal Runner on the signed-in User's own subscription of a vendor, Anthropic unless it says, signed in later on the box with `sofa runner login`. An OpenAI one runs one Run at once.")
             .ProducesProblem(StatusCodes.Status400BadRequest);
 
         workspace.MapPost("/runners/api-key", AddApiKeyRunner)
@@ -40,8 +40,9 @@ public static class RunnerEndpoints
         NewSubscriptionRunner runner, SignedInWorkspaceUser user, ExecutionClient execution, IMessageBus bus, CancellationToken cancellation)
     {
         var runnerId = Guid.CreateVersion7();
-        var command = new CreateRunner(runnerId, user.WorkspaceId, runner.Name ?? "", RunnerKind.Subscription, Vendor.Anthropic,
-            user.UserId, runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnce, ApiKeyId: null);
+        var vendor = runner.Vendor ?? Vendor.Anthropic;
+        var command = new CreateRunner(runnerId, user.WorkspaceId, runner.Name ?? "", RunnerKind.Subscription, vendor,
+            user.UserId, runner.RunsAtOnce ?? RunnerLimits.DefaultRunsAtOnceOf(RunnerKind.Subscription, vendor), ApiKeyId: null);
         return await CreateAsync(command, runnerId, user, execution, bus, cancellation);
     }
 

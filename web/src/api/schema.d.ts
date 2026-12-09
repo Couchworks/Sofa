@@ -764,7 +764,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Adds a personal Runner on the signed-in User's own subscription, signed in later on the box with `sofa runner login`. */
+        /** Adds a personal Runner on the signed-in User's own subscription of a vendor, Anthropic unless it says, signed in later on the box with `sofa runner login`. An OpenAI one runs one Run at once. */
         post: operations["AddSubscriptionRunner"];
         delete?: never;
         options?: never;
@@ -1448,6 +1448,7 @@ export interface components {
             name: null | string;
             /** Format: int32 */
             runsAtOnce: null | number | string;
+            vendor?: null | components["schemas"]["Vendor"];
         };
         NewUser: {
             gitHubLogin: string;
@@ -1819,6 +1820,7 @@ export interface components {
             hasApiKey: boolean;
             workerVolume: null | string;
             signIn: null | components["schemas"]["SubscriptionSignIn"];
+            runsAtOnceIsFixed: boolean;
         };
         /** @enum {unknown} */
         RunnerKind: "Subscription" | "ApiKey";

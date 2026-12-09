@@ -1,19 +1,20 @@
 using System.Net;
 using System.Net.Http.Json;
 using Sofa.Contracts.Execution;
+using Sofa.Contracts.Flow;
 
 namespace Sofa.Cli;
 
-public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWriter output, string image)
+public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWriter output, WorkerImages images)
 {
     public const int Done = 0;
     public const int Failed = 1;
 
     public const string VolumesSofaNames = "sofa-worker-";
 
-    public async Task<int> LoginAsync(string runner, bool inATerminal, CancellationToken cancellation)
+    public async Task<int> LoginAsync(string runner, bool inATerminal, CancellationToken cancellation, Vendor? vendorNamed = null)
     {
-        if (await SubscriptionRunnerAsync(runner, cancellation) is not { } toSignIn || !await ImageIsBuiltAsync(cancellation))
+        if (await SubscriptionRunnerAsync(runner, vendorNamed, cancellation) is not { } toSignIn || !await ImageIsBuiltAsync(toSignIn.Vendor, cancellation))
         {
             return Failed;
         }
@@ -24,19 +25,26 @@ public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWrite
             return Failed;
         }
 
-        await output.WriteLineAsync($"Signing {toSignIn.Name} in. Claude Code shows a link: open it, sign in with your subscription, and paste the code back here.");
-        var exitCode = await docker.RunAttachedToTheTerminalAsync(WorkerContainers.SignIn(toSignIn.WorkerVolume!, image), cancellation);
+        await output.WriteLineAsync(toSignIn.Vendor == Vendor.OpenAI
+            ? $"Signing {toSignIn.Name} in. Codex shows a link and a one-time code: open the link, sign in with your ChatGPT plan, and enter the code. "
+              + $"Device code login must be on in {DeviceCodeLoginSetting}."
+            : $"Signing {toSignIn.Name} in. Claude Code shows a link: open it, sign in with your subscription, and paste the code back here.");
+        var exitCode = await docker.RunAttachedToTheTerminalAsync(
+            WorkerContainers.SignIn(toSignIn.WorkerVolume!, images.Of(toSignIn.Vendor), toSignIn.Vendor), cancellation);
         if (exitCode != 0)
         {
-            await output.WriteLineAsync($"Claude Code's sign-in ended with exit code {exitCode}; checking what the volume holds anyway.");
+            await output.WriteLineAsync(toSignIn.Vendor == Vendor.OpenAI
+                ? $"Codex's sign-in ended with exit code {exitCode}. If OpenAI refused the device code, turn device code login on in {DeviceCodeLoginSetting}, "
+                  + "then run this again. Checking what the volume holds anyway."
+                : $"Claude Code's sign-in ended with exit code {exitCode}; checking what the volume holds anyway.");
         }
 
         return await RecordAsync(toSignIn, cancellation);
     }
 
-    public async Task<int> CheckAsync(string runner, CancellationToken cancellation)
+    public async Task<int> CheckAsync(string runner, CancellationToken cancellation, Vendor? vendorNamed = null)
     {
-        if (await SubscriptionRunnerAsync(runner, cancellation) is not { } toSignIn || !await ImageIsBuiltAsync(cancellation))
+        if (await SubscriptionRunnerAsync(runner, vendorNamed, cancellation) is not { } toSignIn || !await ImageIsBuiltAsync(toSignIn.Vendor, cancellation))
         {
             return Failed;
         }
@@ -44,12 +52,17 @@ public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWrite
         return await RecordAsync(toSignIn, cancellation);
     }
 
+    private const string DeviceCodeLoginSetting =
+        "ChatGPT's security settings (Settings, Security), or for a ChatGPT workspace in its permissions, which its admin sets";
+
     private async Task<int> RecordAsync(RunnerToSignIn runner, CancellationToken cancellation)
     {
-        var (_, statusJson) = await docker.RunAsync(WorkerContainers.SignInStatus(runner.WorkerVolume!, image), cancellation);
-        if (ClaudeAuthStatus.Read(statusJson) is not { } seen)
+        var (_, status) = await docker.RunAsync(
+            WorkerContainers.SignInStatus(runner.WorkerVolume!, images.Of(runner.Vendor), runner.Vendor), cancellation);
+        var seen = runner.Vendor == Vendor.OpenAI ? CodexLoginStatus.Read(status.Trim()) : ClaudeAuthStatus.Read(status);
+        if (seen is null)
         {
-            await output.WriteLineAsync("Claude Code didn't say whether the volume is signed in; nothing was recorded.");
+            await output.WriteLineAsync($"{AgentOf(runner.Vendor)} didn't say whether the volume is signed in; nothing was recorded.");
             return Failed;
         }
 
@@ -60,13 +73,17 @@ public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWrite
             return Failed;
         }
 
+        var plan = runner.Vendor == Vendor.OpenAI ? "your ChatGPT plan" : "your subscription";
         await output.WriteLineAsync(seen.SignedIn
-            ? $"{runner.Name} is signed in to your subscription{(seen.EndsAt is { } endsAt ? $" until {endsAt:yyyy-MM-dd HH:mm} UTC" : "")}."
-            : $"{runner.Name} is not signed in to a subscription. Run `sofa runner login {runner.Id}` to sign in.");
+            ? $"{runner.Name} is signed in to {plan}{(seen.EndsAt is { } endsAt ? $" until {endsAt:yyyy-MM-dd HH:mm} UTC" : "")}"
+              + (runner.Vendor == Vendor.OpenAI ? ", unless a Run refreshes it before then." : ".")
+            : $"{runner.Name} is not signed in to {plan}. Run `sofa runner login {runner.Id}` to sign in.");
         return seen.SignedIn ? Done : Failed;
     }
 
-    private async Task<RunnerToSignIn?> SubscriptionRunnerAsync(string runner, CancellationToken cancellation)
+    private static string AgentOf(Vendor vendor) => vendor == Vendor.OpenAI ? "Codex" : "Claude Code";
+
+    private async Task<RunnerToSignIn?> SubscriptionRunnerAsync(string runner, Vendor? vendorNamed, CancellationToken cancellation)
     {
         if (!Guid.TryParse(runner, out var runnerId))
         {
@@ -101,19 +118,27 @@ public sealed class RunnerSignIn(HttpClient execution, IDocker docker, TextWrite
                 return null;
             }
 
+            if (vendorNamed is { } named && named != toSignIn.Vendor)
+            {
+                await output.WriteLineAsync($"{toSignIn.Name} is an {toSignIn.Vendor} Runner, not an {named} one; nothing was signed in.");
+                return null;
+            }
+
             return toSignIn;
         }
     }
 
-    private async Task<bool> ImageIsBuiltAsync(CancellationToken cancellation)
+    private async Task<bool> ImageIsBuiltAsync(Vendor vendor, CancellationToken cancellation)
     {
+        var image = images.Of(vendor);
         var (exitCode, _) = await docker.RunAsync(WorkerContainers.ImageCheck(image), cancellation);
         if (exitCode == 0)
         {
             return true;
         }
 
-        await output.WriteLineAsync($"The Worker image {image} isn't built on this box. Build it first: docker build -t {image} worker");
+        var target = vendor == Vendor.OpenAI ? " --target codex" : "";
+        await output.WriteLineAsync($"The Worker image {image} isn't built on this box. Build it first: docker build{target} -t {image} worker");
         return false;
     }
 }

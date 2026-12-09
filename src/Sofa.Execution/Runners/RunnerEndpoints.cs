@@ -37,7 +37,7 @@ public static class RunnerEndpoints
 
     private static async Task<IResult> RunnerToSignIn(Guid runnerId, ExecutionDb db, CancellationToken cancellation) =>
         await db.Runners.FindAsync([runnerId], cancellation) is { } runner
-            ? Results.Ok(new RunnerToSignIn(runner.Id, runner.WorkspaceId, runner.Name, runner.Kind, runner.WorkerVolume))
+            ? Results.Ok(new RunnerToSignIn(runner.Id, runner.WorkspaceId, runner.Name, runner.Kind, runner.WorkerVolume, runner.Vendor))
             : Results.Problem(statusCode: StatusCodes.Status404NotFound, title: "Sofa has no such Runner.");
 
     private static async Task<IResult> RecordSignIn(

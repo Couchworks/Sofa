@@ -95,7 +95,7 @@ public sealed class RunsInContainers(
                 return;
             }
 
-            var beyondTheDefaults = WorkerCommand.HostsBeyondTheDefaultsOf(run);
+            var beyondTheDefaults = WorkerCommand.HostsBeyondTheDefaultsOf(run, runner);
             var placement = await network.PlaceAsync(beyondTheDefaults, cancellation);
             var forwarder = ForwardsToItsVendor(run, runner) ? await forwarders.StartAsync(run.Id, secrets.ApiKey!, cancellation) : null;
             var spec = WorkerCommand.For(run, runner, secrets, placement, options.Value, forwarder);
@@ -213,7 +213,7 @@ public sealed class RunsInContainers(
         longestRun.CancelAfter(options.Value.LongestRun);
         await using var transcript = new TranscriptToRecords(run, scopes);
         var signInToCheck = runner.Kind == RunnerKind.Subscription;
-        var startedClaudeCode = !signInToCheck;
+        var startedItsAgent = !signInToCheck;
         try
         {
             await foreach (var line in container.ReadLinesAsync(longestRun.Token))
@@ -221,7 +221,7 @@ public sealed class RunsInContainers(
                 if (signInToCheck)
                 {
                     signInToCheck = false;
-                    startedClaudeCode = await CheckTheSignInAsync(run, runner, container, line, longestRun.Token);
+                    startedItsAgent = await CheckTheSignInAsync(run, runner, container, line, longestRun.Token);
                     continue;
                 }
 
@@ -241,7 +241,7 @@ public sealed class RunsInContainers(
         var exit = await container.WaitForExitAsync(cancellation);
         await transcript.DisposeAsync();
         await EndTheOutputAsync(run, watched);
-        if (!startedClaudeCode)
+        if (!startedItsAgent)
         {
             return;
         }
@@ -303,7 +303,7 @@ public sealed class RunsInContainers(
 
     private async Task<bool> CheckTheSignInAsync(Run run, Runner runner, DockerWorkerContainer container, string statusLine, CancellationToken cancellation)
     {
-        var seen = ClaudeAuthStatus.Read(statusLine);
+        var seen = runner.Vendor == Vendor.OpenAI ? CodexLoginStatus.Read(statusLine) : ClaudeAuthStatus.Read(statusLine);
         await using (var scope = scopes.CreateAsyncScope())
         {
             var outbox = scope.ServiceProvider.GetRequiredService<IDbContextOutbox<ExecutionDb>>();
@@ -328,7 +328,7 @@ public sealed class RunsInContainers(
         await container.TellAsync(WorkerCommand.DontStart, cancellation);
         await changes.ChangeAsync(run.Id, (r, now) => r.Refuse(RefusedAs.SignInAgain,
             $"Sign in again: {runner.Name}'s volume is not signed in to a subscription"
-            + (seen is null ? " (Claude Code didn't say)" : "")
+            + (seen is null ? $" ({(runner.Vendor == Vendor.OpenAI ? "Codex" : "Claude Code")} didn't say)" : "")
             + $". Run `sofa runner login {runner.Id}` on the box.", now), cancellation,
             alsoPublishedIfChanged: new SubscriptionSignedOut(run.WorkspaceId, runner.OwnerUserId!.Value, runner.Id, runner.Name, run.Id));
         return false;
