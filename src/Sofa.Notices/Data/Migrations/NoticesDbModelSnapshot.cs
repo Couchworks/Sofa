@@ -17,7 +17,7 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207145016_KeepARunnersMonthlyBudget";
+    public override string LastMigrationId => "20261209185012_KeepUsageByVendorAndModel";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -250,6 +250,10 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("at");
 
+                b.Property<bool>("ByVendorAndModel")
+                    .HasColumnType("boolean")
+                    .HasColumnName("by_vendor_and_model");
+
                 b.HasKey("Id")
                     .HasName("pk_counted");
 
@@ -275,6 +279,12 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("SubjectId")
                     .HasColumnType("uuid")
                     .HasColumnName("subject_id");
+
+                b.Property<string>("SubjectName")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("subject_name");
 
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()
@@ -326,6 +336,10 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
                             .HasColumnType("integer")
                             .HasColumnName("figures_runs_without_figures");
 
+                        b1.Property<int>("RunsWithoutPrice")
+                            .HasColumnType("integer")
+                            .HasColumnName("figures_runs_without_price");
+
                         b1.Property<int>("Screenshots")
                             .HasColumnType("integer")
                             .HasColumnName("figures_screenshots");
@@ -337,9 +351,9 @@ partial class NoticesDbModelSnapshot : ModelSnapshot
                 b.HasIndex("WorkspaceId", "KeptBy", "Day")
                     .HasDatabaseName("ix_usage_days_workspace_id_kept_by_day");
 
-                b.HasIndex("WorkspaceId", "KeptBy", "SubjectId", "Day")
+                b.HasIndex("WorkspaceId", "KeptBy", "SubjectId", "SubjectName", "Day")
                     .IsUnique()
-                    .HasDatabaseName("ix_usage_days_workspace_id_kept_by_subject_id_day");
+                    .HasDatabaseName("ix_usage_days_workspace_id_kept_by_subject_id_subject_name_day");
 
                 b.ToTable("usage_days", "notices");
             });

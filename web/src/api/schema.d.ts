@@ -1799,6 +1799,8 @@ export interface components {
             cost: number | string;
             atApiPrices: boolean;
             models: components["schemas"]["ModelTokens"][];
+            /** @default false */
+            unpriced: boolean;
         };
         RunnerBudgetSummary: {
             /** Format: uuid */
@@ -1932,7 +1934,7 @@ export interface components {
         /** @enum {unknown} */
         TranscriptRole: "User" | "Assistant" | "System";
         /** @enum {unknown} */
-        UsageBreakdown: "Project" | "Agent" | "Runner" | "Team";
+        UsageBreakdown: "Project" | "Agent" | "Runner" | "Team" | "Vendor" | "Model";
         UsageFigures: {
             /** Format: int32 */
             runs: number | string;
@@ -1954,6 +1956,11 @@ export interface components {
             screenshots: number | string;
             /** Format: int32 */
             previewsOpened: number | string;
+            /**
+             * Format: int32
+             * @default 0
+             */
+            runsWithoutPrice: number | string;
         };
         UserAdded: {
             /** Format: uuid */

@@ -12,6 +12,10 @@ const column = createColumnHelper<typeof usageTableFeatures, NamedUsageRow>()
 
 const estimated = (cost: Figure) => costOf({ cost, atApiPrices: false })
 
+const noPrice = 'No price'
+
+const hasNoPrice = (figures: UsageFigures) => Number(figures.runs) > 0 && Number(figures.runsWithoutPrice ?? 0) === Number(figures.runs)
+
 export const figureColumns: { id: string; header: string; of: (figures: UsageFigures) => Figure; shown: (figure: Figure) => string }[] = [
   { id: 'runs', header: 'Runs', of: (figures) => figures.runs, shown: countOf },
   { id: 'duration', header: 'Duration', of: (figures) => figures.durationMs, shown: durationOf },
@@ -19,7 +23,7 @@ export const figureColumns: { id: string; header: string; of: (figures: UsageFig
   { id: 'output', header: 'Output', of: (figures) => figures.outputTokens, shown: countOf },
   { id: 'cacheRead', header: 'Cache read', of: (figures) => figures.cacheReadTokens, shown: countOf },
   { id: 'cacheWritten', header: 'Cache written', of: (figures) => figures.cacheWrittenTokens, shown: countOf },
-  { id: 'cost', header: 'Cost', of: (figures) => figures.cost, shown: estimated },
+  { id: 'cost', header: 'Cost', of: (figures) => (hasNoPrice(figures) ? noPrice : figures.cost), shown: (cost) => (cost === noPrice ? noPrice : estimated(cost)) },
   { id: 'screenshots', header: 'Screenshots', of: (figures) => figures.screenshots, shown: countOf },
   { id: 'previewsOpened', header: 'Previews opened', of: (figures) => figures.previewsOpened, shown: countOf },
 ]

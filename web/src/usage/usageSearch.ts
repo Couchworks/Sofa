@@ -7,6 +7,8 @@ const breakdowns = [
   { value: 'agent', label: 'Agent', asked: 'Agent' },
   { value: 'runner', label: 'Runner', asked: 'Runner' },
   { value: 'team', label: 'Team', asked: 'Team', forAdminsOnly: true },
+  { value: 'vendor', label: 'Vendor', asked: 'Vendor' },
+  { value: 'model', label: 'Model', asked: 'Model' },
 ] as const satisfies { value: string; label: string; asked: UsageBreakdown; forAdminsOnly?: boolean }[]
 
 type BreakdownChoice = (typeof breakdowns)[number]['value']

@@ -43,6 +43,7 @@ builder.Services.AddHttpClient<RecordsContributions>(records =>
     records.Timeout = RecordsContributions.TakesAtMost;
 }).RemoveAllResilienceHandlers();
 builder.Services.AddOptions<WorkerOptions>().BindConfiguration(WorkerOptions.Section);
+builder.Services.AddOptions<PriceTable>().BindConfiguration(PriceTable.Section);
 builder.Services.AddSingleton<DockerWorkerContainers>();
 builder.Services.AddSingleton<DockerWorkerNetwork>();
 builder.Services.AddSingleton<DockerForwarders>();

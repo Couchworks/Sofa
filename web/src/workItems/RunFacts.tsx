@@ -1,13 +1,14 @@
 import { Link } from '@tanstack/react-router'
 import type { components } from '@/api/schema'
 import { momentOf } from '@/lib/moments'
+import { modelAndVendorOf } from './runModel'
 import { runStates } from './words'
 
 type RunDetails = components['schemas']['RunDetails']
 
-function modelOf({ vendor, model, reasoningEffort }: RunDetails) {
-  if (!model) return 'Chosen when it starts'
-  return `${model} from ${vendor ?? 'its vendor'}${reasoningEffort ? `, at ${reasoningEffort.toLowerCase()} effort` : ''}`
+function modelOf(run: RunDetails) {
+  if (!run.model) return 'Chosen when it starts'
+  return `${modelAndVendorOf(run)}${run.reasoningEffort ? `, at ${run.reasoningEffort.toLowerCase()} effort` : ''}`
 }
 
 type NamedRun = components['schemas']['NamedRun']

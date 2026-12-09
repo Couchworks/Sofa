@@ -26,4 +26,6 @@ public sealed record RunEnded(
     int Screenshots = 0,
     Guid? AgentId = null,
     Guid? RunnerId = null,
-    DateTimeOffset? EndedAt = null);
+    DateTimeOffset? EndedAt = null,
+    Vendor? Vendor = null,
+    string? Model = null);

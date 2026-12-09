@@ -12,7 +12,7 @@ const hiddenOnPhones = new Set(['duration', 'input', 'output', 'cacheRead', 'cac
 
 export function UsageTable({ usage, named }: { usage: NamedUsage; named: string }) {
   const columns = useMemo(() => usageColumns(named), [named])
-  const table = useTable({ features: usageTableFeatures, columns, data: [...usage.rows], getRowId: (row) => row.id ?? 'none' })
+  const table = useTable({ features: usageTableFeatures, columns, data: [...usage.rows], getRowId: (row) => row.id ?? row.name })
 
   return (
     <div className="overflow-hidden rounded-lg border">

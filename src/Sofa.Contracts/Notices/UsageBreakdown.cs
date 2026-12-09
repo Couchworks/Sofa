@@ -9,4 +9,6 @@ public enum UsageBreakdown
     Agent,
     Runner,
     Team,
+    Vendor,
+    Model,
 }

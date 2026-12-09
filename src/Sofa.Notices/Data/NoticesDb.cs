@@ -59,7 +59,8 @@ public sealed class NoticesDb(DbContextOptions<NoticesDb> options) : DbContext(o
             day.Property(d => d.KeptBy).HasConversion<string>().HasMaxLength(20);
             day.ComplexProperty(d => d.Figures);
             day.Property(d => d.Version).IsRowVersion();
-            day.HasIndex(d => new { d.WorkspaceId, d.KeptBy, d.SubjectId, d.Day }).IsUnique();
+            day.Property(d => d.SubjectName).HasMaxLength(100);
+            day.HasIndex(d => new { d.WorkspaceId, d.KeptBy, d.SubjectId, d.SubjectName, d.Day }).IsUnique();
             day.HasIndex(d => new { d.WorkspaceId, d.KeptBy, d.Day });
         });
 

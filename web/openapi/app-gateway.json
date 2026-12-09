@@ -8419,6 +8419,10 @@
             "items": {
               "$ref": "#/components/schemas/ModelTokens"
             }
+          },
+          "unpriced": {
+            "type": "boolean",
+            "default": false
           }
         }
       },
@@ -8909,7 +8913,9 @@
           "Project",
           "Agent",
           "Runner",
-          "Team"
+          "Team",
+          "Vendor",
+          "Model"
         ]
       },
       "UsageFigures": {
@@ -9006,6 +9012,15 @@
               "string"
             ],
             "format": "int32"
+          },
+          "runsWithoutPrice": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "integer",
+              "string"
+            ],
+            "format": "int32",
+            "default": 0
           }
         }
       },

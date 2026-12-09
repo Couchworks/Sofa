@@ -14,7 +14,7 @@ public sealed class UsageNames(FlowClient flow, ExecutionClient execution, Ident
     {
         var names = await NamesAsync(usage.By, workspaceId, cancellation);
         return new NamedUsage(usage.From, usage.To, usage.By,
-            [.. usage.Rows.Select(row => new NamedUsageRow(row.Id, NameOf(row.Id, names), row.Figures))], usage.Total);
+            [.. usage.Rows.Select(row => new NamedUsageRow(row.Id, row.Name ?? NameOf(row.Id, names), row.Figures))], usage.Total);
     }
 
     private static string NameOf(Guid? id, IReadOnlyDictionary<Guid, string> names) =>
@@ -26,6 +26,7 @@ public sealed class UsageNames(FlowClient flow, ExecutionClient execution, Ident
             UsageBreakdown.Project => (await flow.ProjectsOf(workspaceId, cancellation)).ToDictionary(project => project.Id, project => project.Key),
             UsageBreakdown.Agent => await AgentNamesAsync(workspaceId, cancellation),
             UsageBreakdown.Runner => (await execution.RunnersOf(workspaceId, cancellation)).ToDictionary(runner => runner.Id, runner => runner.Name),
+            UsageBreakdown.Vendor or UsageBreakdown.Model => new Dictionary<Guid, string>(),
             _ => (await identity.TeamsOfAsync(workspaceId, cancellation)).ToDictionary(team => team.Id, team => team.Name),
         };
 
