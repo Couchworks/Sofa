@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Sofa.Contracts.Flow;
 using Sofa.Contracts.Records;
 using Sofa.Records.Transcripts;
 
@@ -45,6 +46,19 @@ public class TranscriptRulesTests
 
         Assert.Equal("The key is [scrubbed]", entries[0].Text);
         Assert.Equal("""{"command":"echo [scrubbed]"}""", entries[1].ToolInput);
+    }
+
+    [Fact]
+    public void A_Codex_Runs_line_is_converted_as_Codex_writes_it_and_scrubbed_of_OpenAIs_keys_first()
+    {
+        var key = "sk-proj-" + new string('k', 40);
+        var converted = TranscriptRules.ScrubbedAndConverted(
+            $$$"""{"type":"item.completed","item":{"id":"item_3","type":"command_execution","command":"echo {{{key}}}","aggregated_output":"{{{key}}}\n","exit_code":0,"status":"completed"}}""",
+            vendor: Vendor.OpenAI);
+
+        var call = Assert.Single(TranscriptRules.EntriesOf(RunId, WorkspaceId, 1, converted, DateTimeOffset.UnixEpoch));
+
+        Assert.Equal(("Shell", """{"command":"echo [scrubbed]"}""", "[scrubbed]\n", 1), (call.ToolName, call.ToolInput, call.ToolResult, call.ToolResultLine));
     }
 
     [Fact]

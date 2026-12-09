@@ -16,6 +16,10 @@ public class SecretScrubbingTests
         "sk-ant-api03-" + new string('e', 40),
         "sk-ant-oat01-" + new string('f', 40),
         "sk-ant-ort01-" + new string('g', 40),
+        "sk-proj-" + new string('h', 40) + "_T3BlbkFJ" + new string('i', 20),
+        "sk-svcacct-" + new string('j', 40),
+        "sk-admin-" + new string('k', 40),
+        "sk-" + new string('l', 48),
         "AKIAIOSFODNN7EXAMPLE",
         "xoxb-1234567890-abcdefghij",
     ];
@@ -49,6 +53,21 @@ public class SecretScrubbingTests
     {
         Assert.Equal($"aws_secret_access_key = {SecretScrubbing.Scrubbed}",
             SecretScrubbing.ScrubText("aws_secret_access_key = wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY"));
+    }
+
+    [Fact]
+    public void A_ChatGPT_sign_ins_refresh_token_is_scrubbed_where_it_is_named()
+    {
+        Assert.Equal($"{{\"refresh_token\": \"{SecretScrubbing.Scrubbed}\", \"account_id\": \"acct-1\"}}",
+            SecretScrubbing.ScrubText("{\"refresh_token\": \"rt_abcdefghijklmnopqrstuvwxyz0123456789\", \"account_id\": \"acct-1\"}"));
+    }
+
+    [Fact]
+    public void Words_that_merely_hold_sk_are_left_alone()
+    {
+        const string text = "The task-runner-of-the-integration-suite and risk-assessment-of-every-change stay.";
+
+        Assert.Equal(text, SecretScrubbing.ScrubText(text));
     }
 
     [Fact]
