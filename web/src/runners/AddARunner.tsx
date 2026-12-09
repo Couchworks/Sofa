@@ -8,7 +8,7 @@ import { AddApiKeyRunner } from './AddApiKeyRunner'
 import { AddSubscriptionRunner } from './AddSubscriptionRunner'
 import type { Vendor } from '@/lib/levels'
 
-type Kind = 'subscription' | `${'own' | 'team'}${Vendor}Key`
+type Kind = `${Vendor}Subscription` | `${'own' | 'team'}${Vendor}Key`
 
 const keys: { value: Kind; label: string; vendor: Vendor; forTheTeam: boolean }[] = [
   { value: 'ownAnthropicKey', label: 'Your Anthropic API key', vendor: 'Anthropic', forTheTeam: false },
@@ -17,11 +17,17 @@ const keys: { value: Kind; label: string; vendor: Vendor; forTheTeam: boolean }[
   { value: 'teamOpenAIKey', label: "The Team's OpenAI API key", vendor: 'OpenAI', forTheTeam: true },
 ]
 
-const kinds = [{ value: 'subscription', label: 'Your Claude subscription', forTheTeam: false }, ...keys]
+const subscriptions: { value: Kind; label: string; vendor: Vendor; forTheTeam: false }[] = [
+  { value: 'AnthropicSubscription', label: 'Your Claude subscription', vendor: 'Anthropic', forTheTeam: false },
+  { value: 'OpenAISubscription', label: 'Your ChatGPT plan', vendor: 'OpenAI', forTheTeam: false },
+]
+
+const kinds = [...subscriptions, ...keys]
 
 export function AddARunner({ workspaceId, isAdmin }: { workspaceId: string; isAdmin: boolean }) {
-  const [kind, setKind] = useState<Kind>('subscription')
+  const [kind, setKind] = useState<Kind>('AnthropicSubscription')
   const key = keys.find((choice) => choice.value === kind)
+  const subscription = subscriptions.find((choice) => choice.value === kind)
 
   return (
     <Dialog>
@@ -41,7 +47,8 @@ export function AddARunner({ workspaceId, isAdmin }: { workspaceId: string; isAd
             onValueChange={(chosen) => setKind(chosen as Kind)}
           />
         </Field>
-        {key ? <AddApiKeyRunner key={key.value} workspaceId={workspaceId} vendor={key.vendor} forTheTeam={key.forTheTeam} /> : <AddSubscriptionRunner workspaceId={workspaceId} />}
+        {key && <AddApiKeyRunner key={key.value} workspaceId={workspaceId} vendor={key.vendor} forTheTeam={key.forTheTeam} />}
+        {subscription && <AddSubscriptionRunner key={subscription.value} workspaceId={workspaceId} vendor={subscription.vendor} />}
       </DialogContent>
     </Dialog>
   )

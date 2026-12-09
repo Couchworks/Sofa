@@ -234,6 +234,16 @@
     ]
   },
   {
+    "name": "runners-chatgpt-plan",
+    "path": "/runners",
+    "heading": "Runners",
+    "opens": [
+      { "role": "button", "name": "Add a Runner" },
+      { "role": "combobox", "name": "Which kind" },
+      { "role": "option", "name": "Your ChatGPT plan" }
+    ]
+  },
+  {
     "name": "admin-users",
     "path": "/admin/users",
     "heading": "Users"

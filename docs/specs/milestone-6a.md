@@ -17,6 +17,7 @@ This milestone makes Agents vendor-neutral and adds OpenAI's Codex as the second
 | 0099 | An OpenAI API key reaches the vendor through a forwarder Execution starts beside the Run, which swaps the Run's own secret for the key; the key never enters the Worker. A ChatGPT sign-in stays in its container, an accepted risk of its User's own Runner |
 | 0100 | Execution fills in the duration, turns, model and cost a vendor's agent doesn't report, the cost from a price table per model in its configuration |
 | 0101 | A Codex Run's container starts as root, clones, leaves the clone root's where nothing is pushed and hands it to `worker` where it is, and runs Codex as `worker` with no new privileges |
+| 0102 | A ChatGPT sign-in is checked by `codex login status` and the `last_refresh` of its `auth.json`, ending 30 days after it by Sofa's reckoning; its Runner runs one Run at once, fixed; the relay lets its Runs alone through to `chatgpt.com` and `auth.openai.com` |
 
 ## The demo
 

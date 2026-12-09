@@ -101,7 +101,7 @@ public class RunnerTests(SofaApp sofa)
         using var execution = new HttpClient { BaseAddress = sofa.AddressOf(SofaServices.Execution) };
         var docker = new DockerThatSignsIn("""{"loggedIn":true,"authMethod":"claude.ai","loginExpiresAt":"2026-12-24T10:00:00.000Z","email":"ada@example.com"}""");
 
-        var exitCode = await new RunnerSignIn(execution, docker, new StringWriter(), "sofa-worker")
+        var exitCode = await new RunnerSignIn(execution, docker, new StringWriter(), new WorkerImages("sofa-worker", "sofa-worker-codex"))
             .LoginAsync(runner.Id.ToString(), inATerminal: true, Cancellation);
         var signedIn = (await RunnersSeenByAsync(ada)).Single(r => r.Id == runner.Id);
 
@@ -110,6 +110,26 @@ public class RunnerTests(SofaApp sofa)
         Assert.True(signedIn.SignIn!.SignedIn);
         Assert.Equal(new DateTimeOffset(2026, 12, 24, 10, 0, 0, TimeSpan.Zero), signedIn.SignIn.EndsAt);
         Assert.NotNull(signedIn.SignIn.CheckedAt);
+    }
+
+    [Fact]
+    public async Task An_OpenAI_subscription_Runner_signed_in_with_sofa_runner_login_shows_until_when_from_its_last_refresh()
+    {
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        var runner = await AddAsync(ada, "subscription", new { name = "Ada's ChatGPT", vendor = "OpenAI" });
+        using var execution = new HttpClient { BaseAddress = sofa.AddressOf(SofaServices.Execution) };
+        var docker = new DockerThatSignsIn("""{"chatGpt":true,"lastRefresh":"2026-12-01T10:00:00.000000Z"}""");
+
+        var exitCode = await new RunnerSignIn(execution, docker, new StringWriter(), new WorkerImages("sofa-worker", "sofa-worker-codex"))
+            .LoginAsync(runner.Id.ToString(), inATerminal: true, Cancellation, Sofa.Contracts.Flow.Vendor.OpenAI);
+        var signedIn = (await RunnersSeenByAsync(ada)).Single(r => r.Id == runner.Id);
+
+        Assert.Equal(RunnerSignIn.Done, exitCode);
+        Assert.Equal(("OpenAI", 1), (runner.Vendor, runner.RunsAtOnce));
+        Assert.Contains(docker.Volumes, volume => volume == runner.WorkerVolume);
+        Assert.True(signedIn.SignIn!.SignedIn);
+        Assert.Equal(new DateTimeOffset(2026, 12, 1, 10, 0, 0, TimeSpan.Zero) + Sofa.Contracts.Execution.CodexLoginStatus.LastsUnrefreshedFor,
+            signedIn.SignIn.EndsAt);
     }
 
     [Fact]

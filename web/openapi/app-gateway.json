@@ -3851,7 +3851,7 @@
         "tags": [
           "RunnerEndpoints"
         ],
-        "summary": "Adds a personal Runner on the signed-in User's own subscription, signed in later on the box with `sofa runner login`.",
+        "summary": "Adds a personal Runner on the signed-in User's own subscription of a vendor, Anthropic unless it says, signed in later on the box with `sofa runner login`. An OpenAI one runs one Run at once.",
         "operationId": "AddSubscriptionRunner",
         "parameters": [
           {
@@ -6924,6 +6924,16 @@
               "string"
             ],
             "format": "int32"
+          },
+          "vendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
+            ]
           }
         }
       },
@@ -8452,7 +8462,8 @@
           "runsAtOnce",
           "hasApiKey",
           "workerVolume",
-          "signIn"
+          "signIn",
+          "runsAtOnceIsFixed"
         ],
         "type": "object",
         "properties": {
@@ -8498,6 +8509,9 @@
                 "$ref": "#/components/schemas/SubscriptionSignIn"
               }
             ]
+          },
+          "runsAtOnceIsFixed": {
+            "type": "boolean"
           }
         }
       },

@@ -73,6 +73,7 @@ Small things left behind by merged slices, waiting for a slice of their own or a
 - **Live updates on one App Gateway.** Live updates reach the App Gateway on its one queue, so several replicas need a SignalR backplane and a queue each (ADR 0053, from slice 10).
 - **A live connection outlives its access.** A live connection keeps the Workspace it was opened for until it reconnects, even once its User is removed or its token has expired (ADR 0053, from slice 10).
 - **A Transcript read again, not pushed.** The web client reads a running Run's Transcript again every three seconds rather than hearing each line (ADR 0053, from slice 10).
+- **An OpenAI sign-in's end is a guess.** Sofa reckons a ChatGPT sign-in ends 30 days after its last refresh, as OpenAI documents no end; one that lapses sooner still shows signed in, as `codex login status` only reads its file, and its next Run fails rather than being refused as *sign in again* (ADR 0102, from 6a's slice 3).
 - **A sign-in warning without a push.** A sign-in entering its last three days appears in the Inbox on the next read of it, not live, as nothing happens at that moment (from slice 10).
 - **A conflict worked out late.** Code asks GitHub whether a pull request merges six times, three seconds apart; a conflict GitHub takes longer to work out is noticed only at the next push to the main branch or to the pull request (ADR 0056, from milestone 1b).
 - **Who stopped a Run.** A Run a User stopped now reads "Stopped by a User", no longer naming who, since the Inbox showed a raw User id (from #12).

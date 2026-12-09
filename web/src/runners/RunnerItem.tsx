@@ -35,6 +35,7 @@ export function RunnerItem({ workspaceId, runner, running, budget }: { workspace
           {runner.name}
           <Badge variant="outline">{runner.owner.kind === 'Team' ? 'Team' : 'Personal'}</Badge>
           <Badge variant="outline">{runner.kind === 'Subscription' ? 'Subscription' : 'API key'}</Badge>
+          <Badge variant="outline">{runner.vendor}</Badge>
         </CardTitle>
         <CardDescription>{runner.kind === 'ApiKey' ? 'Its API key is saved, and never shown again.' : <SignInState runner={runner} />}</CardDescription>
       </CardHeader>
@@ -55,14 +56,18 @@ export function RunnerItem({ workspaceId, runner, running, budget }: { workspace
             <code className="bg-muted rounded px-2 py-1 font-mono text-xs break-all">{signInCommand(runner.id)}</code>
           </div>
         )}
-        <form className="flex items-end gap-2" onSubmit={limit}>
-          <Field id={`${id}-runs-at-once`} label="Runs at once" className="flex flex-col gap-1">
-            <Input type="number" min={1} className="w-24" {...form.register('runsAtOnce')} />
-          </Field>
-          <Button type="submit" variant="outline" disabled={Number(runsAtOnce) === runner.runsAtOnce || limiting.isPending}>
-            Save
-          </Button>
-        </form>
+        {runner.runsAtOnceIsFixed ? (
+          <p className="text-muted-foreground text-sm">It runs one Run at once: its sign-in’s refresh token rotates, so two at once could sign it out.</p>
+        ) : (
+          <form className="flex items-end gap-2" onSubmit={limit}>
+            <Field id={`${id}-runs-at-once`} label="Runs at once" className="flex flex-col gap-1">
+              <Input type="number" min={1} className="w-24" {...form.register('runsAtOnce')} />
+            </Field>
+            <Button type="submit" variant="outline" disabled={Number(runsAtOnce) === runner.runsAtOnce || limiting.isPending}>
+              Save
+            </Button>
+          </form>
+        )}
         {limiting.isError && (
           <p role="alert" className="text-destructive text-sm">
             {problemOf(limiting.error, 'The limit couldn’t be changed.')}

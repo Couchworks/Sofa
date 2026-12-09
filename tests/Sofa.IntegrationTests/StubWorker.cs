@@ -9,6 +9,8 @@ public static class StubWorker
 
     public const decimal CostOfARun = 0.0123m;
 
+    public static readonly DateTimeOffset ChatGptLastRefreshed = new(2026, 12, 1, 10, 0, 0, TimeSpan.Zero);
+
     private static readonly ConcurrentBag<string> VolumesMade = [];
 
     public static TestRuns.Figures Figures(string model, bool atApiPrices) =>
@@ -31,6 +33,17 @@ public static class StubWorker
         if (exitCode != 0)
         {
             throw new InvalidOperationException($"Couldn't sign the stub in on {volume}: {output}");
+        }
+    }
+
+    public static async Task SignInToChatGptOnTheVolumeAsync(string volume, CancellationToken cancellation)
+    {
+        VolumesMade.Add(volume);
+        var (exitCode, output) = await Docker.RunAsync(
+            ["run", "--rm", "--volume", $"{volume}:/codex", Image, "codex", "sign-in-on-the-volume", ChatGptLastRefreshed.ToString("O")], cancellation);
+        if (exitCode != 0)
+        {
+            throw new InvalidOperationException($"Couldn't sign the stub of Codex in on {volume}: {output}");
         }
     }
 

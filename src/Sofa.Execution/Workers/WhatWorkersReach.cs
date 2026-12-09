@@ -36,6 +36,13 @@ public static class WhatWorkersReach
         _ => throw new ArgumentOutOfRangeException(nameof(vendor), vendor, "Sofa knows no such vendor."),
     };
 
+    public static IReadOnlyList<string> SignInOf(Vendor vendor) => vendor switch
+    {
+        Vendor.Anthropic => [],
+        Vendor.OpenAI => ["chatgpt.com", "auth.openai.com"],
+        _ => throw new ArgumentOutOfRangeException(nameof(vendor), vendor, "Sofa knows no such vendor."),
+    };
+
     public static IReadOnlyList<string> Hosts =>
         [.. Enum.GetValues<Vendor>().SelectMany(ApiOf), .. GitHub];
 }

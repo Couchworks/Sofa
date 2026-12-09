@@ -18,6 +18,16 @@ const subscription = {
   hasApiKey: false,
   workerVolume: 'sofa-worker-0195e7a0-0000-7000-8000-0000000000aa',
   signIn: { signedIn: true, endsAt: '2026-12-24T10:00:00Z', checkedAt: '2026-11-27T12:00:00Z' },
+  runsAtOnceIsFixed: false,
+}
+const chatGptPlan = {
+  ...subscription,
+  id: '0195e7a0-0000-7000-8000-0000000000cc',
+  name: "Ada's ChatGPT",
+  vendor: 'OpenAI',
+  runsAtOnce: 1,
+  workerVolume: 'sofa-worker-0195e7a0-0000-7000-8000-0000000000cc',
+  runsAtOnceIsFixed: true,
 }
 const teamKey = {
   id: '0195e7a0-0000-7000-8000-0000000000bb',
@@ -29,6 +39,7 @@ const teamKey = {
   hasApiKey: true,
   workerVolume: null,
   signIn: null,
+  runsAtOnceIsFixed: false,
 }
 
 async function toAdd(kind: string) {
@@ -114,10 +125,38 @@ test('adding a subscription Runner shows the command to sign it in', async () =>
   renderAt('/runners')
 
   await toAdd('Your Claude subscription')
-  fireEvent.change(await screen.findByLabelText('Name', { selector: '#subscription-name' }), { target: { value: "Ada's Max" } })
+  fireEvent.change(await screen.findByLabelText('Name', { selector: '#anthropic-subscription-name' }), { target: { value: "Ada's Max" } })
   fireEvent.click(screen.getByRole('button', { name: 'Add subscription Runner' }))
 
   expect(await screen.findByText(`sofa runner login ${subscription.id}`)).toBeDefined()
+})
+
+test('adding a ChatGPT plan names OpenAI, says device code login must be on, and shows the command to sign it in', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${runners}`]: { body: [] },
+    [`POST ${runners}/subscription`]: { status: 201, body: { ...chatGptPlan, signIn: { signedIn: false, endsAt: null, checkedAt: null } } },
+  })
+  renderAt('/runners')
+
+  await toAdd('Your ChatGPT plan')
+  expect(await screen.findByText(/device code login on in ChatGPT’s security settings/)).toBeDefined()
+  fireEvent.change(await screen.findByLabelText('Name', { selector: '#openai-subscription-name' }), { target: { value: "Ada's ChatGPT" } })
+  fireEvent.click(screen.getByRole('button', { name: 'Add subscription Runner' }))
+
+  expect(await bodySent(requests, 'POST')).toEqual({ name: "Ada's ChatGPT", runsAtOnce: null, vendor: 'OpenAI' })
+  expect(await screen.findByText(`sofa runner login ${chatGptPlan.id}`)).toBeDefined()
+})
+
+test('a Runner whose limit is fixed says it runs one Run at once, and why, with no limit to change', async () => {
+  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${runners}`]: { body: [chatGptPlan, subscription] } })
+  renderAt('/runners')
+
+  const fixed = (await screen.findByText("Ada's ChatGPT")).closest('[data-slot=card]') as HTMLElement
+  expect(within(fixed).getByText(/its sign-in’s refresh token rotates/)).toBeDefined()
+  expect(within(fixed).queryByLabelText('Runs at once')).toBeNull()
+  const changeable = screen.getByText("Ada's Max").closest('[data-slot=card]') as HTMLElement
+  expect(within(changeable).getByLabelText('Runs at once')).toBeDefined()
 })
 
 test('a subscription whose sign-in ends within three days warns to sign it in again', async () => {
@@ -158,7 +197,7 @@ test('a User who is no Admin is offered no Team API key to add', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Add a Runner' }))
 
   const kinds = await optionsOf(await screen.findByLabelText('Which kind'))
-  expect(kinds).toEqual(['Your Claude subscription', 'Your Anthropic API key', 'Your OpenAI API key'])
+  expect(kinds).toEqual(['Your Claude subscription', 'Your ChatGPT plan', 'Your Anthropic API key', 'Your OpenAI API key'])
 })
 
 test('a Runner with a monthly budget shows what it spent of it this month, and one without shows none', async () => {

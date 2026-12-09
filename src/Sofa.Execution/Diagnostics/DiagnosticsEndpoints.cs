@@ -39,7 +39,7 @@ public static class DiagnosticsEndpoints
             Kind = RunnerKind.Subscription,
             Vendor = toAdd.Vendor,
             OwnerUserId = toAdd.UserId,
-            RunsAtOnce = RunnerLimits.DefaultRunsAtOnce,
+            RunsAtOnce = RunnerLimits.DefaultRunsAtOnceOf(RunnerKind.Subscription, toAdd.Vendor),
             WorkerVolume = RunnerRules.WorkerVolumeOf(runnerId),
             CreatedAt = time.GetUtcNow(),
         };

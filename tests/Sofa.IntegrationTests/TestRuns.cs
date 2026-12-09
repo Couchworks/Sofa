@@ -151,7 +151,8 @@ public sealed class TestRuns(SofaApp sofa)
     }
 
     public sealed record Runner(
-        Guid Id, string Name, string Kind, string Vendor, Owner Owner, int RunsAtOnce, bool HasApiKey, string? WorkerVolume, SignIn? SignIn);
+        Guid Id, string Name, string Kind, string Vendor, Owner Owner, int RunsAtOnce, bool HasApiKey, string? WorkerVolume, SignIn? SignIn,
+        bool RunsAtOnceIsFixed = false);
 
     public sealed record Owner(string Kind, Guid Id);
 

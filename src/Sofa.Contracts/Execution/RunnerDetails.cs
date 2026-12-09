@@ -11,4 +11,5 @@ public sealed record RunnerDetails(
     int RunsAtOnce,
     bool HasApiKey,
     string? WorkerVolume,
-    SubscriptionSignIn? SignIn);
+    SubscriptionSignIn? SignIn,
+    bool RunsAtOnceIsFixed);

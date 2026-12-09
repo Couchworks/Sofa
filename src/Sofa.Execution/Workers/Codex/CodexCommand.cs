@@ -26,6 +26,9 @@ public static class CodexCommand
           git config --file {{GitConfiguration}} safe.directory '*'
           chmod 644 {{GitConfiguration}}
         fi
+        if [ "${SOFA_CHECK_SIGN_IN:-}" = yes ]; then
+        {{CodexLoginStatus.Script}}
+        fi
         mkdir -p {{Home}}/rules
         printf '%s\n' "$SOFA_CODEX_CONFIG" > {{Home}}/config.toml
         printf '%s\n' "$SOFA_CODEX_RULES" > {{Home}}/rules/sofa.rules
@@ -47,12 +50,13 @@ public static class CodexCommand
     public static WorkerContainerSpec For(
         Run run, Runner runner, RunSecrets secrets, WorkerPlacement placement, WorkerOptions options, RunsForwarder? forwarder)
     {
-        if (runner.Kind == RunnerKind.Subscription)
+        var onAChatGptPlan = runner.Kind == RunnerKind.Subscription;
+        if (onAChatGptPlan && (forwarder is not null || secrets.ApiKey is not null))
         {
-            throw new InvalidOperationException("Sofa doesn't run Codex on a ChatGPT plan yet; an OpenAI API key Runner runs it.");
+            throw new InvalidOperationException("Codex on a ChatGPT plan spends its volume's sign-in, never an API key or a forwarder.");
         }
 
-        if (forwarder is null)
+        if (!onAChatGptPlan && forwarder is null)
         {
             throw new InvalidOperationException("Codex reaches OpenAI on an API key only through its Run's forwarder, which holds the key.");
         }
@@ -62,14 +66,22 @@ public static class CodexCommand
         environment["CODEX_HOME"] = Home;
         environment["SOFA_CODEX_CONFIG"] = CodexConfiguration.For(
             WorkerCommand.ModelOf(run), run.ReasoningEffort?.ToString().ToLowerInvariant(), run.Sandbox, clonesWritable,
-            new Uri(placement.AgentGateway, SofaTools.McpPath), forwarder.Address);
+            new Uri(placement.AgentGateway, SofaTools.McpPath), forwarder?.Address);
         environment["SOFA_CODEX_RULES"] = CodexConfiguration.Rules;
         environment["SOFA_CLONE_WRITABLE"] = clonesWritable ? "yes" : "no";
-        environment[CodexConfiguration.ForwarderSecretVariable] = forwarder.Secret;
+        if (onAChatGptPlan)
+        {
+            environment["SOFA_CHECK_SIGN_IN"] = "yes";
+        }
+        else
+        {
+            environment[CodexConfiguration.ForwarderSecretVariable] = forwarder!.Secret;
+        }
+
         return new WorkerContainerSpec(
             WorkerCommand.ContainerNameOf(run.Id),
             options.CodexImage,
-            null,
+            onAChatGptPlan ? new WorkerVolume(runner.WorkerVolume!, Home) : null,
             environment,
             ["sh", "-c", Script, "sofa-run"],
             new Dictionary<string, string> { [WorkerCommand.RunLabel] = run.Id.ToString() },

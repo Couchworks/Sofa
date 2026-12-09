@@ -75,6 +75,7 @@ jobs:
               Sofa.IntegrationTests.RunTests
               Sofa.IntegrationTests.SandboxTests
               Sofa.IntegrationTests.CodexTests
+              Sofa.IntegrationTests.ChatGptPlanTests
               Sofa.IntegrationTests.RunToolTests
               Sofa.IntegrationTests.KnowledgeTests
               Sofa.IntegrationTests.ProposalTests
