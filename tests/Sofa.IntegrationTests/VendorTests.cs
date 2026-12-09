@@ -1,6 +1,5 @@
 using System.Net;
 using System.Net.Http.Json;
-using Sofa.Contracts;
 
 namespace Sofa.IntegrationTests;
 
@@ -14,8 +13,8 @@ public class VendorTests(SofaApp sofa)
     public async Task An_unpinned_Run_takes_the_Projects_second_vendor_when_its_User_has_no_Runner_of_the_first_and_keeps_the_model_it_got()
     {
         var (vin, vinId) = await _runs.UserOfNoTeamAsync(FakeGitHub.Vin);
-        var runner = await StubRunnerAsync(vinId, "Vin's ChatGPT", "OpenAI");
-        await StubWorker.SignInOnTheVolumeAsync(runner.WorkerVolume!, Cancellation);
+        var runner = await _runs.AddRunnerAsync(vin, "api-key",
+            new { name = "Vin's OpenAI key", apiKey = $"sk-proj-vin-{Guid.NewGuid():N}", forTheTeam = false, vendor = "OpenAI" });
 
         var runId = await _runs.StartAsync(vinId, "Triage");
         var run = await _runs.UntilAsync(vin, runId, r => r.State == "Finished");
@@ -23,7 +22,7 @@ public class VendorTests(SofaApp sofa)
 
         Assert.Equal(runner.Id, run.RunnerId);
         Assert.Equal(("Easy", null, "OpenAI", "gpt-6.1-terra", "Low"), (run.Level, run.PinnedVendor, run.Vendor, run.Model, run.ReasoningEffort));
-        Assert.Contains("started on gpt-6.1-terra.", start);
+        Assert.Contains("Codex started on gpt-6.1-terra.", start);
     }
 
     [Fact]
@@ -67,17 +66,6 @@ public class VendorTests(SofaApp sofa)
         Assert.Equal(HttpStatusCode.OK, raised.StatusCode);
         Assert.Contains(new MappedModel("OpenAI", "Hard", "gpt-6.2-astra", "High"), afterwards);
         Assert.Contains(new MappedModel("Anthropic", "Hard", "opus", null), afterwards);
-    }
-
-    private async Task<TestRuns.Runner> StubRunnerAsync(Guid userId, string name, string vendor)
-    {
-        using var execution = sofa.CreateHttpClient(SofaServices.Execution);
-        using var added = await execution.PostAsJsonAsync("/diagnostics/stub-runners",
-            new { workspaceId = (await sofa.SetUp).FirstUser.WorkspaceId, userId, name, vendor }, Cancellation);
-        Assert.Equal(HttpStatusCode.Created, added.StatusCode);
-        var runner = (await added.Content.ReadFromJsonAsync<TestRuns.Runner>(Cancellation))!;
-        StubWorker.WillMake(runner.WorkerVolume!);
-        return runner;
     }
 
     private async Task<List<MappedModel>> MappingAsync(WebClientSignIn user)
