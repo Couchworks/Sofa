@@ -7,7 +7,7 @@ import { runColumns, runTableFeatures } from './runColumns'
 
 type NamedRun = components['schemas']['NamedRun']
 
-const hiddenOnPhones = new Set(['cost', 'tokens', 'runner', 'when'])
+const hiddenOnPhones = new Set(['cost', 'tokens', 'model', 'runner', 'when'])
 
 export function RunsTable({ runs }: { runs: NamedRun[] }) {
   const table = useTable({ features: runTableFeatures, columns: runColumns, data: runs, getRowId: (named) => named.run.id })

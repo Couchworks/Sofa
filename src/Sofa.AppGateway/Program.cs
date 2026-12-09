@@ -34,6 +34,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<ConfigureAgent>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<ConfigurePhase>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<SetPackageHosts>().ToRabbitQueue(SofaServices.Flow);
+    options.PublishMessage<SetVendorOrder>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<SetPreviewEnvironment>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<SetKnowledge>().ToRabbitQueue(SofaServices.Flow);
     options.PublishMessage<RegisterAgentAgain>().ToRabbitQueue(SofaServices.Flow);
@@ -61,6 +62,7 @@ builder.AddSofaMessaging(SofaServices.AppGateway, options =>
     options.PublishMessage<CreateRunner>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<CreateTeamRunner>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<LimitRunsAtOnce>().ToRabbitQueue(SofaServices.Execution);
+    options.PublishMessage<MapLevel>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<StopRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<RetryRun>().ToRabbitQueue(SofaServices.Execution);
     options.PublishMessage<AcceptProposal>().ToRabbitQueue(SofaServices.Knowledge);
@@ -128,13 +130,15 @@ app.MapAdminsOnly()
     .MapGitHubAppApi()
     .MapWorkspaceUsers()
     .MapTeams()
-    .MapProjectsForAdmins();
+    .MapProjectsForAdmins()
+    .MapLevelMappingForAdmins();
 app.MapUsersOfTheWorkspaceOnly()
     .MapProjects()
     .MapWorkItems()
     .MapPullRequests()
     .MapRunners()
     .MapRunnerBudgets()
+    .MapLevelMapping()
     .MapRuns()
     .MapWorkItemFigures()
     .MapProposals()

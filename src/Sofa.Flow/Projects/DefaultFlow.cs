@@ -212,32 +212,32 @@ public static class DefaultFlow
 
     private sealed class DefaultAgents(Guid projectId, Guid workspaceId, Guid ownedByTeamId, DateTimeOffset now)
     {
-        public Agent Triager() => For(AgentRole.Triager, AgentModels.Haiku, TriagerInstructions);
+        public Agent Triager() => For(AgentRole.Triager, Level.Easy, TriagerInstructions);
 
-        public Agent Lead() => For(AgentRole.Lead, AgentModels.Opus, LeadInstructions);
+        public Agent Lead() => For(AgentRole.Lead, Level.Hard, LeadInstructions);
 
-        public Agent Builder() => For(AgentRole.Builder, AgentModels.Opus, BuilderInstructions);
+        public Agent Builder() => For(AgentRole.Builder, Level.Hard, BuilderInstructions);
 
-        public Agent Integrator() => For(AgentRole.Integrator, AgentModels.Sonnet, IntegratorInstructions);
+        public Agent Integrator() => For(AgentRole.Integrator, Level.Medium, IntegratorInstructions);
 
-        public Agent Showcaser() => For(AgentRole.Showcaser, AgentModels.Sonnet, ShowcaserInstructions);
+        public Agent Showcaser() => For(AgentRole.Showcaser, Level.Medium, ShowcaserInstructions);
 
         public IReadOnlyList<Agent> Planners() =>
         [
-            For(AgentRole.Planner, AgentModels.Sonnet, SimplestPlannerInstructions, "Simplest Planner"),
-            For(AgentRole.Planner, AgentModels.Opus, RobustPlannerInstructions, "Robust Planner"),
-            For(AgentRole.Planner, AgentModels.Opus, ExperiencePlannerInstructions, "Experience Planner"),
+            For(AgentRole.Planner, Level.Medium, SimplestPlannerInstructions, "Simplest Planner"),
+            For(AgentRole.Planner, Level.Hard, RobustPlannerInstructions, "Robust Planner"),
+            For(AgentRole.Planner, Level.Hard, ExperiencePlannerInstructions, "Experience Planner"),
         ];
 
         public (IReadOnlyList<Agent> InReviewsPanel, Agent ForAProjectToAdd) Reviewers() =>
         (
             [
-                For(AgentRole.Reviewer, AgentModels.Opus, CorrectnessReviewerInstructions, "Correctness Reviewer"),
-                For(AgentRole.Reviewer, AgentModels.Sonnet, StandardsReviewerInstructions, "Standards Reviewer"),
+                For(AgentRole.Reviewer, Level.Hard, CorrectnessReviewerInstructions, "Correctness Reviewer"),
+                For(AgentRole.Reviewer, Level.Medium, StandardsReviewerInstructions, "Standards Reviewer"),
             ],
-            For(AgentRole.Reviewer, AgentModels.Opus, SecurityReviewerInstructions, "Security Reviewer"));
+            For(AgentRole.Reviewer, Level.Hard, SecurityReviewerInstructions, "Security Reviewer"));
 
-        private Agent For(AgentRole role, string model, string instructions, string? name = null) => new()
+        private Agent For(AgentRole role, Level level, string instructions, string? name = null) => new()
         {
             Id = Guid.CreateVersion7(),
             WorkspaceId = workspaceId,
@@ -246,8 +246,7 @@ public static class DefaultFlow
             OwnerTeamId = ownedByTeamId,
             Role = role,
             Instructions = instructions,
-            Vendor = Vendor.Anthropic,
-            Model = model,
+            Level = level,
             CreatedAt = now,
         };
     }

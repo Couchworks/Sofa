@@ -34,6 +34,7 @@ refused_as_expected code "${conventions[@]}" code "$planted/src" "$planted/web/s
 refused_as_expected commits "${conventions[@]}" commits < "$planted/commits.txt"
 refused_as_expected branches branches
 refused_as_expected comments node web/conventions/comments.ts "$planted/web/src"
+refused_as_expected vendors node web/conventions/vendors.ts "$planted/web/src"
 refused_as_expected components web/node_modules/.bin/oxlint --format github -c web/.oxlintrc.json "$planted/web/src"
 refused_as_expected clones node web/conventions/clones.ts "$planted/clones/src/Sofa.Flow" "$planted/clones/src/Sofa.Code"
 

@@ -65,6 +65,19 @@ export const runColumns = column.columns([
     header: 'Tokens',
     cell: ({ row: { original: { run } } }) => (run.figures ? <span className="tabular-nums">{tokenCountOf(tokensOf(run.figures))}</span> : '—'),
   }),
+  column.display({
+    id: 'model',
+    header: 'Model',
+    cell: ({ row: { original: { run } } }) =>
+      run.model ? (
+        <span className="flex flex-col">
+          <span className="font-mono text-xs break-all">{run.model}</span>
+          <span className="text-muted-foreground text-xs">{run.vendor}</span>
+        </span>
+      ) : (
+        <span className="text-muted-foreground">Not started</span>
+      ),
+  }),
   column.display({ id: 'runner', header: 'Runner', cell: ({ row }) => row.original.runnerName ?? '—' }),
   column.display({
     id: 'when',

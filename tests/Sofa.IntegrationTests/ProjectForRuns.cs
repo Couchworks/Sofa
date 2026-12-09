@@ -35,5 +35,5 @@ public sealed record ProjectForRuns(string Key, IReadOnlyList<ProjectForRuns.Age
             return until(project) ? project : null;
         });
 
-    public sealed record Agent(Guid Id, string Name, string Role, string Model, string Registration, string? RegistrationRefusedBecause);
+    public sealed record Agent(Guid Id, string Name, string Role, string Level, string Registration, string? RegistrationRefusedBecause);
 }

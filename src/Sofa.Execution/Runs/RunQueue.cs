@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Sofa.Contracts.Execution;
 using Sofa.Execution.Data;
+using Sofa.Execution.Levels;
 using Sofa.Execution.Workers;
 
 namespace Sofa.Execution.Runs;
@@ -89,6 +90,12 @@ public sealed class RunQueue(
             teams[delegating] = await identity.TeamsOfAsync(delegating.DelegatingUserId, delegating.WorkspaceId, cancellation);
         }
 
+        var mappings = new Dictionary<Guid, IReadOnlyList<MappedModel>>();
+        foreach (var workspaceId in workspaces)
+        {
+            mappings[workspaceId] = await db.MappingOfAsync(workspaceId, cancellation);
+        }
+
         var plan = RunQueueRules.Plan(waiting, runners, run => teams[(run.DelegatingUserId, run.WorkspaceId)], runningOn);
         foreach (var run in waiting.Where(run => plan.WaitingBecause.TryGetValue(run.Id, out var why) && run.Why != why))
         {
@@ -97,11 +104,12 @@ public sealed class RunQueue(
 
         foreach (var (run, runner) in plan.ToStart)
         {
-            var (started, changed) = await changes.ChangeAsync(run.Id, (r, now) => r.StartOn(runner.Id, now), cancellation);
+            var model = LevelMapping.For(mappings[run.WorkspaceId], runner.Vendor, run.Level);
+            var (started, changed) = await changes.ChangeAsync(run.Id, (r, now) => r.StartOn(runner.Id, model, now), cancellation);
             if (changed)
             {
-                logger.LogInformation("Run {RunId} of Agent {AgentId} starts on {Kind} Runner {RunnerId}",
-                    run.Id, run.AgentId, runner.Kind, runner.Id);
+                logger.LogInformation("Run {RunId} of Agent {AgentId} starts on {Kind} Runner {RunnerId}, {Vendor}'s {Model} for {Level}",
+                    run.Id, run.AgentId, runner.Kind, runner.Id, model.Vendor, model.Model, run.Level);
                 runs.Launch(started!, runner);
             }
         }

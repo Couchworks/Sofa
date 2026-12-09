@@ -3,6 +3,13 @@ import type { components } from '@/api/schema'
 import { momentOf } from '@/lib/moments'
 import { runStates } from './words'
 
+type RunDetails = components['schemas']['RunDetails']
+
+function modelOf({ vendor, model, reasoningEffort }: RunDetails) {
+  if (!model) return 'Chosen when it starts'
+  return `${model} from ${vendor ?? 'its vendor'}${reasoningEffort ? `, at ${reasoningEffort.toLowerCase()} effort` : ''}`
+}
+
 type NamedRun = components['schemas']['NamedRun']
 
 export function RunFacts({ named }: { named: NamedRun }) {
@@ -10,7 +17,8 @@ export function RunFacts({ named }: { named: NamedRun }) {
   const facts: [string, React.ReactNode][] = [
     ['State', runStates[run.state]],
     ...(run.why ? [['Why', run.why] as [string, React.ReactNode]] : []),
-    ['Model', run.model],
+    ['Level', run.pinnedVendor ? `${run.level}, pinned to ${run.pinnedVendor}` : run.level],
+    ['Model', modelOf(run)],
     ['Sandbox', run.sandbox],
     ['Runner', named.runnerName ?? (run.runnerId ? 'a Runner you can’t see' : 'none yet')],
     ['Attempt', `${String(run.attempt)}, ${String(run.retriesLeft)} retries left`],

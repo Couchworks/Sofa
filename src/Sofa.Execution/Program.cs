@@ -3,6 +3,7 @@ using Npgsql;
 using Sofa.Contracts;
 using Sofa.Execution.Data;
 using Sofa.Execution.Diagnostics;
+using Sofa.Execution.Levels;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 using Sofa.Execution.Workers;
@@ -61,6 +62,7 @@ app.UseExceptionHandler();
 app.MapDefaultEndpoints();
 app.MapRunners();
 app.MapRuns();
+app.MapLevelMapping();
 
 if (app.Environment.IsDevelopment())
 {

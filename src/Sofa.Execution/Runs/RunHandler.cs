@@ -23,8 +23,8 @@ public static class RunHandler
 
         var run = Run.From(command, time.GetUtcNow());
         await changes.QueueAsync(run, cancellation);
-        logger.LogInformation("Run {RunId} of Agent {AgentId} on {Model} waits for a Runner of User {UserId}, at Priority {Priority}",
-            run.Id, run.AgentId, run.Model, run.DelegatingUserId, run.Priority);
+        logger.LogInformation("Run {RunId} of Agent {AgentId} at {Level} waits for a Runner of User {UserId} of {Vendors}, at Priority {Priority}",
+            run.Id, run.AgentId, run.Level, run.DelegatingUserId, run.PinnedVendor?.ToString() ?? string.Join(", ", run.VendorOrder), run.Priority);
     }
 
     public static async Task<RunAnswer> Handle(

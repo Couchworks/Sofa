@@ -39,7 +39,7 @@ for (const look of looks) {
     await page.getByRole('heading', { level: 1, name: heading }).waitFor()
     await page.waitForFunction(() => !document.querySelector('[data-slot=skeleton]'))
     if (opens) await open(page, opens)
-    const height = await page.evaluate(() => document.documentElement.scrollHeight)
+    const height = opens ? look.viewport.height : await page.evaluate(() => document.documentElement.scrollHeight)
     await page.setViewportSize({ width: look.viewport.width, height: Math.max(height, look.viewport.height) })
     await page.screenshot({ path: join(out, `${name}-${look.name}.png`), timeout: 120_000 })
     await page.setViewportSize(look.viewport)
@@ -65,8 +65,13 @@ async function open(page: Page, { role, name }: Opener) {
   const opener = page.getByRole(role, { name, exact: true })
   if (!(await opener.isVisible())) await page.getByRole('button', { name: 'Show or hide the navigation' }).click()
   await opener.click()
-  await page.locator('[role=dialog], [role=listbox]').last().waitFor()
-  await page.waitForFunction(() => document.getAnimations().every((animation) => animation.playState === 'finished'))
+  const opened = page.locator('[role=dialog], [role=listbox]').filter({ visible: true }).last()
+  await opened.waitFor()
+  await opened.evaluate((element) => new Promise<void>((shown) => {
+    const isOpaque = () => getComputedStyle(element).opacity === '1' && document.getAnimations().every((animation) => animation.playState === 'finished')
+    const check = () => (isOpaque() ? shown() : requestAnimationFrame(check))
+    check()
+  }))
 }
 
 function signedInAs(address: string) {

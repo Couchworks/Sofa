@@ -13,7 +13,7 @@ public class WorkItemTextTests
     private static readonly RequestRef Issue = new("acme/demo", 12, "https://github.com/acme/demo/issues/12");
 
     private static RunDetails RunIn(PhaseName phase) => new(
-        Guid.NewGuid(), WorkspaceId, Guid.NewGuid(), Guid.NewGuid(), phase, Guid.NewGuid(), "opus", Sandbox.ReadOnly, Guid.NewGuid(),
+        Guid.NewGuid(), WorkspaceId, Guid.NewGuid(), Guid.NewGuid(), phase, Guid.NewGuid(), Level.Hard, null, Vendor.Anthropic, "opus", null, Sandbox.ReadOnly, Guid.NewGuid(),
         Priority.None, RunState.Running, null, null, Guid.NewGuid(), 1, 2, null, null, false, null, null, Asked, Asked, null);
 
     private static WorkItemDetails WorkItem(params QuestionDetails[] questions) => new(

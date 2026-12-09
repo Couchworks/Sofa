@@ -175,17 +175,13 @@ public class RunTests(SofaApp sofa)
     [Fact]
     public async Task A_Run_of_a_delegating_User_with_no_Runner_and_no_Team_waits_saying_why_and_is_listed_among_the_waiting_Runs()
     {
-        var (lu, luId) = await UserOfTheirOwnAsync(FakeGitHub.Lu);
-        var team = (await sofa.SetUp).FirstUser.TeamId;
-        using var ada = await sofa.AdaSignedInAsync(Cancellation);
-        using var removed = await ada.SendAsync(HttpMethod.Delete, $"{await WorkspaceApiAsync()}/teams/{team}/users/{luId}", null, Cancellation);
-        removed.EnsureSuccessStatusCode();
+        var (lu, luId) = await _runs.UserOfNoTeamAsync(FakeGitHub.Lu);
 
         var runId = await StartTestRunAsync(luId, "Triage");
         var waiting = await RunUntilAsync(lu, runId, r => r.Why is not null);
 
         Assert.Equal("Waiting", waiting.State);
-        Assert.Contains("no Anthropic Runner of their own", waiting.Why);
+        Assert.Contains("no Runner of Anthropic or OpenAI, the vendors in its Project's order", waiting.Why);
         Assert.Contains(await RunsListedAsync(lu, "?state=Waiting&state=Running"), named => named.Run.Id == runId && named.Run.Brief is null);
         var finished = await RunsListedAsync(lu, "?state=Finished");
         Assert.DoesNotContain(finished, named => named.Run.Id == runId);

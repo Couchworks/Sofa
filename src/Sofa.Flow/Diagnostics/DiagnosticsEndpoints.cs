@@ -78,8 +78,9 @@ public static class DiagnosticsEndpoints
             WorkItemId: workItem?.Id ?? Guid.CreateVersion7(),
             phase.Name,
             agent.Id,
-            agent.Vendor,
-            agent.Model,
+            agent.Level,
+            agent.PinnedVendor,
+            project.VendorOrder,
             phase.Sandbox,
             toStart.DelegatingUserId,
             toStart.Priority ?? Priority.None,
@@ -90,6 +91,6 @@ public static class DiagnosticsEndpoints
         await outbox.SendAsync(run);
         await outbox.SaveChangesAndFlushMessagesAsync(cancellation);
         return Results.Accepted($"/runs/{run.RunId}",
-            new TestRunStarted(run.RunId, agent.Id, agent.Model, phase.Sandbox, workItem?.Id, workItem?.Key));
+            new TestRunStarted(run.RunId, agent.Id, agent.Level, phase.Sandbox, workItem?.Id, workItem?.Key));
     }
 }

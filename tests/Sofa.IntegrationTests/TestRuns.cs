@@ -14,6 +14,16 @@ public sealed class TestRuns(SofaApp sofa)
         return (await sofa.SignedInWithGitHubAsync(account, Cancellation), userId);
     }
 
+    public async Task<(WebClientSignIn User, Guid UserId)> UserOfNoTeamAsync(GitHubAccountOnFake account)
+    {
+        var (user, userId) = await UserOfTheirOwnAsync(account);
+        var team = (await sofa.SetUp).FirstUser.TeamId;
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var removed = await ada.SendAsync(HttpMethod.Delete, $"{await WorkspaceApiAsync()}/teams/{team}/users/{userId}", null, Cancellation);
+        removed.EnsureSuccessStatusCode();
+        return (user, userId);
+    }
+
     public async Task<Guid> StartAsync(
         Guid delegatingUserId, string phase, string? task = null, int? retryLimit = null, string? projectKey = null, string? previewAddress = null)
     {
@@ -109,7 +119,12 @@ public sealed class TestRuns(SofaApp sofa)
         DateTimeOffset? StartedAt,
         DateTimeOffset? EndedAt,
         Figures? Figures = null,
-        Guid? AgentId = null);
+        Guid? AgentId = null,
+        string? Level = null,
+        string? PinnedVendor = null,
+        string? Vendor = null,
+        string? Model = null,
+        string? ReasoningEffort = null);
 
     public sealed record Figures(int Turns, long DurationMs, decimal Cost, bool AtApiPrices, List<ModelTokens> Models);
 

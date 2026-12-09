@@ -77,8 +77,8 @@ public sealed class TestFlows(SofaApp sofa, string repository = TestProjects.Dem
         {
             role = agent.GetProperty("role").GetString(),
             instructions,
-            vendor = agent.GetProperty("vendor").GetString(),
-            model = agent.GetProperty("model").GetString(),
+            level = agent.GetProperty("level").GetString(),
+            pinnedVendor = agent.GetProperty("pinnedVendor").GetString(),
         }, Cancellation);
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
     }

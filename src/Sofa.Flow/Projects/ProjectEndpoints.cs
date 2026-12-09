@@ -43,10 +43,10 @@ public static class ProjectEndpoints
             p.Name == PhaseName.Review ? p.FixRounds : null)).ToList();
         var agents = (await db.Agents.AsNoTracking().Where(a => a.ProjectId == project.Id).ToListAsync(cancellation))
             .OrderBy(a => a.Role).ThenBy(a => a.Name)
-            .Select(a => new AgentDetails(a.Id, a.Name, a.Role, a.Instructions, a.Vendor, a.Model, a.Registration, a.RegistrationRefusedBecause))
+            .Select(a => new AgentDetails(a.Id, a.Name, a.Role, a.Instructions, a.Level, a.PinnedVendor, a.Registration, a.RegistrationRefusedBecause))
             .ToList();
 
-        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phaseDetails, agents, project.PackageHosts,
+        return new ProjectDetails(project.Id, project.Key, project.Name, project.Requests, project.Code, phaseDetails, agents, project.PackageHosts, project.VendorOrder,
             project.PreviewEnvironment, project.ValidationMode, project.Knowledge);
     }
 }

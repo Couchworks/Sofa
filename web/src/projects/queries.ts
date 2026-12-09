@@ -57,6 +57,11 @@ export function useChangingTheValidationMode() {
   return api.useMutation('put', `${projectApi}/validation-mode`, { onSuccess: confirming('Validation mode saved.', () => invalidate(isAboutProjects)) })
 }
 
+export function useChangingTheVendorOrder() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${projectApi}/vendor-order`, { onSuccess: confirming('Vendor order saved.', () => invalidate(isAboutProjects)) })
+}
+
 export function useChangingAnAgent() {
   const invalidate = useInvalidation()
   return api.useMutation('put', `${projectApi}/agents/{agentId}`, { onSuccess: confirming('Agent saved.', () => invalidate(isAboutProjects)) })

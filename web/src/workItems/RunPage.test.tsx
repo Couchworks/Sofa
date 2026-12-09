@@ -116,3 +116,26 @@ test('a stopped Run says it kept no figures', async () => {
   expect(within(spent).getByText('No figures: Claude Code ended this Run without its result.')).toBeDefined()
   expect(within(spent).queryByText(/≈/)).toBeNull()
 })
+
+test('a Run’s page names its Level, the vendor and model it started on and its effort, and a waiting one that its model comes when it starts', async () => {
+  const started = runDetails('run-openai', { level: 'Easy', pinnedVendor: 'OpenAI', vendor: 'OpenAI', model: 'gpt-6.1-terra', reasoningEffort: 'Low' })
+  const waiting = runDetails('run-waiting', { state: 'Waiting', why: 'Every Runner it may spend is at its limit.', vendor: null, model: null, startedAt: null, endedAt: null, outcome: null })
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${api}/runs/run-openai`]: { body: named(started) },
+    [`GET ${api}/runs/run-openai/transcript`]: { body: { runId: 'run-openai', readUpToLine: 0, entries: [] } },
+    [`GET ${api}/runs/run-waiting`]: { body: named(waiting) },
+    [`GET ${api}/runs/run-waiting/transcript`]: { body: { runId: 'run-waiting', readUpToLine: 0, entries: [] } },
+  })
+
+  const { unmount } = renderAt('/runs/run-openai')
+  const about = await screen.findByLabelText('About the Run')
+  expect(within(about).getByText('Easy, pinned to OpenAI')).toBeDefined()
+  expect(within(about).getByText('gpt-6.1-terra from OpenAI, at low effort')).toBeDefined()
+  unmount()
+
+  renderAt('/runs/run-waiting')
+  const aboutWaiting = await screen.findByLabelText('About the Run')
+  expect(within(aboutWaiting).getByText('Hard')).toBeDefined()
+  expect(within(aboutWaiting).getByText('Chosen when it starts')).toBeDefined()
+})

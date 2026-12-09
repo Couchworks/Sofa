@@ -10,7 +10,7 @@ public class OnlyWhileTheRunRunsTests
     private static readonly RunTokenHolder Holder = new(Guid.NewGuid(), Guid.NewGuid(), "Lead", Guid.NewGuid());
 
     private static RunDetails RunIn(RunState state, Guid? agentId = null) => new(
-        Holder.RunId, Holder.WorkspaceId, Guid.NewGuid(), Guid.NewGuid(), PhaseName.Spec, agentId ?? Holder.AgentId, "opus", Sandbox.ReadOnly,
+        Holder.RunId, Holder.WorkspaceId, Guid.NewGuid(), Guid.NewGuid(), PhaseName.Spec, agentId ?? Holder.AgentId, Level.Hard, null, Vendor.Anthropic, "opus", null, Sandbox.ReadOnly,
         Guid.NewGuid(), Priority.None, state, null, null, Guid.NewGuid(), 1, 2, null, null, false, null, null, DateTimeOffset.UnixEpoch, null, null);
 
     [Fact]

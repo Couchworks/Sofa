@@ -9,6 +9,7 @@ public sealed record ProjectDetails(
     IReadOnlyList<PhaseDetails> Phases,
     IReadOnlyList<AgentDetails> Agents,
     IReadOnlyList<string> PackageHosts,
+    IReadOnlyList<Vendor> VendorOrder,
     string? PreviewEnvironment = null,
     ValidationMode ValidationMode = ValidationMode.Gated,
     KnowledgeBinding? Knowledge = null);

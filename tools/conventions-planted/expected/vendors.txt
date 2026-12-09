@@ -1,0 +1,1 @@
+::error file=tools/conventions-planted/web/src/agents/AgentLevel.tsx,line=2::tools/conventions-planted/web/src/agents/AgentLevel.tsx:2 names Opus: say the Level, and leave vendors and models to the Runner, mapping and Run components

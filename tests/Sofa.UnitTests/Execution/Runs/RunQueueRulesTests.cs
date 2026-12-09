@@ -11,13 +11,14 @@ public class RunQueueRulesTests
     private static readonly Guid Ada = Guid.NewGuid();
     private static readonly Guid Engines = Guid.NewGuid();
 
-    private static Runner RunnerOf(Run run, RunnerKind kind, Guid? userId = null, Guid? teamId = null, int runsAtOnce = 1, int createdMinutesAgo = 0) => new()
+    private static Runner RunnerOf(
+        Run run, RunnerKind kind, Guid? userId = null, Guid? teamId = null, int runsAtOnce = 1, int createdMinutesAgo = 0, Vendor vendor = Vendor.Anthropic) => new()
     {
         Id = Guid.NewGuid(),
         WorkspaceId = run.WorkspaceId,
         Name = $"{kind} of {(userId is null ? "the Team" : "Ada")}",
         Kind = kind,
-        Vendor = Vendor.Anthropic,
+        Vendor = vendor,
         OwnerUserId = userId,
         OwnerTeamId = teamId,
         RunsAtOnce = runsAtOnce,
@@ -92,7 +93,74 @@ public class RunQueueRulesTests
 
         var choice = Choose(run, [someoneElses]);
 
-        Assert.Contains("no Anthropic Runner of their own", Assert.IsType<RunnerChoice.Wait>(choice).Why);
+        Assert.Equal(
+            "Its delegating User has no Runner of Anthropic or OpenAI, the vendors in its Project's order, and no Team of theirs has one either.",
+            Assert.IsType<RunnerChoice.Wait>(choice).Why);
+    }
+
+    [Fact]
+    public void An_unpinned_Run_takes_the_first_vendor_in_its_Projects_order()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada);
+        var anthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Ada);
+        var openAi = RunnerOf(run, RunnerKind.ApiKey, userId: Ada, vendor: Vendor.OpenAI, createdMinutesAgo: 60);
+
+        Assert.Equal(new RunnerChoice.Spend(anthropic), Choose(run, [openAi, anthropic]));
+    }
+
+    [Fact]
+    public void An_unpinned_Run_follows_an_order_that_puts_OpenAI_first()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada, vendorOrder: [Vendor.OpenAI, Vendor.Anthropic]);
+        var anthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Ada, createdMinutesAgo: 60);
+        var openAi = RunnerOf(run, RunnerKind.ApiKey, userId: Ada, vendor: Vendor.OpenAI);
+
+        Assert.Equal(new RunnerChoice.Spend(openAi), Choose(run, [anthropic, openAi]));
+    }
+
+    [Fact]
+    public void An_unpinned_Run_takes_the_second_vendor_when_its_User_may_spend_no_Runner_of_the_first()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada);
+        var someoneElsesAnthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Guid.NewGuid());
+        var teamsOpenAi = RunnerOf(run, RunnerKind.ApiKey, teamId: Engines, vendor: Vendor.OpenAI);
+
+        Assert.Equal(new RunnerChoice.Spend(teamsOpenAi), Choose(run, [someoneElsesAnthropic, teamsOpenAi]));
+    }
+
+    [Fact]
+    public void An_unpinned_Run_waits_for_its_vendors_Runner_at_its_limit_rather_than_move_to_the_next_vendor()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada);
+        var anthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Ada);
+        var openAi = RunnerOf(run, RunnerKind.ApiKey, userId: Ada, vendor: Vendor.OpenAI);
+
+        var choice = Choose(run, [anthropic, openAi], new() { [anthropic.Id] = 1 });
+
+        Assert.Contains("at its limit", Assert.IsType<RunnerChoice.Wait>(choice).Why);
+    }
+
+    [Fact]
+    public void A_pinned_Run_spends_only_its_vendor_and_waits_for_one_saying_which()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada, pinnedVendor: Vendor.OpenAI);
+        var anthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Ada);
+
+        var choice = Choose(run, [anthropic]);
+
+        Assert.Equal(
+            "It is pinned to OpenAI, and its delegating User has no OpenAI Runner of their own, and no Team of theirs has one either.",
+            Assert.IsType<RunnerChoice.Wait>(choice).Why);
+    }
+
+    [Fact]
+    public void A_pinned_Run_spends_a_Runner_of_its_vendor_even_one_last_in_the_order()
+    {
+        var run = RunTests.Waiting(delegatingUserId: Ada, pinnedVendor: Vendor.OpenAI);
+        var anthropic = RunnerOf(run, RunnerKind.ApiKey, userId: Ada);
+        var openAi = RunnerOf(run, RunnerKind.ApiKey, teamId: Engines, vendor: Vendor.OpenAI);
+
+        Assert.Equal(new RunnerChoice.Spend(openAi), Choose(run, [anthropic, openAi]));
     }
 
     [Fact]

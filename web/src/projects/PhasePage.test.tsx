@@ -9,16 +9,16 @@ import { theDefaultFlowWithItsPlanBy, theDemo } from '@/test/projects'
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
 const registered = { registration: 'Registered', registrationRefusedBecause: null, vendor: 'Anthropic' }
-const agent = (id: string, name: string, role: string, model = 'opus') => ({ id, name, role, model, instructions: `${name}'s brief.`, ...registered })
+const agent = (id: string, name: string, role: string, level = 'Hard') => ({ id, name, role, level, pinnedVendor: null, instructions: `${name}'s brief.`, ...registered })
 const agents = [
-  agent('a1', 'Triager', 'Triager', 'haiku'),
+  agent('a1', 'Triager', 'Triager', 'Easy'),
   agent('a2', 'Lead', 'Lead'),
   agent('a3', 'Builder', 'Builder'),
-  agent('p1', 'Simplest Planner', 'Planner', 'sonnet'),
+  agent('p1', 'Simplest Planner', 'Planner', 'Medium'),
   agent('p2', 'Robust Planner', 'Planner'),
   agent('p3', 'Experience Planner', 'Planner'),
   agent('r1', 'Correctness Reviewer', 'Reviewer'),
-  agent('r2', 'Standards Reviewer', 'Reviewer', 'sonnet'),
+  agent('r2', 'Standards Reviewer', 'Reviewer', 'Medium'),
   agent('r3', 'Security Reviewer', 'Reviewer'),
 ]
 const demo = {

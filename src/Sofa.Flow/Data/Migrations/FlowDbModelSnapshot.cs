@@ -17,7 +17,7 @@ partial class FlowDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261206115112_KeepTheKnowledgeBinding";
+    public override string LastMigrationId => "20261209123001_NameAnAgentsLevelAndAProjectsVendorOrder";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -45,11 +45,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20000)")
                     .HasColumnName("instructions");
 
-                b.Property<string>("Model")
+                b.Property<string>("Level")
                     .IsRequired()
-                    .HasMaxLength(100)
-                    .HasColumnType("character varying(100)")
-                    .HasColumnName("model");
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("level");
 
                 b.Property<string>("Name")
                     .IsRequired()
@@ -60,6 +60,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                 b.Property<Guid>("OwnerTeamId")
                     .HasColumnType("uuid")
                     .HasColumnName("owner_team_id");
+
+                b.Property<string>("PinnedVendor")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("pinned_vendor");
 
                 b.Property<Guid>("ProjectId")
                     .HasColumnType("uuid")
@@ -81,12 +86,6 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("role");
-
-                b.Property<string>("Vendor")
-                    .IsRequired()
-                    .HasMaxLength(20)
-                    .HasColumnType("character varying(20)")
-                    .HasColumnName("vendor");
 
                 b.Property<Guid>("WorkspaceId")
                     .HasColumnType("uuid")
@@ -261,6 +260,11 @@ partial class FlowDbModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(20)")
                     .HasDefaultValue("Gated")
                     .HasColumnName("validation_mode");
+
+                b.PrimitiveCollection<string[]>("VendorOrderNamed")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("vendor_order");
 
                 b.Property<Guid>("WorkspaceId")
                     .HasColumnType("uuid")

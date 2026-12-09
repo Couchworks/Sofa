@@ -26,6 +26,10 @@ public sealed class Project
 
     public List<string> PackageHosts { get; set; } = [];
 
+    public List<Vendor> VendorOrderNamed { get; set; } = [];
+
+    public IReadOnlyList<Vendor> VendorOrder => ProjectRules.VendorOrderOf(VendorOrderNamed);
+
     public string? PreviewEnvironment { get; set; }
 
     public ValidationMode ValidationMode { get; set; } = ValidationMode.Gated;

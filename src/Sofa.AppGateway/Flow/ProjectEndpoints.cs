@@ -21,7 +21,7 @@ public static class ProjectEndpoints
 
         workspace.MapPut("/projects/{key}/agents/{agentId:guid}", ConfigureAgent)
             .WithName("ConfigureAgent")
-            .WithSummary("Changes an Agent's role, instructions, vendor and model.")
+            .WithSummary("Changes an Agent's role, instructions and Level, and the vendor it is pinned to, if any.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status404NotFound);
 
@@ -54,7 +54,7 @@ public static class ProjectEndpoints
         IMessageBus bus,
         CancellationToken cancellation) =>
         await ProjectChanges.ChangeAsync(
-            new ConfigureAgent(user.WorkspaceId, key, agentId, agent.Role, agent.Instructions ?? "", agent.Vendor, agent.Model ?? ""),
+            new ConfigureAgent(user.WorkspaceId, key, agentId, agent.Role, agent.Instructions ?? "", agent.Level, agent.PinnedVendor),
             user.WorkspaceId, key, flow, bus, cancellation);
 
     private static async Task<Results<Ok<ProjectDetails>, ProblemHttpResult>> RegisterAgentAgain(

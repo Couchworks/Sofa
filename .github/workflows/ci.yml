@@ -96,6 +96,7 @@ jobs:
               Sofa.IntegrationTests.StartupTests
               Sofa.IntegrationTests.TeamTests
               Sofa.IntegrationTests.UsageTests
+              Sofa.IntegrationTests.VendorTests
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -159,6 +160,11 @@ jobs:
         if: success() || failure()
         working-directory: web
         run: npm run lint:comments
+
+      - name: No vendor or model named outside the Runner, mapping and Run components
+        if: success() || failure()
+        working-directory: web
+        run: npm run lint:vendors
 
       - name: No clone within a project
         if: success() || failure()

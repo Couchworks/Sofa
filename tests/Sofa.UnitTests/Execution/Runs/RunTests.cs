@@ -9,16 +9,25 @@ public class RunTests
 {
     private static readonly DateTimeOffset Now = new(2026, 11, 27, 12, 0, 0, TimeSpan.Zero);
 
+    public static readonly MappedModel Haiku = new(Vendor.Anthropic, Level.Easy, "haiku", ReasoningEffort: null);
+
     public static Run Waiting(
-        int retryLimit = 2, Priority priority = Priority.None, DateTimeOffset? queuedAt = null, Guid? delegatingUserId = null, Guid? workspaceId = null) =>
+        int retryLimit = 2,
+        Priority priority = Priority.None,
+        DateTimeOffset? queuedAt = null,
+        Guid? delegatingUserId = null,
+        Guid? workspaceId = null,
+        Vendor? pinnedVendor = null,
+        IReadOnlyList<Vendor>? vendorOrder = null) =>
         Run.From(new StartRun(
-            Guid.NewGuid(), workspaceId ?? Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Triage, Guid.NewGuid(), Vendor.Anthropic, "haiku",
-            Sandbox.ReadOnly, delegatingUserId ?? Guid.NewGuid(), priority, "Write a haiku.", retryLimit), queuedAt ?? Now);
+            Guid.NewGuid(), workspaceId ?? Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Triage, Guid.NewGuid(), Level.Easy, pinnedVendor,
+            vendorOrder ?? [Vendor.Anthropic, Vendor.OpenAI], Sandbox.ReadOnly, delegatingUserId ?? Guid.NewGuid(), priority, "Write a haiku.", retryLimit),
+            queuedAt ?? Now);
 
     private static Run Running(int retryLimit = 2)
     {
         var run = Waiting(retryLimit);
-        run.StartOn(Guid.NewGuid(), Now);
+        run.StartOn(Guid.NewGuid(), Haiku, Now);
         return run;
     }
 
@@ -70,7 +79,7 @@ public class RunTests
 
         Assert.Equal((RunState.Waiting, 2, 1, failed.Id), (retry.State, retry.Attempt, retry.RetriesLeft, retry.RetryOf));
         Assert.Equal((retry.Id, false), (failed.RetriedBy, failed.WaitsForRetry));
-        Assert.Equal((failed.Brief, failed.AgentId, failed.Model, failed.WorkItemId), (retry.Brief, retry.AgentId, retry.Model, retry.WorkItemId));
+        Assert.Equal((failed.Brief, failed.AgentId, failed.Level, failed.WorkItemId), (retry.Brief, retry.AgentId, retry.Level, retry.WorkItemId));
         Assert.Null(failed.RetryOnItsOwn(Guid.NewGuid(), Now));
     }
 
@@ -130,9 +139,42 @@ public class RunTests
 
         Assert.True(run.WaitBecause("no Runner"));
         Assert.False(run.WaitBecause("no Runner"));
-        Assert.True(run.StartOn(Guid.NewGuid(), Now));
+        Assert.True(run.StartOn(Guid.NewGuid(), Haiku, Now));
         Assert.Null(run.Why);
-        Assert.False(run.StartOn(Guid.NewGuid(), Now));
+        Assert.False(run.StartOn(Guid.NewGuid(), Haiku, Now));
+    }
+
+    [Fact]
+    public void A_Run_keeps_the_vendor_model_and_effort_it_started_with_and_shows_them_beside_its_Level()
+    {
+        var run = Waiting(pinnedVendor: Vendor.OpenAI);
+        var mapped = new MappedModel(Vendor.OpenAI, Level.Easy, "gpt-6.1-terra", ReasoningEffort.Low);
+
+        run.StartOn(Guid.NewGuid(), mapped, Now);
+
+        Assert.Equal((Level.Easy, Vendor.OpenAI, Vendor.OpenAI, "gpt-6.1-terra", ReasoningEffort.Low),
+            (run.Details.Level, run.Details.PinnedVendor, run.Details.Vendor, run.Details.Model, run.Details.ReasoningEffort));
+    }
+
+    [Fact]
+    public void A_waiting_Run_names_no_vendor_or_model_yet()
+    {
+        var run = Waiting();
+
+        Assert.Equal((null, null), (run.Details.Vendor, run.Details.Model));
+    }
+
+    [Fact]
+    public void A_retry_keeps_the_Level_pin_and_order_and_takes_its_model_again_when_it_starts()
+    {
+        var run = Waiting(pinnedVendor: Vendor.OpenAI, vendorOrder: [Vendor.OpenAI, Vendor.Anthropic]);
+        run.StartOn(Guid.NewGuid(), new MappedModel(Vendor.OpenAI, Level.Easy, "gpt-6.1-terra", ReasoningEffort.Low), Now);
+        run.Fail("lost its container", Now);
+
+        var retry = run.RetryOnItsOwn(Guid.NewGuid(), Now)!;
+
+        Assert.Equal((Level.Easy, Vendor.OpenAI, null, null), (retry.Level, retry.PinnedVendor, retry.Vendor, retry.Model));
+        Assert.Equal([Vendor.OpenAI, Vendor.Anthropic], retry.VendorOrder);
     }
 
     [Fact]
@@ -151,7 +193,7 @@ public class RunTests
     {
         var runnerId = Guid.NewGuid();
         var ran = Waiting();
-        ran.StartOn(runnerId, Now);
+        ran.StartOn(runnerId, Haiku, Now);
         ran.Stop("Stopped by a User", Now.AddMinutes(3));
         var neverRan = Waiting();
         neverRan.Stop("Stopped by a User", Now);
@@ -167,7 +209,7 @@ public class RunTests
     public void A_Run_with_no_Brief_or_a_retry_limit_out_of_range_is_not_queued(string brief, int retryLimit)
     {
         var start = new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Triage, Guid.NewGuid(),
-            Vendor.Anthropic, "haiku", Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, brief, retryLimit);
+            Level.Easy, null, [Vendor.Anthropic], Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, brief, retryLimit);
 
         Assert.NotNull(RunRules.ProblemWith(start));
     }
@@ -176,9 +218,9 @@ public class RunTests
     public void A_Run_and_its_retry_keep_the_package_hosts_its_Project_listed()
     {
         var run = Run.From(new StartRun(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(), Vendor.Anthropic, "haiku",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(), Level.Easy, null, [Vendor.Anthropic],
             Sandbox.OwnBranch, Guid.NewGuid(), Priority.None, "Build it.", 2, PackageHosts: ["pkgs.example.com"]), Now);
-        run.StartOn(Guid.NewGuid(), Now);
+        run.StartOn(Guid.NewGuid(), Haiku, Now);
         run.Fail("lost its container", Now);
 
         var retry = run.RetryOnItsOwn(Guid.NewGuid(), Now);
@@ -191,9 +233,9 @@ public class RunTests
     public void A_Run_keeps_the_step_of_the_Pattern_it_was_started_in_and_its_retry_too()
     {
         var comment = Run.From(new StartRun(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(), Vendor.Anthropic, "sonnet",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(), Level.Medium, null, [Vendor.Anthropic],
             Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Comment on the plan.", 2, Step: PatternStep.Comment), Now);
-        comment.StartOn(Guid.NewGuid(), Now);
+        comment.StartOn(Guid.NewGuid(), Haiku, Now);
         comment.Fail("Its container ended.", Now);
 
         Assert.Equal(PatternStep.Comment, comment.Step);
@@ -203,9 +245,9 @@ public class RunTests
     private static Run RunningIn(PatternStep step, IReadOnlyList<int>? findingsToSettle = null)
     {
         var run = Run.From(new StartRun(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Review, Guid.NewGuid(), Vendor.Anthropic, "opus",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Review, Guid.NewGuid(), Level.Hard, null, [Vendor.Anthropic],
             Sandbox.ReadOnlyOnItsBranch, Guid.NewGuid(), Priority.None, "Review it.", 2, "DEMO-1", Step: step, FindingsToSettle: findingsToSettle), Now);
-        run.StartOn(Guid.NewGuid(), Now);
+        run.StartOn(Guid.NewGuid(), Haiku, Now);
         return run;
     }
 
@@ -241,13 +283,13 @@ public class RunTests
     public void A_Run_of_a_Project_keeping_Knowledge_says_what_it_proposed_its_Project_and_Work_Item_when_it_ends_and_its_retry_keeps_Knowledge_too()
     {
         var start = new StartRun(
-            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Spec, Guid.NewGuid(), Vendor.Anthropic, "opus",
+            Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Spec, Guid.NewGuid(), Level.Hard, null, [Vendor.Anthropic],
             Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Write the spec.", 2, "WEB-18", KeepsKnowledge: true);
         var spec = Run.From(start, Now);
         var failing = Run.From(start with { RunId = Guid.NewGuid() }, Now);
         var proposals = new Proposals(Terms: [Contracts.Knowledge.ProposalRulesTests.SavedFilter]);
-        spec.StartOn(Guid.NewGuid(), Now);
-        failing.StartOn(Guid.NewGuid(), Now);
+        spec.StartOn(Guid.NewGuid(), Haiku, Now);
+        failing.StartOn(Guid.NewGuid(), Haiku, Now);
         failing.Fail("Its container ended.", Now);
 
         spec.Finish("specified", Now, proposals: proposals);

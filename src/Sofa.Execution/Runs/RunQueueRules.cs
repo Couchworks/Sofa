@@ -1,4 +1,5 @@
 using Sofa.Contracts.Execution;
+using Sofa.Contracts.Flow;
 using Sofa.Execution.Runners;
 
 namespace Sofa.Execution.Runs;
@@ -8,10 +9,10 @@ public static class RunQueueRules
     public static IEnumerable<Run> InTurn(IEnumerable<Run> waiting) =>
         waiting.OrderBy(run => run.Priority).ThenBy(run => run.QueuedAt).ThenBy(run => run.Id);
 
-    public static IReadOnlyList<Runner> RunnersItMaySpend(
-        Run run, IEnumerable<Runner> runners, IReadOnlyCollection<Guid> delegatingUsersTeams)
+    private static IReadOnlyList<Runner> RunnersItMaySpend(
+        Run run, Vendor vendor, IEnumerable<Runner> runners, IReadOnlyCollection<Guid> delegatingUsersTeams)
     {
-        var ofTheVendor = runners.Where(runner => runner.WorkspaceId == run.WorkspaceId && runner.Vendor == run.Vendor).ToList();
+        var ofTheVendor = runners.Where(runner => runner.WorkspaceId == run.WorkspaceId && runner.Vendor == vendor).ToList();
         var personal = ofTheVendor
             .Where(runner => runner.OwnerUserId == run.DelegatingUserId)
             .OrderBy(runner => runner.Kind != RunnerKind.Subscription)
@@ -31,11 +32,17 @@ public static class RunQueueRules
         IReadOnlyCollection<Guid> delegatingUsersTeams,
         IReadOnlyDictionary<Guid, int> runningOn)
     {
-        var maySpend = RunnersItMaySpend(run, runners, delegatingUsersTeams);
+        var inTheWorkspace = runners.ToList();
+        var vendors = run.PinnedVendor is { } pinned ? [pinned] : run.VendorOrder;
+        var maySpend = vendors
+            .Select(vendor => RunnersItMaySpend(run, vendor, inTheWorkspace, delegatingUsersTeams))
+            .FirstOrDefault(ofTheVendor => ofTheVendor.Count > 0) ?? [];
         if (maySpend.Count == 0)
         {
-            return new RunnerChoice.Wait(
-                $"Its delegating User has no {run.Vendor} Runner of their own, and no Team of theirs has one either.");
+            return new RunnerChoice.Wait(run.PinnedVendor is { } vendor
+                ? $"It is pinned to {vendor}, and its delegating User has no {vendor} Runner of their own, and no Team of theirs has one either."
+                : $"Its delegating User has no Runner of {string.Join(" or ", run.VendorOrder)}, the vendors in its Project's order, "
+                  + "and no Team of theirs has one either.");
         }
 
         foreach (var runner in maySpend)
@@ -47,7 +54,7 @@ public static class RunQueueRules
         }
 
         var atTheirLimit = string.Join(", ", maySpend.Select(runner => $"{runner.Name} runs {runner.RunsAtOnce} at once"));
-        return new RunnerChoice.Wait($"Every Runner it may spend is at its limit: {atTheirLimit}.");
+        return new RunnerChoice.Wait($"Every {maySpend[0].Vendor} Runner it may spend is at its limit: {atTheirLimit}.");
     }
 
     public static QueuePlan Plan(
