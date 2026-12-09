@@ -65,7 +65,7 @@ async function open(page: Page, { role, name }: Opener) {
   const opener = page.getByRole(role, { name, exact: true })
   if (!(await opener.isVisible())) await page.getByRole('button', { name: 'Show or hide the navigation' }).click()
   await opener.click()
-  const opened = page.locator('[role=dialog], [role=listbox]').last()
+  const opened = page.locator('[role=dialog], [role=listbox]').filter({ visible: true }).last()
   await opened.waitFor()
   await opened.evaluate((element) => new Promise<void>((shown) => {
     const isOpaque = () => getComputedStyle(element).opacity === '1' && document.getAnimations().every((animation) => animation.playState === 'finished')
