@@ -3924,7 +3924,7 @@
         "tags": [
           "RunnerEndpoints"
         ],
-        "summary": "Adds a Runner on an API key, personal or, for an Admin, the Team's. The key is never returned.",
+        "summary": "Adds a Runner on an API key of a vendor, Anthropic unless it says, personal or, for an Admin, the Team's. The key is never returned.",
         "operationId": "AddApiKeyRunner",
         "parameters": [
           {
@@ -6837,6 +6837,16 @@
           },
           "forTheTeam": {
             "type": "boolean"
+          },
+          "vendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
+            ]
           }
         }
       },

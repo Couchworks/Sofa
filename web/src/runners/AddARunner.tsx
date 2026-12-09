@@ -6,17 +6,22 @@ import { buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle, DialogTrigger } from '@/components/ui/dialog'
 import { AddApiKeyRunner } from './AddApiKeyRunner'
 import { AddSubscriptionRunner } from './AddSubscriptionRunner'
+import type { Vendor } from '@/lib/levels'
 
-type Kind = 'subscription' | 'apiKey' | 'teamApiKey'
+type Kind = 'subscription' | `${'own' | 'team'}${Vendor}Key`
 
-const kinds: { value: Kind; label: string }[] = [
-  { value: 'subscription', label: 'Your Claude subscription' },
-  { value: 'apiKey', label: 'Your Anthropic API key' },
-  { value: 'teamApiKey', label: "The Team's Anthropic API key" },
+const keys: { value: Kind; label: string; vendor: Vendor; forTheTeam: boolean }[] = [
+  { value: 'ownAnthropicKey', label: 'Your Anthropic API key', vendor: 'Anthropic', forTheTeam: false },
+  { value: 'teamAnthropicKey', label: "The Team's Anthropic API key", vendor: 'Anthropic', forTheTeam: true },
+  { value: 'ownOpenAIKey', label: 'Your OpenAI API key', vendor: 'OpenAI', forTheTeam: false },
+  { value: 'teamOpenAIKey', label: "The Team's OpenAI API key", vendor: 'OpenAI', forTheTeam: true },
 ]
+
+const kinds = [{ value: 'subscription', label: 'Your Claude subscription', forTheTeam: false }, ...keys]
 
 export function AddARunner({ workspaceId, isAdmin }: { workspaceId: string; isAdmin: boolean }) {
   const [kind, setKind] = useState<Kind>('subscription')
+  const key = keys.find((choice) => choice.value === kind)
 
   return (
     <Dialog>
@@ -30,11 +35,13 @@ export function AddARunner({ workspaceId, isAdmin }: { workspaceId: string; isAd
           <DialogDescription>A set of credentials Sofa may start Runs with.</DialogDescription>
         </DialogHeader>
         <Field id="runner-kind" label="Which kind">
-          <Dropdown options={isAdmin ? kinds : kinds.filter((choice) => choice.value !== 'teamApiKey')} value={kind} onValueChange={(chosen) => setKind(chosen as Kind)} />
+          <Dropdown
+            options={kinds.filter((choice) => isAdmin || !choice.forTheTeam).map(({ value, label }) => ({ value, label }))}
+            value={kind}
+            onValueChange={(chosen) => setKind(chosen as Kind)}
+          />
         </Field>
-        {kind === 'subscription' && <AddSubscriptionRunner workspaceId={workspaceId} />}
-        {kind === 'apiKey' && <AddApiKeyRunner workspaceId={workspaceId} forTheTeam={false} />}
-        {kind === 'teamApiKey' && <AddApiKeyRunner workspaceId={workspaceId} forTheTeam />}
+        {key ? <AddApiKeyRunner key={key.value} workspaceId={workspaceId} vendor={key.vendor} forTheTeam={key.forTheTeam} /> : <AddSubscriptionRunner workspaceId={workspaceId} />}
       </DialogContent>
     </Dialog>
   )

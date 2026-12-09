@@ -781,7 +781,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Adds a Runner on an API key, personal or, for an Admin, the Team's. The key is never returned. */
+        /** Adds a Runner on an API key of a vendor, Anthropic unless it says, personal or, for an Admin, the Team's. The key is never returned. */
         post: operations["AddApiKeyRunner"];
         delete?: never;
         options?: never;
@@ -1433,6 +1433,7 @@ export interface components {
             /** Format: int32 */
             runsAtOnce: null | number | string;
             forTheTeam: boolean;
+            vendor?: null | components["schemas"]["Vendor"];
         };
         NewGitHubApp: {
             organisation: null | string;
