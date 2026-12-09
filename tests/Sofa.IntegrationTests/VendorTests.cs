@@ -13,7 +13,7 @@ public class VendorTests(SofaApp sofa)
     [Fact]
     public async Task An_unpinned_Run_takes_the_Projects_second_vendor_when_its_User_has_no_Runner_of_the_first_and_keeps_the_model_it_got()
     {
-        var (vin, vinId) = await _runs.UserOfTheirOwnAsync(FakeGitHub.Vin);
+        var (vin, vinId) = await _runs.UserOfNoTeamAsync(FakeGitHub.Vin);
         var runner = await StubRunnerAsync(vinId, "Vin's ChatGPT", "OpenAI");
         await StubWorker.SignInOnTheVolumeAsync(runner.WorkerVolume!, Cancellation);
 
