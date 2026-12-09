@@ -185,7 +185,7 @@ public class RunTests(SofaApp sofa)
         var waiting = await RunUntilAsync(lu, runId, r => r.Why is not null);
 
         Assert.Equal("Waiting", waiting.State);
-        Assert.Contains("no Anthropic Runner of their own", waiting.Why);
+        Assert.Contains("no Runner of Anthropic or OpenAI, the vendors in its Project's order", waiting.Why);
         Assert.Contains(await RunsListedAsync(lu, "?state=Waiting&state=Running"), named => named.Run.Id == runId && named.Run.Brief is null);
         var finished = await RunsListedAsync(lu, "?state=Finished");
         Assert.DoesNotContain(finished, named => named.Run.Id == runId);

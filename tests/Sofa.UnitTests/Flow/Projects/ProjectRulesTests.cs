@@ -90,23 +90,38 @@ public class ProjectRulesTests
         Assert.Equal("The Connection doesn't reach someone-else/secret.", problem);
     }
 
-    [Theory]
-    [InlineData("opus")]
-    [InlineData("sonnet")]
-    [InlineData("haiku")]
-    [InlineData("claude-opus-5-5")]
-    public void A_model_is_an_alias_or_a_full_model_name(string model)
+    [Fact]
+    public void An_Agent_names_a_Level_and_may_pin_a_vendor()
     {
-        Assert.Null(AgentModels.Problem(model));
+        Assert.Null(ProjectRules.AgentProblem("Lead the work.", Level.Hard, pinnedVendor: null));
+        Assert.Null(ProjectRules.AgentProblem("Lead the work.", Level.Easy, Vendor.OpenAI));
     }
 
-    [Theory]
-    [InlineData("")]
-    [InlineData("gpt-5")]
-    [InlineData("opus --dangerously-skip-permissions")]
-    public void Anything_else_is_no_model(string model)
+    [Fact]
+    public void A_Level_or_vendor_Sofa_doesnt_know_is_refused()
     {
-        Assert.NotNull(AgentModels.Problem(model));
+        Assert.NotNull(ProjectRules.AgentProblem("Lead the work.", (Level)7, pinnedVendor: null));
+        Assert.NotNull(ProjectRules.AgentProblem("Lead the work.", Level.Hard, (Vendor)7));
+    }
+
+    [Fact]
+    public void A_Projects_vendor_order_is_Anthropic_then_OpenAI_until_it_says_otherwise()
+    {
+        Assert.Equal([Vendor.Anthropic, Vendor.OpenAI], ProjectRules.VendorOrderOf([]));
+    }
+
+    [Fact]
+    public void A_vendor_left_out_of_a_Projects_order_comes_after_those_it_names()
+    {
+        Assert.Equal([Vendor.OpenAI, Vendor.Anthropic], ProjectRules.VendorOrderOf([Vendor.OpenAI]));
+    }
+
+    [Fact]
+    public void An_order_naming_a_vendor_twice_or_one_Sofa_doesnt_know_is_refused()
+    {
+        Assert.NotNull(ProjectRules.VendorOrderProblem([Vendor.OpenAI, Vendor.OpenAI]));
+        Assert.NotNull(ProjectRules.VendorOrderProblem([(Vendor)7]));
+        Assert.Null(ProjectRules.VendorOrderProblem([Vendor.OpenAI, Vendor.Anthropic]));
     }
 
     [Fact]

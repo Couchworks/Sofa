@@ -109,7 +109,12 @@ public sealed class TestRuns(SofaApp sofa)
         DateTimeOffset? StartedAt,
         DateTimeOffset? EndedAt,
         Figures? Figures = null,
-        Guid? AgentId = null);
+        Guid? AgentId = null,
+        string? Level = null,
+        string? PinnedVendor = null,
+        string? Vendor = null,
+        string? Model = null,
+        string? ReasoningEffort = null);
 
     public sealed record Figures(int Turns, long DurationMs, decimal Cost, bool AtApiPrices, List<ModelTokens> Models);
 

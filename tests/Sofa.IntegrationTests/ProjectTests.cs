@@ -67,20 +67,51 @@ public class ProjectTests(SofaApp sofa)
     }
 
     [Fact]
-    public async Task A_User_with_Write_changes_the_Leads_model_and_it_sticks()
+    public async Task A_new_Projects_Agents_name_a_Level_and_no_vendor_and_its_vendor_order_is_Anthropic_then_OpenAI()
     {
-        var project = await CreateAsync("MODEL");
+        var project = await CreateAsync("LEVELS");
+
+        Assert.Equal(("Easy", "Hard"),
+            (project.Agents.Single(a => a.Role == "Triager").Level, project.Agents.Single(a => a.Role == "Lead").Level));
+        Assert.All(project.Agents, agent => Assert.Null(agent.PinnedVendor));
+        Assert.Equal(["Anthropic", "OpenAI"], project.VendorOrder);
+    }
+
+    [Fact]
+    public async Task A_User_with_Write_changes_the_Leads_Level_and_pins_it_to_a_vendor_and_it_sticks()
+    {
+        var project = await CreateAsync("PINS");
         var lead = project.Agents.Single(a => a.Role == "Lead");
         using var bea = await sofa.BeaSignedInAsync(Cancellation);
 
-        using var changed = await bea.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/MODEL/agents/{lead.Id}",
-            new { role = "Lead", instructions = lead.Instructions, vendor = "Anthropic", model = "sonnet" }, Cancellation);
+        using var changed = await bea.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/PINS/agents/{lead.Id}",
+            new { role = "Lead", instructions = lead.Instructions, level = "Medium", pinnedVendor = "OpenAI" }, Cancellation);
         using var ada = await sofa.AdaSignedInAsync(Cancellation);
-        var readAgain = await ProjectAsync(ada, "MODEL");
+        var readAgain = await ProjectAsync(ada, "PINS");
 
         Assert.Equal(HttpStatusCode.OK, changed.StatusCode);
-        Assert.Equal("sonnet", readAgain.Agents.Single(a => a.Id == lead.Id).Model);
-        Assert.Equal("opus", readAgain.Agents.Single(a => a.Role == "Builder").Model);
+        Assert.Equal(("Medium", "OpenAI"), (readAgain.Agents.Single(a => a.Id == lead.Id).Level, readAgain.Agents.Single(a => a.Id == lead.Id).PinnedVendor));
+        Assert.Equal(("Hard", null), (readAgain.Agents.Single(a => a.Role == "Builder").Level, readAgain.Agents.Single(a => a.Role == "Builder").PinnedVendor));
+    }
+
+    [Fact]
+    public async Task An_Admin_puts_OpenAI_first_in_a_Projects_vendor_order_and_an_order_naming_a_vendor_twice_is_refused()
+    {
+        await CreateAsync("ORDER");
+        using var ada = await sofa.AdaSignedInAsync(Cancellation);
+        using var bea = await sofa.BeaSignedInAsync(Cancellation);
+
+        using var byBea = await bea.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/ORDER/vendor-order",
+            new { order = new[] { "OpenAI" } }, Cancellation);
+        using var twice = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/ORDER/vendor-order",
+            new { order = new[] { "OpenAI", "OpenAI" } }, Cancellation);
+        using var reordered = await ada.SendAsync(HttpMethod.Put, $"{await WorkspaceApiAsync()}/projects/ORDER/vendor-order",
+            new { order = new[] { "OpenAI" } }, Cancellation);
+
+        Assert.Equal(HttpStatusCode.Forbidden, byBea.StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, twice.StatusCode);
+        Assert.Equal(HttpStatusCode.OK, reordered.StatusCode);
+        Assert.Equal(["OpenAI", "Anthropic"], (await ProjectAsync(ada, "ORDER")).VendorOrder);
     }
 
     [Fact]
@@ -312,7 +343,7 @@ public class ProjectTests(SofaApp sofa)
 
     private sealed record Project(
         Guid Id, string Key, string Name, Binding Requests, CodeBinding Code, List<Phase> Phases, List<AgentOfProject> Agents,
-        string? PreviewEnvironment = null, string? ValidationMode = null);
+        List<string> VendorOrder, string? PreviewEnvironment = null, string? ValidationMode = null);
 
 
     private sealed record Binding(Guid ConnectionId, string Repository, string Label);
@@ -323,7 +354,7 @@ public class ProjectTests(SofaApp sofa)
         string Name, string Pattern, Guid CastAgentId, string Gate, string Sandbox, List<Guid> Panel, int? DiscussionRounds, int? FixRounds);
 
     private sealed record AgentOfProject(
-        Guid Id, string Name, string Role, string Instructions, string Vendor, string Model);
+        Guid Id, string Name, string Role, string Instructions, string Level, string? PinnedVendor);
 
     private sealed record Repository(string FullName, bool Private);
 }

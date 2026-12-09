@@ -107,6 +107,8 @@ public sealed class FakeGitHub : IAsyncDisposable
     public static readonly GitHubAccountOnFake Sky = new(5079, "sky-gh", "Sky", "sky@example.com");
     public static readonly GitHubAccountOnFake Tia = new(5080, "tia-gh", "Tia", "tia@example.com");
     public static readonly GitHubAccountOnFake Ugo = new(5081, "ugo-gh", "Ugo", "ugo@example.com");
+    public static readonly GitHubAccountOnFake Vin = new(5082, "vin-gh", "Vin", "vin@example.com");
+    public static readonly GitHubAccountOnFake Wyn = new(5083, "wyn-gh", "Wyn", "wyn@example.com");
 
     public const string MainHead = "abcabcabcabcabcabcabcabcabcabcabcabcabca";
 
@@ -128,7 +130,7 @@ public sealed class FakeGitHub : IAsyncDisposable
     ];
 
     private readonly ConcurrentDictionary<long, GitHubAccountOnFake> _accounts =
-        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes, Lux, Mel, Nik, Ott, Pru, Rio, Sky, Tia, Ugo }.Select(account => KeyValuePair.Create(account.Id, account)));
+        new(new[] { Ada, Bea, Mallory, Carol, Dave, Erin, Fay, Gus, Hal, Ida, Jo, Kim, Lu, Max, Nia, Oz, Pia, Quinn, Rae, Sam, Lee, Noa, Uma, Vic, Wes, Xan, Yan, Zoe, Ola, Abe, Bo, Cy, Di, Ed, Fen, Gil, Ivo, Jun, Kai, Liv, Mo, Ana, Ben, Cal, Dee, Ines, Jai, Kit, Lia, Ned, Ora, Pax, Rex, Sol, Tam, Uli, Val, Wim, Xia, Yul, Zed, Ari, Bex, Cid, Dot, Eli, Fox, Gia, Hap, Ivy, Jem, Kes, Lux, Mel, Nik, Ott, Pru, Rio, Sky, Tia, Ugo, Vin, Wyn }.Select(account => KeyValuePair.Create(account.Id, account)));
 
     private readonly RSA _appKey = RSA.Create(2048);
     private readonly WebApplication _server;

@@ -4,6 +4,7 @@ using Sofa.Contracts.Flow;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 using Sofa.Execution.Workers;
+using Sofa.UnitTests.Execution.Runs;
 
 namespace Sofa.UnitTests.Execution.Workers;
 
@@ -28,8 +29,11 @@ public class WorkerCommandTests
     private static RunSecrets Secrets(string? apiKey, RepositoryToken? repositories = null) =>
         new(RunToken, apiKey, repositories ?? ReadOnly);
 
-    private static WorkerContainerSpec SpecOf(Run run, Runner runner, RunSecrets secrets) =>
-        WorkerCommand.For(run, runner, secrets, Placement, Options);
+    private static WorkerContainerSpec SpecOf(Run run, Runner runner, RunSecrets secrets)
+    {
+        run.StartOn(runner.Id, RunTests.Haiku, DateTimeOffset.UnixEpoch);
+        return WorkerCommand.For(run, runner, secrets, Placement, Options);
+    }
 
     private static Runner RunnerOf(RunnerKind kind) => new()
     {
@@ -44,9 +48,13 @@ public class WorkerCommandTests
         WorkerVolume = kind == RunnerKind.Subscription ? "sofa-worker-mine" : null,
     };
 
-    private static Run RunIn(Sandbox sandbox, string model = "haiku") =>
-        Run.From(new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(),
-            Vendor.Anthropic, model, sandbox, Guid.NewGuid(), Priority.None, "Build it.", 2), DateTimeOffset.UnixEpoch);
+    private static Run RunIn(Sandbox sandbox, string model = "haiku", ReasoningEffort? effort = null)
+    {
+        var run = Run.From(new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(),
+            Level.Easy, null, [Vendor.Anthropic], sandbox, Guid.NewGuid(), Priority.None, "Build it.", 2), DateTimeOffset.UnixEpoch);
+        run.StartOn(Guid.NewGuid(), new MappedModel(Vendor.Anthropic, Level.Easy, model, effort), DateTimeOffset.UnixEpoch);
+        return run;
+    }
 
     private static IReadOnlyList<string> AllowedTools(WorkerContainerSpec spec) => spec.Command.Skip(4).ToList();
 
@@ -87,6 +95,17 @@ public class WorkerCommandTests
     {
         Assert.Throws<InvalidOperationException>(() =>
             SpecOf(RunIn(Sandbox.ReadOnly), RunnerOf(RunnerKind.Subscription), Secrets(ApiKey)));
+    }
+
+    [Fact]
+    public void Claude_Code_runs_at_the_reasoning_effort_its_Level_maps_to_or_its_own_when_the_mapping_names_none()
+    {
+        var high = SpecOf(RunIn(Sandbox.ReadOnly, "opus", ReasoningEffort.High), RunnerOf(RunnerKind.Subscription), Secrets(null));
+        var itsOwn = SpecOf(RunIn(Sandbox.ReadOnly, "opus"), RunnerOf(RunnerKind.Subscription), Secrets(null));
+
+        Assert.Equal("high", high.Environment["SOFA_EFFORT"]);
+        Assert.Equal("", itsOwn.Environment["SOFA_EFFORT"]);
+        Assert.Contains("${SOFA_EFFORT:+--effort \"$SOFA_EFFORT\"}", WorkerCommand.Script);
     }
 
     [Fact]
@@ -201,7 +220,7 @@ public class WorkerCommandTests
     public void A_Discussion_comments_Brief_names_its_steps_Outcomes()
     {
         var comment = Run.From(new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Plan, Guid.NewGuid(),
-            Vendor.Anthropic, "sonnet", Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Comment on it.", 2, Step: PatternStep.Comment), DateTimeOffset.UnixEpoch);
+            Level.Medium, null, [Vendor.Anthropic], Sandbox.ReadOnly, Guid.NewGuid(), Priority.None, "Comment on it.", 2, Step: PatternStep.Comment), DateTimeOffset.UnixEpoch);
 
         var brief = SpecOf(comment, RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey)).Environment["SOFA_BRIEF"];
 
@@ -404,7 +423,7 @@ public class WorkerCommandTests
     public void A_childs_Run_starts_its_own_branch_from_its_Integration_branch_when_it_has_none_yet()
     {
         var start = new StartRun(Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid(), PhaseName.Implement, Guid.NewGuid(),
-            Vendor.Anthropic, "opus", Sandbox.OwnBranch, Guid.NewGuid(), Priority.None, "Build it.", 2, "DEMO-2", StartsFrom: "sofa/DEMO-1");
+            Level.Hard, null, [Vendor.Anthropic], Sandbox.OwnBranch, Guid.NewGuid(), Priority.None, "Build it.", 2, "DEMO-2", StartsFrom: "sofa/DEMO-1");
         var child = SpecOf(Run.From(start, DateTimeOffset.UnixEpoch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
         var unsplit = SpecOf(RunIn(Sandbox.OwnBranch), RunnerOf(RunnerKind.ApiKey), Secrets(ApiKey, PushingItsOwnBranch));
 

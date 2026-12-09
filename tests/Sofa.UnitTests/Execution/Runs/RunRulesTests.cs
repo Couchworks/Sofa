@@ -234,10 +234,10 @@ public class RunRulesTests
     public void A_Run_already_retried_says_by_which_Run_and_any_other_says_it_is_not_retried_as_it_is()
     {
         var finished = RunTests.Waiting();
-        finished.StartOn(Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        finished.StartOn(Guid.NewGuid(), RunTests.Haiku, DateTimeOffset.UnixEpoch);
         finished.Finish("specified", DateTimeOffset.UnixEpoch);
         var failed = RunTests.Waiting(retryLimit: 0);
-        failed.StartOn(Guid.NewGuid(), DateTimeOffset.UnixEpoch);
+        failed.StartOn(Guid.NewGuid(), RunTests.Haiku, DateTimeOffset.UnixEpoch);
         failed.Fail("killed", DateTimeOffset.UnixEpoch);
         var retry = failed.RetryForAUser(Guid.NewGuid(), DateTimeOffset.UnixEpoch)!;
 

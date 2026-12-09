@@ -43,21 +43,21 @@ public class DefaultFlowTests
     }
 
     [Fact]
-    public void Its_default_Agents_are_the_Triager_on_Haiku_the_Lead_and_Builder_on_Opus_the_Planners_and_Reviewers_by_their_briefs_and_the_Integrator_and_Showcaser_on_Sonnet()
+    public void Its_default_Agents_are_the_Triager_at_Easy_the_Lead_and_Builder_at_Hard_the_Planners_and_Reviewers_by_their_briefs_and_the_Integrator_and_Showcaser_at_Medium_none_pinned()
     {
         Assert.Equal(
             [
-                ("Triager", AgentRole.Triager, "haiku"), ("Lead", AgentRole.Lead, "opus"), ("Builder", AgentRole.Builder, "opus"),
-                ("Simplest Planner", AgentRole.Planner, "sonnet"), ("Robust Planner", AgentRole.Planner, "opus"),
-                ("Experience Planner", AgentRole.Planner, "opus"),
-                ("Correctness Reviewer", AgentRole.Reviewer, "opus"), ("Standards Reviewer", AgentRole.Reviewer, "sonnet"),
-                ("Security Reviewer", AgentRole.Reviewer, "opus"), ("Integrator", AgentRole.Integrator, "sonnet"),
-                ("Showcaser", AgentRole.Showcaser, "sonnet"),
+                ("Triager", AgentRole.Triager, Level.Easy), ("Lead", AgentRole.Lead, Level.Hard), ("Builder", AgentRole.Builder, Level.Hard),
+                ("Simplest Planner", AgentRole.Planner, Level.Medium), ("Robust Planner", AgentRole.Planner, Level.Hard),
+                ("Experience Planner", AgentRole.Planner, Level.Hard),
+                ("Correctness Reviewer", AgentRole.Reviewer, Level.Hard), ("Standards Reviewer", AgentRole.Reviewer, Level.Medium),
+                ("Security Reviewer", AgentRole.Reviewer, Level.Hard), ("Integrator", AgentRole.Integrator, Level.Medium),
+                ("Showcaser", AgentRole.Showcaser, Level.Medium),
             ],
-            Default.Agents.Select(a => (a.Name, a.Role, a.Model)));
+            Default.Agents.Select(a => (a.Name, a.Role, a.Level)));
         Assert.All(Default.Agents, agent =>
         {
-            Assert.Equal(Vendor.Anthropic, agent.Vendor);
+            Assert.Null(agent.PinnedVendor);
             Assert.Equal(TeamId, agent.OwnerTeamId);
             Assert.NotEmpty(agent.Instructions);
         });
@@ -138,7 +138,7 @@ public class DefaultFlowTests
     }
 
     [Fact]
-    public void A_Project_from_milestone_3a_gets_the_Integrator_on_Sonnet_cast_in_Integrate_and_nothing_else()
+    public void A_Project_from_milestone_3a_gets_the_Integrator_at_Medium_cast_in_Integrate_and_nothing_else()
     {
         var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
         var before = agents.Where(a => a.Role != AgentRole.Integrator).ToList();
@@ -147,8 +147,8 @@ public class DefaultFlowTests
         var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(before, phasesBefore, DateTimeOffset.UnixEpoch);
 
         var integrator = Assert.Single(added);
-        Assert.Equal(("Integrator", AgentRole.Integrator, "sonnet", DefaultFlow.IntegratorInstructions, AgentRegistrationState.Pending),
-            (integrator.Name, integrator.Role, integrator.Model, integrator.Instructions, integrator.Registration));
+        Assert.Equal(("Integrator", AgentRole.Integrator, Level.Medium, DefaultFlow.IntegratorInstructions, AgentRegistrationState.Pending),
+            (integrator.Name, integrator.Role, integrator.Level, integrator.Instructions, integrator.Registration));
         Assert.Equal((ProjectId, WorkspaceId, TeamId), (integrator.ProjectId, integrator.WorkspaceId, integrator.OwnerTeamId));
         var integrate = Assert.Single(addedPhases);
         Assert.Equal((PhaseName.Integrate, (int)PhaseName.Integrate, Pattern.Solo, Gate.Auto, Sandbox.IntegrationBranch, integrator.Id),
@@ -158,7 +158,7 @@ public class DefaultFlowTests
     }
 
     [Fact]
-    public void A_Project_from_milestone_3b_gets_the_Showcaser_on_Sonnet_cast_in_Showcase_at_Gate_Auto_and_nothing_else()
+    public void A_Project_from_milestone_3b_gets_the_Showcaser_at_Medium_cast_in_Showcase_at_Gate_Auto_and_nothing_else()
     {
         var (agents, phases) = DefaultFlow.For(ProjectId, WorkspaceId, TeamId, DateTimeOffset.UnixEpoch);
         var before = agents.Where(a => a.Role != AgentRole.Showcaser).ToList();
@@ -167,8 +167,8 @@ public class DefaultFlowTests
         var (added, addedPhases) = DefaultFlow.FillInWhatAnOlderProjectLacks(before, phasesBefore, DateTimeOffset.UnixEpoch);
 
         var showcaser = Assert.Single(added);
-        Assert.Equal(("Showcaser", AgentRole.Showcaser, "sonnet", DefaultFlow.ShowcaserInstructions, AgentRegistrationState.Pending),
-            (showcaser.Name, showcaser.Role, showcaser.Model, showcaser.Instructions, showcaser.Registration));
+        Assert.Equal(("Showcaser", AgentRole.Showcaser, Level.Medium, DefaultFlow.ShowcaserInstructions, AgentRegistrationState.Pending),
+            (showcaser.Name, showcaser.Role, showcaser.Level, showcaser.Instructions, showcaser.Registration));
         var showcase = Assert.Single(addedPhases);
         Assert.Equal((PhaseName.Showcase, (int)PhaseName.Showcase, Pattern.Solo, Gate.Auto, Sandbox.Showcase, showcaser.Id, DefaultFlow.ShowcaseInstructions),
             (showcase.Name, showcase.Position, showcase.Pattern, showcase.Gate, showcase.Sandbox, showcase.CastAgentId, showcase.Instructions));
