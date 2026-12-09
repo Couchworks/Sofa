@@ -10,7 +10,7 @@ So Execution fills in what a vendor's agent leaves out, keeping ADR 0095's figur
 - **Tokens**: from that `turn.completed`, which carries the thread's total. Its `input_tokens` holds the cached and the cache-written input, and its `output_tokens` the reasoning, as OpenAI's own responses do, so Sofa keeps the input less the cached and the written as Input, the cached as Cache read, the written as Cache written and the output as Output. A Run whose turn failed has no `turn.completed` and keeps no figures, as a Claude Code Run with no `result`.
 - **Cost**: the tokens of each kind times a price per million tokens for that model, from a **price table** in Execution's configuration (`Prices:OpenAI:<model>:Input`, `CacheRead`, `CacheWritten` and `Output`, in dollars), one row per vendor's model and kind of token. A model missing from the table keeps its tokens and no cost, and the Run says so; Usage counts it as a Run without a price.
 
-The table was filled on 9 December 2026 from OpenAI's Standard prices (`https://developers.openai.com/api/docs/pricing`, where `platform.openai.com/docs/pricing` leads) for the models of the default mapping and `gpt-6.2-astra`:
+The table was filled on 9 December 2026 from OpenAI's Standard prices (`https://developers.openai.com/api/docs/pricing`, where `platform.openai.com/docs/pricing` leads) for the models of the default mapping, `gpt-6.2-astra`, and `gpt-6-luna`, the only one a ChatGPT Free plan runs in Codex:
 
 | Model | Input | Cached input | Cache written | Output |
 |---|---|---|---|---|
@@ -18,6 +18,7 @@ The table was filled on 9 December 2026 from OpenAI's Standard prices (`https://
 | `gpt-6.1-sol` | $2.00 | $0.10 | $2.50 | $10.00 |
 | `gpt-6-astra` | $10.00 | $1.00 | $12.50 | $50.00 |
 | `gpt-6.2-astra` | $8.00 | $0.40 | $10.00 | $40.00 |
+| `gpt-6-luna` | $0.10 | $0.01 | $0.125 | $0.50 |
 
 OpenAI prices a request of more than 272K input tokens higher, and a cache write kept 12 hours at twice one kept 30 minutes. Codex reports only the thread's total, not each request's, nor how long a write is kept, so Sofa prices every token at the short-context price and a cache write at the 30-minute one. The page lists no price for reasoning, which is billed as output.
 
