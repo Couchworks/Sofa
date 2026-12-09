@@ -47,5 +47,6 @@ public sealed class TestUsage(SofaApp sofa)
         long CacheWrittenTokens,
         decimal Cost,
         int Screenshots,
-        int PreviewsOpened);
+        int PreviewsOpened,
+        int RunsWithoutPrice = 0);
 }

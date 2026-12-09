@@ -161,7 +161,7 @@ A new decision or Term a Spec or a plan puts forward for its Project's Knowledge
 _Avoid_: Suggestion, draft, candidate
 
 **Usage**:
-What Sofa counts about the work it does: Runs, their cost, screenshots taken, Previews opened and the like, per Workspace, Team, Project, Agent and Runner, so limits and spending can be seen before they are hit.
+What Sofa counts about the work it does: Runs, their cost, screenshots taken, Previews opened and the like, per Workspace, Team, Project, Agent, Runner, vendor and model, so limits and spending can be seen before they are hit.
 _Avoid_: Analytics, metrics, telemetry, stats
 
 **Provider**:

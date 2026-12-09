@@ -14,31 +14,45 @@ public sealed class CountEndedRunsOnStart(IServiceScopeFactory scopes, TimeProvi
     {
         var ended = await EndedRunsAsync(stopping);
         await using var scope = scopes.CreateAsyncScope();
-        var counted = (await scope.ServiceProvider.GetRequiredService<NoticesDb>().Counted.Select(c => c.Id).ToListAsync(stopping)).ToHashSet();
+        var counted = (await scope.ServiceProvider.GetRequiredService<NoticesDb>().Counted.ToListAsync(stopping)).ToDictionary(c => c.Id, c => c.ByVendorAndModel);
         var caughtUp = 0;
-        foreach (var run in ended.Where(run => !counted.Contains(run.RunId)))
+        var byVendorAndModel = 0;
+        foreach (var run in ended)
         {
-            for (var attempt = 1; ; attempt++)
+            if (!counted.TryGetValue(run.RunId, out var countedByVendorAndModel))
             {
-                await using var counting = scopes.CreateAsyncScope();
-                var db = counting.ServiceProvider.GetRequiredService<NoticesDb>();
-                try
-                {
-                    if (await UsageCounts.CountRunAsync(db, run, time.GetUtcNow(), stopping) is not null)
-                    {
-                        await db.SaveChangesAsync(stopping);
-                        caughtUp++;
-                    }
-
-                    break;
-                }
-                catch (DbUpdateException) when (attempt < TriesAgainstAnotherCount)
-                {
-                }
+                caughtUp += await CountAsync(UsageCounts.CountRunAsync, run, stopping);
+            }
+            else if (!countedByVendorAndModel)
+            {
+                byVendorAndModel += await CountAsync(UsageCounts.CountByVendorAndModelAsync, run, stopping);
             }
         }
 
         logger.LogInformation("Counted {Count} Runs that ended before Notices heard them, of {Ended} ended Runs in Execution", caughtUp, ended.Count);
+        logger.LogInformation("Counted {Count} Runs counted before Usage was kept by vendor and model by their vendor and model", byVendorAndModel);
+    }
+
+    private async Task<int> CountAsync<T>(Func<NoticesDb, RunEnded, DateTimeOffset, CancellationToken, Task<T>> count, RunEnded run, CancellationToken stopping)
+    {
+        for (var attempt = 1; ; attempt++)
+        {
+            await using var counting = scopes.CreateAsyncScope();
+            var db = counting.ServiceProvider.GetRequiredService<NoticesDb>();
+            try
+            {
+                if (await count(db, run, time.GetUtcNow(), stopping) is null or false)
+                {
+                    return 0;
+                }
+
+                await db.SaveChangesAsync(stopping);
+                return 1;
+            }
+            catch (DbUpdateException) when (attempt < TriesAgainstAnotherCount)
+            {
+            }
+        }
     }
 
     private async Task<List<RunEnded>> EndedRunsAsync(CancellationToken stopping)

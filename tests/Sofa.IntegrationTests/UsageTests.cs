@@ -83,6 +83,21 @@ public class UsageTests(SofaApp sofa)
     }
 
     [Fact]
+    public async Task Runs_ending_together_are_each_counted_though_they_add_to_the_same_vendor_and_model()
+    {
+        const int Together = 8;
+        var (fia, fiaId) = await _runs.UserOfTheirOwnAsync(FakeGitHub.Fia);
+        var runner = await _runs.AddRunnerAsync(fia, "api-key", new { name = "Fia's key", apiKey = "sk-ant-api03-fia", runsAtOnce = Together, forTheTeam = false });
+
+        var started = await Task.WhenAll(Enumerable.Range(0, Together).Select(_ => _runs.StartAsync(fiaId, "Triage")));
+        var ended = await Task.WhenAll(started.Select(runId => _runs.UntilAsync(fia, runId, r => r is { State: "Finished", Figures: not null })));
+        var usage = await _usage.UntilAsync(fia, TestUsage.DayOf(ended.Max(run => run.EndedAt!.Value)), "Runner",
+            u => u.Rows.SingleOrDefault(row => row.Id == runner.Id)?.Figures.Runs == Together);
+
+        Assert.Equal(Together * StubWorker.CostOfARun, usage.Rows.Single(row => row.Id == runner.Id).Figures.Cost);
+    }
+
+    [Fact]
     public async Task A_period_ending_before_it_starts_is_refused()
     {
         using var ada = await sofa.AdaSignedInAsync(Cancellation);

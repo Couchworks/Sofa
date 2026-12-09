@@ -11,7 +11,7 @@ public static class UsageEndpoints
     {
         workspace.MapGet("/usage", GetUsage)
             .WithName("GetUsage")
-            .WithSummary("What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner.")
+            .WithSummary("What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner, vendor, model or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner.")
             .ProducesProblem(StatusCodes.Status400BadRequest)
             .ProducesProblem(StatusCodes.Status403Forbidden);
 

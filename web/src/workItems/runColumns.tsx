@@ -51,7 +51,9 @@ export const runColumns = column.columns([
     id: 'cost',
     header: 'Cost',
     cell: ({ row: { original: { run } } }) =>
-      run.figures ? (
+      run.figures?.unpriced ? (
+        'No price'
+      ) : run.figures ? (
         <span className="flex flex-col whitespace-nowrap">
           {costOf({ ...run.figures, atApiPrices: false })}
           {run.figures.atApiPrices && <span className="text-muted-foreground text-xs">at API prices</span>}

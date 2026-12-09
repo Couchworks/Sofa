@@ -38,7 +38,8 @@ test('the months offered are this one and the eleven before it, newest first', (
   expect(months.at(-1)).toEqual({ value: '2026-01', label: 'January 2026' })
 })
 
-test('a User breaks Usage down by Project, Agent or Runner, and an Admin by Team too', () => {
-  expect(breakdownsFor(false).map((breakdown) => breakdown.value)).toEqual(['project', 'agent', 'runner'])
-  expect(breakdownsFor(true).map((breakdown) => breakdown.value)).toEqual(['project', 'agent', 'runner', 'team'])
+test('a User breaks Usage down by Project, Agent, Runner, vendor or model, and an Admin by Team too', () => {
+  expect(breakdownsFor(false).map((breakdown) => breakdown.value)).toEqual(['project', 'agent', 'runner', 'vendor', 'model'])
+  expect(breakdownsFor(true).map((breakdown) => breakdown.value)).toEqual(['project', 'agent', 'runner', 'team', 'vendor', 'model'])
+  expect(usageSearchOf({ by: 'model' }).by).toBe('model')
 })

@@ -17,6 +17,7 @@ public sealed class RunsInContainers(
     DockerForwarders forwarders,
     RunChanges changes,
     IOptions<WorkerOptions> options,
+    IOptions<PriceTable> prices,
     TimeProvider time,
     ILogger<RunsInContainers> logger)
 {
@@ -204,8 +205,13 @@ public sealed class RunsInContainers(
         return new RunSecrets(runToken, apiKey, repositoryToken);
     }
 
-    private Task EndTheOutputAsync(Run run, WatchedRun watched) =>
-        changes.ChangeAsync(run.Id, (r, _) => r.EndOutput(watched.Figures), CancellationToken.None);
+    private Task EndTheOutputAsync(Run run, WatchedRun watched)
+    {
+        var figures = watched.Codex is { } codex && watched.AgentStartedAt is { } startedAt
+            ? codex.Of(run.Model!, time.GetElapsedTime(startedAt), prices.Value, watched.AtApiPrices)
+            : watched.Figures;
+        return changes.ChangeAsync(run.Id, (r, _) => r.EndOutput(figures), CancellationToken.None);
+    }
 
     private async Task WatchAsync(Run run, Runner runner, DockerWorkerContainer container, WatchedRun watched, CancellationToken cancellation)
     {
@@ -214,6 +220,9 @@ public sealed class RunsInContainers(
         await using var transcript = new TranscriptToRecords(run, scopes);
         var signInToCheck = runner.Kind == RunnerKind.Subscription;
         var startedItsAgent = !signInToCheck;
+        watched.AtApiPrices = runner.Kind == RunnerKind.Subscription;
+        watched.Codex = run.Vendor == Vendor.OpenAI ? new CodexFigures() : null;
+        watched.AgentStartedAt = startedItsAgent ? time.GetTimestamp() : null;
         try
         {
             await foreach (var line in container.ReadLinesAsync(longestRun.Token))
@@ -222,10 +231,19 @@ public sealed class RunsInContainers(
                 {
                     signInToCheck = false;
                     startedItsAgent = await CheckTheSignInAsync(run, runner, container, line, longestRun.Token);
+                    watched.AgentStartedAt = startedItsAgent ? time.GetTimestamp() : null;
                     continue;
                 }
 
-                watched.Figures = ClaudeCodeResult.FiguresIn(line, atApiPrices: runner.Kind == RunnerKind.Subscription) ?? watched.Figures;
+                if (watched.Codex is { } codex)
+                {
+                    codex.Read(line);
+                }
+                else
+                {
+                    watched.Figures = ClaudeCodeResult.FiguresIn(line, watched.AtApiPrices) ?? watched.Figures;
+                }
+
                 transcript.Add(line);
             }
         }
@@ -364,6 +382,12 @@ public sealed class RunsInContainers(
         public volatile bool StopAsked;
 
         public RunFigures? Figures { get; set; }
+
+        public CodexFigures? Codex { get; set; }
+
+        public long? AgentStartedAt { get; set; }
+
+        public bool AtApiPrices { get; set; }
 
         public DockerWorkerContainer? Container { get; set; }
 

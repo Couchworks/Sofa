@@ -139,3 +139,37 @@ test('a Run’s page names its Level, the vendor and model it started on and its
   expect(within(aboutWaiting).getByText('Hard')).toBeDefined()
   expect(within(aboutWaiting).getByText('Chosen when it starts')).toBeDefined()
 })
+
+test('a Codex Run’s figures name its vendor and model, and say the cost is Sofa’s estimate from its price table', async () => {
+  const onCodex = { turns: 7, durationMs: 95_000, cost: 0.0194, atApiPrices: false, unpriced: false, models: [{ model: 'gpt-6.1-sol', input: 4_000, output: 3_000, cacheRead: 80_000, cacheWritten: 0 }] }
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${api}/runs/run-codex`]: { body: named(runDetails('run-codex', { vendor: 'OpenAI', model: 'gpt-6.1-sol', reasoningEffort: 'Medium', figures: onCodex })) },
+    [`GET ${api}/runs/run-codex/contribution`]: { body: theSpec },
+    [`GET ${api}/runs/run-codex/transcript`]: { body: { runId: 'run-codex', readUpToLine: 0, entries: [] } },
+  })
+
+  renderAt('/runs/run-codex')
+
+  const spent = await screen.findByRole('region', { name: 'What the Run spent' })
+  expect(within(spent).getByText('gpt-6.1-sol from OpenAI')).toBeDefined()
+  expect(within(spent).getByText('≈ $0.02')).toBeDefined()
+  expect(within(spent).getByText('Sofa’s estimate, at the prices of its price table for gpt-6.1-sol; Codex reports only tokens.')).toBeDefined()
+})
+
+test('a Run of a model missing from the price table keeps its tokens and says it has no cost', async () => {
+  const unpriced = { turns: 3, durationMs: 9_000, cost: 0, atApiPrices: true, unpriced: true, models: [{ model: 'gpt-6.9-nova', input: 400, output: 300, cacheRead: 800, cacheWritten: 0 }] }
+  fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${api}/runs/run-nova`]: { body: named(runDetails('run-nova', { vendor: 'OpenAI', model: 'gpt-6.9-nova', figures: unpriced })) },
+    [`GET ${api}/runs/run-nova/contribution`]: { body: theSpec },
+    [`GET ${api}/runs/run-nova/transcript`]: { body: { runId: 'run-nova', readUpToLine: 0, entries: [] } },
+  })
+
+  renderAt('/runs/run-nova')
+
+  const spent = await screen.findByRole('region', { name: 'What the Run spent' })
+  expect(within(spent).getByText('No cost: Sofa’s price table has no price for gpt-6.9-nova, so only its tokens are counted.')).toBeDefined()
+  expect(within(spent).queryByText(/≈/)).toBeNull()
+  expect(within(spent).getByRole('table', { name: 'Tokens of gpt-6.9-nova' })).toBeDefined()
+})

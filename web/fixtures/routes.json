@@ -49,6 +49,16 @@
     "heading": "Usage"
   },
   {
+    "name": "usage-by-vendor",
+    "path": "/usage?by=vendor",
+    "heading": "Usage"
+  },
+  {
+    "name": "usage-by-model",
+    "path": "/usage?by=model",
+    "heading": "Usage"
+  },
+  {
     "name": "usage-period-dropdown",
     "path": "/usage",
     "heading": "Usage",
@@ -146,6 +156,11 @@
     "heading": "Lead Run in Plan"
   },
   {
+    "name": "run-on-codex",
+    "path": "/runs/01a23875-06f3-7ef0-b061-bfe3cfada2d9",
+    "heading": "Simplest Planner Run in Plan"
+  },
+  {
     "name": "work-item-child",
     "path": "/work-items/WEB-8",
     "heading": "WEB-8"
@@ -228,9 +243,18 @@
     "path": "/runners",
     "heading": "Runners",
     "opens": [
-      { "role": "button", "name": "Add a Runner" },
-      { "role": "combobox", "name": "Which kind" },
-      { "role": "option", "name": "The Team's OpenAI API key" }
+      {
+        "role": "button",
+        "name": "Add a Runner"
+      },
+      {
+        "role": "combobox",
+        "name": "Which kind"
+      },
+      {
+        "role": "option",
+        "name": "The Team's OpenAI API key"
+      }
     ]
   },
   {
@@ -238,9 +262,18 @@
     "path": "/runners",
     "heading": "Runners",
     "opens": [
-      { "role": "button", "name": "Add a Runner" },
-      { "role": "combobox", "name": "Which kind" },
-      { "role": "option", "name": "Your ChatGPT plan" }
+      {
+        "role": "button",
+        "name": "Add a Runner"
+      },
+      {
+        "role": "combobox",
+        "name": "Which kind"
+      },
+      {
+        "role": "option",
+        "name": "Your ChatGPT plan"
+      }
     ]
   },
   {

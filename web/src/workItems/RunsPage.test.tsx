@@ -67,6 +67,16 @@ test('the Runs list shows what each ended Run cost and its tokens, and nothing f
   expect(within(waiting).queryByText(/≈/)).toBeNull()
 })
 
+test('the Runs list says a Run of a model missing from the price table has no price, and keeps its tokens', async () => {
+  const unpriced = { turns: 3, durationMs: 9_000, cost: 0, atApiPrices: false, unpriced: true, models: [{ model: 'gpt-6.9-nova', input: 400, output: 300, cacheRead: 800, cacheWritten: 0 }] }
+  const { table } = await runsTableListing([named('r4', { state: 'Finished', vendor: 'OpenAI', model: 'gpt-6.9-nova', figures: unpriced }, 'WEB-13', 'Engines’ OpenAI key')])
+
+  const run = within(table).getAllByRole('row')[1]
+  expect(within(run).getByText('No price')).toBeDefined()
+  expect(within(run).queryByText(/≈/)).toBeNull()
+  expect(within(run).getByText('1.5K')).toBeDefined()
+})
+
 test('a state chosen goes into the address and asks for only those Runs; a Project keeps only its Runs', async () => {
   const { requests } = fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${api}/runs`]: { body: runs } })
   const { router } = renderAt('/runs')

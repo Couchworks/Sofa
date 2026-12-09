@@ -10,4 +10,5 @@ public sealed record UsageFigures(
     long CacheWrittenTokens,
     decimal Cost,
     int Screenshots,
-    int PreviewsOpened);
+    int PreviewsOpened,
+    int RunsWithoutPrice = 0);

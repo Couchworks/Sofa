@@ -113,13 +113,13 @@ test('only an Admin is offered a breakdown by Team', async () => {
   showing(false)
   const { unmount } = renderAt('/usage')
   await screen.findByRole('table', { name: 'Usage by Project' })
-  expect(await optionsOf(screen.getByLabelText('Breakdown'))).toEqual(['Project', 'Agent', 'Runner'])
+  expect(await optionsOf(screen.getByLabelText('Breakdown'))).toEqual(['Project', 'Agent', 'Runner', 'Vendor', 'Model'])
   unmount()
 
   showing(true)
   renderAt('/usage')
   await screen.findByRole('table', { name: 'Usage by Project' })
-  expect(await optionsOf(screen.getByLabelText('Breakdown'))).toEqual(['Project', 'Agent', 'Runner', 'Team'])
+  expect(await optionsOf(screen.getByLabelText('Breakdown'))).toEqual(['Project', 'Agent', 'Runner', 'Team', 'Vendor', 'Model'])
 })
 
 test('a period with no Usage says so', async () => {
@@ -137,4 +137,34 @@ test('the sidebar links to the Usage page', async () => {
 
   const sofa = await screen.findByRole('navigation', { name: 'Sofa' })
   expect(within(sofa).getByRole('link', { name: 'Usage' }).getAttribute('href')).toBe('/usage')
+})
+
+test('by model each row is a model a Run started on, and Runs of a model with no price are said so', async () => {
+  const byModel = {
+    from: '2026-12-01',
+    to: '2026-12-31',
+    by: 'Model',
+    rows: [
+      { id: null, name: 'opus', figures: figures(9, 0, 4.5) },
+      { id: null, name: 'gpt-6.9-nova', figures: figures(2, 0, 0, { runsWithoutPrice: 2 }) },
+    ],
+    total: figures(11, 0, 4.5, { runsWithoutPrice: 2 }),
+  }
+  const { requests } = fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${api}/usage`]: { body: byModel } })
+
+  renderAt('/usage?by=model')
+
+  const table = await screen.findByRole('table', { name: 'Usage by Model' })
+  expect(askedFor(requests).by).toBe('Model')
+  expect(within(within(table).getByRole('row', { name: /^gpt-6\.9-nova/ })).getByText('No price')).toBeDefined()
+  expect(within(within(table).getByRole('row', { name: /^opus/ })).getByText('≈ $4.50')).toBeDefined()
+  expect(screen.getByText(/2 of these 11 Runs counted no cost: Sofa’s price table has no price for their model/)).toBeDefined()
+})
+
+test('costs are said to be the agent’s own estimates or Sofa’s from its price table', async () => {
+  showing()
+
+  renderAt('/usage?by=vendor')
+
+  expect(await screen.findByText(/estimates of each Run’s agent, or of Sofa from its price table where the agent gives none/)).toBeDefined()
 })

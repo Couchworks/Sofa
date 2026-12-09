@@ -266,7 +266,7 @@ public sealed class Run
         MayBeRetriedByAUser ? RetriedAs(retryId, RetryLimit, now) : null;
 
     public RunEnded Ended => new(Id, WorkspaceId, WorkItemId, Phase, State, Why, RefusedAs, RetriedBy, Outcome, Asked, RetryOf, Findings, Settlements, Children, Checks,
-        ProjectId, WorkItemKey, Proposals, Figures, Checks?.Count(check => check.Screenshot is not null) ?? 0, AgentId, RunnerId, EndedAt);
+        ProjectId, WorkItemKey, Proposals, Figures, Checks?.Count(check => check.Screenshot is not null) ?? 0, AgentId, RunnerId, EndedAt, Vendor, Model);
 
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 

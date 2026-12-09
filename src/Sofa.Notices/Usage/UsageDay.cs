@@ -14,6 +14,8 @@ public sealed class UsageDay
 
     public required Guid SubjectId { get; init; }
 
+    public string SubjectName { get; init; } = "";
+
     public required UsageFigures Figures { get; set; }
 
     public uint Version { get; private set; }

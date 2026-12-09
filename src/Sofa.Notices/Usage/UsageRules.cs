@@ -7,6 +7,8 @@ public static class UsageRules
 {
     public static readonly UsageFigures Nothing = new(0, 0, 0, 0, 0, 0, 0, 0, 0, 0);
 
+    public static readonly IReadOnlyList<UsageBreakdown> KeptByName = [UsageBreakdown.Vendor, UsageBreakdown.Model];
+
     public static readonly UsageFigures OnePreviewOpened = Nothing with { PreviewsOpened = 1 };
 
     public static UsageFigures? FiguresOf(RunEnded ended) =>
@@ -22,18 +24,31 @@ public static class UsageRules
             figures.Models.Sum(model => model.CacheWritten),
             figures.Cost,
             ended.Screenshots,
-            0);
+            0,
+            figures.Unpriced ? 1 : 0);
 
-    public static IReadOnlyList<(UsageBreakdown By, Guid SubjectId)> SubjectsOf(RunEnded ended) =>
+    public static IReadOnlyList<UsageSubject> SubjectsOf(RunEnded ended) =>
     [
-        .. new (UsageBreakdown By, Guid? SubjectId)[]
+        .. new (UsageBreakdown By, Guid? Id)[]
             {
                 (UsageBreakdown.Project, ended.ProjectId),
                 (UsageBreakdown.Agent, ended.AgentId),
                 (UsageBreakdown.Runner, ended.RunnerId),
             }
-            .Where(subject => subject.SubjectId is not null)
-            .Select(subject => (subject.By, subject.SubjectId!.Value)),
+            .Where(subject => subject.Id is not null)
+            .Select(subject => UsageSubject.Of(subject.By, subject.Id!.Value)),
+        .. NamedSubjectsOf(ended),
+    ];
+
+    public static IReadOnlyList<UsageSubject> NamedSubjectsOf(RunEnded ended) =>
+    [
+        .. new (UsageBreakdown By, string? Name)[]
+            {
+                (UsageBreakdown.Vendor, ended.Vendor?.ToString()),
+                (UsageBreakdown.Model, ended.Model),
+            }
+            .Where(subject => subject.Name is not null)
+            .Select(subject => UsageSubject.Named(subject.By, subject.Name!)),
     ];
 
     public static DateOnly DayOf(RunEnded ended, DateTimeOffset heardAt) => DayOf(ended.EndedAt ?? heardAt);
@@ -50,7 +65,8 @@ public static class UsageRules
         left.CacheWrittenTokens + right.CacheWrittenTokens,
         left.Cost + right.Cost,
         left.Screenshots + right.Screenshots,
-        left.PreviewsOpened + right.PreviewsOpened);
+        left.PreviewsOpened + right.PreviewsOpened,
+        left.RunsWithoutPrice + right.RunsWithoutPrice);
 
     public static string? ProblemWith(DateOnly from, DateOnly to) =>
         to < from ? "A period ends on or after the day it starts." : null;
@@ -70,13 +86,15 @@ public static class UsageRules
     {
         var rows = days
             .Where(day => by is not (UsageBreakdown.Runner or UsageBreakdown.Team) || SeesRunner(day.SubjectId, runnerOwners, userId, standing))
-            .GroupBy(day => by == UsageBreakdown.Team ? TeamOf(day.SubjectId, runnerOwners) : day.SubjectId)
-            .Select(subject => new UsageRow(subject.Key, subject.Select(day => day.Figures).Aggregate(Nothing, Plus)))
+            .GroupBy(day => (Id: by == UsageBreakdown.Team ? TeamOf(day.SubjectId, runnerOwners) : KeptByName.Contains(by) ? null : day.SubjectId, day.SubjectName))
+            .Select(subject => new UsageRow(subject.Key.Id, subject.Select(day => day.Figures).Aggregate(Nothing, Plus), NameOf(subject.Key.SubjectName)))
             .OrderByDescending(row => row.Figures.Cost)
             .ThenByDescending(row => row.Figures.Runs)
             .ToList();
         return new UsageReport(from, to, by, rows, rows.Select(row => row.Figures).Aggregate(Nothing, Plus));
     }
+
+    private static string? NameOf(string subjectName) => subjectName.Length == 0 ? null : subjectName;
 
     private static bool SeesRunner(Guid runnerId, IReadOnlyDictionary<Guid, RunnerOwner> owners, Guid userId, WorkspaceStanding standing) =>
         standing.IsAdmin
