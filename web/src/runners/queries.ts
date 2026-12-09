@@ -3,6 +3,21 @@ import { api } from '@/api/client'
 import { confirming } from '@/lib/confirming'
 import { pathOf, useInvalidation, workspaceApi } from '@/lib/apiQueries'
 
+const levelMapping = '/api/workspaces/{workspaceId}/level-mapping'
+
+export function isAboutTheMapping(query: Query) {
+  return pathOf(query) === `${workspaceApi}/level-mapping`
+}
+
+export function useLevelMapping(workspaceId: string) {
+  return api.useQuery('get', levelMapping, { params: { path: { workspaceId } } })
+}
+
+export function useMappingALevel() {
+  const invalidate = useInvalidation()
+  return api.useMutation('put', `${levelMapping}/{vendor}/{level}`, { onSuccess: confirming('Mapping saved.', () => invalidate(isAboutTheMapping)) })
+}
+
 export function isAboutRunners(query: Query) {
   return [`${workspaceApi}/runners`, `${workspaceApi}/runners/budgets`].includes(pathOf(query))
 }

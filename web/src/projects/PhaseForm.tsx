@@ -2,7 +2,7 @@ import { Link } from '@tanstack/react-router'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import type { components } from '@/api/schema'
 import { Field } from '@/components/Field'
-import { Dropdown } from '@/components/Dropdown'
+import { DropdownField } from '@/components/DropdownField'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from '@/components/ui/card'
 import { useChangingAPhase } from './queries'
@@ -85,29 +85,13 @@ export function PhaseForm({ workspaceId, project, phase }: { workspaceId: string
             />
           )}
           <div className="grid gap-3 sm:grid-cols-2">
-            <Controller
-              control={form.control}
-              name="gate"
-              render={({ field }) => (
-                <Field id={`${id}-gate`} label="Gate" className="flex flex-col gap-1">
-                  <Dropdown options={optionsOf(gates)} value={field.value} onValueChange={field.onChange} />
-                </Field>
-              )}
-            />
-            <Controller
-              control={form.control}
-              name="sandbox"
-              render={({ field }) => (
-                <Field id={`${id}-sandbox`} label="Sandbox" className="flex flex-col gap-1">
-                  <Dropdown options={optionsOf(sandboxes)} value={field.value} onValueChange={field.onChange} />
-                </Field>
-              )}
-            />
+            <DropdownField control={form.control} name="gate" id={`${id}-gate`} label="Gate" options={optionsOf(gates)} />
+            <DropdownField control={form.control} name="sandbox" id={`${id}-sandbox`} label="Sandbox" options={optionsOf(sandboxes)} />
           </div>
           <InstructionsField id={`${id}-instructions`} {...form.register('instructions')} />
           {changing.isError && <Problem error={changing.error} fallback="The Phase couldn’t be changed." />}
           <p className="text-muted-foreground text-sm">
-            Each Agent’s model and brief are changed on the <Link className="underline underline-offset-4" to="/projects/$projectKey" params={{ projectKey: project.key }}>Project’s page</Link>.
+            Each Agent’s Level, vendor and brief are changed on the <Link className="underline underline-offset-4" to="/projects/$projectKey" params={{ projectKey: project.key }}>Project’s page</Link>.
           </p>
         </CardContent>
         <CardFooter className="mt-3">
