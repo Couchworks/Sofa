@@ -224,6 +224,16 @@
     }
   },
   {
+    "name": "runners-openai-key",
+    "path": "/runners",
+    "heading": "Runners",
+    "opens": [
+      { "role": "button", "name": "Add a Runner" },
+      { "role": "combobox", "name": "Which kind" },
+      { "role": "option", "name": "The Team's OpenAI API key" }
+    ]
+  },
+  {
     "name": "admin-users",
     "path": "/admin/users",
     "heading": "Users"
