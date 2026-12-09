@@ -3644,17 +3644,17 @@
    "phase": "Plan",
    "agentId": "01a22cb5-4fe3-741a-9600-8b8da503200e",
    "level": "Medium",
-   "pinnedVendor": null,
-   "vendor": "Anthropic",
-   "model": "sonnet",
-   "reasoningEffort": null,
+   "pinnedVendor": "OpenAI",
+   "vendor": "OpenAI",
+   "model": "gpt-6.1-sol",
+   "reasoningEffort": "Medium",
    "sandbox": "ReadOnly",
    "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
    "priority": "None",
    "state": "Finished",
    "why": null,
    "refusedAs": null,
-   "runnerId": "01a222fe-c957-718b-b46c-270051c970e4",
+   "runnerId": "01a2510a-0000-7000-8000-0000000000d2",
    "attempt": 1,
    "retriesLeft": 2,
    "retryOf": null,
@@ -3667,19 +3667,20 @@
    "endedAt": "2026-12-02T20:32:22.849709+00:00",
    "brief": null,
    "figures": {
-    "turns": 17,
-    "durationMs": 221922,
-    "cost": 0.314,
+    "turns": 23,
+    "durationMs": 187000,
+    "cost": 0.202,
     "atApiPrices": true,
     "models": [
      {
-      "model": "claude-sonnet-5-5",
-      "input": 9,
-      "output": 10808,
-      "cacheRead": 140351,
-      "cacheWritten": 29259
+      "model": "gpt-6.1-sol",
+      "input": 31200,
+      "output": 9840,
+      "cacheRead": 412000,
+      "cacheWritten": 0
      }
-    ]
+    ],
+    "unpriced": false
    }
   },
   {
@@ -5485,17 +5486,17 @@
   "phase": "Plan",
   "agentId": "01a22cb5-4fe3-741a-9600-8b8da503200e",
   "level": "Medium",
-  "pinnedVendor": null,
-  "vendor": "Anthropic",
-  "model": "sonnet",
-  "reasoningEffort": null,
+  "pinnedVendor": "OpenAI",
+  "vendor": "OpenAI",
+  "model": "gpt-6.1-sol",
+  "reasoningEffort": "Medium",
   "sandbox": "ReadOnly",
   "delegatingUserId": "01a222fb-8e27-7d05-bb61-5c903f190c62",
   "priority": "None",
   "state": "Finished",
   "why": null,
   "refusedAs": null,
-  "runnerId": "01a222fe-c957-718b-b46c-270051c970e4",
+  "runnerId": "01a2510a-0000-7000-8000-0000000000d2",
   "attempt": 1,
   "retriesLeft": 2,
   "retryOf": null,
@@ -5508,19 +5509,20 @@
   "endedAt": "2026-12-02T20:32:22.849709+00:00",
   "brief": "You are the Simplest Planner of Project WEB, on a Run of its Plan Phase on Work Item WEB-11: Rate read books, keep a note on each, and filter the list by rating. It is on the Full Track: a User approves its spec and its plan before the work goes on.\n\nSofa takes each Work Item through its Project's Flow one Phase at a time. Each Run does its part of its Phase and ends; the next Run knows only what earlier Runs wrote in their Contributions, the Questions they asked with their answers, and the comments of Users who sent a Phase back. So write your reasoning into your Contribution, not only your conclusion. Read your Work Item with Sofa's read_work_item tool first, every part of it when it says it reads in parts. End the Run with Sofa's finish tool, or, if you can't go on without a User's answer, with Sofa's ask tool; then stop. Its key, WEB-11, starts the title of any pull request you open.\n\n## As the Simplest Planner\n\nYou plan the simplest change that does what is asked and works: the fewest parts touched, the Project's existing ways reused, nothing built before it is needed. Say plainly what you leave out and why it can wait.\n\n## In the Plan Phase\n\nWrite the plan for building what the spec asks for, or what the Request asks for when the Work Item has no spec: the steps in order, the parts of the code each touches, how the change is tested, its risks, and every decision it makes, each marked as new or as following the Project's existing conventions. Ground it in the code of the",
   "figures": {
-   "turns": 17,
-   "durationMs": 221922,
-   "cost": 0.314,
+   "turns": 23,
+   "durationMs": 187000,
+   "cost": 0.202,
    "atApiPrices": true,
    "models": [
     {
-     "model": "claude-sonnet-5-5",
-     "input": 9,
-     "output": 10808,
-     "cacheRead": 140351,
-     "cacheWritten": 29259
+     "model": "gpt-6.1-sol",
+     "input": 31200,
+     "output": 9840,
+     "cacheRead": 412000,
+     "cacheWritten": 0
     }
-   ]
+   ],
+   "unpriced": false
   }
  },
  "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/runs/01a23875-06f3-7ed0-a32b-4e62b0e1db80": {
@@ -9161,5 +9163,198 @@
    "model": "gpt-6-astra",
    "reasoningEffort": "High"
   }
- ]
+ ],
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/usage?by=Vendor": {
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "by": "Vendor",
+  "rows": [
+   {
+    "id": null,
+    "name": "Anthropic",
+    "figures": {
+     "runs": 91,
+     "runsWithoutFigures": 63,
+     "durationMs": 4973522,
+     "inputTokens": 750,
+     "outputTokens": 183392,
+     "cacheReadTokens": 19135352,
+     "cacheWrittenTokens": 1463258,
+     "cost": 20.4698,
+     "screenshots": 5,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "OpenAI",
+    "figures": {
+     "runs": 10,
+     "runsWithoutFigures": 0,
+     "durationMs": 1421000,
+     "inputTokens": 443200,
+     "outputTokens": 106340,
+     "cacheReadTokens": 2282000,
+     "cacheWrittenTokens": 0,
+     "cost": 6.332,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 1
+    }
+   }
+  ],
+  "total": {
+   "runs": 101,
+   "runsWithoutFigures": 63,
+   "durationMs": 6394522,
+   "inputTokens": 443950,
+   "outputTokens": 289732,
+   "cacheReadTokens": 21417352,
+   "cacheWrittenTokens": 1463258,
+   "cost": 26.8018,
+   "screenshots": 5,
+   "previewsOpened": 0,
+   "runsWithoutPrice": 1
+  }
+ },
+ "/api/workspaces/0195e7a0-0000-7000-8000-0000000000aa/usage?by=Model": {
+  "from": "2026-12-01",
+  "to": "2026-12-31",
+  "by": "Model",
+  "rows": [
+   {
+    "id": null,
+    "name": "opus",
+    "figures": {
+     "runs": 47,
+     "runsWithoutFigures": 30,
+     "durationMs": 3400000,
+     "inputTokens": 500,
+     "outputTokens": 120000,
+     "cacheReadTokens": 12000000,
+     "cacheWrittenTokens": 900000,
+     "cost": 15.2,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "gpt-6-astra",
+    "figures": {
+     "runs": 4,
+     "runsWithoutFigures": 0,
+     "durationMs": 640000,
+     "inputTokens": 210000,
+     "outputTokens": 52000,
+     "cacheReadTokens": 1100000,
+     "cacheWrittenTokens": 0,
+     "cost": 5.8,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "sonnet",
+    "figures": {
+     "runs": 24,
+     "runsWithoutFigures": 18,
+     "durationMs": 1213000,
+     "inputTokens": 190,
+     "outputTokens": 50160,
+     "cacheReadTokens": 6088000,
+     "cacheWrittenTokens": 450000,
+     "cost": 4.7638,
+     "screenshots": 5,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "haiku",
+    "figures": {
+     "runs": 20,
+     "runsWithoutFigures": 15,
+     "durationMs": 360522,
+     "inputTokens": 60,
+     "outputTokens": 13232,
+     "cacheReadTokens": 1047352,
+     "cacheWrittenTokens": 113258,
+     "cost": 0.506,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "gpt-6.1-terra",
+    "figures": {
+     "runs": 4,
+     "runsWithoutFigures": 0,
+     "durationMs": 420000,
+     "inputTokens": 150000,
+     "outputTokens": 30000,
+     "cacheReadTokens": 600000,
+     "cacheWrittenTokens": 0,
+     "cost": 0.33,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "gpt-6.1-sol",
+    "figures": {
+     "runs": 1,
+     "runsWithoutFigures": 0,
+     "durationMs": 187000,
+     "inputTokens": 31200,
+     "outputTokens": 9840,
+     "cacheReadTokens": 412000,
+     "cacheWrittenTokens": 0,
+     "cost": 0.202,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 0
+    }
+   },
+   {
+    "id": null,
+    "name": "gpt-6-sol",
+    "figures": {
+     "runs": 1,
+     "runsWithoutFigures": 0,
+     "durationMs": 174000,
+     "inputTokens": 52000,
+     "outputTokens": 14500,
+     "cacheReadTokens": 170000,
+     "cacheWrittenTokens": 0,
+     "cost": 0,
+     "screenshots": 0,
+     "previewsOpened": 0,
+     "runsWithoutPrice": 1
+    }
+   }
+  ],
+  "total": {
+   "runs": 101,
+   "runsWithoutFigures": 63,
+   "durationMs": 6394522,
+   "inputTokens": 443950,
+   "outputTokens": 289732,
+   "cacheReadTokens": 21417352,
+   "cacheWrittenTokens": 1463258,
+   "cost": 26.8018,
+   "screenshots": 5,
+   "previewsOpened": 0,
+   "runsWithoutPrice": 1
+  }
+ }
 }

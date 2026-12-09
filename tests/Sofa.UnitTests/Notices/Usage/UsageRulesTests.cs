@@ -39,13 +39,16 @@ public class UsageRulesTests
     private static RunEnded Ended(RunFigures? figures = null, int screenshots = 0, Guid? runnerId = null, DateTimeOffset? endedAt = null, bool started = true) =>
         new(Guid.NewGuid(), WorkspaceId, Guid.NewGuid(), PhaseName.Showcase, figures is null ? RunState.Stopped : RunState.Finished, null, null, null,
             figures is null ? null : "showcased", null, ProjectId: ProjectId, WorkItemKey: "WEB-14", Figures: figures, Screenshots: screenshots,
-            AgentId: AgentId, RunnerId: started ? runnerId ?? RunnerId : null, EndedAt: endedAt ?? HeardAt);
+            AgentId: AgentId, RunnerId: started ? runnerId ?? RunnerId : null, EndedAt: endedAt ?? HeardAt, Vendor: Vendor.Anthropic, Model: "opus");
 
     private static UsageFigures Figures(int runs = 0, int withoutFigures = 0, decimal cost = 0, int screenshots = 0, int previews = 0) =>
         new(runs, withoutFigures, 0, 0, 0, 0, 0, cost, screenshots, previews);
 
     private static UsageDay Day(UsageBreakdown by, Guid subjectId, UsageFigures figures, DateOnly? day = null) =>
         new() { Id = Guid.NewGuid(), WorkspaceId = WorkspaceId, Day = day ?? December7, KeptBy = by, SubjectId = subjectId, Figures = figures };
+
+    private static UsageDay Day(UsageBreakdown by, string subjectName, UsageFigures figures) =>
+        new() { Id = Guid.NewGuid(), WorkspaceId = WorkspaceId, Day = December7, KeptBy = by, SubjectId = Guid.Empty, SubjectName = subjectName, Figures = figures };
 
     [Fact]
     public void A_Run_with_figures_counts_one_Run_its_duration_its_tokens_by_kind_over_every_model_its_cost_and_its_screenshots()
@@ -66,11 +69,44 @@ public class UsageRulesTests
     }
 
     [Fact]
-    public void A_Run_counts_against_its_Project_its_Agent_and_its_Runner()
+    public void A_Run_whose_model_has_no_price_counts_its_tokens_and_as_a_Run_without_a_price()
+    {
+        var unpriced = new RunFigures(4, 30_000, 0, AtApiPrices: false, [new ModelTokens("gpt-6.9-nova", 300, 40, 800, 0)], Unpriced: true);
+
+        Assert.Equal(new UsageFigures(1, 0, 30_000, 300, 40, 800, 0, 0, 0, 0, RunsWithoutPrice: 1), UsageRules.FiguresOf(Ended(unpriced)));
+    }
+
+    [Fact]
+    public void A_Run_counts_against_its_Project_its_Agent_its_Runner_its_vendor_and_the_model_it_started_on()
     {
         Assert.Equal(
-            [(UsageBreakdown.Project, ProjectId), (UsageBreakdown.Agent, AgentId), (UsageBreakdown.Runner, RunnerId)],
+            [
+                UsageSubject.Of(UsageBreakdown.Project, ProjectId),
+                UsageSubject.Of(UsageBreakdown.Agent, AgentId),
+                UsageSubject.Of(UsageBreakdown.Runner, RunnerId),
+                UsageSubject.Named(UsageBreakdown.Vendor, "Anthropic"),
+                UsageSubject.Named(UsageBreakdown.Model, "opus"),
+            ],
             UsageRules.SubjectsOf(Ended(TwoModels)));
+    }
+
+    [Fact]
+    public void By_vendor_and_by_model_each_row_is_named_by_its_vendor_or_model()
+    {
+        var days = new[]
+        {
+            Day(UsageBreakdown.Model, "gpt-6.1-terra", Figures(runs: 2, cost: 0.02m)),
+            Day(UsageBreakdown.Model, "opus", Figures(runs: 1, cost: 1.5m)),
+            Day(UsageBreakdown.Model, "gpt-6.1-terra", Figures(runs: 1, cost: 0.01m)),
+        };
+
+        var report = UsageRules.ReportOf(December7, December7, UsageBreakdown.Model, days, new Dictionary<Guid, RunnerOwner>(), Bea,
+            new WorkspaceStanding(IsAdmin: false, []));
+
+        Assert.Equal(
+            [new UsageRow(null, Figures(runs: 1, cost: 1.5m), "opus"), new UsageRow(null, Figures(runs: 3, cost: 0.03m), "gpt-6.1-terra")],
+            report.Rows);
+        Assert.Equal(UsageBreakdown.Vendor, UsageRules.KeptBy(UsageBreakdown.Vendor));
     }
 
     [Fact]
@@ -83,8 +119,8 @@ public class UsageRulesTests
     [Fact]
     public void Figures_add_up_each_by_each()
     {
-        Assert.Equal(new UsageFigures(3, 1, 7, 9, 11, 13, 15, 0.75m, 4, 2),
-            UsageRules.Plus(new UsageFigures(1, 0, 3, 4, 5, 6, 7, 0.5m, 1, 0), new UsageFigures(2, 1, 4, 5, 6, 7, 8, 0.25m, 3, 2)));
+        Assert.Equal(new UsageFigures(3, 1, 7, 9, 11, 13, 15, 0.75m, 4, 2, 3),
+            UsageRules.Plus(new UsageFigures(1, 0, 3, 4, 5, 6, 7, 0.5m, 1, 0, 1), new UsageFigures(2, 1, 4, 5, 6, 7, 8, 0.25m, 3, 2, 2)));
         Assert.Equal(Figures(previews: 1), UsageRules.OnePreviewOpened);
     }
 

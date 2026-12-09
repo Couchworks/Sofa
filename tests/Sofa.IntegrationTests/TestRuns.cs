@@ -126,7 +126,7 @@ public sealed class TestRuns(SofaApp sofa)
         string? Model = null,
         string? ReasoningEffort = null);
 
-    public sealed record Figures(int Turns, long DurationMs, decimal Cost, bool AtApiPrices, List<ModelTokens> Models);
+    public sealed record Figures(int Turns, long DurationMs, decimal Cost, bool AtApiPrices, List<ModelTokens> Models, bool Unpriced = false);
 
     public sealed record ModelTokens(string Model, long Input, long Output, long CacheRead, long CacheWritten);
 

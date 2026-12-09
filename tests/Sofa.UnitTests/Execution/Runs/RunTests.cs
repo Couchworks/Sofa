@@ -178,14 +178,14 @@ public class RunTests
     }
 
     [Fact]
-    public void A_Run_names_the_Run_retrying_it_when_it_ends()
+    public void A_Run_names_the_Run_retrying_it_and_the_vendor_and_model_it_ran_on_when_it_ends()
     {
         var failed = Running();
         failed.Fail("killed", Now);
         var retry = failed.RetryOnItsOwn(Guid.NewGuid(), Now)!;
 
         Assert.Equal(new RunEnded(failed.Id, failed.WorkspaceId, failed.WorkItemId, PhaseName.Triage, RunState.Failed, "killed", null, retry.Id, null, null, null,
-            ProjectId: failed.ProjectId, AgentId: failed.AgentId, RunnerId: failed.RunnerId, EndedAt: Now), failed.Ended);
+            ProjectId: failed.ProjectId, AgentId: failed.AgentId, RunnerId: failed.RunnerId, EndedAt: Now, Vendor: Vendor.Anthropic, Model: "haiku"), failed.Ended);
     }
 
     [Fact]
