@@ -96,7 +96,7 @@ public static class WorkerCommand
           first={{WorkingDirectory}}/${first##*/}
           [ -d "$first/.git" ] && cd "$first"
         fi
-        exec claude -p "$SOFA_BRIEF" --add-dir {{WorkingDirectory}} --model "$SOFA_MODEL" --mcp-config /tmp/sofa/mcp.json --strict-mcp-config --output-format stream-json --verbose --no-session-persistence --disallowedTools {{string.Join(' ', NeverReachable.Select(rule => $"'{rule}'"))}} --allowedTools "$@" < /dev/null
+        exec claude -p "$SOFA_BRIEF" --add-dir {{WorkingDirectory}} --model "$SOFA_MODEL" ${SOFA_EFFORT:+--effort "$SOFA_EFFORT"} --mcp-config /tmp/sofa/mcp.json --strict-mcp-config --output-format stream-json --verbose --no-session-persistence --disallowedTools {{string.Join(' ', NeverReachable.Select(rule => $"'{rule}'"))}} --allowedTools "$@" < /dev/null
         """;
 
     public static WorkerContainerSpec For(Run run, Runner runner, RunSecrets secrets, WorkerPlacement placement, WorkerOptions options)
@@ -113,7 +113,8 @@ public static class WorkerCommand
             ["SOFA_RUN_TOKEN"] = secrets.RunToken,
             ["SOFA_RUN_ID"] = run.Id.ToString(),
             ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.ListedInEveryBrief(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories, run.StartsFrom),
-            ["SOFA_MODEL"] = run.Model,
+            ["SOFA_MODEL"] = run.Model ?? throw new InvalidOperationException("A Run is given its model when it starts on a Runner."),
+            ["SOFA_EFFORT"] = run.ReasoningEffort?.ToString().ToLowerInvariant() ?? "",
             ["GH_TOKEN"] = secrets.Repositories.Token,
             ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
             ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? secrets.Repositories.ChecksOut ?? "",

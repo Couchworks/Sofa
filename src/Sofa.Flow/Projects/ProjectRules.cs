@@ -150,10 +150,23 @@ public static partial class ProjectRules
             null);
     }
 
-    public static string? AgentProblem(string? instructions, string? model) =>
+    public static string? AgentProblem(string? instructions, Level level, Vendor? pinnedVendor) =>
         instructions is null || instructions.Length > LongestInstructions
             ? $"An Agent's instructions have at most {LongestInstructions} characters."
-            : AgentModels.Problem(model);
+            : !Enum.IsDefined(level) ? "An Agent's Level is Easy, Medium or Hard."
+            : pinnedVendor is { } vendor && !Enum.IsDefined(vendor) ? $"Sofa knows no such vendor; it knows {VendorsKnown}."
+            : null;
+
+    public static IReadOnlyList<Vendor> VendorOrderOf(IReadOnlyList<Vendor> named) =>
+        [.. named.Concat(Enum.GetValues<Vendor>()).Distinct()];
+
+    public static string? VendorOrderProblem(IReadOnlyList<Vendor> order) =>
+        order.Any(vendor => !Enum.IsDefined(vendor))
+            ? $"Sofa knows no such vendor; it knows {VendorsKnown}."
+            : order.Distinct().Count() < order.Count ? "A Project's vendor order names each vendor once."
+            : null;
+
+    private static string VendorsKnown => string.Join(" and ", Enum.GetValues<Vendor>());
 
     public static string? InstructionsProblem(string instructions) =>
         instructions.Length > LongestInstructions ? $"A Phase's instructions have at most {LongestInstructions} characters." : null;

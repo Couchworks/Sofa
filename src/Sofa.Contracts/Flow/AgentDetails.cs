@@ -5,7 +5,7 @@ public sealed record AgentDetails(
     string Name,
     AgentRole Role,
     string Instructions,
-    Vendor Vendor,
-    string Model,
+    Level Level,
+    Vendor? PinnedVendor,
     AgentRegistrationState Registration,
     string? RegistrationRefusedBecause);

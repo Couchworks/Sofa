@@ -19,9 +19,9 @@ public sealed class Agent
 
     public required string Instructions { get; set; }
 
-    public required Vendor Vendor { get; set; }
+    public required Level Level { get; set; }
 
-    public required string Model { get; set; }
+    public Vendor? PinnedVendor { get; set; }
 
     public AgentRegistrationState Registration { get; set; } = AgentRegistrationState.Pending;
 

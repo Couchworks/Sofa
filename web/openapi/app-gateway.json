@@ -1111,6 +1111,97 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/projects/{key}/vendor-order": {
+      "put": {
+        "tags": [
+          "ProjectAdminEndpoints"
+        ],
+        "summary": "Orders the vendors whose Runners the Project's unpinned Runs may spend: each Run takes the first its delegating User may spend a Runner of. Vendors left out follow in Sofa's order.",
+        "operationId": "SetVendorOrder",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "key",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProjectsVendorOrder"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProjectDetails"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "Not Found",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}/preview-environment": {
       "put": {
         "tags": [
@@ -1384,6 +1475,98 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/level-mapping/{vendor}/{level}": {
+      "put": {
+        "tags": [
+          "LevelMappingAdminEndpoints"
+        ],
+        "summary": "Maps a Level of a vendor to a model and a reasoning effort, or the model's own when none; Runs started afterwards take it.",
+        "operationId": "MapLevel",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "The Workspace the signed-in User is an Admin of.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "vendor",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Vendor"
+            }
+          },
+          {
+            "name": "level",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "$ref": "#/components/schemas/Level"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/LevelModel"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MappedModel"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Bad Request",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/projects/{key}": {
       "get": {
         "tags": [
@@ -1460,7 +1643,7 @@
         "tags": [
           "ProjectEndpoints"
         ],
-        "summary": "Changes an Agent's role, instructions, vendor and model.",
+        "summary": "Changes an Agent's role, instructions and Level, and the vendor it is pinned to, if any.",
         "operationId": "ConfigureAgent",
         "parameters": [
           {
@@ -4042,6 +4225,62 @@
         }
       }
     },
+    "/api/workspaces/{workspaceId}/level-mapping": {
+      "get": {
+        "tags": [
+          "Sofa.AppGateway"
+        ],
+        "summary": "The model and reasoning effort each Level maps to for each vendor in the Workspace, Sofa's defaults until an Admin changes one.",
+        "operationId": "GetLevelMapping",
+        "parameters": [
+          {
+            "name": "workspaceId",
+            "in": "path",
+            "description": "A Workspace the signed-in User belongs to.",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/MappedModel"
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "Unauthorized",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Forbidden",
+            "content": {
+              "application/problem+json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProblemDetails"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/workspaces/{workspaceId}/runs": {
       "get": {
         "tags": [
@@ -5478,8 +5717,8 @@
         "required": [
           "role",
           "instructions",
-          "vendor",
-          "model"
+          "level",
+          "pinnedVendor"
         ],
         "type": "object",
         "properties": {
@@ -5492,13 +5731,17 @@
               "string"
             ]
           },
-          "vendor": {
-            "$ref": "#/components/schemas/Vendor"
+          "level": {
+            "$ref": "#/components/schemas/Level"
           },
-          "model": {
-            "type": [
-              "null",
-              "string"
+          "pinnedVendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
             ]
           }
         }
@@ -5509,8 +5752,8 @@
           "name",
           "role",
           "instructions",
-          "vendor",
-          "model",
+          "level",
+          "pinnedVendor",
           "registration",
           "registrationRefusedBecause"
         ],
@@ -5529,11 +5772,18 @@
           "instructions": {
             "type": "string"
           },
-          "vendor": {
-            "$ref": "#/components/schemas/Vendor"
+          "level": {
+            "$ref": "#/components/schemas/Level"
           },
-          "model": {
-            "type": "string"
+          "pinnedVendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
+            ]
           },
           "registration": {
             "$ref": "#/components/schemas/AgentRegistrationState"
@@ -6243,6 +6493,38 @@
           }
         }
       },
+      "Level": {
+        "enum": [
+          "Easy",
+          "Medium",
+          "Hard"
+        ]
+      },
+      "LevelModel": {
+        "required": [
+          "model",
+          "reasoningEffort"
+        ],
+        "type": "object",
+        "properties": {
+          "model": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasoningEffort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReasoningEffort"
+              }
+            ]
+          }
+        }
+      },
       "ListedWorkItem": {
         "required": [
           "key",
@@ -6348,6 +6630,36 @@
             "type": [
               "null",
               "string"
+            ]
+          }
+        }
+      },
+      "MappedModel": {
+        "required": [
+          "vendor",
+          "level",
+          "model",
+          "reasoningEffort"
+        ],
+        "type": "object",
+        "properties": {
+          "vendor": {
+            "$ref": "#/components/schemas/Vendor"
+          },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "model": {
+            "type": "string"
+          },
+          "reasoningEffort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReasoningEffort"
+              }
             ]
           }
         }
@@ -7110,7 +7422,8 @@
           "code",
           "phases",
           "agents",
-          "packageHosts"
+          "packageHosts",
+          "vendorOrder"
         ],
         "type": "object",
         "properties": {
@@ -7146,6 +7459,12 @@
             "type": "array",
             "items": {
               "type": "string"
+            }
+          },
+          "vendorOrder": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/Vendor"
             }
           },
           "previewEnvironment": {
@@ -7237,6 +7556,23 @@
         "properties": {
           "mode": {
             "$ref": "#/components/schemas/ValidationMode"
+          }
+        }
+      },
+      "ProjectsVendorOrder": {
+        "required": [
+          "order"
+        ],
+        "type": "object",
+        "properties": {
+          "order": {
+            "type": [
+              "null",
+              "array"
+            ],
+            "items": {
+              "$ref": "#/components/schemas/Vendor"
+            }
           }
         }
       },
@@ -7620,6 +7956,14 @@
           }
         }
       },
+      "ReasoningEffort": {
+        "enum": [
+          "Low",
+          "Medium",
+          "High",
+          null
+        ]
+      },
       "RefusedAs": {
         "enum": [
           "SignInAgain",
@@ -7805,7 +8149,11 @@
           "workItemId",
           "phase",
           "agentId",
+          "level",
+          "pinnedVendor",
+          "vendor",
           "model",
+          "reasoningEffort",
           "sandbox",
           "delegatingUserId",
           "priority",
@@ -7849,8 +8197,44 @@
             "type": "string",
             "format": "uuid"
           },
+          "level": {
+            "$ref": "#/components/schemas/Level"
+          },
+          "pinnedVendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
+            ]
+          },
+          "vendor": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/Vendor"
+              }
+            ]
+          },
           "model": {
-            "type": "string"
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "reasoningEffort": {
+            "oneOf": [
+              {
+                "type": "null"
+              },
+              {
+                "$ref": "#/components/schemas/ReasoningEffort"
+              }
+            ]
           },
           "sandbox": {
             "$ref": "#/components/schemas/Sandbox"
@@ -8812,7 +9196,9 @@
       },
       "Vendor": {
         "enum": [
-          "Anthropic"
+          "Anthropic",
+          "OpenAI",
+          null
         ]
       },
       "WaitDetails": {
@@ -9392,6 +9778,9 @@
     },
     {
       "name": "InboxEndpoints"
+    },
+    {
+      "name": "LevelMappingAdminEndpoints"
     },
     {
       "name": "PreviewOpeningEndpoints"

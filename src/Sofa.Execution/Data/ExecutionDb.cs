@@ -4,6 +4,7 @@ using Sofa.Contracts;
 using Sofa.Contracts.Execution;
 using Sofa.Contracts.Flow;
 using Sofa.Contracts.Knowledge;
+using Sofa.Execution.Levels;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Runs;
 
@@ -16,6 +17,8 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
     public DbSet<Runner> Runners => Set<Runner>();
 
     public DbSet<Run> Runs => Set<Run>();
+
+    public DbSet<MappedLevel> MappedLevels => Set<MappedLevel>();
 
     public static void Configure(DbContextOptionsBuilder options, NpgsqlDataSource dataSource) =>
         options.UseNpgsql(dataSource, MigrationsInOwnSchema).UseSnakeCaseNamingConvention();
@@ -73,6 +76,10 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
             run.Property(r => r.KeepsKnowledge).HasDefaultValue(false);
             run.Property(r => r.PreviewAddress).HasMaxLength(ShowcaseLimits.LongestAddress);
             run.Property(r => r.Vendor).HasConversion<string>().HasMaxLength(20);
+            run.Property(r => r.Level).HasConversion<string>().HasMaxLength(20);
+            run.Property(r => r.PinnedVendor).HasConversion<string>().HasMaxLength(20);
+            run.PrimitiveCollection(r => r.VendorOrder).ElementType().HasConversion<string>();
+            run.Property(r => r.ReasoningEffort).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Sandbox).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.Priority).HasConversion<string>().HasMaxLength(20);
             run.Property(r => r.State).HasConversion<string>().HasMaxLength(20);
@@ -105,6 +112,16 @@ public sealed class ExecutionDb(DbContextOptions<ExecutionDb> options) : DbConte
                 table.HasCheckConstraint("ck_runs_end_with_an_outcome_or_a_question", "outcome is null or question_id is null");
                 table.HasCheckConstraint("ck_runs_questions_have_their_text", "(question_id is null) = (question is null)");
             });
+        });
+
+        model.Entity<MappedLevel>(mapped =>
+        {
+            mapped.HasKey(m => new { m.WorkspaceId, m.Vendor, m.Level });
+            mapped.Property(m => m.Vendor).HasConversion<string>().HasMaxLength(20);
+            mapped.Property(m => m.Level).HasConversion<string>().HasMaxLength(20);
+            mapped.Property(m => m.Model).HasMaxLength(LevelMapping.LongestModel);
+            mapped.Property(m => m.ReasoningEffort).HasConversion<string>().HasMaxLength(20);
+            mapped.Ignore(m => m.Mapped);
         });
     }
 }

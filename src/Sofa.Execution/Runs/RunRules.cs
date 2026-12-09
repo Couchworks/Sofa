@@ -13,7 +13,8 @@ public static partial class RunRules
     public static string? ProblemWith(StartRun start) =>
         string.IsNullOrWhiteSpace(start.Brief) || start.Brief.Length > RunLimits.LongestBrief
             ? $"A Run's Brief has 1 to {RunLimits.LongestBrief} characters."
-        : string.IsNullOrWhiteSpace(start.Model) ? "A Run names its Agent's model."
+        : !Enum.IsDefined(start.Level) ? "A Run names its Agent's Level."
+        : start.VendorOrder.Count == 0 && start.PinnedVendor is null ? "A Run names its Project's vendor order or the vendor it is pinned to."
         : start.RetryLimit is < 0 or > RunLimits.MostRetries ? $"A Run is retried 0 to {RunLimits.MostRetries} times."
         : start.RunId == Guid.Empty || start.AgentId == Guid.Empty || start.DelegatingUserId == Guid.Empty
             ? "A Run names itself, its Agent and its delegating User."

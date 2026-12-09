@@ -39,9 +39,17 @@ public sealed class Run
 
     public required Guid AgentId { get; init; }
 
-    public required Vendor Vendor { get; init; }
+    public required Level Level { get; init; }
 
-    public required string Model { get; init; }
+    public Vendor? PinnedVendor { get; init; }
+
+    public List<Vendor> VendorOrder { get; init; } = [];
+
+    public Vendor? Vendor { get; private set; }
+
+    public string? Model { get; private set; }
+
+    public ReasoningEffort? ReasoningEffort { get; private set; }
 
     public required Sandbox Sandbox { get; init; }
 
@@ -118,8 +126,9 @@ public sealed class Run
         Step = start.Step,
         FindingsToSettle = [.. start.FindingsToSettle ?? []],
         AgentId = start.AgentId,
-        Vendor = start.Vendor,
-        Model = start.Model,
+        Level = start.Level,
+        PinnedVendor = start.PinnedVendor,
+        VendorOrder = [.. start.VendorOrder],
         Sandbox = start.Sandbox,
         DelegatingUserId = start.DelegatingUserId,
         Priority = start.Priority,
@@ -145,7 +154,7 @@ public sealed class Run
         return true;
     }
 
-    public bool StartOn(Guid runnerId, DateTimeOffset now)
+    public bool StartOn(Guid runnerId, MappedModel model, DateTimeOffset now)
     {
         if (State != RunState.Waiting)
         {
@@ -154,6 +163,9 @@ public sealed class Run
 
         State = RunState.Running;
         RunnerId = runnerId;
+        Vendor = model.Vendor;
+        Model = model.Model;
+        ReasoningEffort = model.ReasoningEffort;
         Why = null;
         StartedAt = now;
         return true;
@@ -259,7 +271,7 @@ public sealed class Run
     public RunChanged Changed => new(Id, WorkspaceId, WorkItemId, State);
 
     public RunDetails Details => new(
-        Id, WorkspaceId, ProjectId, WorkItemId, Phase, AgentId, Model, Sandbox, DelegatingUserId, Priority, State, Why, RefusedAs,
+        Id, WorkspaceId, ProjectId, WorkItemId, Phase, AgentId, Level, PinnedVendor, Vendor, Model, ReasoningEffort, Sandbox, DelegatingUserId, Priority, State, Why, RefusedAs,
         RunnerId, Attempt, RetriesLeft, RetryOf, RetriedBy, WaitsForRetry, Outcome, Asked, QueuedAt, StartedAt, EndedAt, Brief, Figures);
 
     private bool EndWhileRunning(RunState state, string? why, DateTimeOffset now)
@@ -291,8 +303,9 @@ public sealed class Run
             Step = Step,
             FindingsToSettle = [.. FindingsToSettle],
             AgentId = AgentId,
-            Vendor = Vendor,
-            Model = Model,
+            Level = Level,
+            PinnedVendor = PinnedVendor,
+            VendorOrder = [.. VendorOrder],
             Sandbox = Sandbox,
             DelegatingUserId = DelegatingUserId,
             Priority = Priority,

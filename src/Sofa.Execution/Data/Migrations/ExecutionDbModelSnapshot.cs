@@ -17,7 +17,7 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261207115958_KeepARunsFiguresAndWhenItsOutputEnded";
+    public override string LastMigrationId => "20261209123255_KeepARunsLevelAndTheWorkspacesMapping";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -28,6 +28,43 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
             .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
         NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
+
+        modelBuilder.Entity("Sofa.Execution.Levels.MappedLevel", b =>
+            {
+                b.Property<Guid>("WorkspaceId")
+                    .HasColumnType("uuid")
+                    .HasColumnName("workspace_id");
+
+                b.Property<string>("Vendor")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("vendor");
+
+                b.Property<string>("Level")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("level");
+
+                b.Property<DateTimeOffset>("ChangedAt")
+                    .HasColumnType("timestamp with time zone")
+                    .HasColumnName("changed_at");
+
+                b.Property<string>("Model")
+                    .IsRequired()
+                    .HasMaxLength(100)
+                    .HasColumnType("character varying(100)")
+                    .HasColumnName("model");
+
+                b.Property<string>("ReasoningEffort")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("reasoning_effort");
+
+                b.HasKey("WorkspaceId", "Vendor", "Level")
+                    .HasName("pk_mapped_levels");
+
+                b.ToTable("mapped_levels", "execution");
+            });
 
         modelBuilder.Entity("Sofa.Execution.Runners.Runner", b =>
             {
@@ -185,8 +222,13 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasDefaultValue(false)
                     .HasColumnName("keeps_knowledge");
 
-                b.Property<string>("Model")
+                b.Property<string>("Level")
                     .IsRequired()
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("level");
+
+                b.Property<string>("Model")
                     .HasMaxLength(100)
                     .HasColumnType("character varying(100)")
                     .HasColumnName("model");
@@ -212,6 +254,11 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("phase");
+
+                b.Property<string>("PinnedVendor")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("pinned_vendor");
 
                 b.Property<string>("PreviewAddress")
                     .HasMaxLength(2048)
@@ -244,6 +291,11 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                 b.Property<DateTimeOffset>("QueuedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("queued_at");
+
+                b.Property<string>("ReasoningEffort")
+                    .HasMaxLength(20)
+                    .HasColumnType("character varying(20)")
+                    .HasColumnName("reasoning_effort");
 
                 b.Property<string>("RefusedAs")
                     .HasMaxLength(30)
@@ -302,10 +354,14 @@ partial class ExecutionDbModelSnapshot : ModelSnapshot
                     .HasColumnName("step");
 
                 b.Property<string>("Vendor")
-                    .IsRequired()
                     .HasMaxLength(20)
                     .HasColumnType("character varying(20)")
                     .HasColumnName("vendor");
+
+                b.PrimitiveCollection<string[]>("VendorOrder")
+                    .IsRequired()
+                    .HasColumnType("text[]")
+                    .HasColumnName("vendor_order");
 
                 b.Property<uint>("Version")
                     .IsConcurrencyToken()

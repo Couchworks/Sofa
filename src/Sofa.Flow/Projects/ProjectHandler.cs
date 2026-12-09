@@ -122,15 +122,31 @@ public static class ProjectHandler
             return FlowAnswer.Refused(FlowRefusal.NotFound, $"Project {project.Key} has no such Agent.");
         }
 
-        if (ProjectRules.AgentProblem(command.Instructions, command.Model) is { } problem)
+        if (ProjectRules.AgentProblem(command.Instructions, command.Level, command.PinnedVendor) is { } problem)
         {
             return FlowAnswer.Refused(FlowRefusal.Invalid, problem);
         }
 
         agent.Role = command.Role;
         agent.Instructions = command.Instructions.Trim();
-        agent.Vendor = command.Vendor;
-        agent.Model = command.Model;
+        agent.Level = command.Level;
+        agent.PinnedVendor = command.PinnedVendor;
+        return FlowAnswer.Done;
+    }
+
+    public static async Task<FlowAnswer> Handle(SetVendorOrder command, FlowDb db, CancellationToken cancellation)
+    {
+        if (await FindAsync(db, command.WorkspaceId, command.Key, cancellation) is not { } project)
+        {
+            return NoSuchProject;
+        }
+
+        if (ProjectRules.VendorOrderProblem(command.Order) is { } problem)
+        {
+            return FlowAnswer.Refused(FlowRefusal.Invalid, problem);
+        }
+
+        project.VendorOrderNamed = [.. ProjectRules.VendorOrderOf(command.Order)];
         return FlowAnswer.Done;
     }
 

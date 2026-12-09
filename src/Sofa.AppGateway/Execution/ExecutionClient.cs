@@ -18,6 +18,9 @@ public sealed class ExecutionClient(HttpClient execution)
     public async Task<List<RunnerDetails>> RunnersOf(Guid workspaceId, CancellationToken cancellation) =>
         (await execution.GetFromJsonAsync<List<RunnerDetails>>($"/workspaces/{workspaceId}/runners", cancellation))!;
 
+    public async Task<List<MappedModel>> MappingOf(Guid workspaceId, CancellationToken cancellation) =>
+        (await execution.GetFromJsonAsync<List<MappedModel>>($"/workspaces/{workspaceId}/level-mapping", cancellation))!;
+
     public async Task<List<RunDetails>> RunsOf(Guid workspaceId, QueryString states, CancellationToken cancellation) =>
         (await execution.GetFromJsonAsync<List<RunDetails>>($"/workspaces/{workspaceId}/runs{states}", cancellation))!;
 

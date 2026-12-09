@@ -32,6 +32,7 @@ public static class WhatWorkersReach
     public static IReadOnlyList<string> ApiOf(Vendor vendor) => vendor switch
     {
         Vendor.Anthropic => ["api.anthropic.com", "platform.claude.com"],
+        Vendor.OpenAI => [],
         _ => throw new ArgumentOutOfRangeException(nameof(vendor), vendor, "Sofa knows no such vendor."),
     };
 

@@ -6,4 +6,5 @@ namespace Sofa.Contracts.Flow;
 public enum Vendor
 {
     Anthropic,
+    OpenAI,
 }

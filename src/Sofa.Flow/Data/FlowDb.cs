@@ -53,6 +53,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             project.Ignore(p => p.Code);
             project.Ignore(p => p.Bound);
             project.Ignore(p => p.Knowledge);
+            project.Ignore(p => p.VendorOrder);
+            project.PrimitiveCollection(p => p.VendorOrderNamed).HasColumnName("vendor_order").ElementType().HasConversion<string>();
         });
 
         model.Entity<WorkItem>(workItem =>
@@ -180,8 +182,8 @@ public sealed class FlowDb(DbContextOptions<FlowDb> options) : DbContext(options
             agent.Property(a => a.Id).ValueGeneratedNever();
             agent.Property(a => a.Name).HasMaxLength(200);
             agent.Property(a => a.Role).HasConversion<string>().HasMaxLength(20);
-            agent.Property(a => a.Vendor).HasConversion<string>().HasMaxLength(20);
-            agent.Property(a => a.Model).HasMaxLength(100);
+            agent.Property(a => a.Level).HasConversion<string>().HasMaxLength(20);
+            agent.Property(a => a.PinnedVendor).HasConversion<string>().HasMaxLength(20);
             agent.Property(a => a.Instructions).HasMaxLength(ProjectRules.LongestInstructions);
             agent.Property(a => a.Registration).HasConversion<string>().HasMaxLength(20);
             agent.Property(a => a.RegistrationRefusedBecause).HasMaxLength(1000);

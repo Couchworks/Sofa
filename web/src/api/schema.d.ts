@@ -261,6 +261,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/projects/{key}/vendor-order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Orders the vendors whose Runners the Project's unpinned Runs may spend: each Run takes the first its delegating User may spend a Runner of. Vendors left out follow in Sofa's order. */
+        put: operations["SetVendorOrder"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}/preview-environment": {
         parameters: {
             query?: never;
@@ -312,6 +329,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/level-mapping/{vendor}/{level}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /** Maps a Level of a vendor to a model and a reasoning effort, or the model's own when none; Runs started afterwards take it. */
+        put: operations["MapLevel"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/projects/{key}": {
         parameters: {
             query?: never;
@@ -337,7 +371,7 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** Changes an Agent's role, instructions, vendor and model. */
+        /** Changes an Agent's role, instructions and Level, and the vendor it is pinned to, if any. */
         put: operations["ConfigureAgent"];
         post?: never;
         delete?: never;
@@ -806,6 +840,23 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/workspaces/{workspaceId}/level-mapping": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** The model and reasoning effort each Level maps to for each vendor in the Workspace, Sofa's defaults until an Admin changes one. */
+        get: operations["GetLevelMapping"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/workspaces/{workspaceId}/runs": {
         parameters: {
             query?: never;
@@ -1131,8 +1182,8 @@ export interface components {
         AgentConfiguration: {
             role: components["schemas"]["AgentRole"];
             instructions: null | string;
-            vendor: components["schemas"]["Vendor"];
-            model: null | string;
+            level: components["schemas"]["Level"];
+            pinnedVendor: null | components["schemas"]["Vendor"];
         };
         AgentDetails: {
             /** Format: uuid */
@@ -1140,8 +1191,8 @@ export interface components {
             name: string;
             role: components["schemas"]["AgentRole"];
             instructions: string;
-            vendor: components["schemas"]["Vendor"];
-            model: string;
+            level: components["schemas"]["Level"];
+            pinnedVendor: null | components["schemas"]["Vendor"];
             registration: components["schemas"]["AgentRegistrationState"];
             registrationRefusedBecause: null | string;
         };
@@ -1311,6 +1362,12 @@ export interface components {
             decisionsFolder: string;
             glossaryFile: string;
         };
+        /** @enum {unknown} */
+        Level: "Easy" | "Medium" | "Hard";
+        LevelModel: {
+            model: null | string;
+            reasoningEffort: null | components["schemas"]["ReasoningEffort"];
+        };
         ListedWorkItem: {
             key: string;
             title: string;
@@ -1330,6 +1387,12 @@ export interface components {
             doneAt: null | string;
             previewAddress: null | string;
             followsUpKey?: null | string;
+        };
+        MappedModel: {
+            vendor: components["schemas"]["Vendor"];
+            level: components["schemas"]["Level"];
+            model: string;
+            reasoningEffort: null | components["schemas"]["ReasoningEffort"];
         };
         ModelTokens: {
             model: string;
@@ -1508,6 +1571,7 @@ export interface components {
             phases: components["schemas"]["PhaseDetails"][];
             agents: components["schemas"]["AgentDetails"][];
             packageHosts: string[];
+            vendorOrder: components["schemas"]["Vendor"][];
             previewEnvironment?: null | string;
             validationMode?: components["schemas"]["ValidationMode"];
             knowledge?: null | components["schemas"]["KnowledgeBinding"];
@@ -1528,6 +1592,9 @@ export interface components {
         };
         ProjectsValidationMode: {
             mode: components["schemas"]["ValidationMode"];
+        };
+        ProjectsVendorOrder: {
+            order: null | components["schemas"]["Vendor"][];
         };
         ProposalDetails: {
             /** Format: uuid */
@@ -1634,6 +1701,8 @@ export interface components {
             answeredAt: null | string;
         };
         /** @enum {unknown} */
+        ReasoningEffort: "Low" | "Medium" | "High" | null;
+        /** @enum {unknown} */
         RefusedAs: "SignInAgain" | "AgentNotRegistered" | "ApiKeyUnavailable" | "NoRepositoryToken" | "LeftItsSandbox" | null;
         RequestBlock: {
             key: string;
@@ -1685,7 +1754,11 @@ export interface components {
             phase: components["schemas"]["PhaseName"];
             /** Format: uuid */
             agentId: string;
-            model: string;
+            level: components["schemas"]["Level"];
+            pinnedVendor: null | components["schemas"]["Vendor"];
+            vendor: null | components["schemas"]["Vendor"];
+            model: null | string;
+            reasoningEffort: null | components["schemas"]["ReasoningEffort"];
             sandbox: components["schemas"]["Sandbox"];
             /** Format: uuid */
             delegatingUserId: string;
@@ -1930,7 +2003,7 @@ export interface components {
         /** @enum {unknown} */
         ValidationStanding: "Accepted" | "Unverified" | null;
         /** @enum {unknown} */
-        Vendor: "Anthropic";
+        Vendor: "Anthropic" | "OpenAI" | null;
         WaitDetails: {
             /** Format: uuid */
             waitId: string;
@@ -2910,6 +2983,70 @@ export interface operations {
             };
         };
     };
+    SetVendorOrder: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                key: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectsVendorOrder"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDetails"];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Not Found */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
     SetPreviewEnvironment: {
         parameters: {
             query?: never;
@@ -3093,6 +3230,62 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    MapLevel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description The Workspace the signed-in User is an Admin of. */
+                workspaceId: string;
+                vendor: components["schemas"]["Vendor"];
+                level: components["schemas"]["Level"];
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LevelModel"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappedModel"][];
+                };
+            };
+            /** @description Bad Request */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -4856,6 +5049,47 @@ export interface operations {
             };
             /** @description Not Found */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+        };
+    };
+    GetLevelMapping: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description A Workspace the signed-in User belongs to. */
+                workspaceId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MappedModel"][];
+                };
+            };
+            /** @description Unauthorized */
+            401: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/problem+json": components["schemas"]["ProblemDetails"];
+                };
+            };
+            /** @description Forbidden */
+            403: {
                 headers: {
                     [name: string]: unknown;
                 };
