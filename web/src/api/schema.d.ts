@@ -1119,7 +1119,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner. */
+        /** What Sofa counted from the day `from` to the day `to` (UTC, both included), each row a Project, Agent, Runner, vendor, model or, for an Admin, Team with its figures, and their total. A User sees the Runners they own and their Teams'; an Admin every Runner. */
         get: operations["GetUsage"];
         put?: never;
         post?: never;
