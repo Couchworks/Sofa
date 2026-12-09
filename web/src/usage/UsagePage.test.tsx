@@ -70,7 +70,7 @@ test('Runs that kept no figures are said so, as those from before Usage was coun
   renderAt('/usage')
 
   expect(await screen.findByText(/3 of these 17 Runs kept no figures/)).toBeDefined()
-  expect(screen.getByText(/ended before Sofa counted what Runs spend, or without Claude Code’s result/)).toBeDefined()
+  expect(screen.getByText(/ended before Sofa counted what Runs spend, or without their agent’s result/)).toBeDefined()
 })
 
 test('a breakdown and a month chosen go into the address and ask for them', async () => {

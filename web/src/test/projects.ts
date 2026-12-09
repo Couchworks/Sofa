@@ -7,6 +7,7 @@ export const theDemo = {
   name: 'The demo',
   requests: { connectionId: 'c1', repository: 'acme/demo', label: 'sofa', keepsIssueState: false },
   code: { connectionId: 'c1', repositories: ['acme/demo'] },
+  vendorOrder: ['Anthropic', 'OpenAI'],
 }
 
 export function theDefaultFlowWithItsPlanBy(panel: string[], discussionRounds: number) {

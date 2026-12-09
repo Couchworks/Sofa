@@ -87,6 +87,15 @@
     "heading": "Settings"
   },
   {
+    "name": "project-web-agent-sheet",
+    "path": "/projects/WEB/settings",
+    "heading": "Settings",
+    "opens": {
+      "role": "button",
+      "name": "Experience Planner"
+    }
+  },
+  {
     "name": "phase-plan",
     "path": "/projects/WEB/settings/phases/Plan",
     "heading": "Plan Phase"
@@ -204,6 +213,15 @@
     "name": "runners",
     "path": "/runners",
     "heading": "Runners"
+  },
+  {
+    "name": "runners-mapping-sheet",
+    "path": "/runners",
+    "heading": "Runners",
+    "opens": {
+      "role": "button",
+      "name": "Change OpenAI’s Hard"
+    }
   },
   {
     "name": "admin-users",

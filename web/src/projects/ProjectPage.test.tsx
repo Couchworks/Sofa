@@ -1,5 +1,5 @@
 import { renderAt } from '@/test/renderAt'
-import { choose } from '@/test/choose'
+import { choose, optionsOf } from '@/test/choose'
 import { fireEvent, screen, within } from '@testing-library/react'
 import { expect, test, vi } from 'vitest'
 import { bodySent, fakeGateway, sent } from '@/test/fakeGateway'
@@ -10,11 +10,11 @@ import { aProposal, decision, proposals } from '@/test/proposals'
 vi.mock('@/auth/session', async () => (await import('@/test/signedIn')).signedInSession)
 
 const registered = { registration: 'Registered', registrationRefusedBecause: null }
-const triager = { id: 'a1', name: 'Triager', role: 'Triager', instructions: 'Triage it.', vendor: 'Anthropic', model: 'haiku', ...registered }
-const lead = { id: 'a2', name: 'Lead', role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'opus', ...registered }
-const builder = { id: 'a3', name: 'Builder', role: 'Builder', instructions: 'Build it.', vendor: 'Anthropic', model: 'opus', ...registered }
-const simplest = { id: 'p1', name: 'Simplest Planner', role: 'Planner', instructions: 'Keep it simple.', vendor: 'Anthropic', model: 'sonnet', ...registered }
-const robust = { id: 'p2', name: 'Robust Planner', role: 'Planner', instructions: 'Make it hold.', vendor: 'Anthropic', model: 'opus', ...registered }
+const triager = { id: 'a1', name: 'Triager', role: 'Triager', instructions: 'Triage it.', level: 'Easy', pinnedVendor: null, ...registered }
+const lead = { id: 'a2', name: 'Lead', role: 'Lead', instructions: 'Spec and plan it.', level: 'Hard', pinnedVendor: null, ...registered }
+const builder = { id: 'a3', name: 'Builder', role: 'Builder', instructions: 'Build it.', level: 'Hard', pinnedVendor: null, ...registered }
+const simplest = { id: 'p1', name: 'Simplest Planner', role: 'Planner', instructions: 'Keep it simple.', level: 'Medium', pinnedVendor: null, ...registered }
+const robust = { id: 'p2', name: 'Robust Planner', role: 'Planner', instructions: 'Make it hold.', level: 'Hard', pinnedVendor: 'OpenAI', ...registered }
 const demo = {
   id: 'p1',
   ...theDemo,
@@ -40,31 +40,74 @@ test('shows the Project’s bindings, its Flow in order with each Phase’s cast
   expect(plan.textContent).toContain('no Discussion rounds')
   expect(within(flow).getAllByRole('listitem')[3].textContent).toContain('Pushes to its own branch')
   const agents = screen.getByRole('table', { name: 'Agents' })
-  expect(within(agents).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 3).map((cell) => cell.textContent))).toEqual([
-    ['Triager', 'Triager', 'haiku'],
-    ['Lead', 'Lead', 'opus'],
-    ['Builder', 'Builder', 'opus'],
-    ['Simplest Planner', 'Planner', 'sonnet'],
-    ['Robust Planner', 'Planner', 'opus'],
+  expect(within(agents).getAllByRole('row').slice(1).map((row) => within(row).getAllByRole('cell').slice(0, 4).map((cell) => cell.textContent))).toEqual([
+    ['Triager', 'Triager', 'Easy', 'Any'],
+    ['Lead', 'Lead', 'Hard', 'Any'],
+    ['Builder', 'Builder', 'Hard', 'Any'],
+    ['Simplest Planner', 'Planner', 'Medium', 'Any'],
+    ['Robust Planner', 'Planner', 'Hard', 'OpenAI'],
   ])
   expect(screen.queryByRole('form', { name: /Agent$/ })).toBeNull()
 })
 
-test('a User with Write changes the Lead’s model', async () => {
+test('a User with Write changes the Lead’s Level and pins it to a vendor of the Project’s order', async () => {
   const { requests } = fakeGateway({
     'GET /api/me': { body: me(false) },
     [`GET ${project}`]: { body: demo },
-    [`PUT ${project}/agents/a2`]: { body: { ...demo, agents: [triager, { ...lead, model: 'sonnet' }, builder] } },
+    [`PUT ${project}/agents/a2`]: { body: { ...demo, agents: [triager, { ...lead, level: 'Medium', pinnedVendor: 'OpenAI' }, builder] } },
   })
   renderAt('/projects/DEMO/settings')
 
   fireEvent.click(await screen.findByRole('button', { name: 'Lead' }))
   const leadForm = await screen.findByRole('form', { name: 'Lead Agent' })
-  fireEvent.change(within(leadForm).getByLabelText('Model'), { target: { value: 'sonnet' } })
+  expect(await optionsOf(within(leadForm).getByLabelText('Vendor'))).toEqual(['Any, in the Project’s order', 'Anthropic', 'OpenAI'])
+  await choose(within(leadForm).getByLabelText('Level'), 'Medium')
+  await choose(within(leadForm).getByLabelText('Vendor'), 'OpenAI')
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Save Lead' }))
 
   const put = (await sent(requests, 'PUT'))
-  expect(await put.json()).toEqual({ role: 'Lead', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'sonnet' })
+  expect(await put.json()).toEqual({ role: 'Lead', instructions: 'Spec and plan it.', level: 'Medium', pinnedVendor: 'OpenAI' })
+})
+
+test('an Agent pinned to a vendor is unpinned to follow the Project’s order again', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(false) },
+    [`GET ${project}`]: { body: demo },
+    [`PUT ${project}/agents/p2`]: { body: demo },
+  })
+  renderAt('/projects/DEMO/settings')
+
+  fireEvent.click(await screen.findByRole('button', { name: 'Robust Planner' }))
+  const form = await screen.findByRole('form', { name: 'Robust Planner Agent' })
+  await choose(within(form).getByLabelText('Vendor'), 'Any, in the Project’s order')
+  fireEvent.click(within(form).getByRole('button', { name: 'Save Robust Planner' }))
+
+  expect(await bodySent(requests, 'PUT')).toEqual({ role: 'Planner', instructions: 'Make it hold.', level: 'Hard', pinnedVendor: null })
+})
+
+test('an Admin moves OpenAI before Anthropic in the Project’s vendor order', async () => {
+  const { requests } = fakeGateway({
+    'GET /api/me': { body: me(true) },
+    [`GET ${project}`]: { body: demo },
+    [`PUT ${project}/vendor-order`]: { body: { ...demo, vendorOrder: ['OpenAI', 'Anthropic'] } },
+  })
+  renderAt('/projects/DEMO/settings')
+
+  const order = await screen.findByRole('list', { name: 'Vendor order' })
+  expect(within(order).getAllByRole('listitem').map((item) => item.textContent)).toEqual([expect.stringContaining('Anthropic'), expect.stringContaining('OpenAI')])
+  fireEvent.click(within(order).getByRole('button', { name: 'Move OpenAI up' }))
+
+  expect(await bodySent(requests, 'PUT')).toEqual({ order: ['OpenAI', 'Anthropic'] })
+})
+
+test('a User who isn’t an Admin sees the vendor order and can’t change it', async () => {
+  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${project}`]: { body: demo } })
+  renderAt('/projects/DEMO/settings')
+
+  const order = await screen.findByRole('list', { name: 'Vendor order' })
+
+  expect(within(order).getAllByRole('listitem')).toHaveLength(2)
+  expect(within(order).queryByRole('button')).toBeNull()
 })
 
 test('a User with Write changes the Lead’s role from its sheet', async () => {
@@ -80,7 +123,7 @@ test('a User with Write changes the Lead’s role from its sheet', async () => {
   await choose(within(leadForm).getByLabelText('Role'), 'Planner')
   fireEvent.click(within(leadForm).getByRole('button', { name: 'Save Lead' }))
 
-  expect(await (await sent(requests, 'PUT')).json()).toEqual({ role: 'Planner', instructions: 'Spec and plan it.', vendor: 'Anthropic', model: 'opus' })
+  expect(await (await sent(requests, 'PUT')).json()).toEqual({ role: 'Planner', instructions: 'Spec and plan it.', level: 'Hard', pinnedVendor: null })
 })
 
 test('only an Admin is offered to change the binding', async () => {

@@ -22,6 +22,13 @@ const runs = [
   named('r2', { state: 'Finished', phase: 'Implement' }, 'DOTNET-2', "Ada's subscription"),
 ]
 
+async function runsTableListing(listed: unknown[]) {
+  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${api}/runs`]: { body: listed } })
+  renderAt('/runs')
+  const table = await screen.findByRole('table', { name: 'Runs' })
+  return { table, headers: within(table).getAllByRole('columnheader').map((header) => header.textContent) }
+}
+
 const statesAskedFor = (requests: Request[]) => new URL(requests.filter((request) => new URL(request.url).pathname === `${api}/runs`).at(-1)!.url).searchParams.getAll('state')
 
 test('the Runs list shows each Run with its Work Item, state and why, and Runner, each linking to its page', async () => {
@@ -37,14 +44,22 @@ test('the Runs list shows each Run with its Work Item, state and why, and Runner
   expect(within(finished).getByText("Ada's subscription")).toBeDefined()
 })
 
+test('the Runs list names the model each Run started on and its vendor', async () => {
+  const onOpenAi = named('r3', { state: 'Finished', vendor: 'OpenAI', model: 'gpt-6-astra', reasoningEffort: 'High' }, 'WEB-12', 'Engines’ OpenAI key')
+  const { table, headers } = await runsTableListing([{ ...runs[0], run: { ...runs[0].run, vendor: null, model: null } }, onOpenAi])
+
+  expect(headers).toContain('Model')
+  const [waiting, started] = within(table).getAllByRole('row').slice(1)
+  expect(within(started).getByText('gpt-6-astra')).toBeDefined()
+  expect(within(started).getByText('OpenAI')).toBeDefined()
+  expect(within(waiting).getByText('Not started')).toBeDefined()
+})
+
 test('the Runs list shows what each ended Run cost and its tokens, and nothing for a Run with no figures', async () => {
   const spent = { turns: 9, durationMs: 60_000, cost: 0.4492, atApiPrices: true, models: [{ model: 'claude-opus-5-5', input: 10, output: 2_000, cacheRead: 300_000, cacheWritten: 40_000 }] }
-  fakeGateway({ 'GET /api/me': { body: me(false) }, [`GET ${api}/runs`]: { body: [runs[0], named('r2', { state: 'Finished', phase: 'Plan', figures: spent }, 'DOTNET-2', "Ada's subscription")] } })
+  const { table, headers } = await runsTableListing([runs[0], named('r2', { state: 'Finished', phase: 'Plan', figures: spent }, 'DOTNET-2', "Ada's subscription")])
 
-  renderAt('/runs')
-
-  const table = await screen.findByRole('table', { name: 'Runs' })
-  expect(within(table).getAllByRole('columnheader').map((header) => header.textContent)).toContain('Cost')
+  expect(headers).toContain('Cost')
   const [waiting, finished] = within(table).getAllByRole('row').slice(1)
   expect(within(finished).getByText('≈ $0.45')).toBeDefined()
   expect(within(finished).getByText('at API prices')).toBeDefined()
