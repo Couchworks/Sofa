@@ -1,6 +1,7 @@
 using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Sofa.Contracts.Flow;
 using Sofa.Contracts.Records;
 
 namespace Sofa.Records.Transcripts;
@@ -14,8 +15,11 @@ public static class TranscriptRules
             .Select((text, index) => (Number: arrived.FirstLine + index, Text: text))
             .Where(line => !alreadyStored.Contains(line.Number));
 
-    public static ConvertedLine ScrubbedAndConverted(string line, IReadOnlyList<string>? toolsTheSandboxAllows = null) =>
-        ClaudeCodeStreamJson.Convert(SecretScrubbing.ScrubLine(line), toolsTheSandboxAllows);
+    public static ConvertedLine ScrubbedAndConverted(
+        string line, IReadOnlyList<string>? toolsTheSandboxAllows = null, Vendor vendor = Vendor.Anthropic, string? model = null) =>
+        vendor == Vendor.OpenAI
+            ? CodexJson.Convert(SecretScrubbing.ScrubLine(line), toolsTheSandboxAllows, model)
+            : ClaudeCodeStreamJson.Convert(SecretScrubbing.ScrubLine(line), toolsTheSandboxAllows);
 
     public static List<StoredTranscriptEntry> EntriesOf(
         Guid runId, Guid workspaceId, int line, ConvertedLine converted, DateTimeOffset arrivedAt) =>
