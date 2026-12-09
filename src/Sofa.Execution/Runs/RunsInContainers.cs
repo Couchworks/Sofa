@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using Microsoft.Extensions.Options;
 using Sofa.Contracts.Execution;
+using Sofa.Contracts.Flow;
 using Sofa.Execution.Data;
 using Sofa.Execution.Runners;
 using Sofa.Execution.Workers;
@@ -12,6 +13,7 @@ public sealed class RunsInContainers(
     IServiceScopeFactory scopes,
     DockerWorkerContainers containers,
     DockerWorkerNetwork network,
+    DockerForwarders forwarders,
     RunChanges changes,
     IOptions<WorkerOptions> options,
     TimeProvider time,
@@ -94,7 +96,8 @@ public sealed class RunsInContainers(
 
             var beyondTheDefaults = WorkerCommand.HostsBeyondTheDefaultsOf(run);
             var placement = await network.PlaceAsync(beyondTheDefaults, cancellation);
-            var spec = WorkerCommand.For(run, runner, secrets, placement, options.Value);
+            var forwarder = ForwardsToItsVendor(run, runner) ? await forwarders.StartAsync(run.Id, secrets.ApiKey!, cancellation) : null;
+            var spec = WorkerCommand.For(run, runner, secrets, placement, options.Value, forwarder);
             await using var container = await containers.StartAsync(spec, cancellation);
             watched.Container = container;
             if (watched.StopAsked)
@@ -138,11 +141,18 @@ public sealed class RunsInContainers(
         finally
         {
             await EndTheOutputAsync(run, watched);
+            if (ForwardsToItsVendor(run, runner))
+            {
+                await forwarders.RemoveAsync(run.Id, CancellationToken.None);
+            }
+
             await StopLettingItThroughAsync(run);
             _watched.TryRemove(run.Id, out _);
             watched.Done();
         }
     }
+
+    private static bool ForwardsToItsVendor(Run run, Runner runner) => run.Vendor == Vendor.OpenAI && runner.Kind == RunnerKind.ApiKey;
 
     private async Task StopLettingItThroughAsync(Run run)
     {
@@ -200,7 +210,7 @@ public sealed class RunsInContainers(
     {
         using var longestRun = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         longestRun.CancelAfter(options.Value.LongestRun);
-        await using var transcript = new TranscriptToRecords(run.Id, run.WorkspaceId, SandboxTools.AllowedIn(run.Sandbox), scopes);
+        await using var transcript = new TranscriptToRecords(run, scopes);
         var signInToCheck = runner.Kind == RunnerKind.Subscription;
         var startedClaudeCode = !signInToCheck;
         try

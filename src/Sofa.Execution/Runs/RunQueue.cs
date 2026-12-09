@@ -50,6 +50,7 @@ public sealed class RunQueue(
         foreach (var runId in leftRunning)
         {
             await containers.RemoveAsync(WorkerCommand.ContainerNameOf(runId), cancellation);
+            await containers.RemoveAsync(OpenAIForwarder.NameOf(runId), cancellation);
             await changes.ChangeAsync(runId,
                 (run, now) => run.Lose("Execution restarted while it ran, and no longer watched its container.", now), cancellation);
         }
@@ -61,6 +62,7 @@ public sealed class RunQueue(
         foreach (var runId in outputsLeftUnread)
         {
             await containers.RemoveAsync(WorkerCommand.ContainerNameOf(runId), cancellation);
+            await containers.RemoveAsync(OpenAIForwarder.NameOf(runId), cancellation);
             await changes.ChangeAsync(runId, (run, _) => run.EndOutput(figures: null), cancellation);
         }
     }

@@ -20,7 +20,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
 
     private string Workers => options.Value.Network;
 
-    private string Egress => $"{Workers}-egress";
+    private string Egress => options.Value.EgressNetwork;
 
     private string Relay => $"{Workers}-relay";
 
@@ -43,8 +43,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
                 await WriteWhatIsLetThroughAsync(cancellation);
             }
 
-            var address = EgressRelay.AddressIn((await DockerAsync(
-                ["inspect", "--format", $"{{{{(index .NetworkSettings.Networks \"{Workers}\").IPAddress}}}}", Relay], cancellation)).Output);
+            var address = EgressRelay.AddressIn((await DockerAsync(AddressOnTheWorkersNetwork(Relay), cancellation)).Output);
             if (address is null)
             {
                 throw new InvalidOperationException($"The egress relay {Relay} has no address on {Workers}.");
@@ -111,7 +110,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
         }
     }
 
-    private async Task<string> AddressOfAsync(string container, CancellationToken cancellation)
+    public async Task<string> AddressOfAsync(string container, CancellationToken cancellation)
     {
         using var within = CancellationTokenSource.CreateLinkedTokenSource(cancellation);
         within.CancelAfter(AContainerHasItsAddressWithin);
@@ -119,8 +118,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
         {
             while (true)
             {
-                var seen = await DockerAsync(
-                    ["inspect", "--format", $"{{{{(index .NetworkSettings.Networks \"{Workers}\").IPAddress}}}}", container], within.Token);
+                var seen = await DockerAsync(AddressOnTheWorkersNetwork(container), within.Token);
                 if (seen.ExitCode == 0 && EgressRelay.AddressIn(seen.Output) is { } address)
                 {
                     return address;
@@ -134,6 +132,9 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
             throw new InvalidOperationException($"{container} had no address on {Workers} within {AContainerHasItsAddressWithin}.");
         }
     }
+
+    public IReadOnlyList<string> AddressOnTheWorkersNetwork(string container) =>
+        ["inspect", "--format", $"{{{{(index .NetworkSettings.Networks \"{Workers}\").IPAddress}}}}", container];
 
     private async Task WriteWhatIsLetThroughAsync(CancellationToken cancellation)
     {
@@ -224,7 +225,7 @@ public sealed class DockerWorkerNetwork(IOptions<WorkerOptions> options, ILogger
         logger.LogInformation("Started the egress relay {Relay} between {Workers} and {Egress} ({Fingerprint})", Relay, Workers, Egress, fingerprint);
     }
 
-    private static async Task<(int ExitCode, string Output)> DockerAsync(
+    internal static async Task<(int ExitCode, string Output)> DockerAsync(
         IReadOnlyList<string> arguments, CancellationToken cancellation, IReadOnlyDictionary<string, string>? environment = null)
     {
         var start = new ProcessStartInfo("docker") { UseShellExecute = false, RedirectStandardOutput = true, RedirectStandardError = true };

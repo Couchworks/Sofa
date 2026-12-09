@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Sofa.Contracts.AgentGateway;
 using Sofa.Contracts.Code;
 using Sofa.Contracts.Execution;
@@ -36,8 +37,10 @@ public static class WorkerCommand
         "mcp__playwright__browser_file_upload",
     ];
 
-    public const string RepositoryTokenFile = "/tmp/sofa/github-token";
-    public const string GitHubCliConfiguration = "/tmp/sofa/gh";
+    public const string WorkerUser = "worker";
+    public const string SofasOwnFiles = "/tmp/sofa";
+    public const string RepositoryTokenFile = $"{SofasOwnFiles}/github-token";
+    public const string GitHubCliConfiguration = $"{SofasOwnFiles}/gh";
     public const string FreshRepositoryToken = "SOFA_FRESH_GITHUB_TOKEN";
 
     public static string ContainerNameOf(Guid runId) => $"{ContainerNamePrefix}{runId}";
@@ -49,34 +52,23 @@ public static class WorkerCommand
         mkdir -p {{GitHubCliConfiguration}}
         printf '%s' "${{variable}}" > {{RepositoryTokenFile}}.next && mv -f {{RepositoryTokenFile}}.next {{RepositoryTokenFile}}
         printf 'github.com:\n    oauth_token: %s\n    user: x-access-token\n    git_protocol: https\n' "${{variable}}" > {{GitHubCliConfiguration}}/hosts.yml.next && mv -f {{GitHubCliConfiguration}}/hosts.yml.next {{GitHubCliConfiguration}}/hosts.yml
+        [ "$(id -u)" != 0 ] || chown -R {{WorkerUser}}:{{WorkerUser}} {{SofasOwnFiles}}
         """;
 
-    public const string BrowserServer = "playwright";
+    public static string SettingGitUp(string whichConfiguration) =>
+        $$"""
+          git config {{whichConfiguration}} credential.https://github.com.helper '!f() { test "$1" = get && echo username=x-access-token && echo "password=$(cat {{RepositoryTokenFile}})"; }; f'
+          git config {{whichConfiguration}} user.name "Sofa Run $SOFA_RUN_ID"
+          git config {{whichConfiguration}} user.email "run-$SOFA_RUN_ID@runs.sofa.invalid"
+        """;
 
-    private const string Browser =
-        $$""","{{BrowserServer}}":{"type":"stdio","command":"playwright-mcp","args":["--headless","--browser","chromium","--no-sandbox","--isolated","--output-dir","{{WorkingDirectory}}"]}""";
+    public static readonly string WaitingForTheGoAhead = $"""
+        read -r go || exit {ExitWithoutStarting}
+        [ "$go" = {GoAhead} ] || exit {ExitWithoutStarting}
+        """;
 
-    public static readonly string Script = $$"""
-        set -u
-        umask 077
-        mkdir -p /tmp/sofa
-        browser=''
-        [ "${SOFA_BROWSER:-}" = yes ] && browser='{{Browser}}'
-        printf '{"mcpServers":{"{{SofaTools.Server}}":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"} }%s } }' "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" "$browser" > /tmp/sofa/mcp.json
-        unset SOFA_RUN_TOKEN
-        {{KeepingTheRepositoryToken("GH_TOKEN")}}
-        unset GH_TOKEN
-        if command -v git >/dev/null 2>&1; then
-          git config --global credential.https://github.com.helper '!f() { test "$1" = get && echo username=x-access-token && echo "password=$(cat {{RepositoryTokenFile}})"; }; f'
-          git config --global user.name "Sofa Run $SOFA_RUN_ID"
-          git config --global user.email "run-$SOFA_RUN_ID@runs.sofa.invalid"
-        fi
-        if [ "${SOFA_CHECK_SIGN_IN:-}" = yes ]; then
-          claude auth status --json 2>/dev/null | tr -d '\n'
-          echo
-        fi
-        read -r go || exit {{ExitWithoutStarting}}
-        [ "$go" = {{GoAhead}} ] || exit {{ExitWithoutStarting}}
+    public static string Cloning(string afterEachClone = ":") =>
+        $$"""
         cd {{WorkingDirectory}}
         if command -v git >/dev/null 2>&1; then
           for repository in $SOFA_REPOSITORIES; do
@@ -91,15 +83,70 @@ public static class WorkerCommand
                 git -C "$clone" checkout --quiet -b "$SOFA_OWN_BRANCH" >&2
               fi
             fi
+            {{afterEachClone}}
           done
           first={{WorkingDirectory}}/${SOFA_REPOSITORIES%% *}
           first={{WorkingDirectory}}/${first##*/}
           [ -d "$first/.git" ] && cd "$first"
         fi
-        exec claude -p "$SOFA_BRIEF" --add-dir {{WorkingDirectory}} --model "$SOFA_MODEL" ${SOFA_EFFORT:+--effort "$SOFA_EFFORT"} --mcp-config /tmp/sofa/mcp.json --strict-mcp-config --output-format stream-json --verbose --no-session-persistence --disallowedTools {{string.Join(' ', NeverReachable.Select(rule => $"'{rule}'"))}} --allowedTools "$@" < /dev/null
         """;
 
-    public static WorkerContainerSpec For(Run run, Runner runner, RunSecrets secrets, WorkerPlacement placement, WorkerOptions options)
+    public const string BrowserServer = "playwright";
+
+    public const string BrowserCommand = "playwright-mcp";
+
+    public static readonly IReadOnlyList<string> BrowserArguments =
+        ["--headless", "--browser", "chromium", "--no-sandbox", "--isolated", "--output-dir", WorkingDirectory];
+
+    private static readonly string Browser =
+        $$""","{{BrowserServer}}":{"type":"stdio","command":"{{BrowserCommand}}","args":{{JsonSerializer.Serialize(BrowserArguments)}}}""";
+
+    public static readonly string Script = $$"""
+        set -u
+        umask 077
+        mkdir -p {{SofasOwnFiles}}
+        browser=''
+        [ "${SOFA_BROWSER:-}" = yes ] && browser='{{Browser}}'
+        printf '{"mcpServers":{"{{SofaTools.Server}}":{"type":"http","url":"%s","headers":{"Authorization":"Bearer %s"} }%s } }' "$SOFA_MCP_URL" "$SOFA_RUN_TOKEN" "$browser" > {{SofasOwnFiles}}/mcp.json
+        unset SOFA_RUN_TOKEN
+        {{KeepingTheRepositoryToken("GH_TOKEN")}}
+        unset GH_TOKEN
+        if command -v git >/dev/null 2>&1; then
+        {{SettingGitUp("--global")}}
+        fi
+        if [ "${SOFA_CHECK_SIGN_IN:-}" = yes ]; then
+          claude auth status --json 2>/dev/null | tr -d '\n'
+          echo
+        fi
+        {{WaitingForTheGoAhead}}
+        {{Cloning()}}
+        exec claude -p "$SOFA_BRIEF" --add-dir {{WorkingDirectory}} --model "$SOFA_MODEL" ${SOFA_EFFORT:+--effort "$SOFA_EFFORT"} --mcp-config {{SofasOwnFiles}}/mcp.json --strict-mcp-config --output-format stream-json --verbose --no-session-persistence --disallowedTools {{string.Join(' ', NeverReachable.Select(rule => $"'{rule}'"))}} --allowedTools "$@" < /dev/null
+        """;
+
+    public static WorkerContainerSpec For(
+        Run run, Runner runner, RunSecrets secrets, WorkerPlacement placement, WorkerOptions options, RunsForwarder? forwarder = null) =>
+        run.Vendor == Vendor.OpenAI
+            ? CodexCommand.For(run, runner, secrets, placement, options, forwarder)
+            : ClaudeCodeFor(run, runner, secrets, placement, options);
+
+    public static Dictionary<string, string> EnvironmentOfEveryRun(Run run, RunSecrets secrets, Vendor vendor) => new()
+    {
+        ["SOFA_RUN_TOKEN"] = secrets.RunToken,
+        ["SOFA_RUN_ID"] = run.Id.ToString(),
+        ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.ListedInEveryBrief(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories, run.StartsFrom, vendor),
+        ["GH_TOKEN"] = secrets.Repositories.Token,
+        ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
+        ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? secrets.Repositories.ChecksOut ?? "",
+        ["SOFA_STARTS_FROM"] = run.StartsFrom ?? "",
+        ["GH_CONFIG_DIR"] = GitHubCliConfiguration,
+        ["GH_PROMPT_DISABLED"] = "1",
+        ["GH_NO_UPDATE_NOTIFIER"] = "1",
+    };
+
+    public static string ModelOf(Run run) =>
+        run.Model ?? throw new InvalidOperationException("A Run is given its model when it starts on a Runner.");
+
+    private static WorkerContainerSpec ClaudeCodeFor(Run run, Runner runner, RunSecrets secrets, WorkerPlacement placement, WorkerOptions options)
     {
         var onASubscription = runner.Kind == RunnerKind.Subscription;
         if (onASubscription == secrets.ApiKey is not null)
@@ -107,24 +154,12 @@ public static class WorkerCommand
             throw new InvalidOperationException("A subscription Run spends its volume's sign-in, and an API key Run its key: never both, never neither.");
         }
 
-        var environment = new Dictionary<string, string>
-        {
-            ["SOFA_MCP_URL"] = new Uri(placement.AgentGateway, SofaTools.McpPath).ToString(),
-            ["SOFA_RUN_TOKEN"] = secrets.RunToken,
-            ["SOFA_RUN_ID"] = run.Id.ToString(),
-            ["SOFA_BRIEF"] = BriefFor(run.Brief, SofaTools.ListedInEveryBrief(run.Sandbox), PhaseOutcomes.Of(run.Phase, run.Step), secrets.Repositories, run.StartsFrom),
-            ["SOFA_MODEL"] = run.Model ?? throw new InvalidOperationException("A Run is given its model when it starts on a Runner."),
-            ["SOFA_EFFORT"] = run.ReasoningEffort?.ToString().ToLowerInvariant() ?? "",
-            ["GH_TOKEN"] = secrets.Repositories.Token,
-            ["SOFA_REPOSITORIES"] = string.Join(' ', secrets.Repositories.Repositories),
-            ["SOFA_OWN_BRANCH"] = secrets.Repositories.PushesTo ?? secrets.Repositories.ChecksOut ?? "",
-            ["SOFA_STARTS_FROM"] = run.StartsFrom ?? "",
-            ["GH_CONFIG_DIR"] = GitHubCliConfiguration,
-            ["GH_PROMPT_DISABLED"] = "1",
-            ["GH_NO_UPDATE_NOTIFIER"] = "1",
-            ["ENABLE_TOOL_SEARCH"] = "false",
-            ["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1",
-        };
+        var environment = EnvironmentOfEveryRun(run, secrets, Vendor.Anthropic);
+        environment["SOFA_MCP_URL"] = new Uri(placement.AgentGateway, SofaTools.McpPath).ToString();
+        environment["SOFA_MODEL"] = ModelOf(run);
+        environment["SOFA_EFFORT"] = run.ReasoningEffort?.ToString().ToLowerInvariant() ?? "";
+        environment["ENABLE_TOOL_SEARCH"] = "false";
+        environment["CLAUDE_CODE_DISABLE_NONESSENTIAL_TRAFFIC"] = "1";
         if (run.Sandbox == Sandbox.Showcase)
         {
             environment["SOFA_BROWSER"] = "yes";
@@ -150,11 +185,12 @@ public static class WorkerCommand
     }
 
     public static string BriefFor(
-        string brief, IReadOnlyList<SofaTool> tools, IReadOnlyList<Outcome> outcomes, RepositoryToken repositories, string? startsFrom = null) =>
+        string brief, IReadOnlyList<SofaTool> tools, IReadOnlyList<Outcome> outcomes, RepositoryToken repositories, string? startsFrom = null,
+        Vendor vendor = Vendor.Anthropic) =>
         $"""
         {brief.TrimEnd()}
 
-        Sofa's tools for this Run are ready to call, with no need to search for them:
+        {(vendor == Vendor.Anthropic ? "Sofa's tools for this Run are ready to call, with no need to search for them:" : $"Sofa's tools for this Run, on its MCP server `{SofaTools.Server}`:")}
         {string.Join('\n', tools.Select(tool => $"- {tool.AsClaudeCodeNamesIt}: {tool.Purpose}"))}
 
         The Outcomes this Run's finish takes:
@@ -162,23 +198,23 @@ public static class WorkerCommand
 
         Attach files by their paths in your working directory, {WorkingDirectory}.
 
-        {WhatTheRunMayDoWith(repositories, startsFrom)}
+        {WhatTheRunMayDoWith(repositories, startsFrom, vendor)}
         """;
 
-    public static string WhatTheRunMayDoWith(RepositoryToken repositories, string? startsFrom = null) =>
+    public static string WhatTheRunMayDoWith(RepositoryToken repositories, string? startsFrom = null, Vendor vendor = Vendor.Anthropic) =>
         $"This Run's Repositories, which git reaches over HTTPS with the token Sofa gave it: "
         + string.Join(", ", repositories.Repositories.Select(repository => $"https://github.com/{repository}.git"))
         + (repositories is { Access: RepositoryAccess.PushItsOwnBranch, PushesTo: { } branch }
             ? $". It may push only its own branch, {branch}{AndTheBranchesBeyond(repositories)}: Sofa undoes a push to any other branch and ends the Run."
             : ". It may read them, never push.")
-        + $"\n\n{WhereTheClonesAre(repositories, startsFrom)}";
+        + $"\n\n{WhereTheClonesAre(repositories, startsFrom, vendor)}";
 
     private static string AndTheBranchesBeyond(RepositoryToken repositories) =>
         repositories.AlsoPushesTo is { Count: > 0 } beyond
             ? beyond.Count == 1 ? $", and {beyond[0]}" : $", and {string.Join(", ", beyond.SkipLast(1))} and {beyond[^1]}"
             : "";
 
-    public static string WhereTheClonesAre(RepositoryToken repositories, string? startsFrom = null) =>
+    public static string WhereTheClonesAre(RepositoryToken repositories, string? startsFrom = null, Vendor vendor = Vendor.Anthropic) =>
         $"Sofa cloned them before the Run started, each into {WorkingDirectory}/<its name>: "
         + string.Join(", ", repositories.Repositories.Select(ClonedAt))
         + (repositories.PushesTo is { } ownBranch
@@ -187,9 +223,11 @@ public static class WorkerCommand
             : repositories.ChecksOut is { } workItemsBranch
             ? $", with the Work Item's branch, {workItemsBranch}, checked out as last pushed, which you read and never change."
             : ", on the main branch.")
-        + $" The Run starts in {ClonedAt(repositories.Repositories[0])}. Run git there as plain `git <command>`: Claude Code "
-        + "refuses `git -C <path>` and `cd <path> && git`, which could run what a Repository configures. `git branch -r` "
-        + "names the main branch, as `origin/HEAD` points to it.";
+        + $" The Run starts in {ClonedAt(repositories.Repositories[0])}."
+        + (vendor == Vendor.Anthropic
+            ? " Run git there as plain `git <command>`: Claude Code refuses `git -C <path>` and `cd <path> && git`, which could run what a Repository configures."
+            : "")
+        + " `git branch -r` names the main branch, as `origin/HEAD` points to it.";
 
     private static string ClonedAt(string repository) => $"{WorkingDirectory}/{repository[(repository.IndexOf('/') + 1)..]}";
 

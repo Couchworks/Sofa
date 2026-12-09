@@ -44,6 +44,7 @@ builder.Services.AddHttpClient<RecordsContributions>(records =>
 builder.Services.AddOptions<WorkerOptions>().BindConfiguration(WorkerOptions.Section);
 builder.Services.AddSingleton<DockerWorkerContainers>();
 builder.Services.AddSingleton<DockerWorkerNetwork>();
+builder.Services.AddSingleton<DockerForwarders>();
 builder.Services.AddSingleton<RunQueueSignal>();
 builder.Services.AddSingleton<RunChanges>();
 builder.Services.AddSingleton<RunsInContainers>();
