@@ -1,7 +1,7 @@
 ARG DOTNET_SDK_VERSION=10.0.300
 FROM mcr.microsoft.com/dotnet/sdk:${DOTNET_SDK_VERSION} AS dotnet
 
-FROM node:22-slim
+FROM node:22-slim AS base
 ARG TARGETARCH
 ARG GH_VERSION=2.103.3
 ARG PLAYWRIGHT_VERSION=1.65.0
@@ -23,8 +23,19 @@ RUN npm install -g "playwright@${PLAYWRIGHT_VERSION}" \
 RUN npm install -g "@playwright/mcp@${PLAYWRIGHT_MCP_VERSION}" \
  && playwright-mcp install-browser chrome-for-testing \
  && chmod -R a+rX "$PLAYWRIGHT_BROWSERS_PATH"
-RUN npm install -g @anthropic-ai/claude-code@2.1.332
-RUN useradd -m worker && mkdir /claude /work && chown worker /claude /work
+RUN useradd -m worker && mkdir /work && chown worker /work
+WORKDIR /work
+
+FROM base AS codex
+ARG CODEX_VERSION=0.175.0
+RUN npm install -g "@openai/codex@${CODEX_VERSION}"
+RUN mkdir /codex && chown worker /codex
+ENV CODEX_HOME=/codex
+USER worker
+
+FROM base AS claude-code
+ARG CLAUDE_CODE_VERSION=2.1.332
+RUN npm install -g "@anthropic-ai/claude-code@${CLAUDE_CODE_VERSION}"
+RUN mkdir /claude && chown worker /claude
 USER worker
 ENV CLAUDE_CONFIG_DIR=/claude
-WORKDIR /work
