@@ -111,11 +111,11 @@ A User's handing of a Request to the agents, after which its Flow runs without t
 _Avoid_: Assignment, dispatch, hand-off
 
 **Runner**:
-A set of credentials Sofa may start Runs with, for one vendor: an API key, or a subscription signed in on a Worker. A **personal** Runner spends one User's credentials and runs only the Runs of Requests that User delegated; a **team** Runner spends a Team's API key, for anyone in the Team. Each has its own limit on Runs at once; Runs beyond it wait, highest Priority first. It may also have a monthly budget, which warns as it is reached and holds nothing back.
+A set of credentials Sofa may start Runs with, for one vendor: an API key, or a subscription signed in on a Worker. An Anthropic API key's Runs run on a Worker or on Managed Agents, as its Runner says. A **personal** Runner spends one User's credentials and runs only the Runs of Requests that User delegated; a **team** Runner spends a Team's API key, for anyone in the Team. Each has its own limit on Runs at once; Runs beyond it wait, highest Priority first. A User orders their own Runners of a vendor, and a Run takes the first it may spend. It may also have a monthly budget, which warns as it is reached and holds nothing back.
 _Avoid_: Provider, backend, engine
 
 **Local-only**:
-A mark on a Request whose work needs the Workspace's own machines or network, and so never runs where those can't be reached: on Claude Code on the web, on Managed Agents, or on Workers of a Sofa the Workspace doesn't run itself. Its Work Items inherit it, and a Run that would start there anyway is refused, saying why.
+A mark on a Request, or on a Phase of a Flow, whose work needs the Workspace's own machines or network, and so never runs where those can't be reached: on Claude Code on the web, on Managed Agents, or on Workers of a Sofa the Workspace doesn't run itself. A Request's Work Items inherit it; its Runs wait for a Runner on the Workspace's own machines, and one that would start off them anyway is refused, saying why.
 _Avoid_: On-premises, private, offline
 
 **Worker**:
